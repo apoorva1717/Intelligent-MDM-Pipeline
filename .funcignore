@@ -20,7 +20,9 @@ env
 
 # ── Python build artefacts ───────────────────────────────────────────
 __pycache__
+**/__pycache__
 *.py[cod]
+**/*.py[cod]
 *.egg-info
 .pytest_cache
 pytest.ini
@@ -54,7 +56,17 @@ logs
 _cache_backup_*
 
 # ── Sample data and scratch files ────────────────────────────────────
+# The "**/" forms: VS Code's deploy matches a bare "*.xlsx" in the project
+# root only, so data/VAT/*.xlsx (customer exports) went into the package
+# (51 MB, 2026-11-13). data/ is never read at runtime.
+data
 *.xlsx
+**/*.xlsx
 *.xlsm
+**/*.xlsm
+*.xlsb
+**/*.xlsb
 *.csv
+**/*.csv
+**/~$*
 issues_request.json

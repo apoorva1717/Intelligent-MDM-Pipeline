@@ -21,7 +21,23 @@ A Not found row is "no VAT expected" when it is a private person
 a closed company or a page that says there is no VAT number; every other
 Not found row is "search by hand".
 
-Nothing is looked up; the groups are not decisions.
+A Conflict row (2026-11-13; :func:`conflict_group`) is a row whose reader did
+not confirm the number as the customer's (most: the page's only number, taken
+by the code) or where sources disagree. It is put in one of three groups from
+the same reviewer columns plus ``Page_DE_Numbers`` (the DE numbers on its
+source page, listed by ``tools/vat_conflict_flag_fix.py``) — stricter than a
+Review row, because nobody confirmed the number:
+
+1. likely right — the company's own page (class A) whose ONLY number is the
+   proposed one, the same name (or SAP's name plus more words) at SAP's
+   address or in SAP's town, and no flag pointing to another company, another
+   number or a soft doubt;
+4. likely wrong — a different name, a similar name in another town, or a
+   parent company / sister company / in liquidation;
+3. doubtful — everything else, among them a page with several numbers and
+   no other warning (the proposed one may be the customer's or a sibling's).
+
+VIES is not used. Nothing is looked up; the groups are not decisions.
 """
 
 from __future__ import annotations
@@ -76,6 +92,44 @@ def group_of(row: dict[str, Any]) -> tuple[str, str]:
         return RIGHT_OWN, why
     if not own and name in SAME:
         return RIGHT_DIRECTORY, why
+    return DOUBTFUL, why
+
+
+#: Conflict groups. Group 2 (directory) does not exist for a Conflict row:
+#: only the company's own page can make one likely right.
+CONFLICT_RIGHT = "1 likely right (own page, only number)"
+CONFLICT_GROUPS = (CONFLICT_RIGHT, DOUBTFUL, WRONG)
+#: Flags that point to another company on a Conflict row. Not "several
+#: numbers on the page": that is the conflict itself, and the proposed number
+#: may still be the customer's (doubtful, not wrong).
+CONFLICT_OTHER_COMPANY = frozenset({"MAYBE_PARENT_COMPANY", "SISTER_COMPANY_ON_PAGE", "IN_LIQUIDATION"})
+#: Flags that keep a Conflict row out of "likely right".
+CONFLICT_NOT_RIGHT = SOFT | {"SEVERAL_NUMBERS_ON_PAGE", "OTHER_SOURCE_OTHER_NUMBER"}
+
+
+def _numbers(value: Any) -> list[str]:
+    return [n for n in (x.strip().upper().replace(" ", "") for x in str(value or "").replace(",", ";").split(";")) if n]
+
+
+def conflict_group(row: dict[str, Any]) -> tuple[str, str]:
+    """``(group, why)`` of one Conflict row (see the module docstring)."""
+    name, address = row.get("Name_Check"), row.get("Address_Check")
+    own = row.get("VAT_Found_Source_Class") == "A"
+    flags = flags_of(row)
+    proposed = "".join(str(row.get("VAT_Proposed") or "").upper().split())
+    numbers = _numbers(row.get("Page_DE_Numbers"))
+    only_number = bool(proposed) and numbers == [proposed]
+    page = ("page shows only this number" if only_number
+            else f"page shows {len(numbers)} numbers" if numbers else "no number listed for the page")
+    why = "; ".join(x for x in (
+        "own legal notice / Peppol" if own else "directory only",
+        _NAME.get(name, name or "no name check"), _ADDRESS.get(address, address or "no address check"),
+        page, ", ".join(sorted(flags & (CONFLICT_OTHER_COMPANY | CONFLICT_NOT_RIGHT))) or None) if x)
+    if name == "DIFFERENT_NAME" or (name == "SIMILAR_NAME" and address == "OTHER_TOWN") \
+            or flags & CONFLICT_OTHER_COMPANY:
+        return WRONG, why
+    if own and only_number and name in SAME and address in NEAR and not flags & CONFLICT_NOT_RIGHT:
+        return CONFLICT_RIGHT, why
     return DOUBTFUL, why
 
 
