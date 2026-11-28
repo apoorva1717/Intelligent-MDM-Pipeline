@@ -804,6 +804,80 @@ class TestTruncationIsNotAHidingPlace:
         await call_lei("Northstar Instruments Inc", country_code="US")
         assert resolved == sorted(leis)[:5]
 
+    #: The shape of what GLEIF returned for "3M" and "TESLA": the record that
+    #: IS the name has the LEI that sorts last, so the five smallest ids never
+    #: included it. Seven candidates, a budget of five.
+    _CANDIDATES = [
+        ("213800AAAAAAAAAAAA01", "NORTHSTAR INSTRUMENT SERVICES INDIA LLP"),
+        ("213800AAAAAAAAAAAA02", "NORTHSTAR INVESTMENTS"),
+        ("213800AAAAAAAAAAAA03", "NORTH STAR INSTRUCTION"),
+        ("213800AAAAAAAAAAAA04", "NORSTAR INSTRUMENTS BV"),
+        ("213800AAAAAAAAAAAA05", "NORTHSTAR CAPITAL"),
+        ("213800AAAAAAAAAAAA06", "STAR INSTRUMENTS OF THE NORTH"),
+        ("LUZQVYP4VS22CLWDAR65", "NORTHSTAR INSTRUMENTS INC"),
+    ]
+
+    def _completions_handler(self, completions, resolved):
+        names = dict(completions)
+
+        def handler(request):
+            path = request.url.path
+            if path.endswith("/fuzzycompletions"):
+                return httpx.Response(200, json={"data": [
+                    {"attributes": {"value": name},
+                     "relationships": {"lei-records": {"data": {"id": lei}}}}
+                    for lei, name in completions
+                ]})
+            if path.endswith("/lei-records"):
+                return httpx.Response(200, json={"data": []})  # exact: miss
+            lei = path.rsplit("/", 1)[-1]
+            resolved.append(lei)
+            return httpx.Response(200, json={"data": _lei_record(lei, names[lei])})
+
+        return handler
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("order", ["forward", "reversed"])
+    async def test_the_most_similar_completion_is_among_the_five(
+        self, monkeypatch, order,
+    ):
+        """Sorting by LEI alone was deterministic and blind: the candidate
+        whose name is the query was read only if its id sorted early. Ranked
+        by similarity it is read first, whatever order GLEIF lists them in."""
+        completions = list(self._CANDIDATES)
+        if order == "reversed":
+            completions.reverse()
+        resolved: list[str] = []
+        _patch_registry(
+            monkeypatch, tier1_lei,
+            self._completions_handler(completions, resolved),
+        )
+        clear_lei_cache()
+        res = await call_lei("Northstar Instruments Inc", country_code="US")
+        assert len(resolved) == 5
+        assert resolved[0] == "LUZQVYP4VS22CLWDAR65"
+        # The least similar two are the ones left unread.
+        assert "213800AAAAAAAAAAAA05" not in resolved
+        assert res["matched"] is True
+        assert res["lei_id"] == "LUZQVYP4VS22CLWDAR65"
+
+    @pytest.mark.asyncio
+    async def test_equally_similar_completions_fall_back_to_the_lei(
+        self, monkeypatch,
+    ):
+        completions = [
+            (f"LEI00000000000000{i:04d}", "NORTHSTAR INSTRUMENTS INC")
+            for i in reversed(range(8))
+        ]
+        resolved: list[str] = []
+        _patch_registry(
+            monkeypatch, tier1_lei,
+            self._completions_handler(completions, resolved),
+        )
+        clear_lei_cache()
+        await call_lei("Northstar Instruments Inc", country_code="US")
+        assert resolved == sorted(lei for lei, _ in completions)[:5]
+
 
 class TestANearTieIsANoMatch:
     def test_the_margin_is_one_documented_constant(self):
@@ -1226,6 +1300,11 @@ class TestTheFlagVocabularyIsClosed:
         assert set(ALL_CODES) == {
             "no-match", "dept-via-lab",
             "person-unresolved", "overflow", "opaque-code",
+            # A titled value ("Dr. Hollis") left in its name slot because
+            # neither the organisation rule nor the helper model could say
+            # whether it is a person. Authorised 2026-11-18 with the change
+            # that stopped the title pattern alone moving a value to Contact.
+            "person-unclassified",
             "domain-unverified", "email-conflict", "name3-not-demoted",
             "multiple-contacts", "unverified-inference", "entity-superseded",
             # The two Fix D authorised.

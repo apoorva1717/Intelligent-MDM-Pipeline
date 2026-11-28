@@ -309,6 +309,37 @@ def name_match_tier(
     return FUZZY_TIER
 
 
+#: A leading "US" / "U.S." / "USA" in an organisation name, which a registry
+#: spells out. Leading only: "US" inside a name is as often a word as a country.
+_LEADING_US_RE = re.compile(r"^\s*U\.?\s?S\.?(?:\s?A\.?)?\s+(?=\S)", re.IGNORECASE)
+
+
+def spell_out_leading_us(name: str | None) -> str:
+    return _LEADING_US_RE.sub("United States ", str(name or ""), count=1)
+
+
+def states_published_name(supplied, published) -> bool:
+    """True when the record states one of the names the registry publishes.
+
+    *published* is every name the registry lists for the entity — its official
+    name, aliases, labels and acronyms. The comparison is
+    :func:`names_match_verbatim`, with one spelling folded on both sides: a
+    leading "US" against "United States" ("US Environmental Protection Agency"
+    is ROR's "United States Environmental Protection Agency").
+
+    This says the NAME agrees. It does not say the name is enough: a
+    collision-prone name (:func:`is_collision_prone`) agreeing verbatim still
+    identifies nothing, and the caller must ask for a second signal.
+    """
+    mine = spell_out_leading_us(supplied)
+    if not mine.strip():
+        return False
+    return any(
+        candidate and names_match_verbatim(mine, spell_out_leading_us(candidate))
+        for candidate in (published or ())
+    )
+
+
 def is_exact_tier(tier: str | None) -> bool:
     """True only for :data:`EXACT_TIER`. A missing tier is not exact."""
     return tier == EXACT_TIER

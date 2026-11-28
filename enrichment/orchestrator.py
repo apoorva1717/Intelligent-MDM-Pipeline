@@ -32,6 +32,7 @@ from api.models import (
     EnrichmentResult,
     EnrichmentSummary,
     echo_result,
+    failed_result,
 )
 from config import Settings
 from enrichment.address_processing import (
@@ -42,6 +43,7 @@ from enrichment.address_processing import (
 from enrichment.batch_consensus import apply_batch_consensus
 from enrichment.company_canonical import run_company_canonical
 from enrichment.lab_resolver import run_lab_resolver
+from enrichment.person_classifier import classify_titled_names
 from enrichment.name_repack import (
     NAME_FIELD_WIDTH,
     classify_slots,
@@ -67,9 +69,11 @@ from enrichment.preprocess import (
     _split_ap_suffix,
     _trailing_ap_phrase,
     find_suspicious_plain_names,
+    find_titled_names,
     has_multiple_contacts,
     llm_classify_plain_names_async,
     preprocess_record,
+    strip_tail_repeated_in_name2,
 )
 from dedup.candidates import LEGAL_SUFFIXES
 from dedup.signatures import normalize_key
@@ -122,9 +126,10 @@ from enrichment.provenance import (
 from enrichment.consistency import (
     SOURCE_KEYS,
     apply_cross_source_gate,
-    apply_registry_location_check,
+    location_mismatch_text,
     record_registry_identity,
     registry_agreement_count,
+    registry_location_findings,
     registry_location_unconfirmed_count,
     reset_consistency_counters,
 )
@@ -148,8 +153,11 @@ from enrichment.grounded_resolver import (
 )
 from enrichment.registry_match import (
     distinctive_tokens,
+    is_collision_prone,
     names_match_verbatim,
     separator_fold_exact,
+    spell_out_leading_us,
+    states_published_name,
 )
 from enrichment.tier1_lei import (
     LEIClient,
@@ -901,7 +909,13 @@ def _preferred_registry_variant(
             continue
         if _variant_is_acronym(variant, display):
             continue
-        if names_match_verbatim(incumbent, variant):
+        # A leading "US" is the registry's "United States": the record's "US
+        # Environmental Protection Agency" is ROR's "United States
+        # Environmental Protection Agency", and writing the display name
+        # ("Environmental Protection Agency") dropped the country from it.
+        if names_match_verbatim(
+            spell_out_leading_us(incumbent), spell_out_leading_us(variant),
+        ):
             return variant.strip()
     return display
 
@@ -1054,6 +1068,18 @@ def _dept_domain_from_registry(
     Name 2 only, and never over a host the probe already verified:
     `department_domain` is one column and names the unit the record is about.
     """
+    # Both sites that write a registry-identified department call this, so it
+    # is also where the unit's registered PARENTS are noted — for the registry
+    # region rule, which treats "a department of this record is a registered
+    # child of the matched organisation" as the second signal a short name
+    # needs. Before the early returns: it does not depend on a website.
+    if str(getattr(proposal, "registry", "") or "").upper() == "ROR":
+        _parents = {
+            str(p.get("id") or "").strip()
+            for p in ((getattr(proposal, "registry_response", None) or {}).get("parents") or [])
+        } - {""}
+        if _parents:
+            result.setdefault("_src_child_parents_ror", set()).update(_parents)
     if slot != "name2" or not getattr(proposal, "website", None):
         return
     if result.get("department_domain"):
@@ -1383,7 +1409,9 @@ _REGISTRY_DERIVED_INPUTS: tuple[str, ...] = (
 )
 
 
-def _event_cites_registry(event: Any, registry: str, identifier: Any) -> bool:
+def _event_cites_registry(
+    event: Any, registry: str, identifier: Any, *, unnamed: bool = True,
+) -> bool:
     """True when this write rests on the registry match being withdrawn.
 
     Read from the event, never from a hand-written list of fields: a list goes
@@ -1391,17 +1419,31 @@ def _event_cites_registry(event: Any, registry: str, identifier: Any) -> bool:
     point of the log is that it already knows. Three ways a write says it came
     from the match — the producer, the identifier quoted in the reference, and
     the ownership guard's own `verified_by: registry`.
+
+    The third names no registry. ``unnamed=False`` leaves it out, for a
+    withdrawal of one registry on a record where the other still stands and
+    the write could be either's.
     """
     if registry in tuple(event.producer_chain or ()):
         return True
     ref = event.evidence_ref if isinstance(event.evidence_ref, dict) else {}
     if identifier and ref.get("registry_id") == identifier:
         return True
-    return ref.get("verified_by") == "registry"
+    return unnamed and ref.get("verified_by") == "registry"
+
+
+#: `_REGISTRY_DERIVED_INPUTS`, by the registry each came from.
+_DERIVED_INPUTS_OF: dict[str, tuple[str, ...]] = {
+    "ror": ("_ror_is_research",),
+    "gleif": (
+        "_gleif_category", "_gleif_legal_form_id", "_gleif_legal_form_other",
+    ),
+}
 
 
 def _withdraw_registry_dependents(
     result: Any, registry: str, identifiers: list[Any],
+    *, other_stands: bool = False,
 ) -> list[dict[str, Any]]:
     """Take down every field whose provenance cites the withdrawn match.
 
@@ -1417,29 +1459,38 @@ def _withdraw_registry_dependents(
     independent write survives — a domain the web lane found on its own — the
     field re-derives at that witness's confidence rather than being blanked,
     because that evidence was never the registry's to take away.
+
+    ``other_stands`` — the record still carries the OTHER registry's match.
+    Only what this registry itself wrote goes: a domain marked `verified_by:
+    registry` is ROR's (GLEIF publishes no website), so it survives GLEIF's
+    withdrawal, and the other registry's classifier inputs are left alone.
     """
     log = getattr(result, "provenance", None)
     if isinstance(log, list):
         log = log_from_dicts(log)
     if log is None:
         return []
+    # ROR is the only registry that states a website.
+    unnamed = not other_stands or registry == "ror"
+
+    def _cites(event: Any) -> bool:
+        return any(
+            _event_cites_registry(event, registry, i, unnamed=unnamed)
+            for i in identifiers
+        )
+
     moved: list[dict[str, Any]] = []
     for field in SCOPED_FIELDS:
         if field in ("ror_id", "lei_id", "name1_enriched"):
             continue  # the identifier itself, and the name, are handled above
         event = log.attributing_event(field)
-        if event is None or not any(
-            _event_cites_registry(event, registry, i) for i in identifiers
-        ):
+        if event is None or not _cites(event):
             continue
         _label = FIELD_LABELS.get(field, field)
         witness = next(
             (
                 e for e in reversed(log.events)
-                if e.field == _label and e.new_value
-                and not any(
-                    _event_cites_registry(e, registry, i) for i in identifiers
-                )
+                if e.field == _label and e.new_value and not _cites(e)
             ),
             None,
         )
@@ -1480,16 +1531,20 @@ def _withdraw_registry_dependents(
     # `record_type` is not withdrawn, it is RE-DERIVED: `_classify_record`
     # runs later in `finalise` and is its only writer, so removing the
     # registry's own inputs is all this has to do.
-    for _key in _REGISTRY_DERIVED_INPUTS:
+    for _key in (
+        _DERIVED_INPUTS_OF.get(registry, ()) if other_stands
+        else _REGISTRY_DERIVED_INPUTS
+    ):
         result.pop(_key, None)
     return moved
 
 
 def _refuse_region_contradicted_registry_match(
     result: Any, line: dict[str, Any] | None,
-) -> None:
+    *, both_matched: bool | None = None,
+) -> bool:
     """Withdraw a registry match that is neither the record's name nor in the
-    record's region.
+    record's region. True when it did.
 
     ONE disagreement is not evidence. A registry holds the incorporation
     address and the record holds a plant, so a region difference on a match
@@ -1517,7 +1572,7 @@ def _refuse_region_contradicted_registry_match(
     match and its refusal stay in the log.
     """
     if not line or line.get("step") != "registry_location_mismatch":
-        return
+        return False
     # REGION, not city. A city difference inside an agreeing region is a plant
     # against a head office — the advisory's own worked example (Houston /
     # Baytown, TX) — and is not a second disagreement about which
@@ -1525,17 +1580,67 @@ def _refuse_region_contradicted_registry_match(
     # (`ACTIONABLE_LOCATION_SCOPES`); a country contradiction is strictly
     # stronger than a region one and counts for the same reason.
     if line.get("scope") not in ACTIONABLE_LOCATION_SCOPES:
-        return
+        return False
     supplied = str(result.get("name1_supplied") or "").strip()
     matched = str(result.get("name1_enriched") or "").strip()
     if not supplied or not matched:
-        return
+        return False
+    registry = str(line.get("registry") or "").strip().lower() or "registry"
+
+    # ONE registry's address refuses ONE registry's match. A record can carry
+    # both — the cross-source gate has already found that they name the same
+    # organisation — and this used to take both identifiers down on the
+    # address of whichever was read first: "Dow Chemical Co" in Midland MI
+    # lost its ROR id, which ROR registers in Midland, because GLEIF holds the
+    # Delaware incorporation address. The other registry is judged on its own
+    # line, by its own call to this function.
+    own_id, other_id = {
+        "gleif": ("lei_id", "ror_id"), "ror": ("ror_id", "lei_id"),
+    }.get(registry, (None, None))
+    other_stands = bool(other_id and result.get(other_id))
+    # `both_matched` is the record's state BEFORE any refusal. Read from the
+    # record alone, the second of two refusals would see one registry — the
+    # first having just gone — and compare the name the first one's refusal
+    # restored, which is the supplied name and so always "exact".
+    per_registry = bool(own_id) and (
+        other_stands if both_matched is None else both_matched
+    )
+    if per_registry:
+        if not result.get(own_id):
+            return False  # nothing of this registry's is left to withdraw
+        # The name THIS registry gave, which is not the column's when the
+        # other one wrote it.
+        matched = str(result.get(f"_src_name_{registry}") or "").strip() or matched
+
     # The exactness arm. An exact-fold match keeps today's behaviour in full,
     # advisory included: a company that moved states and matched by name is
     # what that advisory is for.
     if separator_fold_exact(supplied, matched):
-        return
-    registry = str(line.get("registry") or "").strip().lower() or "registry"
+        return False
+
+    # The same arm, for a name the registry publishes under another spelling.
+    # A match routed by IDENTIFIER (the Wikidata crosswalk) writes the
+    # registry's official name whatever the record said, so "US Environmental
+    # Protection Agency" in Cincinnati was compared against "Environmental
+    # Protection Agency", failed the fold, and lost its ROR id to the
+    # Washington address — although ROR lists the record's own spelling among
+    # that entity's names. The record stating a published name IS the name
+    # agreeing; the address is then geography, and the advisory still says so.
+    #
+    # A collision-prone name is not enough on its own, here as everywhere:
+    # "AWS" is verbatim the American Welding Society's acronym and that match
+    # was wrong (13104777). It needs a second signal, and the one this rule
+    # accepts is the registry's own graph — a department on this record that
+    # ROR registers as a CHILD of the matched organisation ("NASA" with
+    # "Ames Research Center"). That is ROR stating the containment, the same
+    # anchor `_dept_registry_match_anchored` uses from the other side.
+    if states_published_name(supplied, result.get(f"_src_variants_{registry}")):
+        if not is_collision_prone(supplied):
+            return False
+        if registry == "ror" and str(result.get("ror_id") or "").strip() in (
+            result.get("_src_child_parents_ror") or ()
+        ):
+            return False
 
     # Only a REGISTRY-written name is un-written.
     #
@@ -1551,7 +1656,11 @@ def _refuse_region_contradicted_registry_match(
         _log = log_from_dicts(_log)
     _scalar = derived_scalar(_log, "name1_enriched", result) if _log else None
     _registry_wrote_the_name = bool(
-        _scalar and _scalar.split(":", 1)[0] in ("ror", "gleif")
+        _scalar and _scalar.split(":", 1)[0] in (
+            # On a record both registries matched, only a name THIS one wrote
+            # is taken back; the other's is not this refusal's to undo.
+            (registry,) if per_registry else ("ror", "gleif")
+        )
     )
     # The name the REGISTRY proposed, which is not always the one in the
     # column: on 13104777 Tier 3 overwrote ROR's "American Welding Society"
@@ -1607,10 +1716,11 @@ def _refuse_region_contradicted_registry_match(
         reason=REASON_REGISTRY_REGION_MISMATCH,
     )
 
+    _id_fields = (own_id,) if per_registry else ("lei_id", "ror_id")
     _withdrawn: list[Any] = [
-        result.get(_i) for _i in ("lei_id", "ror_id") if result.get(_i)
+        result.get(_i) for _i in _id_fields if result.get(_i)
     ]
-    for _id in ("lei_id", "ror_id"):
+    for _id in _id_fields:
         if not result.get(_id):
             continue
         _write(
@@ -1623,10 +1733,13 @@ def _refuse_region_contradicted_registry_match(
                 rule_id=f"{registry}:region-contradicted-match-refused",
             ),
         )
-    _dependents = _withdraw_registry_dependents(result, registry, _withdrawn)
+    _dependents = _withdraw_registry_dependents(
+        result, registry, _withdrawn, other_stands=other_stands,
+    )
     # The advisory described a match this record no longer carries. Leaving it
     # would ask a reviewer to confirm the address of an identification that
-    # has been withdrawn.
+    # has been withdrawn. (`finalise` puts back the other registry's clause,
+    # when there is one and its match was not refused as well.)
     result.pop("_ev_registry_location_mismatch", None)
     logger.info({
         "record_id": result.get("record_id"),
@@ -1634,11 +1747,35 @@ def _refuse_region_contradicted_registry_match(
         "registry": registry,
         "supplied": supplied,
         "refused": _registry_name or matched,
-        "name_in_column": matched,
+        "name_in_column": str(result.get("name1_enriched") or ""),
         "detail": line.get("detail"),
         "name_match_tier": line.get("name_match_tier"),
         "dependents": _dependents,
+        # The other registry's identifier, left on the record.
+        "kept": result.get(other_id) if other_stands else None,
     })
+    return True
+
+
+def _apply_registry_location_findings(result: Any) -> None:
+    """The registry location check, and what follows from it.
+
+    Each registry on its own address: a finding refuses the match of the
+    registry it is about, and no other. The matches that stand keep their
+    clause of the address advisory.
+    """
+    lines = registry_location_findings(result)
+    both = bool(result.get("ror_id") and result.get("lei_id"))
+    kept = [
+        line for line in lines
+        if not _refuse_region_contradicted_registry_match(
+            result, line, both_matched=both,
+        )
+    ]
+    if len(kept) != len(lines):
+        advisory = location_mismatch_text(kept)
+        if advisory:
+            result["_ev_registry_location_mismatch"] = advisory
 
 
 def _note_suggestion(
@@ -2110,9 +2247,8 @@ def normalise_output_fields(result: dict[str, Any]) -> dict[str, Any]:
 
     THE single normalisation entry point. Called at the end of :func:`finalise`
     — which every orchestrator return path funnels through, the UC 0 overflow
-    early return included — and directly on the batch-level fail-safe path in
-    :meth:`Orchestrator.enrich_batch`, which builds a result without running
-    the pipeline and so never reaches ``finalise``.
+    early return included. A record whose enrichment raised is the exception:
+    :meth:`Orchestrator.enrich_batch` returns it as it arrived, uncased.
 
     Casing only. No flag, reason, tier decision or field routing is touched,
     and no character is added or removed — see
@@ -3257,9 +3393,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     apply_cross_source_gate(
         result, float(os.getenv("LEI_NAME_MATCH_THRESHOLD", "88")),
     )
-    _refuse_region_contradicted_registry_match(
-        result, apply_registry_location_check(result),
-    )
+    _apply_registry_location_findings(result)
 
     # A "department domain" that reduces to the organisation's own domain is
     # not a department domain. `canonicalise_host` below strips the path, so a
@@ -4534,20 +4668,19 @@ class Orchestrator:
                         "Unhandled exception for record %s: %s",
                         records[i].record_id, str(res),
                     )
-                    # Carry every original column through even on failure so
-                    # the result workbook still round-trips the input row.
-                    failed = _init_result(records[i])
-                    failed["enrichment_status"] = "failed"
-                    failed["error"] = str(res)
-                    # This path never reaches finalise() — the record died
-                    # before its return. Normalise it here so a fail-safe row
-                    # is cased like every other row in the workbook.
-                    normalise_output_fields(failed)
-                    enriched_results.append(EnrichmentResult(**failed))
+                    enriched_results.append(failed_result(records[i], str(res)))
+                elif res.error is not None:
+                    # `_enrich_single` caught the exception itself and returned
+                    # whatever the tiers had written before it. Same outcome as
+                    # the branch above, so the same result.
+                    enriched_results.append(failed_result(records[i], res.error))
                 else:
                     enriched_results.append(res)
-            # A record whose enrichment raised is not marked enriched, so the
-            # next run picks it up again instead of keeping what it returned.
+            # A record whose enrichment raised goes back exactly as it arrived
+            # and is not marked enriched, so the next run picks it up again.
+            # The Legacy merge overwrites every column: a blank or a
+            # half-processed value returned here would replace the input the
+            # retry needs.
             for res in enriched_results:
                 res.enriched = res.error is None
 
@@ -4558,8 +4691,11 @@ class Orchestrator:
             # `tier_used` is untouched. It raises no flag; it withdraws only
             # the codes its own write to `name1_enriched` falsified. See
             # enrichment/batch_consensus.py. Only records enriched in this run
-            # take part: an echoed record is never rewritten.
-            consensus = apply_batch_consensus(enriched_results)
+            # take part: an echoed record is never rewritten, and neither is
+            # one that failed.
+            consensus = apply_batch_consensus(
+                [res for res in enriched_results if res.error is None],
+            )
 
             by_index = dict(zip(to_enrich, enriched_results))
             final_results = [
@@ -6534,6 +6670,12 @@ class Orchestrator:
             result, "name1", ror_res.get("official_name"), registry="ROR",
             identifier=ror_res["ror_id"],
             rule_id="wikidata:crosswalk-ror",
+            # The name the record states, and every name ROR publishes for the
+            # entity — as on the by-name routes, so a record already using one
+            # of ROR's own names keeps it. This route was the one that never
+            # asked.
+            incumbent=result.get("name1_supplied") or record.name1,
+            variants=ror_res.get("name_variants"),
         )
         # Fix D — what ROR says this organisation is called, where it is
         # registered, and which website it states. The crosswalk lane was the
@@ -7994,6 +8136,21 @@ class Orchestrator:
         # column — after this it is a question of which lane happened to write
         # first, and on a record whose Name 1 arrives in an empty slot the
         # answer is "a tier, with no input event behind it".
+        # A Name 1 cut at the field width whose tail Name 2 states again in
+        # full ("University of Florida College of Veterin" / "College of
+        # Veterinary Medicine"). The tail is the unit, so it comes off Name 1
+        # before anything reads the block: the overflow check would otherwise
+        # join the two lines into a name that says the unit twice. The
+        # `*_original` values were captured above and still hold what was
+        # supplied.
+        _name1_trimmed = strip_tail_repeated_in_name2(record.name1, record.name2)
+        if _name1_trimmed:
+            logger.info({
+                "record_id": record.record_id,
+                "step": "name1_tail_repeated_in_name2",
+                "was": record.name1, "now": _name1_trimmed,
+            })
+            record = record.model_copy(update={"name1": _name1_trimmed})
         result["name1_supplied"] = record.name1
         start = time.monotonic()
         # Fix B — so a frozen-cache miss five frames down can name the record
@@ -8090,6 +8247,18 @@ class Orchestrator:
             person_verdicts = await llm_classify_plain_names_async(
                 self._llm_client, suspicious,
             ) if suspicious else {}
+            # UC 7 Pattern B1: a titled value ("Dr. …", "Ms …") that carries
+            # no organisation word. The helper model says whether it is a
+            # person; only then is it moved to Contact.
+            titled = find_titled_names(
+                *(getattr(record, slot, None) for slot in NAME_SLOTS),
+            )
+            titled_verdicts = await classify_titled_names(
+                self._llm_client, titled,
+                names=[getattr(record, slot, None) for slot in NAME_SLOTS],
+                city=record.city,
+                model=self._settings.enrichment_helper_model,
+            )
 
             pre = preprocess_record(
                 name1=record.name1,
@@ -8108,6 +8277,7 @@ class Orchestrator:
                 city=record.city,
                 region=record.state,
                 llm_person_verdicts=person_verdicts,
+                titled_person_verdicts=titled_verdicts,
             )
 
             if pre.use_cases:
@@ -8289,6 +8459,11 @@ class Orchestrator:
                 result["_ev_overflow"] = True
             if any("email-conflict" == f for f in pre.flags):
                 result["_ev_email_conflict"] = True
+            # Titled values left in a name slot because nothing could say
+            # whether they are a person. Values, not slots: the flag is raised
+            # on whichever slot still holds one at the end.
+            if pre.person_unclassified:
+                result["_ev_person_unclassified"] = list(pre.person_unclassified)
             # A site qualifier preprocessing took off a name field whose place
             # the record's own address contradicts. The name is already
             # settled; this is the question the pipeline cannot answer and a
@@ -8578,6 +8753,12 @@ class Orchestrator:
                                 child_match.get("name"),
                                 registry="ROR",
                             )
+                            # Matched from this organisation's own child
+                            # list: ROR states the containment.
+                            if result.get("ror_id"):
+                                result.setdefault(
+                                    "_src_child_parents_ror", set(),
+                                ).add(str(result["ror_id"]).strip())
 
                 else:
                     # ── ROR miss ─────────────────────────────────────

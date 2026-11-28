@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.orchestrator import Orchestrator
+from enrichment.person_classifier import SYSTEM_PROMPT as TITLED_NAME_PROMPT
 from tests.mocks.ror_mock import MockRORClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.lei_mock import MockLEIClient
@@ -69,7 +70,8 @@ class _FakeSearch:
 
 
 class _RoutingLLM:
-    """Answers the affiliation prompt; returns nothing for any other prompt."""
+    """Answers the affiliation prompt, and says a titled name is a person;
+    returns nothing for any other prompt."""
 
     def __init__(self, affiliation):
         self._affiliation = affiliation
@@ -77,6 +79,11 @@ class _RoutingLLM:
     async def extract_json(self, system, user, **kw):
         if "employer" in system.lower():
             return self._affiliation
+        # These records put "Dr. Jane Smith" in Name 1. Whether that is a
+        # person is the helper model's call (tests/test_titled_names.py);
+        # here it has to be one for the affiliation lane under test to run.
+        if system == TITLED_NAME_PROMPT:
+            return {"class": "PERSON", "confidence": 0.95, "reason": ""}
         return {}
 
     async def aclose(self):

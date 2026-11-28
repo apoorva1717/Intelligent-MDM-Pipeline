@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.orchestrator import Orchestrator
+from enrichment.person_classifier import SYSTEM_PROMPT as TITLED_NAME_PROMPT
 from tests.mocks.ror_mock import MockRORClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.lei_mock import MockLEIClient
@@ -34,6 +35,10 @@ class _NoResultSearch:
 
 class _EmptyLLM:
     async def extract_json(self, system, user, **kw):
+        # "Dr. Jane Smith" is a person only if the helper model says so
+        # (tests/test_titled_names.py); this test is about what follows.
+        if system == TITLED_NAME_PROMPT:
+            return {"class": "PERSON", "confidence": 0.95, "reason": ""}
         return {}
 
     async def aclose(self):

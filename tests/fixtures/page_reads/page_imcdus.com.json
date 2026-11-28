@@ -1,0 +1,17 @@
+{
+ "domain": "imcdus.com",
+ "fetched_at": "2026-11-25",
+ "payload": {
+  "status": 200,
+  "blocked": false,
+  "error": null,
+  "url": "https://www.imcdus.com:443/",
+  "title": "IMCD - Leading Speciality Chemicals & Ingredients Distributor",
+  "h1": "",
+  "text": "IMCD - Leading Speciality Chemicals & Ingredients Distributor [/impressum] IMCD - Leading Speciality Chemicals & Ingredients Distributor IMCD - Leading Speciality Chemicals & Ingredients Distributor",
+  "paths": [
+   "/",
+   "/impressum"
+  ]
+ }
+}

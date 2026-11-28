@@ -34,7 +34,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from enrichment.locality import split_site_suffix
+from enrichment.locality import place_context, split_site_suffix
 from enrichment.preprocess import dba_payload
 from enrichment.tier2_canonical import subject_preserved
 from enrichment.tier3_llm import _is_address_like_name
@@ -245,10 +245,10 @@ def evaluate(
 
     # The record's own geography, so a registry naming the same entity by its
     # region is not read as naming a different one. See `classify_name_change`.
-    context = tuple(
-        v for v in (
-            result.get("city"), result.get("region"), result.get("state"),
-        ) if v
+    # Both spellings of a US state ("TX" and "Texas") — see `place_context`.
+    context = place_context(
+        result.get("city"), result.get("region") or result.get("state"),
+        country or result.get("country_region_key") or result.get("country"),
     )
     # A DBA-marked slot is compared on its PAYLOAD. "DBA Olin E Teague Vet
     # CTR" carries a marker that states the KIND of name and an SAP

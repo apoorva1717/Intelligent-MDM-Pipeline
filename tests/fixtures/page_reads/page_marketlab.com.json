@@ -1,0 +1,16 @@
+{
+ "domain": "marketlab.com",
+ "fetched_at": "2026-11-25",
+ "payload": {
+  "status": 200,
+  "blocked": false,
+  "error": null,
+  "url": "https://www.marketlab.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": [
+   "/"
+  ]
+ }
+}

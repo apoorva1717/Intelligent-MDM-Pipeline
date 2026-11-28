@@ -297,6 +297,11 @@ async def fetch_pages(
         "title": "", "h1": "", "text": "", "paths": [],
     }
     if not result.ok or result.content is None:
+        # A root that did not answer is not recorded: this cache is durable,
+        # and a timeout today is not what the site says tomorrow.
+        if getattr(result, "transient", False):
+            payload["fetched_at"] = None
+            return payload
         cache.set(domain, payload)
         payload["fetched_at"] = cache.fetched_at(domain)
         return payload

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from urllib.parse import urlparse
 
 from rapidfuzz import fuzz
@@ -345,6 +346,24 @@ _KEEP_UPPER_ACRONYMS |= _UNIVERSITY_ACRONYMS
 _KEEP_UPPER_ACRONYMS |= set(PARENT_ORG_ACRONYMS)
 _VOWELS = set("AEIOU")
 
+# Letters that carry no combining mark to strip, mapped to the vowel they are.
+_UNDECOMPOSED_VOWELS = str.maketrans({"Ø": "O", "Æ": "A", "Œ": "O"})
+
+
+def _fold_letters(letters: str) -> str:
+    """*letters* upper-cased with diacritics removed, for the SHAPE tests only.
+
+    The shape rules below ask "does this token carry a vowel" and "could its
+    opening consonants start a syllable", and they ask it of A-Z. Asked of
+    "ÖSTER" they saw three opening consonants and no word; asked of "MALMÖ"
+    with the Ö dropped they saw "MALM". Folding answers the question for the
+    letter the accent sits on. Never used to build an output value.
+    """
+    decomposed = unicodedata.normalize("NFD", letters.upper())
+    return "".join(
+        ch for ch in decomposed if not unicodedata.combining(ch)
+    ).translate(_UNDECOMPOSED_VOWELS)
+
 # Short English words that occur in organisation names. The casing rule below
 # needs to tell "GAS" (a word) from "RECG" (a code), and length alone cannot:
 # both are short, both are all-caps in an ALL-CAPS field. Before this list the
@@ -506,7 +525,7 @@ def _shape_says_acronym(letters: str) -> bool:
     """
     if not letters:
         return False
-    upper = letters.upper()
+    upper = _fold_letters(letters)
     # A four-letter token ending in two consonants: "UTSW", "VAMC", "VISN",
     # "RECG". A four-letter WORD carries a vowel in its final pair — "Ames",
     # "Sven", "Labs" — which is what separates the two without asking length
@@ -545,7 +564,9 @@ def _split_on_joiners(token: str, joiners: str) -> list[str]:
 
 def _case_segment(seg: str) -> str:
     """Case one hyphen-free segment, preserving acronyms/connectors."""
-    letters = re.sub(r"[^A-Za-z]", "", seg)
+    # Every letter, not A-Z: "MALMÖ" is five letters, and counting four of
+    # them read it as an acronym.
+    letters = "".join(ch for ch in seg if ch.isalpha())
     upper = letters.upper()
     if not letters:
         return seg
@@ -570,6 +591,13 @@ def _case_segment(seg: str) -> str:
         return seg  # short → assume acronym: IBM, MRI, LLC, USA, HCA
     if _shape_says_acronym(letters):
         return seg
+    # A legal form with a fixed spelling ("KGAA" -> "KGaA"). Asked last, so a
+    # token the rules above keep upper-case is still kept: this only replaces
+    # the capitalise below, whose "Kgaa" is mixed case and so is never
+    # corrected by `normalise_case` afterwards.
+    form = _LEGAL_FORM_TOKENS.get(letters.lower())
+    if form and letters in seg:
+        return seg.replace(letters, form)
     return _mc_name(seg.capitalize())
 
 
@@ -740,6 +768,21 @@ _CANONICAL_TOKEN_FORMS: dict[str, str] = {
     "mr": "Mr", "mrs": "Mrs", "prof": "Prof",
 }
 
+# Legal forms the table above did not know, so the title-caser wrote them as
+# words: "MERCK KGAA" shipped as "Merck Kgaa". NAME fields only — in an address
+# line a short token is something else as often as it is a legal form.
+#
+# "pty" is deliberately absent. "PTY 852700" is a Panama forwarding code, it
+# turns up in name slots as well as street lines, and an upper-case "PTY"
+# before "Ltd" is not wrong.
+_LEGAL_FORM_TOKENS: dict[str, str] = {
+    "kgaa": "KGaA", "mbh": "mbH", "ohg": "OHG", "ug": "UG",
+    "plc": "PLC", "llp": "LLP", "lp": "LP", "pllc": "PLLC",
+    "sarl": "SARL", "srl": "SRL", "sas": "SAS", "bvba": "BVBA",
+    "oyj": "Oyj", "pte": "Pte", "pvt": "Pvt",
+    "ltda": "Ltda", "sdn": "Sdn", "bhd": "Bhd",
+}
+
 # Bounded, explicit list. A general Roman-numeral regex accepts ordinary words
 # ("MIX" parses as 1009), so the numerals are enumerated instead.
 _ROMAN_NUMERALS = {
@@ -811,6 +854,8 @@ def _case_core(core: str, *, mode: str, first: bool) -> str:
 
     if lowered in _CANONICAL_TOKEN_FORMS:
         return _CANONICAL_TOKEN_FORMS[lowered]
+    if mode == "name" and lowered in _LEGAL_FORM_TOKENS:
+        return _LEGAL_FORM_TOKENS[lowered]
     if upper in _ROMAN_NUMERALS:
         return upper
     # A connector is only lower-cased mid-value; leading it, it is a word.
@@ -820,12 +865,13 @@ def _case_core(core: str, *, mode: str, first: bool) -> str:
         return upper
     if is_upper:
         letter_count = len(letters)
+        folded = _fold_letters(core)
         # Vowel-less short token: an acronym, not a word (IBM, MRI, PLLC).
-        if letter_count <= 5 and not (set(upper) & _VOWELS):
+        if letter_count <= 5 and not (set(folded) & _VOWELS):
             return core
         # Vowel-bearing but unsayable: "MLRA", "NRLF". Both modes — a token no
         # English word could open is not a word in a street line either.
-        if _unpronounceable(upper):
+        if _unpronounceable(folded):
             return core
         # The four-letter rule, shared with `_case_segment` through
         # `_shape_says_acronym` rather than copied a third time. This pass runs
@@ -882,7 +928,10 @@ def _case_token(token: str, *, mode: str, first: bool) -> str:
     """
     if any(ch.isdigit() for ch in token):
         return token  # "MS-4", "450", "3M" — never re-cased
-    m = re.match(r"^(?P<pre>[^0-9A-Za-z]*)(?P<core>.*?)(?P<post>[^0-9A-Za-z]*)$", token)
+    # `[\W_]` and not `[^0-9A-Za-z]`: an accented letter is a letter. Read as
+    # punctuation, the Ö of "ÖSTERREICH" was split off as a prefix and the
+    # rest cased without it — "ÖSterreich", and "UniversitÉ" at the other end.
+    m = re.match(r"^(?P<pre>[\W_]*)(?P<core>.*?)(?P<post>[\W_]*)$", token)
     if not m or not m.group("core"):
         return token
     if token.lower() in _CASE_EXCEPTIONS:  # whole-token known forms: "AT&T"

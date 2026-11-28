@@ -481,8 +481,12 @@ def _extract_care_of(text: str) -> tuple[str, str | None]:
     return _strip_residue(new), value or None
 
 
+#: The keyword is a whole word: without the boundary "Gate" matched the start
+#: of "Gateway Blvd" and the street went to the unloading point. "Docks" is
+#: spelled out because the missing boundary was also what matched it
+#: ("Docks N1-N7").
 _LOGISTICS_KEYWORD_RE = re.compile(
-    r"^\s*(?:Loading\s+Dock|Dock|Gate|Warehouse|Shipping|Receiving)"
+    r"^\s*(?:Loading\s+Docks?|Docks?|Gate|Warehouse|Shipping|Receiving)\b"
     r"(?:\s*[:\-]?\s*(.+))?$",
     re.IGNORECASE,
 )

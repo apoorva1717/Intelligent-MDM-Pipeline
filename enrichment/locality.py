@@ -144,6 +144,33 @@ def region_label(value: str | None) -> str:
     return f"{text} ({expanded})" if expanded and expanded.lower() != text.lower() else text
 
 
+def place_context(
+    city: str | None, region: str | None, country: str | None = None,
+) -> tuple[str, ...]:
+    """The record's own geography, as words an identity check may discount.
+
+    ``classify_name_change`` treats a token the record states elsewhere as
+    geography rather than identity, and it compares words: handed the region
+    as the record holds it, "TX" never met "Texas", so "M.D. Anderson Cancer
+    Center" in Houston, TX against "The University of Texas MD Anderson Cancer
+    Center" read as a name that had gained a word. The region therefore
+    travels in both spellings.
+
+    The expansion is :data:`US_REGION_CODES`, under the licence that map
+    already carries — a bare two-letter Region is the state — and only for a
+    record that is in the US or states no country: "DE" on a German record is
+    not Delaware.
+    """
+    out = [str(v).strip() for v in (city, region) if v and str(v).strip()]
+    code = strip_subdivision_prefix(region).strip(". ").lower()
+    in_us = not (country and str(country).strip()) or normalise_country(country) in (
+        "us", "usa", "united states", "united states of america",
+    )
+    if in_us and code in US_REGION_CODES:
+        out.append(US_REGION_CODES[code])
+    return tuple(dict.fromkeys(out))
+
+
 def normalise_region(value: str | None) -> str:
     """A region normalised so "US-TX", "TX" and "Texas" compare equal.
 

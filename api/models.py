@@ -826,14 +826,8 @@ _ECHO_FROM_INPUT: dict[str, str] = {
 _RECORD_TYPES = ("research_institution", "company", "unknown")
 
 
-def echo_result(record: EnrichmentRecord) -> EnrichmentResult:
-    """An already-enriched record, returned exactly as it arrived.
-
-    Every output column is filled from the record itself — its input fields,
-    or ``record.echo`` for the columns only enrichment writes — so a caller
-    that stores every column (the Legacy merge overwrites them all) gets back
-    what it sent instead of blanks. Nothing is recomputed.
-    """
+def _echo_values(record: EnrichmentRecord) -> dict[str, Any]:
+    """Every output column of *record*, read from the record itself."""
     values: dict[str, Any] = {}
     for field, value in record.echo.items():
         if field == "flag_for_review":
@@ -854,11 +848,42 @@ def echo_result(record: EnrichmentRecord) -> EnrichmentResult:
         value = getattr(record, source)
         if value is not None or field not in values:
             values[field] = value
+    return values
+
+
+def echo_result(record: EnrichmentRecord) -> EnrichmentResult:
+    """An already-enriched record, returned exactly as it arrived.
+
+    Every output column is filled from the record itself — its input fields,
+    or ``record.echo`` for the columns only enrichment writes — so a caller
+    that stores every column (the Legacy merge overwrites them all) gets back
+    what it sent instead of blanks. Nothing is recomputed.
+    """
     return EnrichmentResult(
-        **values,
+        **_echo_values(record),
         record_id=record.record_id,
         enriched=True,
         enrichment_status="skipped",
+    )
+
+
+def failed_result(record: EnrichmentRecord, error: str) -> EnrichmentResult:
+    """A record whose enrichment raised, returned exactly as it arrived.
+
+    The same echo as :func:`echo_result`, for the same reason: the Legacy merge
+    overwrites every column, so a column left blank here blanks the row it was
+    read from. Nothing a half-finished run produced is kept — the record is
+    not marked enriched, so the next run starts again from this input.
+    """
+    values = _echo_values(record)
+    values.pop("error", None)
+    values.pop("enriched", None)
+    return EnrichmentResult(
+        **values,
+        record_id=record.record_id,
+        enriched=False,
+        enrichment_status="failed",
+        error=error,
     )
 
 

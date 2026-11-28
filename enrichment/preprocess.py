@@ -131,6 +131,11 @@ class PreprocessResult:
     # dropped with the text. Rendered as `name-states-another-site`; the first
     # such conflict wins, and it reads "Name 2 states X; record says Y".
     site_conflict: str | None = None
+    #: Titled name-block values ("Dr. Hollis") left in place because nothing
+    #: could say whether they name a person or an organisation. Values and
+    #: not slot names, for the same reason `street_sourced_values` is.
+    #: Rendered as `person-unclassified`.
+    person_unclassified: list[str] = field(default_factory=list)
 
     def note(self, uc: int, reason: str) -> None:
         if uc not in self.use_cases:
@@ -1111,6 +1116,75 @@ _PHONE_RE = re.compile(
 _OPAQUE_CODE_TOKEN_RE = re.compile(r"^(?:\d{4,}|[A-Za-z]{1,4}-?\d{2,})$")
 
 
+#: A label left dangling once its number is gone ("... CP 850 283 7143":
+#: commercial phone; DSN is the military network).
+_PHONE_LABEL_TAIL_RE = re.compile(
+    r"\s+(?:cp|comm|dsn|tel|telephone|phone|fax|ph)\.?[:#]?\s*$", re.IGNORECASE,
+)
+_YEAR_TOKEN_RE = re.compile(r"^(?:19|20)\d{2}$")
+
+
+def _strip_name1_junk(value: str) -> str:
+    """Strip URLs, phone/fax numbers and TRAILING opaque codes from Name 1.
+
+    Name 1 is the organisation, so the rule is narrower than
+    `_strip_dept_slot_junk`: a code is removed only from the end of the value
+    and only while at least two words of name stay in front of it ("A123
+    Systems" and "1800 Flowers" start with theirs and keep it), a year is not
+    a code ("Expo 2025"), and a value that would be left without a word is
+    returned untouched — a Name 1 that is ONLY a code is UC 10's to flag.
+    """
+    out = _URL_RE.sub(" ", value)
+    had_phone = bool(_PHONE_RE.search(out))
+    out = _PHONE_RE.sub(" ", out)
+    out = re.sub(r"\s+", " ", out).strip(" ,;/|-")
+    if had_phone:
+        out = _PHONE_LABEL_TAIL_RE.sub("", out).strip(" ,;/|-")
+    tokens = out.split()
+    while len(tokens) > 2:
+        last = tokens[-1].strip(",;:|/#")
+        if not _OPAQUE_CODE_TOKEN_RE.match(last) or _YEAR_TOKEN_RE.match(last):
+            break
+        tokens.pop()
+    out = " ".join(tokens).strip(" ,;/|-")
+    if not re.search(r"[A-Za-z]{2,}", out):
+        return value
+    return out if out != re.sub(r"\s+", " ", value).strip() else value
+
+
+def strip_tail_repeated_in_name2(name1: str | None, name2: str | None) -> str | None:
+    """Name 1 without a tail that Name 2 states again, or None when the rule
+    does not apply.
+
+    "University of Florida College of Veterin" / "College of Veterinary
+    Medicine": Name 1 ran to the field width, was cut mid-word, and Name 2
+    then gives the unit in full. The tail of Name 1 is the beginning of
+    Name 2, so it is the unit, not part of the organisation's name.
+
+    Deliberately tight: Name 1 must reach the field width (it was cut), the
+    repeated run is at least two words, every word but the last is equal and
+    the last is equal or a cut-off beginning of Name 2's word, and at least
+    two words of Name 1 remain. "Harvard Medical School" / "Medical School"
+    is not at the width and is left alone.
+    """
+    from enrichment.name_repack import NAME_FIELD_WIDTH
+
+    if not (name1 and name2) or len(name1.strip()) < NAME_FIELD_WIDTH - 1:
+        return None
+
+    def fold(token: str) -> str:
+        return re.sub(r"[^\w&]+", "", token).casefold()
+
+    first, second = name1.split(), name2.split()
+    for k in range(min(len(first) - 2, len(second)), 1, -1):
+        tail, head = [fold(t) for t in first[-k:]], [fold(t) for t in second[:k]]
+        if tail[:-1] != head[:-1] or not tail[-1]:
+            continue
+        if tail[-1] == head[-1] or (len(tail[-1]) >= 3 and head[-1].startswith(tail[-1])):
+            return " ".join(first[:-k]).strip(" ,;/|-") or None
+    return None
+
+
 def _strip_dept_slot_junk(value: str) -> str | None:
     """Strip URLs, phone/fax numbers and standalone opaque codes from a
     department-slot value, returning the tidied remainder (or None).
@@ -1810,14 +1884,54 @@ def _strip_contact_trailing_junk(name: str) -> str:
     return name.strip(" ,.;:-")
 
 
-def _extract_contact_from_field(text: str, allow_llm: bool = False, llm_client=None) -> tuple[str | None, str, str | None]:
+def _titled_name_core(text: str | None) -> str | None:
+    """*text* with trailing credentials removed, when it is title + name."""
+    if not text or not text.strip():
+        return None
+    core = _CREDENTIALS_RE.sub("", text.strip()).strip(" ,;")
+    return core if _TITLE_PREFIX_RE.match(core) else None
+
+
+def _names_an_organisation(text: str) -> bool:
+    """A legal form or an organisation word: "Dr. Maisch GmbH", "MS
+    Technologies Inc", "MS Core Facility". The title pattern matches all
+    three, and none of them is a person."""
+    return bool(_ORG_SIGNAL_RE.search(text) or _has_legal_suffix(text))
+
+
+def find_titled_names(*names: str | None) -> list[str]:
+    """Titled name-block values the organisation rule cannot settle.
+
+    These are what the orchestrator asks the helper model about
+    (``enrichment.person_classifier``) before preprocessing runs; the answers
+    come back in as ``titled_person_verdicts``, keyed by the lowercased value.
+    """
+    out: list[str] = []
+    for val in names:
+        core = _titled_name_core(val)
+        if core and not _names_an_organisation(core) and core not in out:
+            out.append(core)
+    return out
+
+
+def _extract_contact_from_field(
+    text: str, allow_llm: bool = False, llm_client=None,
+    titled_person_verdicts: dict[str, str] | None = None,
+) -> tuple[str | None, str, str | None]:
     """Attempt to extract a contact person from *text*.
 
     Returns ``(contact_or_None, text_after_removal, reason)``.
 
     Strategy:
       Pattern B1 — starts with a known title (Dr., Prof., ...) and
-                   otherwise matches a person-name shape. Deterministic.
+                   otherwise matches a person-name shape. Never a value
+                   that names an organisation. With
+                   ``titled_person_verdicts`` the helper model's verdict
+                   decides the rest: only "person" is extracted, and
+                   "unsure" comes back with the reason
+                   ``titled-unclassified`` and the text untouched.
+                   Without it (a caller with no model) the pattern
+                   decides, as before.
       Pattern B2 — a plain 2-3 word capitalised token with NO org
                    signals, NO address, NO email. Optionally asks the
                    LLM to classify person vs organisation.
@@ -1835,7 +1949,18 @@ def _extract_contact_from_field(text: str, allow_llm: bool = False, llm_client=N
     # first so "Dr. Jane Smith, PhD" still matches → contact "Dr. Jane Smith".
     core = _CREDENTIALS_RE.sub("", stripped).strip(" ,;")
     if _TITLE_PREFIX_RE.match(core):
-        return core, "", "title-prefix"
+        if _names_an_organisation(core):
+            return None, text, None
+        if titled_person_verdicts is None:
+            return core, "", "title-prefix"
+        verdict = titled_person_verdicts.get(core.lower())
+        if verdict == "person":
+            return core, "", "title-prefix"
+        if verdict in ("organisation", "person_business"):
+            return None, text, None
+        # No verdict, or one below the confidence bar. Left where it is:
+        # moving it empties the slot on a guess.
+        return None, text, "titled-unclassified"
 
     # Pattern B2: plain name without title. Only if:
     #   - no org signal words
@@ -1893,6 +2018,7 @@ def preprocess_record(
     city: str | None = None,
     region: str | None = None,
     llm_person_verdicts: dict[str, str] | None = None,
+    titled_person_verdicts: dict[str, str] | None = None,
 ) -> PreprocessResult:
     """Run all deterministic preprocessing.
 
@@ -1900,6 +2026,11 @@ def preprocess_record(
     synchronously from here, so the orchestrator runs an async
     pre-pass over suspicious name fields and passes the verdicts in
     via ``llm_person_verdicts`` (keyed by lowercased text).
+
+    ``titled_person_verdicts`` is the same arrangement for titled values
+    (UC 7 Pattern B1, :func:`find_titled_names`). ``None`` means no model was
+    asked and the title pattern decides; a dict — even an empty one — means
+    only a "person" verdict moves a titled value to Contact.
 
     ``city`` / ``region`` are the record's own place, read by UC 12 to decide
     whether a trailing "- <City>, <ST>" on a name names a place at all. They
@@ -2586,7 +2717,14 @@ def preprocess_record(
             continue
 
         # Pattern A + B1 (deterministic)
-        extracted, remaining, reason = _extract_contact_from_field(val)
+        extracted, remaining, reason = _extract_contact_from_field(
+            val, titled_person_verdicts=titled_person_verdicts,
+        )
+        if reason == "titled-unclassified":
+            res.person_unclassified.append(val)
+            res.note(7, f"{field_name} left in place — could not tell whether "
+                        f"{val!r} is a person or an organisation")
+            reason = None
 
         # Pattern B2: check LLM verdict if available — against the raw value,
         # then against a normalised person candidate (credentials stripped,
@@ -2671,6 +2809,15 @@ def preprocess_record(
         if cleaned != val:
             res.note(13, f"{slot} junk stripped (was {val!r})")
             setattr(res, slot, cleaned)
+
+    # Name 1 carries the same residue ("US Dept of Defense CP 850 283 7143").
+    # Narrower than the slots below it, because here a code can BE the name:
+    # see `_strip_name1_junk`.
+    if res.name1 and res.name1.strip():
+        cleaned = _strip_name1_junk(res.name1)
+        if cleaned != res.name1:
+            res.note(13, f"name1 junk stripped (was {res.name1!r})")
+            res.name1 = cleaned
 
     # Same residual cleanup for the street slots — URLs and phone/fax
     # numbers only (opaque codes are left alone so street numbers survive).

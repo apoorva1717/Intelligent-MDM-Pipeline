@@ -56,7 +56,7 @@ from config import Settings
 # reimplemented — the two decisions have to agree or a proposal is a
 # confirmation to one of them and a rewrite to the other.
 from dedup.signatures import normalize_key
-from enrichment.locality import normalise_country
+from enrichment.locality import normalise_country, place_context
 from enrichment.search_terms import clean_name2_phrase
 # The Tier 3 address-like-name guard. Imported, never reimplemented: a NAME
 # slot holding street content is one rule, and two copies of it would drift.
@@ -674,7 +674,12 @@ async def run_grounded_resolver(
             # and that is an unanswered question, not a contradiction. Only
             # `different` refuses, and even then the proposal is kept so the
             # flag can carry it.
-            verdicts[field] = classify_name_change(originals.get(field), value)
+            # With the record's own city and state, so a place word the
+            # canonical name adds or drops is read as geography — the same
+            # context the write gate gives this check a moment later.
+            verdicts[field] = classify_name_change(
+                originals.get(field), value, place_context(city, state, country),
+            )
             if verdicts[field] == DIFFERENT:
                 result.dropped[field] = "identity_not_preserved"
                 result.suggestions[field] = value

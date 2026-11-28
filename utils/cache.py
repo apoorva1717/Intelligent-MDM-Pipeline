@@ -278,6 +278,7 @@ class DiskCache:
         self.disk_hits = 0
         self.memory_hits = 0
         self.recorded = 0
+        self.write_failures = 0
         #: Keys a frozen run wanted and did not have. Counted for the batch
         #: summary; each one is also traced at the moment it happens.
         self.frozen_misses = 0
@@ -419,8 +420,16 @@ class DiskCache:
                 encoding="utf-8",
             )
             self.recorded += 1
-        except Exception:  # noqa: BLE001 — a fixture we cannot write is not fatal
-            pass
+        except Exception as exc:  # noqa: BLE001 — a fixture we cannot write is not fatal
+            # Not fatal, but not silent: the value is served from memory for
+            # this process and is gone for the next one. One warning per
+            # store — an unwritable directory fails every write after it too.
+            self.write_failures += 1
+            log = logger.warning if self.write_failures == 1 else logger.debug
+            log(
+                "cache write failed (%s) key=%r path=%s: %s",
+                self.namespace, key, path, exc,
+            )
 
     @property
     def stats(self) -> dict[str, int]:

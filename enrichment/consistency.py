@@ -81,6 +81,12 @@ SOURCE_KEYS: tuple[str, ...] = (
     "_src_locality_ror",
     "_src_locality_gleif",
     "_src_stated_websites",
+    # Every name the registry publishes for the matched entity, and the ROR
+    # parents of a department the record carries. Read by the registry region
+    # rule (`_refuse_region_contradicted_registry_match`) and by nothing else.
+    "_src_variants_ror",
+    "_src_variants_gleif",
+    "_src_child_parents_ror",
 )
 
 #: Source → the output fields that source authored, nulled when it loses.
@@ -334,6 +340,90 @@ def reset_consistency_counters() -> None:
     _registry_agreements = 0
 
 
+#: Registry label -> (its locality evidence, its identifier, the other's).
+_LOCALITY_SOURCES: tuple[tuple[str, str, str, str], ...] = (
+    ("GLEIF", "_src_locality_gleif", "lei_id", "ror_id"),
+    ("ROR", "_src_locality_ror", "ror_id", "lei_id"),
+)
+
+
+def location_mismatch_text(lines: Any) -> str | None:
+    """The advisory's detail for the ``registry_location_mismatch`` lines in
+    *lines*: one clause per registry, or None when there is none."""
+    parts = [
+        f"{line['registry']} {line['detail']}" for line in lines or ()
+        if line.get("step") == "registry_location_mismatch"
+    ]
+    return " and ".join(parts) or None
+
+
+def registry_location_findings(
+    result: Any, *, _quiet: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """One line per registry whose locality contradicts the record.
+
+    EVERY registry on the record is asked, each about its own address. The
+    check used to stop at the first one with a finding, GLEIF before ROR, so a
+    record carrying both was judged on GLEIF's address alone — usually the
+    incorporation address — and ROR's was never read, whether it agreed with
+    the record or not.
+
+    A registry whose identifier is no longer on the record, while the other's
+    is, is skipped: the cross-source gate has already dropped it, and its
+    address says nothing about the match that survived.
+
+    Sets ``_ev_registry_location_mismatch`` from the mismatch lines (the trace
+    lines raise no flag). The rule for what a contradiction is worth is on
+    :func:`apply_registry_location_check`.
+    """
+    global _location_unconfirmed
+
+    # Observations the comparator declined to act on — a city difference
+    # inside an agreeing region. They are the evidence for the granularity
+    # rule, so they are traced whether or not anything else happened on the
+    # record; a rule that silently forgives leaves nothing to audit.
+    quiet = _quiet if _quiet is not None else []
+    findings: list[dict[str, Any]] = []
+
+    for registry, key, own_id, other_id in _LOCALITY_SOURCES:
+        info = result.get(key)
+        if not isinstance(info, dict):
+            continue
+        if not result.get(own_id) and result.get(other_id):
+            continue
+        action = location_check_action(info.get("verdict"), info.get("tier"))
+        if action not in (LOCATION_ACTION_TRACE, LOCATION_ACTION_FLAG):
+            for note in info.get("notes") or []:
+                quiet.append({"registry": registry, "note": note})
+            continue
+        detail = info.get("detail") or "the registry places it elsewhere"
+        tier = info.get("tier")
+        line = {
+            "record_id": result.get("record_id"),
+            "registry": registry,
+            "detail": detail,
+            "scope": info.get("scope"),
+            "name_match_tier": tier,
+            "notes": info.get("notes") or [],
+        }
+        # THE trigger, for every lane. `location_check_action` is the one
+        # implementation; this loop no longer knows the rule, only how to act
+        # on its answer. See `enrichment.registry_match`.
+        if action == LOCATION_ACTION_TRACE:
+            _location_unconfirmed += 1
+            line["step"] = "registry_location_unconfirmed"
+        else:
+            line["step"] = "registry_location_mismatch"
+        logger.info(line)
+        trace_logger.info(json.dumps(line, default=str))
+        findings.append(line)
+
+    text = location_mismatch_text(findings)
+    if text:
+        result["_ev_registry_location_mismatch"] = text
+    return findings
+
+
 def apply_registry_location_check(result: Any) -> dict[str, Any] | None:
     """Fix D(2) — flag a registry match whose locality contradicts the record.
 
@@ -363,51 +453,15 @@ def apply_registry_location_check(result: Any) -> dict[str, Any] | None:
 
     (A contradiction on a short name that had NO corroborating signal never
     reaches here at all: Fix C(3) refused that match outright in the client.)
+
+    Returns the first finding, GLEIF before ROR. A record that carries both
+    registries can have one for each — :func:`registry_location_findings`
+    returns them all, and is what ``finalise`` acts on.
     """
-    global _location_unconfirmed
-
-    # Observations the comparator declined to act on — a city difference
-    # inside an agreeing region. They are the evidence for the granularity
-    # rule, so they are traced whether or not anything else happened on the
-    # record; a rule that silently forgives leaves nothing to audit.
     quiet: list[dict[str, Any]] = []
-
-    for key, registry in (
-        ("_src_locality_gleif", "GLEIF"),
-        ("_src_locality_ror", "ROR"),
-    ):
-        info = result.get(key)
-        if not isinstance(info, dict):
-            continue
-        action = location_check_action(info.get("verdict"), info.get("tier"))
-        if action not in (LOCATION_ACTION_TRACE, LOCATION_ACTION_FLAG):
-            for note in info.get("notes") or []:
-                quiet.append({"registry": registry, "note": note})
-            continue
-        detail = info.get("detail") or "the registry places it elsewhere"
-        tier = info.get("tier")
-        line = {
-            "record_id": result.get("record_id"),
-            "registry": registry,
-            "detail": detail,
-            "scope": info.get("scope"),
-            "name_match_tier": tier,
-            "notes": info.get("notes") or [],
-        }
-        # THE trigger, for every lane. `location_check_action` is the one
-        # implementation; this loop no longer knows the rule, only how to act
-        # on its answer. See `enrichment.registry_match`.
-        if action == LOCATION_ACTION_TRACE:
-            _location_unconfirmed += 1
-            line["step"] = "registry_location_unconfirmed"
-            logger.info(line)
-            trace_logger.info(json.dumps(line, default=str))
-            return line
-        result["_ev_registry_location_mismatch"] = f"{registry} {detail}"
-        line["step"] = "registry_location_mismatch"
-        logger.info(line)
-        trace_logger.info(json.dumps(line, default=str))
-        return line
+    findings = registry_location_findings(result, _quiet=quiet)
+    if findings:
+        return findings[0]
 
     if quiet:
         line = {
@@ -437,6 +491,16 @@ def record_registry_identity(
     key = "gleif" if registry.lower() in ("gleif", "lei") else "ror"
     if name and str(name).strip():
         result[f"_src_name_{key}"] = str(name).strip()
+    published = [
+        str(v).strip()
+        for v in (
+            *(res.get("name_variants") or ()), *(res.get("entity_names") or ()),
+            res.get("official_name"), res.get("legal_name"), name,
+        )
+        if v and str(v).strip()
+    ]
+    if published:
+        result[f"_src_variants_{key}"] = list(dict.fromkeys(published))
     # The official website the registry STATES for this entity — ROR's
     # `links[]`, already parsed into `website` by the client. Retained rather
     # than consumed at the point the domain is first proposed, because the

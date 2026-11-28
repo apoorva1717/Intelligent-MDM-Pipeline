@@ -1,0 +1,17 @@
+{
+ "domain": "supportfrenchhospital.org",
+ "fetched_at": "2026-11-25",
+ "payload": {
+  "status": 200,
+  "blocked": false,
+  "error": null,
+  "url": "https://www.supportfrenchhospital.org/",
+  "title": "French Hospital Medical Center Foundation - French Hospital Medical Center Foundation",
+  "h1": "",
+  "text": "French Hospital Medical Center Foundation - French Hospital Medical Center Foundation [/impressum] French Hospital Medical Center Foundation - French Hospital Medical Center Foundation French Hospital Medical Center Foundation - French Hospital Medical Center Foundation",
+  "paths": [
+   "/",
+   "/impressum"
+  ]
+ }
+}

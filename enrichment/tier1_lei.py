@@ -90,8 +90,9 @@ _TOKEN_SPLIT_RE = re.compile(r"[a-z0-9]+")
 
 #: How many ``fuzzycompletions`` candidates are resolved to their full
 #: lei-record. A CALL budget, not a quality knob: each one costs a further
-#: GLEIF request. The five taken are the five with the smallest LEI, not the
-#: first five returned — see :func:`_fuzzy_lookup`.
+#: GLEIF request. The five taken are the five whose name is most similar to
+#: the query (the LEI breaks ties), not the first five returned — see
+#: :func:`_fuzzy_lookup`.
 _FUZZY_RESOLVE_LIMIT = 5
 
 
@@ -746,20 +747,34 @@ async def _fuzzy_lookup(
     # one record of the chemspeed batch changed its answer — AkzoNobel, which
     # saw a different five completions and so a different LEI. The double-run
     # diff could not see it; only perturbing the order could.
-    ordered: list[str] = []
-    seen: set[str] = set()
+    #
+    # Deterministic, but the LEI says nothing about the name: with more than
+    # five completions, the one that IS the name was looked at only if its id
+    # happened to sort early. "3M" resolved "3MR" and four others and never
+    # the record called "3M". Of 242 recorded searches, 36 returned more than
+    # five completions and 18 of those left the most similar one unread.
+    #
+    # So the five are the five most SIMILAR, by the same score the
+    # verification guard is about to apply, and the LEI only breaks ties. The
+    # completion carries the legal name it matched on, so ranking costs no
+    # request, and it is still the same five whatever order GLEIF lists them.
+    similarity: dict[str, float] = {}
     for comp in completions:
         rel = (
             ((comp.get("relationships") or {}).get("lei-records") or {})
             .get("data") or {}
         )
         lei = rel.get("id")
-        if lei and lei not in seen:
-            seen.add(lei)
-            ordered.append(lei)
+        if not lei:
+            continue
+        value = str((comp.get("attributes") or {}).get("value") or "")
+        score = _name_match_score(name, value) if value.strip() else 0.0
+        # One LEI can be listed under several of its names; its best counts.
+        similarity[lei] = max(score, similarity.get(lei, 0.0))
+    ordered = sorted(similarity, key=lambda lei: (-similarity[lei], lei))
 
     candidate_records: list[dict[str, Any]] = []
-    for lei in sorted(ordered)[:_FUZZY_RESOLVE_LIMIT]:
+    for lei in ordered[:_FUZZY_RESOLVE_LIMIT]:
         try:
             rec_data = await _get_json(
                 client, f"{records_url}/{lei}", None, max_retries,

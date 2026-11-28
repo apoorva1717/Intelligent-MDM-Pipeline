@@ -1,0 +1,14 @@
+{
+ "domain": "daylightsolutions.com",
+ "fetched_at": "2026-11-25",
+ "payload": {
+  "status": 403,
+  "blocked": true,
+  "error": null,
+  "url": "https://www.daylightsolutions.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

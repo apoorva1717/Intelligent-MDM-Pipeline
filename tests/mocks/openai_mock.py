@@ -120,6 +120,11 @@ class MockOpenAIClient:
             return self._mock_tier3(user_prompt, prompt_lower)
         elif '"kind": "person"' in prompt_lower or prompt_lower.startswith("text:"):
             return self._mock_person_classifier(user_prompt)
+        elif prompt_lower.startswith("class: person (a private person)"):
+            # The titled-name classifier (enrichment/person_classifier.py).
+            # Its candidates carry no organisation word by construction, so
+            # the mock reads every one of them as a person.
+            return {"class": "PERSON", "confidence": 0.95, "reason": "mock"}
 
         logger.warning("[MOCK] OpenAI: unrecognised prompt structure, returning generic response")
         return {"confidence": "low", "reasoning": "Mock fallback — unrecognised prompt"}

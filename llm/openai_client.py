@@ -555,3 +555,79 @@ class OpenAIClient:
             return parsed
 
         raise ValueError("LLM JSON extraction failed after retries")  # pragma: no cover
+
+    async def classify_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        *,
+        model: str,
+        schema: dict[str, Any],
+        schema_name: str,
+        max_tokens: int = 150,
+        reasoning_effort: str = "none",
+    ) -> dict[str, Any]:
+        """One short classification on *model*, answered in *schema*.
+
+        For the helper classifiers, which run on the small deployment rather
+        than on :attr:`_model`: the Responses API with a reasoning effort, a
+        strict JSON schema and no sampling parameters — the request the VAT
+        helper calls make (``vat/llm_cache.py``). Recorded in the same ``llm``
+        namespace as :meth:`extract_json`, under a key that carries the
+        deployment and the request shape, and refused the same way by a frozen
+        run. Raises on any failure; the caller decides what no answer means.
+        """
+        if llm_provider() == ANTHROPIC:
+            # No second deployment and no Responses API on this provider.
+            return await self.extract_json(system_prompt, user_prompt, max_tokens=1024)
+
+        store = None
+        cache = active_evidence_cache()
+        if cache is not None:
+            store = cache.namespace("llm")
+        key = None
+        if store is not None:
+            tag = (f"[responses reasoning={reasoning_effort} "
+                   f"max_output_tokens={max_tokens} schema={schema_name}]")
+            key = llm_disk_key(
+                deployment=model,
+                api_version=llm_cache_api_version(),
+                temperature=None,
+                top_p=LLM_TOP_P,
+                seed=None,
+                max_tokens=max_tokens,
+                system_prompt=f"{tag}\n{system_prompt}",
+                user_prompt=user_prompt,
+            )
+            recorded = store.get(key)
+            if isinstance(recorded, dict) and "response" in recorded:
+                return recorded["response"]
+            if store.replay_only:
+                raise LLMUnavailableFrozen(
+                    "no recorded completion for this prompt"
+                )
+
+        note_network_call("llm")
+        try:
+            response = await self._get_client().responses.create(
+                model=model,
+                instructions=system_prompt,
+                input=user_prompt,
+                reasoning={"effort": reasoning_effort},
+                max_output_tokens=max_tokens,
+                text={"format": {"type": "json_schema", "name": schema_name,
+                                 "schema": schema, "strict": True}},
+            )
+            parsed = json.loads(response.output_text or "")
+        except Exception as e:
+            raise RuntimeError(f"helper model call failed: {e}") from e
+        if not isinstance(parsed, dict):
+            raise RuntimeError("helper model returned no JSON object")
+
+        if store is not None and key is not None:
+            store.set(key, {
+                "response": parsed,
+                "system_head": system_prompt[:160],
+                "user_head": user_prompt[-400:],
+            })
+        return parsed

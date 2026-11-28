@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 from functools import partial
 from urllib.parse import urljoin, urlparse
@@ -35,6 +36,28 @@ REMOVE_TAGS = {"script", "style", "nav", "footer", "header", "aside", "form", "i
 _FOOTER_MAX_CHARS = 600
 #: Links kept per page with ``keep_links``.
 _MAX_LINKS = 400
+#: How long a fetch that was not recorded is remembered in memory, so one dead
+#: host does not cost a timeout per record that names it.
+_TRANSIENT_MEMO_SECONDS = 600
+
+
+def _is_transient_status(status: int | None) -> bool:
+    """True when *status* says nothing durable about the page.
+
+    ``None`` is a request the server never answered — a timeout, a refused
+    connection, a TLS failure behind the VPN. 408 / 425 / 429 and the 5xx
+    range are the server saying "not now". None of them is recorded: the
+    evidence cache is durable and never expires, so one bad afternoon would
+    otherwise be replayed as the page's content on every later run.
+    """
+    return status is None or status in (408, 425, 429) or status >= 500
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    """The same question, of an exception a fetch raised."""
+    if isinstance(exc, requests.exceptions.HTTPError):
+        return _is_transient_status(getattr(exc.response, "status_code", None))
+    return True
 
 
 def _log_fetch_failure(url: str, exc: Exception) -> None:
@@ -117,6 +140,11 @@ class PageFetchResult:
         """The server answered, and the answer was "not to you"."""
         return self.status in (401, 403, 429) or self.status == 451
 
+    @property
+    def transient(self) -> bool:
+        """Nothing was learned about the page: no answer, or "not now"."""
+        return _is_transient_status(self.status)
+
 
 class PageFetcher:
     """Fetches a URL and returns structured page content.
@@ -147,6 +175,8 @@ class PageFetcher:
         self._keep_links = keep_links
         self._max_chars = max_chars
         self._store = store
+        #: key -> (monotonic time, value) for fetches that were not recorded.
+        self._transient: dict[str, tuple[float, object]] = {}
         #: Tags deleted before `body_text` is taken. Enrichment keeps the
         #: default; the VAT lookups keep `<header>` (vat/lookup_grounded.py).
         self._remove_tags = set(remove_tags)
@@ -158,7 +188,9 @@ class PageFetcher:
 
         *decode* turns a recorded JSON payload back into the method's return
         type; *live* returns ``(value, payload)`` - the value to return and the
-        JSON to record (``None`` records nothing).
+        JSON to record. A ``None`` payload records nothing: the fetch learned
+        nothing durable (see ``_is_transient_status``), and its value is only
+        remembered in memory for ``_TRANSIENT_MEMO_SECONDS``.
         """
         if self._store is None:
             value, _ = await live()
@@ -168,10 +200,15 @@ class PageFetcher:
             return decode(recorded)
         if self._store.replay_only:
             return on_frozen_miss()
+        memo = self._transient.get(key)
+        if memo is not None and time.monotonic() - memo[0] < _TRANSIENT_MEMO_SECONDS:
+            return memo[1]
         note_network_call("fetch")
         value, payload = await live()
         if payload is not None:
             self._store.set(key, payload)
+        else:
+            self._transient[key] = (time.monotonic(), value)
         return value
 
     @staticmethod
@@ -219,6 +256,8 @@ class PageFetcher:
             except Exception as exc:  # noqa: BLE001 - never fail a record
                 _log_fetch_failure(url, exc)
                 res = PageFetchResult(url=url, error=type(exc).__name__)
+            if res.transient:
+                return res, None
             return res, {
                 "url": res.url, "status": res.status, "error": res.error,
                 "content": self._content_to_json(res.content),
@@ -286,6 +325,8 @@ class PageFetcher:
                 )
             except Exception as exc:
                 _log_fetch_failure(url, exc)
+                if _is_transient_error(exc):
+                    return None, None
                 content = None
             return content, {"content": self._content_to_json(content)}
 
@@ -310,7 +351,9 @@ class PageFetcher:
                     None, partial(self._sync_subdomain_exists, host, timeout),
                 )
             except Exception:
-                exists = False
+                exists = None
+            if exists is None:
+                return False, None
             return exists, {"exists": bool(exists)}
 
         return await self._cached(
@@ -331,6 +374,8 @@ class PageFetcher:
                 )
             except Exception:
                 final = None
+            if final is None:
+                return None, None
             return final, {"final_url": final}
 
         return await self._cached(
@@ -360,7 +405,8 @@ class PageFetcher:
         except Exception:
             return None
 
-    def _sync_subdomain_exists(self, host: str, timeout: int) -> bool:
+    def _sync_subdomain_exists(self, host: str, timeout: int) -> bool | None:
+        """``None`` when the probe learned nothing (see ``_is_transient_status``)."""
         try:
             resp = requests.head(
                 f"https://{host}/",
@@ -370,7 +416,9 @@ class PageFetcher:
                 verify=certifi.where(),
             )
         except Exception:
-            return False
+            return None
+        if _is_transient_status(resp.status_code):
+            return None
         return 200 <= resp.status_code < 400
 
     async def fetch_outgoing_links(
@@ -397,6 +445,8 @@ class PageFetcher:
                 )
             except Exception as exc:
                 _log_fetch_failure(url, exc)
+                if _is_transient_error(exc):
+                    return [], None
                 links = []
             return links, {"links": [[t, u] for t, u in links]}
 

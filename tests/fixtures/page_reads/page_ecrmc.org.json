@@ -1,0 +1,14 @@
+{
+ "domain": "ecrmc.org",
+ "fetched_at": "2026-11-25",
+ "payload": {
+  "status": 403,
+  "blocked": true,
+  "error": null,
+  "url": "https://www.ecrmc.org/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

@@ -279,6 +279,14 @@ class Settings:
     azure_openai_endpoint: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_ENDPOINT", ""))
     #: The Azure deployment or the OpenAI / Anthropic model, whichever is in use.
     openai_model: str = field(default_factory=llm_model)
+    #: The small model for enrichment's helper classifiers (the titled-name
+    #: person check, enrichment/person_classifier.py), run with reasoning
+    #: "none". The deployment the VAT helper calls use unless
+    #: ENRICHMENT_HELPER_MODEL names another.
+    enrichment_helper_model: str = field(
+        default_factory=lambda: os.getenv("ENRICHMENT_HELPER_MODEL")
+        or os.getenv("VAT_HELPER_MODEL", "MDM-Apoorva-gpt-5.4-mini")
+    )
 
     # Search
     serpapi_key: str = field(default_factory=lambda: os.getenv("SERPAPI_KEY", ""))

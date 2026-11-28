@@ -124,6 +124,14 @@ DEPT_VIA_LAB = "dept-via-lab"
 #: template rendered — so `flag_reason` does not move.
 DEPT_VIA_CONTACT = "dept-via-contact"
 PERSON_UNRESOLVED = "person-unresolved"
+#: A name slot holds a titled value ("Dr. Hollis") and nothing could say
+#: whether it names a person or an organisation: no legal form or organisation
+#: word in it, and the helper model was unsure or did not answer. The value is
+#: left where the record put it — moving it to Contact on the title alone is
+#: what emptied Name 1 for "Dr. Maisch GmbH". Not raised when a later tier
+#: rewrote the slot: a registry that matched the name has answered the
+#: question.
+PERSON_UNCLASSIFIED = "person-unclassified"
 OVERFLOW = "overflow"
 OPAQUE_CODE = "opaque-code"
 #: A domain the ownership guard could tie to nothing. The candidate SHIPS —
@@ -199,6 +207,7 @@ ALL_CODES: tuple[str, ...] = (
     DEPT_VIA_LAB,
     DEPT_VIA_CONTACT,
     PERSON_UNRESOLVED,
+    PERSON_UNCLASSIFIED,
     OVERFLOW,
     OPAQUE_CODE,
     DOMAIN_UNVERIFIED,
@@ -257,6 +266,7 @@ _CODE_ORDER: tuple[str, ...] = (
     OVERFLOW,
     OPAQUE_CODE,
     PERSON_UNRESOLVED,
+    PERSON_UNCLASSIFIED,
     # Before `no-match`: "this organisation no longer exists" is a bigger
     # change to what a reviewer does than "we could not identify it".
     ENTITY_SUPERSEDED,
@@ -314,6 +324,11 @@ _REASONS: dict[str, str] = {
     PERSON_UNRESOLVED: (
         "holds a person, and the organisation they belong to could not be "
         "resolved — identify the organisation manually"
+    ),
+    PERSON_UNCLASSIFIED: (
+        "starts with a personal title and it could not be established "
+        "whether it names a person or an organisation — move it to Contact "
+        "if it is a person"
     ),
     OVERFLOW: (
         "one value appears to be split across several SAP fields — confirm "
@@ -452,6 +467,7 @@ _FIELD_ORDER: tuple[str, ...] = (
 _EVIDENCE_KEYS: tuple[str, ...] = (
     "_ev_overflow",
     "_ev_person_unresolved",
+    "_ev_person_unclassified",
     "_ev_dept_via_lab",
     "_ev_dept_via_person",
     "_ev_name3_not_demoted",
@@ -716,6 +732,21 @@ def low_confidence_core_fields(result: Any) -> list[str]:
         if parse_provenance(scalar)[1] == LOW:
             low.append(PROV_FIELD_LABELS[field])
     return low
+
+
+def _name_block_only_repaired(result: Any) -> bool:
+    """True when the name block, read as one text, is the supplied block with
+    abbreviations expanded or spelling repaired and nothing added or dropped."""
+    from utils.name_identity import is_pure_repair
+
+    def block(kind: str) -> str:
+        return " ".join(
+            str(result.get(f"{slot}_{kind}") or "").strip()
+            for slot in NAME_SLOTS
+            if str(result.get(f"{slot}_{kind}") or "").strip()
+        )
+
+    return is_pure_repair(block("original"), block("enriched"))
 
 
 #: The origins that mean preprocessing MOVED content into a slot.
@@ -1240,6 +1271,17 @@ def compute_flags(result: dict[str, Any]) -> None:
     if evidence.get("_ev_person_unresolved"):
         raise_flag(PERSON_UNRESOLVED, "name1")
 
+    # A titled value preprocessing left in place. Raised on the slot that
+    # still holds it; a slot a later tier rewrote is no longer that value.
+    unclassified = {
+        " ".join(str(v).split()).casefold()
+        for v in evidence.get("_ev_person_unclassified") or ()
+    }
+    for slot in NAME_SLOTS:
+        value = result.get(f"{slot}_enriched")
+        if value and " ".join(str(value).split()).casefold() in unclassified:
+            raise_flag(PERSON_UNCLASSIFIED, slot)
+
     # The Wikidata crosswalk lane found the matched item dissolved (`P576`) or
     # replaced (`P1366`). Scoped to Name 1 because that is the field whose
     # value the finding is about: the string is not wrong, the entity behind it
@@ -1364,6 +1406,17 @@ def compute_flags(result: dict[str, Any]) -> None:
         # The same `*_changed` test the loop below applies: a rewrite that only
         # recased or expanded the record's own text makes no claim to doubt.
         if not result.get(f"{field}_changed"):
+            continue
+        # Nor does a re-wrap. A unit name that runs over two lines is laid out
+        # again when an abbreviation in it is expanded, so a word moves from
+        # the head of one line to the tail of the line before ("...Incubator"
+        # / "And Collaboration Ctr" -> "...Incubator and" / "Collaboration
+        # Center"). Slot against slot that reads as a rewrite. Judged over the
+        # whole name block and in BOTH directions — nothing added and nothing
+        # dropped — because `undecidable` is a doubt about identity, and a
+        # name that lost the record's own words ("VAMC Redding Visn 21" ->
+        # "Veterans Affairs Medical Center Redding") must still raise.
+        if _name_block_only_repaired(result):
             continue
         was = name_was.get(field)
         if was and UNVERIFIED_INFERENCE not in details:

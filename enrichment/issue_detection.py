@@ -1738,6 +1738,9 @@ FLAG_CODE_ISSUES: dict[str, str] = {
     "low-confidence-unchanged": "G7-UNCHANGED-001",
     "no-match": "G7-UNCHANGED-001",
     "person-unresolved": "G7-UNCHANGED-001",
+    # Left as supplied because what the value IS could not be established —
+    # a person or an organisation.
+    "person-unclassified": "G7-UNCHANGED-001",
 }
 
 #: The flag codes that deliberately map to no catalogue code. Declared rather

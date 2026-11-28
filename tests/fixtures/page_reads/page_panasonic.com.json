@@ -1,0 +1,14 @@
+{
+ "domain": "panasonic.com",
+ "fetched_at": "2026-11-25",
+ "payload": {
+  "status": 403,
+  "blocked": true,
+  "error": null,
+  "url": "https://www.panasonic.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

@@ -9,10 +9,10 @@ value the street-suffix map had partly corrected shipped half-cased as
 
 The rule these tests pin:
 
-* one normaliser, `normalise_output_fields`, invoked on every exit path —
-  the normal path through `finalise`, the UC 0 merged-name-block path whose
-  slots are rewritten after the classifier has run, and the batch-level
-  fail-safe that never reaches `finalise` at all;
+* one normaliser, `normalise_output_fields`, invoked on every exit path that
+  produces an enriched record — the normal path through `finalise` and the
+  UC 0 merged-name-block path whose slots are rewritten after the classifier
+  has run. A record whose enrichment raised is returned as it arrived;
 * casing is decided TOKEN by token, so a partly-corrected value is finished
   rather than skipped;
 * casing changes letter case and nothing else — no apostrophe, comma, period,
@@ -341,9 +341,10 @@ class TestExitPaths:
         assert r.contact_enriched == "Charles Farber"
 
     @pytest.mark.asyncio
-    async def test_the_error_path_is_normalised(self):
-        """An orchestrator exception returns the record rather than raising.
-        It funnels through `finalise`, so it is normalised too."""
+    async def test_the_error_path_returns_the_input(self):
+        """An orchestrator exception returns the record rather than raising —
+        as it arrived, not normalised: the record is retried, and the retry
+        must start from the input. See tests/test_failure_paths.py."""
         class _Boom(_CountingROR):
             async def call(self, *a, **k):
                 raise RuntimeError("ROR exploded")
@@ -352,18 +353,14 @@ class TestExitPaths:
                        city="GAINESVILLE", street1="450 INDUSTRIAL WAY")
         assert r.enrichment_status == "failed"
         assert r.error
-        assert r.city == "Gainesville"
-        assert r.street_cleaned == "450 Industrial Way"
-        # `name1_enriched` is None here: Rule 4 passthrough restores name2-4,
-        # never name1, so a record that died inside Tier 1 has no output name.
-        # That predates this fix and is not casing's to solve — the point of
-        # this test is that the path reaches the normaliser at all.
+        assert r.city == "GAINESVILLE"
+        assert r.street_cleaned == "450 INDUSTRIAL WAY"
+        assert r.name1_enriched == "ACME CORP GMBH"
 
     @pytest.mark.asyncio
-    async def test_the_batch_fail_safe_path_is_normalised(self):
+    async def test_the_batch_fail_safe_path_returns_the_input(self):
         """`enrich_batch` builds a result for a record whose task raised
-        outright. That path never reaches `finalise` — it calls the normaliser
-        itself."""
+        outright. Same rule as the path above."""
         orch = _orch()
 
         async def _explode(record, options, cache):
@@ -375,7 +372,8 @@ class TestExitPaths:
         resp = await orch.enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
         r = resp.results[0]
         assert r.enrichment_status == "failed"
-        assert r.city == "Gainesville"
+        assert r.city == "GAINESVILLE"
+        assert r.name1_enriched == "ACME CORP GMBH"
 
     @pytest.mark.asyncio
     async def test_no_output_field_is_fully_uppercase(self):
