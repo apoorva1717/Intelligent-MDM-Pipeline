@@ -38,6 +38,11 @@ tests/fixtures/serp/
 tests/fixtures/registry/
 tests/fixtures/fetch/
 tests/fixtures/llm/
+# The Sol resolver's namespaces: the record calls (paid, replayed on a re-run),
+# the stored organisation answers, and the cited pages fetched to check them.
+tests/fixtures/sol/
+tests/fixtures/sol_org/
+tests/fixtures/sol_fetch/
 
 # Dated backups of moved evidence-cache namespaces (see utils/cache.py).
 _cache_backup_*/

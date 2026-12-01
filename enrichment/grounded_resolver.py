@@ -405,6 +405,92 @@ async def _gather_evidence(
     return items, None
 
 
+def build_site_query(name2: str | None, domain: str | None) -> str | None:
+    """The department search restricted to the organisation's own website.
+
+    ``<the line, abbreviations written out> site:<domain>``. The organisation
+    needs no naming here — the site is the organisation — and a page on its
+    own site states the unit in the organisation's own wording, which is the
+    wording the lane exists to find. None when there is no department line or
+    no domain to restrict to.
+    """
+    unit = (expand_abbreviations(name2 or "") or (name2 or "")).strip()
+    host = (domain or "").strip().lower().rstrip(".")
+    if not unit or not host:
+        return None
+    return f"{unit} site:{host}"
+
+
+def _on_domain(url: str | None, domain: str) -> bool:
+    """True when *url* is on *domain* or one of its subdomains."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(url or "").hostname or "").lower().rstrip(".")
+    domain = domain.lower().rstrip(".")
+    return bool(host) and (host == domain or host.endswith("." + domain))
+
+
+async def _gather_evidence_site_first(
+    record_id: str,
+    name2: str | None,
+    prefer_domain: str | None,
+    open_query: str,
+    search_client: SearchClient,
+    page_fetcher: PageFetcher,
+    cache: BatchCache,
+    country_code: str | None,
+) -> tuple[list[EvidenceItem], str | None, str]:
+    """``(evidence, degraded_reason, the query that produced it)``.
+
+    The organisation's own site is asked first. An open search for
+    "<organisation> <unit> <city>" returns whoever ranks for those words —
+    "County of Sacramento" + "Dept of Public Health" came back with San
+    Joaquin County's health department — and a page on another site is weaker
+    evidence of what THIS organisation calls its unit even when it is about
+    the right one. Only results on the domain are kept. When the site search
+    finds nothing readable the open query runs exactly as before, so a unit
+    with its own website (a hospital of a university, an affiliated
+    institute) is still found.
+    """
+    site_query = build_site_query(name2, prefer_domain)
+    if site_query and prefer_domain:
+        results: list[SearchResult] = await cached_serp(
+            cache, search_client, site_query,
+            num_results=NUM_RESULTS, country=country_code,
+        )
+        on_site = [r for r in results or [] if _on_domain(r.url, prefer_domain)]
+        items: list[EvidenceItem] = []
+        for position, hit in enumerate(on_site[:MAX_FETCHES]):
+            item = EvidenceItem(
+                index=position,
+                url=hit.url,
+                serp_title=(hit.title or "").strip(),
+                serp_snippet=(hit.snippet or "").strip(),
+            )
+            try:
+                item.page = await page_fetcher.fetch_page_content(hit.url)
+            except Exception as exc:  # noqa: BLE001 — a fetch must not fail a record
+                logger.info(
+                    "[%s] Grounded resolver: fetch raised for %s: %s",
+                    record_id, hit.url[:80], exc,
+                )
+                item.page = None
+            items.append(item)
+        if any(item.fetched for item in items):
+            return items, None, site_query
+        logger.info({
+            "record_id": record_id,
+            "step": "grounded_site_search_empty",
+            "query": site_query,
+            "results": len(results or []),
+            "on_domain": len(on_site),
+        })
+    items, reason = await _gather_evidence(
+        record_id, open_query, search_client, page_fetcher, cache, country_code,
+    )
+    return items, reason, open_query
+
+
 async def _re_verify(
     record_id: str,
     field: str,
@@ -543,12 +629,27 @@ async def run_grounded_resolver(
     lei_client: Any,
     cache: BatchCache,
     settings: Settings,
+    prefer_domain: str | None = None,
+    supplied_evidence: list[EvidenceItem] | None = None,
+    supplied_extraction: dict[str, Any] | None = None,
 ) -> GroundedResult:
     """Resolve one record against the open web, then against the registries.
 
     ``name1_registry_ids`` are the identifiers Name 1 already holds (its
     ``ror_id`` / ``lei_id``, plus anything this run has just attached). A
     Name 2 match against one of them is refused — see :func:`_re_verify`.
+
+    ``prefer_domain`` — the organisation's own website, when one passed the
+    ownership guard. The search is then asked on that site first
+    (:func:`_gather_evidence_site_first`).
+
+    ``supplied_evidence`` + ``supplied_extraction`` — the Sol resolver's
+    entry. The record call has already searched and answered; its cited pages
+    were fetched by the caller and arrive here as the evidence, and its answer
+    arrives in this lane's own reply shape. Neither the search nor the reader
+    runs. Everything after them does, unchanged: the address guard, the
+    containment guard (the name must be written in the evidence), the
+    identity verdict and the registry re-verification.
     """
     result = GroundedResult()
 
@@ -565,44 +666,61 @@ async def run_grounded_resolver(
     # It is a lead, not an answer — the containment guard still requires the
     # model's reply to appear in whatever comes back.
     hint_query = None
-    evidence, reason = await _gather_evidence(
-        record_id, result.query, search_client, page_fetcher, cache,
-        country_code,
-    )
-    result.evidence = evidence
-    if reason:
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_degraded",
-            "reason": reason,
-            "query": result.query,
-        })
-        result.degraded = True
-        result.degraded_reason = reason
-        return result
+    if supplied_evidence is not None and supplied_extraction is not None:
+        # The Sol resolver's entry: the search and the read have happened.
+        evidence = list(supplied_evidence)
+        for position, item in enumerate(evidence):
+            item.index = position
+        result.query = "sol:record-call"
+        result.evidence = evidence
+        rendered_evidence = "\n".join(item.render() for item in evidence)
+        extraction = dict(supplied_extraction)
+    else:
+        if prefer_domain and name2 and name2.strip():
+            evidence, reason, result.query = await _gather_evidence_site_first(
+                record_id, name2, prefer_domain, result.query,
+                search_client, page_fetcher, cache, country_code,
+            )
+        else:
+            evidence, reason = await _gather_evidence(
+                record_id, result.query, search_client, page_fetcher, cache,
+                country_code,
+            )
+        result.evidence = evidence
+        if reason:
+            logger.info({
+                "record_id": record_id,
+                "step": "grounded_degraded",
+                "reason": reason,
+                "query": result.query,
+            })
+            result.degraded = True
+            result.degraded_reason = reason
+            return result
 
-    # Rendered once: the string the model is shown IS the string its answer
-    # must appear in, and building it twice would let the two drift.
-    rendered_evidence = "\n".join(item.render() for item in evidence)
-    user_prompt = GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE.format(
-        name1=name1 or "not recorded",
-        name2=name2 or "not recorded",
-        city=city or "not recorded",
-        state=state or "not recorded",
-        country=country or "not recorded",
-        evidence=rendered_evidence,
-    )
-    try:
-        extraction = await llm_client.extract_json(
-            GROUNDED_RESOLVER_SYSTEM_PROMPT, user_prompt, temperature=0.0,
+        # Rendered once: the string the model is shown IS the string its
+        # answer must appear in, and building it twice would let the two
+        # drift.
+        rendered_evidence = "\n".join(item.render() for item in evidence)
+        user_prompt = GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE.format(
+            name1=name1 or "not recorded",
+            name2=name2 or "not recorded",
+            city=city or "not recorded",
+            state=state or "not recorded",
+            country=country or "not recorded",
+            evidence=rendered_evidence,
         )
-    except Exception:
-        logger.exception(
-            "[%s] Grounded resolver: LLM call failed", record_id,
-        )
-        result.degraded = True
-        result.degraded_reason = "llm_failed"
-        return result
+        try:
+            extraction = await llm_client.extract_json(
+                GROUNDED_RESOLVER_SYSTEM_PROMPT, user_prompt, temperature=0.0,
+            )
+        except Exception:
+            logger.exception(
+                "[%s] Grounded resolver: LLM call failed", record_id,
+            )
+            result.degraded = True
+            result.degraded_reason = "llm_failed"
+            return result
 
     result.ran = True
     result.reasoning = str(extraction.get("reasoning") or "")

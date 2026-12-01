@@ -192,6 +192,9 @@ _ABBREV_MAP: dict[str, str] = {
     r"\bLab\.?(?=\s|$)": "Laboratory",
     r"\bInst\.?(?=\s|$)": "Institute",
     r"\bCtr\.?(?=\s|$)": "Center",
+    # "UTSW Medical Center Univ Hosp" (13343777): "Univ" expanded, "Hosp" did
+    # not, leaving "University Hosp".
+    r"\bHosp\.?(?=\s|$)": "Hospital",
     r"\bChem\.?(?=\s|$)": "Chemistry",
     r"\bBiol\.?(?=\s|$)": "Biology",
     r"\bPhys\.?(?=\s|$)": "Physics",

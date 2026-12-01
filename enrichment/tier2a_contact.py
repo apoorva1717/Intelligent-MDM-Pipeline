@@ -14,12 +14,16 @@ from rapidfuzz import fuzz
 
 from config import Settings
 from llm.openai_client import OpenAIClient
-from llm.prompts import TIER2A_SYSTEM_PROMPT, TIER2A_USER_PROMPT_TEMPLATE
+from llm.prompts import (
+    TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE,
+    TIER2A_SYSTEM_PROMPT,
+    TIER2A_USER_PROMPT_TEMPLATE,
+)
 from utils.name_slots import DEPT_SLOTS, slot_label
 from search.base import SearchClient, SearchResult
 from search.page_fetcher import PageContent, PageFetcher
 from utils.cache import BatchCache, cached_serp
-from utils.text_utils import is_blank, score_search_result
+from utils.text_utils import is_blank, is_granular_unit, score_search_result
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +119,11 @@ async def run_tier2a(
     if not verified:
         return result
 
+    # A population answer that is a lab / centre and that no page could turn
+    # into a department. Returned when no later page does better, so the
+    # outcome is then exactly what it was before the second read existed.
+    granular_fallback: Tier2AResult | None = None
+
     # Step 3 — Fetch pages and extract with LLM (try top 3)
     for candidate in verified[:3]:
         page_content = await page_fetcher.fetch_page_content(candidate.url)
@@ -171,6 +180,36 @@ async def run_tier2a(
         result.title = _clean_llm_string(extraction.get("title"))
 
         if mode == "2A_population":
+            # The page put the person in a lab, group, centre or facility.
+            # The caller may not write that to Name 2, so the same page is
+            # read once more for the DEPARTMENT. Only an answer written on
+            # the page counts; otherwise the next candidate page is tried.
+            if (
+                official_dept and is_granular_unit(official_dept)
+                and settings.contact_dept_second_read
+            ):
+                department = await _department_from_page(
+                    llm_client, contact, institution, official_dept, page_blob,
+                )
+                logger.info({
+                    "record_id": record_id,
+                    "step": "tier_contact_department_second_read",
+                    "first_answer": official_dept,
+                    "department": department,
+                    "url": candidate.url,
+                })
+                if department is None:
+                    if granular_fallback is None:
+                        granular_fallback = _apply_mode_a(
+                            Tier2AResult(
+                                mode=mode, source_url=candidate.url,
+                                source_title=candidate.title,
+                                confidence=llm_confidence, title=result.title,
+                            ),
+                            official_dept, official_group, llm_confidence,
+                        )
+                    continue
+                official_dept = department
             # MODE A: populate name2 from discovered department
             result = _apply_mode_a(result, official_dept, official_group, llm_confidence)
         else:
@@ -191,8 +230,50 @@ async def run_tier2a(
             )
             return result
 
+    if granular_fallback is not None:
+        return granular_fallback
     logger.info("[%s] Tier 2A: all candidates exhausted, falling through", record_id)
     return result
+
+
+def _flat(text: str) -> str:
+    return " ".join("".join(c if c.isalnum() else " " for c in text.lower()).split())
+
+
+async def _department_from_page(
+    llm_client: OpenAIClient,
+    contact: str,
+    institution: str,
+    unit: str,
+    page_text: str,
+) -> str | None:
+    """The department the page states for *contact*, or None.
+
+    Asked only after the first read returned a lab / centre (*unit*). The
+    answer is accepted when it is a department-level unit, is not the
+    institution itself, was not given at low confidence, and is written on
+    the page: a department the model merely knows is not evidence.
+    """
+    try:
+        answer = await llm_client.extract_json(
+            TIER2A_SYSTEM_PROMPT,
+            TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE.format(
+                contact=contact, institution=institution, unit=unit,
+                page_text=page_text,
+            ),
+        )
+    except Exception:  # noqa: BLE001 — the first answer then stands
+        logger.exception("Tier 2A: department second read failed")
+        return None
+    department = _clean_llm_string(answer.get("department"))
+    if not department or str(answer.get("confidence") or "low").lower() == "low":
+        return None
+    if is_granular_unit(department):
+        return None
+    flat = _flat(department)
+    if not flat or flat == _flat(institution) or flat not in _flat(page_text):
+        return None
+    return department
 
 
 _HONORIFICS = {

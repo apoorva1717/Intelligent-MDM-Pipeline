@@ -597,6 +597,11 @@ class EnrichmentResult(BaseModel):
     # enrich_batch, left False when `error` is set so a failed record is
     # picked up again. Echoed True for a record that arrived already enriched.
     enriched: bool = False
+    # The Sol resolver's record call for this record: None when none was
+    # needed (rules and registries settled it), "answered", or why it could
+    # not be made ("failed", "budget", "frozen_miss"). A record whose call
+    # could not be made is left `enriched = False`, so the next run asks again.
+    resolver_call: Optional[str] = None
     record_type: Literal["research_institution", "company", "unknown"] = "unknown"
     # Registry identifiers — both surface in the JSON (not excluded) so the
     # dedup phase can converge records on a shared identifier: ror_id for
@@ -1022,6 +1027,26 @@ class EnrichmentSummary(BaseModel):
     tier3_count: int = 0
     contact_lookup_attempted: int = 0
     contact_lookup_success: int = 0
+    # The design that resolved what rules and registries left open:
+    # "sol" (one record call per record) or "legacy".
+    resolver: str = "legacy"
+    # Record calls this batch (enrichment/sol_resolver.py). `sol_search_calls`
+    # had web search on; `sol_plain_calls` had it off (a line to classify on a
+    # record whose organisation was already known). `sol_live_calls` were
+    # billed; `sol_cache_replays` were answers recorded earlier. The cost is
+    # list price for the live calls, 0.0 when the deployment has no price in
+    # the table.
+    sol_calls: int = 0
+    sol_search_calls: int = 0
+    sol_plain_calls: int = 0
+    sol_live_calls: int = 0
+    sol_cache_replays: int = 0
+    sol_calls_failed: int = 0
+    sol_budget_refused: int = 0
+    sol_cost_usd: float = 0.0
+    # What was done with the answers (records, lines, flags) — see
+    # `Orchestrator._new_sol_counts`.
+    sol_outcomes: Dict[str, int] = Field(default_factory=dict)
     # Batch consensus pass (enrichment/batch_consensus.py): groups are
     # (address block, canonical name, legal form) sets holding 2+ records;
     # `consensus_conflicts` counts the groups that held two or more

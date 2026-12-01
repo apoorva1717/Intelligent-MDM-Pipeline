@@ -61,6 +61,31 @@ TIER2A_SYSTEM_PROMPT = (
     "Return valid JSON only. No markdown or code fences."
 )
 
+#: The follow-up read when the first answer for a person's unit was a lab,
+#: group, centre or facility: which department does the page put them in.
+TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE = (
+    "Find the department of: {contact}\n"
+    "Institution: {institution}\n"
+    "This page associates the person with \"{unit}\", which is a lab, "
+    "group, centre or facility, not a department.\n"
+    "Page: {page_text}\n\n"
+    "Return JSON:\n"
+    "{{\n"
+    '  "department": "str or null",\n'
+    '  "confidence": "high|medium|low",\n'
+    '  "reasoning": "str"\n'
+    "}}\n"
+    "Rules:\n"
+    "1. \"department\" is the department, division, school, college or "
+    "faculty of the institution that this person belongs to, copied exactly "
+    "as the page writes it.\n"
+    "2. It must be stated on this page for this person. Do not answer from "
+    "memory and do not infer it from the person's field of work.\n"
+    "3. Never return a lab, group, centre, facility, programme or the "
+    "institution itself. Return JSON null when the page states no "
+    "department for this person.\n"
+)
+
 TIER2A_USER_PROMPT_TEMPLATE = (
     "Extract affiliation for: {contact}\n"
     "Institution: {institution}\n"

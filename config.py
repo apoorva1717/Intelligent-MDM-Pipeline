@@ -473,6 +473,108 @@ class Settings:
         default_factory=lambda: float(os.getenv("ROR_CONFIDENCE_THRESHOLD", "0.8"))
     )
 
+    # ── The Sol resolver (enrichment/sol_resolver.py) ────────────────────
+    # Which design resolves what the rules and the registries leave open.
+    #   "sol"    — rules, then registries, then ONE record call to the
+    #              web-search model (2 searches + 2 page opens), answers
+    #              checked in code. Departments keep the SerpAPI lane, asked
+    #              on the organisation's own site first.
+    #   "legacy" — the previous design: SerpAPI + several model calls.
+    enrichment_resolver: str = field(
+        default_factory=lambda: (
+            os.getenv("ENRICHMENT_RESOLVER", "sol").strip().lower() or "sol"
+        )
+    )
+    #: The deployment for the record call. Empty: the pipeline's own
+    #: deployment (AZURE_OPENAI_DEPLOYMENT / OPENAI_MODEL).
+    sol_model: str = field(
+        default_factory=lambda: os.getenv("ENRICHMENT_SOL_MODEL", "").strip()
+    )
+    sol_reasoning_effort: str = field(
+        default_factory=lambda: (
+            os.getenv("ENRICHMENT_SOL_REASONING_EFFORT", "medium").strip() or "medium"
+        )
+    )
+    #: Hard limits of one record call. The API has one cap for both
+    #: (searches + opens); the split is stated here and in the usage.
+    sol_max_searches: int = field(
+        default_factory=lambda: int(os.getenv("ENRICHMENT_SOL_MAX_SEARCHES", "2"))
+    )
+    sol_max_opens: int = field(
+        default_factory=lambda: int(os.getenv("ENRICHMENT_SOL_MAX_OPENS", "2"))
+    )
+    sol_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("ENRICHMENT_SOL_MAX_OUTPUT_TOKENS", "2000"))
+    )
+    #: Days an organisation's stored answer is reused before it is asked
+    #: again (organisations are renamed and acquired). 0: never expires.
+    sol_org_ttl_days: int = field(
+        default_factory=lambda: int(os.getenv("ENRICHMENT_SOL_ORG_TTL_DAYS", "270"))
+    )
+    #: Stop making live record calls once this much has been spent in one
+    #: process (USD; 0 = no limit). Recorded answers still replay.
+    sol_budget_usd: float = field(
+        default_factory=lambda: float(os.getenv("ENRICHMENT_SOL_BUDGET_USD", "0") or 0)
+    )
+    #: When our own fetch of the page the model cites is blocked, accept the
+    #: page the model itself opened as the evidence. Off: the name is not
+    #: written and travels as a suggestion (the stricter reading of "checked
+    #: in code"). The written value is flagged for review either way.
+    sol_trust_model_opened_page: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("ENRICHMENT_SOL_TRUST_MODEL_OPENED_PAGE"), default=False,
+        )
+    )
+    #: A name the record call found but no page we fetched states (the cited
+    #: page refused our fetch, or does not carry the name) is still written
+    #: when it passes the identity gate the previous design applied to its
+    #: own model's names: the same organisation, respelled or expanded. It is
+    #: written as a model-only name (never as page-verified), the registries
+    #: are then asked about it, and a name the gate refuses is shown to the
+    #: reviewer as a suggestion. Off: such a name is only ever a suggestion.
+    sol_accept_unverified_name: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME"), default=True,
+        )
+    )
+    #: Act on what the record call says a name line is: a line that repeats
+    #: Name 1 is cleared, an address line goes to the street block, a c/o
+    #: line to Care Of. High confidence only, never a locked line. Off: the
+    #: judgement is logged and nothing is moved.
+    sol_line_actions: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("ENRICHMENT_SOL_LINE_ACTIONS"), default=True,
+        )
+    )
+    #: A department found in a street line by the address stage (its
+    #: street-line question, or a c/o payload that names a unit) is put in
+    #: the name block BEFORE the registries and the department lanes run, so
+    #: it is looked up like any other department line. Off: it is placed at
+    #: the very end, as in the previous design, and nothing looks it up.
+    #: Sol resolver only.
+    street_department_early: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("ENRICHMENT_STREET_DEPT_EARLY"), default=True,
+        )
+    )
+    #: Contact lookup, Name 2 empty: when the page read returns a lab, group,
+    #: centre or facility (which the lookup may not write to Name 2), the same
+    #: page is read once more for the person's DEPARTMENT. The answer is used
+    #: only when it is written on that page. No extra search. Off: the first
+    #: answer stands and is rejected, leaving Name 2 empty.
+    contact_dept_second_read: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("CONTACT_DEPT_SECOND_READ"), default=True,
+        )
+    )
+    #: Ask the department search on the organisation's own website first
+    #: (`site:<domain>`), and the open web only when that finds nothing.
+    dept_search_on_domain_first: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("DEPT_SEARCH_ON_DOMAIN_FIRST"), default=True,
+        )
+    )
+
     # ── Name acceptance (§1) ────────────────────────────────────────────
     # "Write unless disproven". When False every gate below reverts to the
     # legacy "reject unless certain" behaviour, which is the A/B baseline.

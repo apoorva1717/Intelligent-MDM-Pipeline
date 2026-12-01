@@ -99,6 +99,140 @@ def _norm(value: str | None) -> str:
     return re.sub(r"\s+", " ", (value or "").strip()).lower()
 
 
+# ---------------------------------------------------------------------------
+# The rule gate (the Sol resolver design)
+# ---------------------------------------------------------------------------
+#
+# Whether a name was split across two fields decides what the registries are
+# asked, so it has to be decided before Tier 1. In the Sol resolver design the
+# rules decide every pair they can, with no model call:
+#
+#   RULE_SPLIT      the lower line cannot stand alone ("of Technology", "Inc.")
+#   RULE_NOT_SPLIT  the lower line is plainly its own thing (a department, a
+#                   desk, an e-mail, an address, a c/o line), or the upper line
+#                   is plainly complete (it ends in a legal form)
+#   RULE_UNDECIDED  neither — the one record call is asked
+#
+# The gate is deliberately conservative in both directions: a pair it is not
+# sure about is UNDECIDED, never guessed.
+
+RULE_SPLIT = "split"
+RULE_NOT_SPLIT = "not_split"
+RULE_UNDECIDED = "undecided"
+
+#: A lower line that opens with one of these continues the line above.
+_CONNECTOR_HEAD_RE = re.compile(r"^\s*(?:of|and|und|&)\s+\S", re.IGNORECASE)
+#: Something that is never part of an organisation's name.
+_NOT_A_NAME_RE = re.compile(r"@|https?://|\bwww\.", re.IGNORECASE)
+#: A person's title at the start of the line.
+_PERSON_TITLE_RE = re.compile(
+    r"^\s*(?:dr|prof|professor|mr|mrs|ms|miss|rev|hon)\b\.?\s+\S", re.IGNORECASE,
+)
+
+
+def _legal_form_tokens() -> frozenset[str]:
+    from dedup.candidates import LEGAL_SUFFIXES
+
+    return frozenset(t.strip().strip(".,").lower() for t in LEGAL_SUFFIXES)
+
+
+def _is_only_legal_form(value: str) -> bool:
+    """"Inc.", "GmbH", "Co. Ltd", "GmbH & Co. KG": nothing but legal forms."""
+    tokens = [t.strip(".,").lower() for t in re.split(r"[\s&]+", value.strip()) if t.strip(".,")]
+    forms = _legal_form_tokens()
+    return bool(tokens) and all(t in forms for t in tokens)
+
+
+def _ends_in_legal_form(value: str) -> bool:
+    tokens = [t.strip(".,").lower() for t in value.strip().split() if t.strip(".,")]
+    return len(tokens) >= 2 and tokens[-1] in _legal_form_tokens()
+
+
+def _reads_as_address(value: str) -> bool:
+    from enrichment.preprocess import _ADDRESS_PATTERNS
+
+    return any(p.search(value) for p in _ADDRESS_PATTERNS)
+
+
+def rule_verdict(upper: str | None, lower: str | None) -> str:
+    """What the rules alone can say about one adjacent pair.
+
+    ``RULE_SPLIT``, ``RULE_NOT_SPLIT`` or ``RULE_UNDECIDED``. A blank or
+    duplicate pair is ``RULE_NOT_SPLIT`` (there is nothing to join).
+    """
+    from enrichment.locks import reads_as_unit
+    from enrichment.preprocess import (
+        _is_opaque_code, _strip_co_attn_prefix, dba_payload,
+    )
+    from utils.text_utils import is_admin_unit
+
+    up = (upper or "").strip()
+    low = (lower or "").strip()
+    if not up or not low or _norm(up) == _norm(low):
+        return RULE_NOT_SPLIT
+
+    # ── The lower line is plainly its own thing ─────────────────────────
+    if _NOT_A_NAME_RE.search(low) or _NOT_A_NAME_RE.search(up):
+        return RULE_NOT_SPLIT
+    if _strip_co_attn_prefix(low)[1] or _PERSON_TITLE_RE.match(low):
+        return RULE_NOT_SPLIT
+    if dba_payload(low) is not None or is_admin_unit(low):
+        return RULE_NOT_SPLIT
+    if _is_opaque_code(low) or _is_opaque_code(up):
+        return RULE_NOT_SPLIT
+    if _reads_as_address(low) or _reads_as_address(up):
+        return RULE_NOT_SPLIT
+
+    # ── The lower line cannot stand alone ───────────────────────────────
+    # Before the unit test below: "of Technology" is a continuation even
+    # though no unit word opens it, and "Inc." is nothing on its own.
+    if _CONNECTOR_HEAD_RE.match(low) or _is_only_legal_form(low):
+        return RULE_SPLIT
+
+    if reads_as_unit(low):
+        return RULE_NOT_SPLIT
+    # The upper line already ends in a legal form: the name is complete.
+    if _ends_in_legal_form(up):
+        return RULE_NOT_SPLIT
+    return RULE_UNDECIDED
+
+
+def rule_gate(names: dict[str, str | None]) -> dict[tuple[str, str], str]:
+    """``(upper slot, lower slot) -> verdict`` for every adjacent pair with
+    both lines filled and different. Pairs with nothing to check are absent."""
+    out: dict[tuple[str, str], str] = {}
+    for upper, lower in ADJACENT_NAME_PAIRS:
+        up, low = names.get(upper), names.get(lower)
+        if not (up and up.strip()) or not (low and low.strip()):
+            continue
+        if _norm(up) == _norm(low):
+            continue
+        out[(upper, lower)] = rule_verdict(up, low)
+    return out
+
+
+def block_from_decisions(
+    names: dict[str, str | None],
+    decisions: dict[tuple[str, str], bool],
+    *,
+    reasoning: str = "",
+) -> OverflowBlockResult:
+    """The :class:`OverflowBlockResult` for pairs already decided — by the
+    rule gate, or by the record call's answer on a pair the gate left open.
+    *decisions* maps a slot pair to "this pair is one name"."""
+    block = OverflowBlockResult()
+    for upper, lower in ADJACENT_NAME_PAIRS:
+        if not decisions.get((upper, lower)):
+            continue
+        if not (names.get(upper) or "").strip() or not (names.get(lower) or "").strip():
+            continue
+        block.overflows.append(OverflowCheckResult(
+            is_overflow=True, confidence="high", reasoning=reasoning,
+            fields=(upper, lower),
+        ))
+    return block
+
+
 async def run_overflow_check(
     record_id: str,
     name1: str,

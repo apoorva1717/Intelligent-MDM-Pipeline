@@ -102,6 +102,26 @@ The API uses a **tiered escalation approach**: start with the cheapest, most rel
 | **Tier 2B** | Department web search (SERP + page fetch + LLM) | Medium | Medium-Low | When no contact or Tier 2A failed |
 | **Tier 3** | Pure LLM inference | Medium | Low (anything it writes is flagged `unverified-inference`) | Last resort, all other tiers failed |
 
+### The Sol resolver (`ENRICHMENT_RESOLVER=sol`, the default)
+
+The table above describes the previous design, which is still available as `ENRICHMENT_RESOLVER=legacy` and is described stage by stage below. The default design keeps every rule, registry and guard and changes who is asked when they leave something open:
+
+| Step | What runs | Model call |
+|------|-----------|------------|
+| 1. Rules | Preprocessing, as before. Lines the rules settle are **locked** (`enrichment/locks.py`): admin desks such as "Accounts Payable", DBA lines, lines a registry wrote. The overflow **rule gate** (`enrichment/overflow_check.py`) joins a split name it can prove ("of Technology", "Inc.") and leaves alone what is plainly its own line. | none |
+| 2. Registries | ROR, GLEIF, Wikidata, ROR child match, every guard unchanged. | none |
+| 3. The record call | Only when something is still open: the organisation has no registry match, a name line cannot be read by rule, the rule gate could not decide a pair, or a plain name may be a person. **One call per record** (`enrichment/sol_resolver.py`), same prompt and answer shape for all of it. Web search (2 searches + 2 page opens) is on only when the organisation is unknown or a person's employer is wanted. | 0 or 1 |
+| 4. Checks in code | The page the call cites is fetched by us and should state the name. Then the grounded lane's guards (address, written in the evidence, same organisation), ROR / GLEIF again with the name, and the name gate at the write. A name no fetched page states (page blocked, or name not on it) is written only when it is the same organisation respelled or expanded, as a model-only name (`llm:provisional`), and the registries are then asked about it (`ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME`); a name that is still refused is shown as Suggested Name. An answer that only drops the supplied legal form confirms the record and never rewrites it. A person's employer still needs ROR's confirmation in the record's country. | none |
+| 5. Departments | The existing lanes: Tier 2 canonical, lab to parent department, contact lookup, and the SerpAPI department search. The search now runs after the website is known and asks the organisation's own site first (`site:<domain>`), the open web only when that finds nothing. A department that only the address stage recognises in a street line (its street-line question, or a c/o payload naming a unit) is moved to the name block before the registries run, so these lanes look it up too (`ENRICHMENT_STREET_DEPT_EARLY`); each street line is still asked about once. | reader calls, no web search |
+
+Three properties worth knowing:
+
+- **Rules are enforced in code, not in the prompt.** A locked line is shown to the model as context, is never offered for judgement, and any answer about it is dropped at the parser and again at the write.
+- **A decision that changes the registry query restarts the record.** When the call says a line continues the one above it, or that a line is a person, the record is run again from the top with that decision, once, so preprocessing and the registries work on the right name. No second call is made.
+- **An organisation is answered once.** Its answer is stored under name (after a split is joined) + city + region + country in `<EVIDENCE_CACHE_DIR>/sol_org` for `ENRICHMENT_SOL_ORG_TTL_DAYS`. Later records of the same organisation cost no search, including records being enriched at the same moment. An organisation nobody could identify is remembered too.
+
+A record call that fails changes nothing: the record keeps what rules and registries gave it, is flagged by the ordinary flag rules, reports `resolver_call = failed`, and is left `enriched = false` so the next run asks again. The batch summary reports the calls and their list-price cost (`sol_calls`, `sol_search_calls`, `sol_plain_calls`, `sol_live_calls`, `sol_cost_usd`, `sol_outcomes`). Settings are in `.env.example` under "The resolver".
+
 **Key design principles:**
 
 1. **Never fabricate data.** If confidence is low, return the original values and flag for human review.

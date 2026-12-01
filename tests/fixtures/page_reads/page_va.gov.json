@@ -1,0 +1,16 @@
+{
+ "domain": "va.gov",
+ "fetched_at": "2026-11-28",
+ "payload": {
+  "status": 200,
+  "blocked": false,
+  "error": null,
+  "url": "https://www.va.gov/",
+  "title": "VA.gov Home | Veterans Affairs",
+  "h1": "Welcome to VA",
+  "text": "VA.gov Home | Veterans Affairs Skip to Content Play motion Welcome to VA Search VA.gov Sign in to VA.gov Get started with VA Learn how VA is putting Veterans first Top pages 01 Claims and appeals \u2192 Check your claim, decision review, or appeal status 02 My HealtheVet \u2192 Manage your VA healthcare 03 Upload forms and documents \u2192 Sign in to submit forms and evidence or check submission history 04 Disability rating \u2192 Check your combined and individual disability ratings 05 Appointments \u2192 Schedule, cancel, and manage some VA health appointments 06 Travel reimbursement \u2192 File and manage reimbursement claims for travel to and from some VA health appointments 07 Payment history \u2192 Review your VA disability compensation and other benefit payments 08 Benefit letters \u2192 Download your VA award letters and other documents 09 School enrollment \u2192 Verify your school enrollment if you're using VA education benefits 10 GI Bill benefits \u2192 Check your remaining education benefits 11 Manage dependents \u2192 Add dependents or update their information for some VA benefits 12 VA forms \u2192 Find VA forms to submit online or download to complete Download the VA health and benefits app Refill prescriptions, message your care team or check your VA benefits using your smartphone. Download the app Get the latest VA updates News, benefit changes, and Veteran stories, sent to your inbox.",
+  "paths": [
+   "/"
+  ]
+ }
+}

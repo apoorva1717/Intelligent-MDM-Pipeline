@@ -1942,6 +1942,10 @@ def preprocess_record(
         val = getattr(res, slot)
         stripped = _strip_leading_opaque_code(val)
         if stripped != val:
+            # The separator that tied the code to the content goes with it
+            # ("Lb169 - Manesh Gopinadhan"): left behind, "- Manesh
+            # Gopinadhan" is not a plain name to the person rule below.
+            stripped = (stripped or "").lstrip(" -–—:,;").strip()
             setattr(res, slot, stripped or None)
             res.note(10, f"leading opaque code stripped from {slot} (was {val!r})")
 
@@ -3396,6 +3400,13 @@ def find_suspicious_plain_names(*names: str | None) -> list[str]:
         # slots so UC 15 Case A can resolve the inner person name via the
         # LLM verdict map.
         if field_name in DEPT_SLOTS:
+            # Read the line as preprocessing will leave it: a leading opaque
+            # code and the separator behind it are removed there ("Lb169 -
+            # Manesh Gopinadhan" → "Manesh Gopinadhan", 13210802). Checked
+            # raw, the name was never a candidate and stayed in the name block.
+            decoded = (_strip_leading_opaque_code(stripped) or "").lstrip(" -–—:,;").strip()
+            if decoded and decoded != stripped:
+                stripped = decoded
             payload, _had_prefix = _strip_co_attn_prefix(stripped)
             payload = _strip_parenthetical_noise(payload)
             # Drop a slash-separated tail so "John Smith/Some Lab" still

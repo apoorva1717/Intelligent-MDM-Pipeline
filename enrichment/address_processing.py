@@ -486,6 +486,21 @@ _LOGISTICS_KEYWORD_RE = re.compile(
     r"(?:\s*[:\-]?\s*(.+))?$",
     re.IGNORECASE,
 )
+# A value that ENDS in a dock ("Uboat Lab Main Dock", "East Loading Dock",
+# "Receiving Dock 4"): the whole line says where the delivery goes. Only for a
+# line that is not itself a street line; "300 Tech Park Dr near Loading Dock
+# B" keeps its street and is split by `_split_location_qualifier` instead.
+_LOGISTICS_DOCK_TAIL_RE = re.compile(
+    r"\b(?:Loading\s+)?Dock(?:\s+[A-Za-z0-9\-]{1,4})?\s*$",
+    re.IGNORECASE,
+)
+
+_DOCK_LINE_HAS_OTHER_CLAIM_RE = re.compile(
+    r"\b(?:Bldg|Building|Rm|Room|Ste|Suite|Fl|Floor|Unit|Attn|Att|Attention)\b"
+    r"|\bc\s*/\s*o\b",
+    re.IGNORECASE,
+)
+
 _DELIVER_TO_RE = re.compile(
     r"\bDeliver\s+to\s*[:\-]?\s*(.+)",
     re.IGNORECASE,
@@ -509,6 +524,16 @@ def _extract_logistics(text: str) -> tuple[str, str | None]:
     # the value — the whole value is an unloading point.
     if is_logistics_location(text):
         return "", text.strip()
+    if (
+        _LOGISTICS_DOCK_TAIL_RE.search(text)
+        and not re.match(r"\s*\d", text)
+        and not _has_street_type(text)
+        # A line another extractor still has a claim on keeps its parts:
+        # "Bldg 248-C Dock B" is a building and a dock, and an attention
+        # line ("Attn: Loading Dock") has its own rule above.
+        and not _DOCK_LINE_HAS_OTHER_CLAIM_RE.search(text)
+    ):
+        return "", text.strip()
     return text, None
 
 
@@ -525,6 +550,17 @@ _STREET_TYPE_ABBREVS = {
     "ST", "AVE", "BLVD", "DR", "RD", "LN", "CT", "HWY", "PKWY", "RTE",
     "STR", "PL", "TER", "PKY", "CIR", "SQ", "WAY",
 }
+
+
+# A sub-location marker directly in front of a token: the token is that
+# marker's value ("Room SCR1-2220", "Ste AB12"), not a mail code. Without this
+# the bare scan took "SCR1" out of "Room SCR1-2220" and left "Room -2220"
+# behind as a street line with no Room extracted (13349076).
+_SUBLOCATION_MARKER_BEFORE_RE = re.compile(
+    r"\b(?:Room|Rm|Suite|Ste|Floor|Fl|Unit|Bldg|Building|Lab)\b\.?"
+    r"\s*(?:number|no|nr)?\.?\s*[:#]?\s*$",
+    re.IGNORECASE,
+)
 
 
 def _extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
@@ -549,6 +585,9 @@ def _extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
             # token for _extract_sublocations rather than splitting it off
             # and stranding the marker.
             if _MAIL_STOP_MARKER_RE.search(text[: m.start()]):
+                continue
+            # "Room SCR1-2220": the token is the room's identifier.
+            if _SUBLOCATION_MARKER_BEFORE_RE.search(text[: m.start()]):
                 continue
             new = text[: m.start()] + text[m.end():]
             return _strip_residue(new), token
@@ -1260,6 +1299,12 @@ def _looks_unambiguous(value: str | None) -> bool:
     return _looks_like_street(value)
 
 
+def residual_memo_key(value: str | None) -> str:
+    """The key one street-line leftover is remembered under: its text, with
+    case and spacing ignored."""
+    return re.sub(r"\s+", " ", str(value or "").strip()).lower()
+
+
 def _residual_may_relocate(value: str | None) -> bool:
     """False when a residual must NOT be moved out of a street slot into a
     name slot.
@@ -1340,11 +1385,17 @@ async def _apply_residual_llm(
     city: str | None,
     country: str | None,
     llm_client: OpenAIClient | None,
+    residual_memo: dict[str, tuple[str, float]] | None = None,
 ) -> dict[str, str | None]:
     """Run residual classification on whatever remains in the secondary
     street slots (street_2 … street_5) after extraction. ``secondary``
     maps slot name → value; returns the same dict, possibly mutated
-    (a slot reclassified as department/mail-code/logistics is blanked)."""
+    (a slot reclassified as department/mail-code/logistics is blanked).
+
+    ``residual_memo`` (leftover text -> answer) lets a caller that runs the
+    stage twice on one record ask about each leftover once: an answer found
+    in it is used as it stands, and a new answer is added to it. ``None``
+    (the default) asks every time, as before."""
     if llm_client is None:
         return secondary
 
@@ -1353,9 +1404,15 @@ async def _apply_residual_llm(
             continue
         if _looks_unambiguous(current):
             continue
-        cls, conf = await _classify_residual(
-            current, name1, street, city, country, llm_client,
-        )
+        memo_key = residual_memo_key(current)
+        if residual_memo is not None and memo_key in residual_memo:
+            cls, conf = residual_memo[memo_key]
+        else:
+            cls, conf = await _classify_residual(
+                current, name1, street, city, country, llm_client,
+            )
+            if residual_memo is not None and cls is not None:
+                residual_memo[memo_key] = (cls, conf)
         if cls is None:
             res.issue("G1-ADDR-009")
             continue
@@ -1603,6 +1660,7 @@ async def process_address(
     po_box: str | None,
     care_of_enriched: str | None,
     llm_client: OpenAIClient | None,
+    residual_memo: dict[str, tuple[str, float]] | None = None,
 ) -> AddressResult:
     """Run cleaning, extraction, routing, cross-checks, LLM residual,
     and normalisation. See module docstring for the full sequence.
@@ -1886,6 +1944,7 @@ async def process_address(
         city=city,
         country=country,
         llm_client=llm_client,
+        residual_memo=residual_memo,
     )
     slots.update(secondary)
 
@@ -1918,14 +1977,28 @@ async def process_address(
     # and blank later slots that merely repeat it so the output does not show
     # the same street more than once. G3-ADDR-012 records that a duplicate was
     # dropped.
+    # A line that repeats another one WITHOUT its house number ("6860 N Dallas
+    # Pkwy" / "N Dallas Pkwy") is the same street line too: the numbered one
+    # is kept.
     _seen: set[str] = set()
-    for _slot in ("street_cleaned", "street_2_cleaned", "street_3_cleaned",
-                  "street_4_cleaned", "street_5_cleaned"):
+    _street_fields = ("street_cleaned", "street_2_cleaned", "street_3_cleaned",
+                      "street_4_cleaned", "street_5_cleaned")
+    _keys = {
+        _slot: re.sub(r"\s+", " ", getattr(res, _slot).strip()).lower()
+        for _slot in _street_fields if getattr(res, _slot)
+    }
+    _numberless = {
+        re.sub(r"^\d+[a-z]?\s+", "", _key) for _key in _keys.values()
+        if re.match(r"^\d+[a-z]?\s+\S", _key)
+    }
+    for _slot in _street_fields:
         _val = getattr(res, _slot)
         if not _val:
             continue
-        _key = re.sub(r"\s+", " ", _val.strip()).lower()
-        if _key in _seen:
+        _key = _keys[_slot]
+        if _key in _seen or (
+            _key in _numberless and not re.match(r"^\d", _key)
+        ):
             setattr(res, _slot, None)
             res.issue("G3-ADDR-012")  # duplicate street value across slots
         else:
