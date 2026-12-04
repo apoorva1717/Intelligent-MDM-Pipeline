@@ -146,6 +146,30 @@ class TestTheRedirectReading:
     def test_a_move_is_not_a_supersession(self, name, start, final):
         assert redirect_verdict(name, start, final, threshold=self.THRESHOLD) is None
 
+    @pytest.mark.parametrize(
+        "name, start, final",
+        [
+            ("Hitachi Global Storage Technologies", "hgst.com", "https://www.westerndigital.com/"),
+            ("HGST Inc", "hgst.com", "https://www.westerndigital.com/"),
+        ],
+    )
+    def test_an_acronym_domain_is_the_organisations_own(self, name, start, final):
+        assert redirect_verdict(name, start, final, threshold=self.THRESHOLD) is not None
+
+    @pytest.mark.parametrize(
+        "name, start, final",
+        [
+            # A hospital listed under its health system's site: the redirect
+            # is news about the system, and the hospital still exists.
+            ("Marian Regional Medical Center", "dignityhealth.org", "https://www.commonspirit.org/"),
+            ("St Elizabeth Community Hospital", "dignityhealth.org", "https://www.commonspirit.org/"),
+            # The stem has "healthcare" left over: it names the parent.
+            ("Medical City Hospital", "medicalcityhealthcare.com", "https://dpxmedcity.net/"),
+        ],
+    )
+    def test_a_parents_domain_redirecting_is_not_about_this_record(self, name, start, final):
+        assert redirect_verdict(name, start, final, threshold=self.THRESHOLD) is None
+
     def test_no_redirect_is_not_evidence_of_anything(self):
         """monsanto.com still serves Monsanto years after Bayer.
 

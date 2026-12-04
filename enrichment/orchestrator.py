@@ -275,6 +275,7 @@ from utils.text_utils import (
     collapse_legal_suffix,
     country_to_iso_code,
     expand_abbreviations,
+    strip_name_punctuation,
     extract_domain,
     is_admin_unit,
     is_blank,
@@ -3203,6 +3204,23 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             else:
                 _slot_origin_map.pop(_slot, None)
 
+
+    # Standardisation: a shipped name carries no punctuation except "&" and
+    # the apostrophe. Every name slot, whoever wrote it — a registry, the
+    # model, or the record itself on a row left as it arrived. Placed after
+    # the last pass that moves or rewrites name content and before the changed
+    # flags, so those flags, the review flags and the search terms all read
+    # the value that ships.
+    for _slot in NAME_SLOTS:
+        _val = result.get(f"{_slot}_enriched")
+        if not _val:
+            continue
+        _plain = strip_name_punctuation(_val)
+        if _plain != _val:
+            result.transform(
+                f"{_slot}_enriched", _plain,
+                rule_id="std:name-punctuation-removed",
+            )
 
     for f in (*NAME_SLOTS, "care_of", "contact",
               "email", "street1", "street2", "street3", "street4", "street5"):

@@ -1,0 +1,14 @@
+{
+ "domain": "emdserono.com",
+ "fetched_at": "2026-12-03",
+ "payload": {
+  "status": 403,
+  "blocked": true,
+  "error": null,
+  "url": "https://www.emdserono.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

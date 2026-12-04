@@ -428,7 +428,7 @@ def _build_issues_xlsx(
     row_dicts: list[dict[str, str]],
     issues_per_row: list[list[str]],
 ) -> bytes:
-    """Echo the uploaded sheet with one appended ``Issues`` column.
+    """Echo the uploaded sheet with appended ``Issue Names`` and ``Issues`` columns.
 
     The original header row and cell values are preserved verbatim (blanks
     filled where a cell was empty); a trailing ``Issues`` column holds the
@@ -438,11 +438,18 @@ def _build_issues_xlsx(
 
     wb = Workbook()
     ws = wb.active
-    ws.append([*headers, "Issues"])
+    # ``Issue Names`` is the readable twin of ``Issues``: the same issues in
+    # the same order, each written as "<code> <catalogue name>". ``Issues``
+    # stays last and codes-only, because that is the column other tools read.
+    ws.append([*headers, "Issue Names", "Issues"])
 
     for row_dict, codes in zip(row_dicts, issues_per_row):
         values = [row_dict.get(header, "") for header in headers]
-        ws.append([*values, "; ".join(codes)])
+        names = "; ".join(
+            f"{code} {ISSUE_CATALOGUE[code].name}" if code in ISSUE_CATALOGUE else code
+            for code in codes
+        )
+        ws.append([*values, names, "; ".join(codes)])
 
     buffer = io.BytesIO()
     wb.save(buffer)

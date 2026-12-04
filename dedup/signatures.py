@@ -137,6 +137,10 @@ class Signature:
     institution_relation: Optional[str] = None
     #: The first member row's parsed delivery point, for the street label.
     address: Optional[object] = None
+    #: Set on every part of a signature that was split because its rows name
+    #: different streets (see ``adjudicator._split_street_mismatch``). The
+    #: parts share the value, which is what links them.
+    street_split_of: Optional[str] = None
 
     @property
     def has_name2(self) -> bool:

@@ -243,6 +243,31 @@ def expand_abbreviations(text: str | None) -> str | None:
     return result.strip()
 
 
+# ---------------------------------------------------------------------------
+# Name punctuation (standardisation rule, 2026-12-02)
+# ---------------------------------------------------------------------------
+# A standardised name carries no punctuation except the ampersand and the
+# apostrophe: "Merck & Co., Inc." ships as "Merck & Co Inc", "McKesson
+# Medical-Surgical Inc." as "McKesson Medical Surgical Inc", "U.S.A." as "USA".
+# A full stop is deleted, so the letters of a dotted acronym close up; every
+# other mark becomes a space, so the words it separated stay separate.
+_APOSTROPHE_LOOKALIKES = str.maketrans({"`": "'", "\u00b4": "'", "\u2018": "'"})
+_NAME_PUNCT_DELETE_RE = re.compile(r"\.")
+_NAME_PUNCT_TO_SPACE_RE = re.compile(r"[^\w\s&'\u2019]|_")
+
+
+def strip_name_punctuation(value: str | None) -> str | None:
+    """Remove every punctuation mark except ``&`` and the apostrophe from a
+    name value. Returns the value unchanged when nothing would be left."""
+    if not value or not str(value).strip():
+        return value
+    text = str(value).translate(_APOSTROPHE_LOOKALIKES)
+    text = _NAME_PUNCT_DELETE_RE.sub("", text)
+    text = _NAME_PUNCT_TO_SPACE_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text or value
+
+
 # Connectors kept lowercase when title-casing an ALL-CAPS org name.
 _TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
 

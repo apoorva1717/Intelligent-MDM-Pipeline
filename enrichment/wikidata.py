@@ -698,6 +698,12 @@ class WikidataClient:
 
     def __init__(self, settings: Any, cache: PageCache | None = None) -> None:
         self._base_url = settings.wikidata_api_base
+        # Wikimedia's format: "<client>/<version> (<contact>) <library>/<version>".
+        contact = str(getattr(settings, "wikidata_contact", "") or "").strip()
+        self._user_agent = (
+            f"BrukerMDM-EnrichmentAPI/1.0 ({contact}) httpx/{httpx.__version__}"
+            if contact else self.USER_AGENT
+        )
         self._timeout = settings.wikidata_timeout_seconds
         self._max_retries = settings.wikidata_max_retries
         self._search_limit = settings.wikidata_search_limit
@@ -725,7 +731,7 @@ class WikidataClient:
         async with httpx.AsyncClient(
             timeout=self._timeout,
             verify=resolve_tls_verify(),
-            headers={"User-Agent": self.USER_AGENT, "Accept": "application/json"},
+            headers={"User-Agent": self._user_agent, "Accept": "application/json"},
         ) as client:
             while True:
                 try:

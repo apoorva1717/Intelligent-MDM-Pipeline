@@ -1,0 +1,16 @@
+{
+ "domain": "kmb3.com",
+ "fetched_at": "2026-12-03",
+ "payload": {
+  "status": 200,
+  "blocked": false,
+  "error": null,
+  "url": "https://kmb3.com/",
+  "title": "",
+  "h1": "",
+  "text": "Your browser does not support the video tag.",
+  "paths": [
+   "/"
+  ]
+ }
+}

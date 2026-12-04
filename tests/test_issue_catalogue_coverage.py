@@ -101,7 +101,6 @@ def test_baseline_record_is_clean():
 @pytest.mark.parametrize("name2", [
     "Dept of Chemistry",
     "dept of chemistry",
-    "Dept. of Chemistry",
     "Div of Cardiology",
     "Inst for Advanced Study",
 ])
@@ -115,7 +114,7 @@ def test_g5_name_002_accepts_dept_div_inst_as_unit_forms(name2):
 @pytest.mark.parametrize("name2", [
     "Sch of Medicine",
     "Ctr for Materials Research",
-    "Zale Receiving - Labs",
+    "Zale Receiving - Ctr",
 ])
 def test_g5_name_002_still_fires_for_a_non_exempt_token(name2):
     record, _flag, _codes = _build({"Name 1": "University of Florida", "Name 2": name2})
@@ -172,11 +171,23 @@ def test_g5_name_002_fires_from_any_unit_slot(slot):
     assert "G5-NAME-002" in detect_issues(record)
 
 
-def test_g5_name_002_does_not_fire_on_dept_of_chem_engr():
-    """Mixed case. Neither "Chem" nor "Engr" is in ``_NONCANON_TOKENS`` — the
-    set carries "Eng" and "Engrg", and the word boundary keeps both out of
-    "Engr" — so once "Dept" is exempt nothing in this name is left to fire."""
+def test_g5_name_002_fires_on_dept_of_chem_engr():
+    """"Dept" is exempt, but "Chem" has been in ``_NONCANON_TOKENS`` since
+    2026-12-02: the enrichment expands it to "Chemistry", so the detector
+    reports it. "Engr" alone is still not listed."""
     record, _flag, _codes = _build(
         {"Name 1": "University of Florida", "Name 2": "Dept of Chem Engr"}
     )
+    assert "G5-NAME-002" in detect_issues(record)
+    record, _flag, _codes = _build(
+        {"Name 1": "University of Florida", "Name 2": "Dept of Engr"}
+    )
     assert "G5-NAME-002" not in detect_issues(record)
+
+
+def test_g5_name_002_fires_on_a_full_stop_after_an_accepted_form():
+    """"Dept" is an accepted form; the full stop is punctuation and reports."""
+    record, _flag, _codes = _build(
+        {"Name 1": "University of Florida", "Name 2": "Dept. of Chemistry"}
+    )
+    assert "G5-NAME-002" in detect_issues(record)

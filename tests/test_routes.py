@@ -456,10 +456,11 @@ class TestRoutes:
 
         ws = load_workbook(io.BytesIO(resp.content)).active
         header = [c.value for c in ws[1]]
-        # Original headers preserved, "Issues" appended last.
+        # Original headers preserved; "Issue Names" (code + catalogue name)
+        # and "Issues" (codes only, last) appended.
         assert header == [
             "Customer", "Name 1", "Name 2", "Postal Code",
-            "Country/Region Key", "Issues",
+            "Country/Region Key", "Issue Names", "Issues",
         ]
 
         rows = [[c.value for c in row] for row in ws.iter_rows(min_row=2)]
@@ -468,6 +469,9 @@ class TestRoutes:
         assert rows[0][:5] == ["R1", "Acme Corp", "PO BOX 115350", "12345", "US"]
         # PO Box in a name field surfaces as address-content-in-name.
         assert "G1-CROSS-001" in (rows[0][-1] or "")
+        # The readable column carries the catalogue name beside each code.
+        assert "G1-CROSS-001 " in (rows[0][-2] or "")
+        assert rows[0][-2] != rows[0][-1]
 
     @pytest.mark.asyncio
     async def test_issues_multiple_codes_semicolon_joined(self, client):

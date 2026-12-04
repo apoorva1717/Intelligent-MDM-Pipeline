@@ -335,23 +335,25 @@ class TestSplitRecordsAreEnriched:
     async def test_the_department_below_the_split_survives_the_rewrite(self):
         r = await _run(
             _orch(llm=_SplitLLM(pairs={("Name 1", "Name 2")})),
-            name1="Lawrence Livermore", name2="National Security, LLC",
+            name1="Lawrence Livermore", name2="National Securities, LLC",
             name3="Department of Chemistry",
         )
+        # The comma is removed on the way out (name standardisation), and the
+        # name is still one character too long for a single column.
         assert _block(r)[:3] == [
-            "Lawrence Livermore National Security,", "LLC",
+            "Lawrence Livermore National Securities", "LLC",
             "Department of Chemistry",
         ]
 
     @pytest.mark.asyncio
     async def test_a_record_that_arrived_whole_is_not_repacked(self):
-        """The rewrite is scoped to merged records. A 41-character name that
+        """The rewrite is scoped to merged records. A 42-character name that
         nothing reported as split keeps its column."""
         r = await _run(
             _orch(llm=_SplitLLM(pairs=set())),
-            name1="Lawrence Livermore National Security, LLC",
+            name1="Lawrence Livermore National Securities, LLC",
         )
-        assert r.name1_enriched == "Lawrence Livermore National Security, LLC"
+        assert r.name1_enriched == "Lawrence Livermore National Securities LLC"
         assert r.name2_enriched is None
 
     @pytest.mark.asyncio
@@ -620,9 +622,10 @@ class TestContinuationSlotsAreNotDefects:
             None,
         ]
         assert r.uc0_continuation_slots == ["name2"]
-        # Without the marker the detector cannot tell, and says so. This half
-        # is the defect, pinned so the fix cannot be read as a coincidence.
-        assert "G2-NAME-009" in _audit(r)
+        # Without the marker the detector used to report a lab here. Since
+        # 2026-12-01 an institution-level name ("Health Science Center") is
+        # not read as a research group at all, so both audits are quiet.
+        assert "G2-NAME-009" not in _audit(r)
         assert "G2-NAME-009" not in _audit(
             r, continuation_slots=r.uc0_continuation_slots,
         )

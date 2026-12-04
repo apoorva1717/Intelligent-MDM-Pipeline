@@ -112,6 +112,7 @@ the string distinguishes it from a name that is already official.
 
 from __future__ import annotations
 
+import difflib
 import logging
 import re
 from collections.abc import Callable, Iterable
@@ -137,6 +138,7 @@ from enrichment.preprocess import (
     _has_legal_suffix,
     _is_opaque_code,
     _normalise_dba,
+    _strip_leading_opaque_code,
     _street_person_name,
     has_multiple_contacts,
 )
@@ -146,6 +148,7 @@ from enrichment.address_processing import (
     _SUITE_PATTERNS,
     _UNIVERSITY_CENTRE_RE,
     _extract_mail_code,
+    _has_street_type,
     _is_identifier_like,
     _looks_like_department,
     _looks_like_street,
@@ -168,6 +171,7 @@ from enrichment.locality import _REGION_SPELLINGS, split_site_suffix
 from utils.name_slots import ADJACENT_RECORD_NAME_PAIRS, RECORD_NAME_FIELDS
 from utils.text_utils import (
     country_to_iso_code,
+    smart_title_case,
     is_blank,
     is_granular_unit,
     is_specific_unit_construction,
@@ -795,9 +799,16 @@ def _overflow_slots(record: EnrichmentRecord) -> set[str]:
 # period ("Dept", "dept", "Dept.") are defined in exactly one place.
 _NONCANON_TOKENS = frozenset({
     "univ", "uni", "dept", "dep", "div", "inst", "natl", "nat'l", "intl",
-    "int'l", "assoc", "assn", "ctr", "lab", "labs", "tech", "sch", "mgmt",
+    # "labs" removed 2026-12-03: the enrichment never expands it, and a
+    # stand-alone "Labs" is usually part of the organisation's own name.
+    # "lab" removed the same day: an accepted form, in every slot.
+    "int'l", "assoc", "assn", "ctr", "tech", "sch", "mgmt",
     "engrg", "eng", "sci", "med", "svcs", "svc", "co", "corp", "inc", "ltd",
     "mfg", "hosp", "grp", "fla",
+    # Forms the enrichment's own table (``text_utils._ABBREV_MAP``) expands and
+    # this lexicon did not list: a name the pipeline rewrites is by definition
+    # not in its standard form.
+    "chem", "biol", "phys", "org",
 })
 
 # Accepted forms, per slot. Each set is removed from the lexicon its slot is
@@ -1149,6 +1160,226 @@ def _street_signature(
     return (frozenset(nums), words)
 
 
+# Street-type spellings ``_norm_street_key`` leaves apart. Detection-only: the
+# key is the pipeline's own and is not changed here. Without this, House Number
+# "301" + "S MAIN STR" beside "301 SOUTH MAIN STREET" read as two addresses.
+_STREET_TYPE_ALIASES = {"str": "st", "av": "ave", "blv": "blvd", "pky": "pkwy"}
+
+
+def _has_inner_street_type(value: str) -> bool:
+    """A street-type word that is not the line's first word. "Dr. Rosenstein
+    lab #5532" and "St. Joseph Hospital" open on a title / a saint, not on a
+    street type."""
+    return any(m.start() > 0 for m in _STREET_TYPE_WORD_RE.finditer(value)) or (
+        _has_street_type(value) and not _STREET_TYPE_WORD_RE.search(value)
+    )
+
+
+def _is_street_line(st: str | None, house_number: str | None, idx: int) -> bool:
+    """True when street slot *idx* holds a real street line.
+
+    Street 1 is read the way SAP stores it: the number is usually in the House
+    Number field, so "S BAYSHORE BLVD" (a type word, no number) and "LETELLIER
+    SW" beside House Number "601" (a number, no type word) are both streets.
+    ``_looks_like_street`` alone needs number AND type inside the one cell,
+    which is why a PO Box beside such a line reported nothing. Streets 2-5
+    have no house-number field and keep the stricter test.
+    """
+    if not st or not st.strip() or _PO_BOX_RE.search(st):
+        return False
+    if _is_contact_content(st):
+        return False
+    if idx == 0:
+        if _looks_like_street(_fold_house_number(st, house_number)) and (
+            _has_inner_street_type(st)
+        ):
+            return True
+        if _has_inner_street_type(st):
+            return True
+        return bool((house_number or "").strip() and re.search(r"[A-Za-z]", st))
+    return bool(
+        (_looks_like_street(st) and _has_inner_street_type(st))
+        or _is_bare_street_name(st)
+    )
+
+
+# A street written without its number in Street 2-5 ("Crystalline Dr",
+# "Industrial Dr", "Kodak Boulevard"): one to four words ending on a street
+# type, optionally with a direction. Held back (2026-12-03, measured on the
+# exports): a plaza ("Life Science Plaza" names a building complex), a
+# delivery direction ("Enter On Portland St", "Truck entrance on Coastwise
+# St"), and any line with a building, unit or delivery word.
+_BARE_DIRS = r"(?:N|S|E|W|NE|NW|SE|SW|North|South|East|West)"
+_BARE_TYPES = (
+    r"(?:St|Street|Str|Ave|Av|Avenue|Rd|Road|Dr|Drive|Blvd|Boulevard|Ln|Lane|Way|"
+    r"Pkwy|Parkway|Hwy|Highway|Ct|Court|Pl|Place|Cir|Circle|Ter|Terrace|Trl|Trail|"
+    r"Pike|Sq|Square|Expy|Fwy|Tpke|Loop|Row)"
+)
+_BARE_STREET_RE = re.compile(
+    rf"^\s*(?:{_BARE_DIRS}\.?\s+)?[A-Za-z][A-Za-z'\-]*(?:\s+[A-Za-z][A-Za-z'\-]*){{0,3}}"
+    rf"\s+{_BARE_TYPES}\.?(?:\s+{_BARE_DIRS}\.?)?\s*$",
+    re.IGNORECASE,
+)
+_NOT_A_BARE_STREET_RE = re.compile(
+    r"\b(?:Lab|Labs|Laboratory|Bldg|Building|Hall|Center|Centre|Tower|House|Dept|"
+    r"Department|Room|Rm|Suite|Ste|Floor|Fl|Receiving|Dock|Plaza|Plz|Enter|Entrance|"
+    r"Via|On|Truck|Use|Deliver|Delivery|Gate)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_bare_street_name(st: str | None) -> bool:
+    """True when a Street 2-5 line is a street name with no number."""
+    return bool(
+        st and _BARE_STREET_RE.match(st) and not _NOT_A_BARE_STREET_RE.search(st)
+    )
+
+
+def _near_same_street(a: str | None, b: str | None) -> bool:
+    """Two street lines that differ only by a typo ("VIA DEL CAMP COURT" /
+    "VIA DEL CAMPO COURT"): one address written twice, not two addresses."""
+    norm = lambda s: " ".join(re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split())  # noqa: E731
+    x, y = norm(a), norm(b)
+    return bool(x and y and difflib.SequenceMatcher(None, x, y).ratio() >= 0.9)
+
+
+def _address_key(
+    value: str | None, house_number: str | None = None,
+) -> tuple[frozenset[str], tuple[str, ...]] | None:
+    """``_street_signature`` with the street-type spellings folded."""
+    sig = _street_signature(value, house_number)
+    if sig is None:
+        return None
+    nums, words = sig
+    return nums, tuple(sorted(_STREET_TYPE_ALIASES.get(w, w) for w in words))
+
+
+def _same_address(a, b, *, either_is_street: bool) -> bool:
+    """Two street slots state one address: the same words and the same
+    numbers, or — when one of them is a real street line — the same words with
+    the number stated on one side only ("6860 N Dallas Pkwy" / "N DALLAS
+    PKWY", the pair the address stage now drops as a duplicate)."""
+    if a[1] != b[1]:
+        return False
+    if a[0] == b[0]:
+        return True
+    return either_is_street and (not a[0] or not b[0])
+
+
+def _box_id(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.lower()).lstrip("0") or "0"
+
+
+def _po_box_ids(record: EnrichmentRecord, streets: list[str | None]) -> set[str]:
+    """The distinct PO Box identifiers the record states, across the street
+    slots and the PO Box field. "PO BOX 4500" in Street 1 beside PO Box "4500"
+    is one box written twice, not two boxes."""
+    ids: set[str] = set()
+    for st in streets:
+        for m in _PO_BOX_RE.finditer(st or ""):
+            ids.add(_box_id(m.group(1)))
+    if not is_blank(record.po_box):
+        raw = (record.po_box or "").strip()
+        m = _PO_BOX_RE.search(raw)
+        ids.add(_box_id(m.group(1) if m else raw))
+    return ids
+
+
+# "Division St" is a street, not a division.
+_DIVISION_STREET_RE = re.compile(
+    r"\bDivision\s+(?:St|Str|Street|Ave|Av|Avenue|Rd|Road|Blvd|Boulevard|Dr|"
+    r"Drive|Hwy|Highway|Ln|Lane|Way|Pkwy|Parkway|Ct|Court|Pl|Place)\b\.?",
+    re.IGNORECASE,
+)
+
+# G1-CROSS-002 guards. A street type ``_STREET_TYPE_WORD_RE`` does not carry
+# ("Technology Sq"), and a building / sub-location word: "College Hall" and
+# "Biomedical Sciences Building, Room BMSB" are places on a campus, not
+# organisations.
+_STREET_TYPE_EXTRA_RE = re.compile(
+    r"\b(?:Av|Str|Sq|Square|Plaza|Plz|Pike|Tpk|Tpke|Turnpike|Cir|Circle|Trl|Trail|"
+    r"Row|Loop|Expy|Expwy|Fwy)\b\.?",
+    re.IGNORECASE,
+)
+_BUILDING_WORD_RE = re.compile(
+    r"\b(?:Building|Bldg|Hall|Tower|Pavilion|Room|Rm|Floor|Flr|Wing|Annex|"
+    r"Suite|Ste)\b\.?",
+    re.IGNORECASE,
+)
+# The org words that also name a campus building or a lab ("Hoffman
+# Laboratory", "Chemical Sciences Lab"). On their own they report only for a
+# non-academic Name 1 and a line with no number.
+_ORG_IN_STREET_WEAK_RE = re.compile(
+    r"\b(?:Laborator(?:y|ies)|Labs|Sciences)\b", re.IGNORECASE,
+)
+
+_LAB_OR_GROUP_RE = re.compile(
+    r"\b(?:Lab|Labs|Laboratory|Laboratories|Group|Grp)\b", re.IGNORECASE,
+)
+
+_CENTRE_RE = re.compile(r"\b(?:Center|Centre|Ctr)\b", re.IGNORECASE)
+
+# G2-NAME-009: an institution-level name is not a research group.
+_INSTITUTION_LEVEL_RE = re.compile(
+    r"\b(?:Hospital|Clinic|College|School|Institute|University|"
+    r"(?:Medical|Cancer|Health\s+Science)\s+(?:Center|Centre|Ctr))\b",
+    re.IGNORECASE,
+)
+
+# G1-CROSS-003: a titled person filling a whole line ("Dr. Emily Carter").
+# "MS"/"MR" in capitals without a period are a mail stop / an instrument far
+# more often than a title, so only "Ms"/"Mr" or the dotted forms count.
+_TITLED_PERSON_RE = re.compile(
+    r"^\s*(?:(?i:Dr|Prof|Professor|Mrs)\.?|(?:Mr|Ms)\.?|(?:MR|MS)\.)[,]?\s+"
+    r"[A-Za-z][A-Za-z\-']+(?:\s+[A-Za-z]\.?)?(?:\s+[A-Za-z][A-Za-z\-']+){0,2}\s*$"
+)
+_NOT_A_PERSON_RE = re.compile(
+    r"\b(?:lab|labs|laboratory|group|core|facility|dept|department|division|"
+    r"center|centre|ctr|office|unit|receiving|services?|pepper|institute)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_titled_person(value: str | None) -> bool:
+    return bool(
+        value and not re.search(r"\d", value)
+        and _TITLED_PERSON_RE.match(value)
+        and not _NOT_A_PERSON_RE.search(value)
+    )
+
+
+# G1-CROSS-001: "Building" as a word in a company name ("Foundation Building
+# Materials"), which the address extractor reads as a building.
+_BUILDING_TRADE_RE = re.compile(
+    r"^(?:Building|Bldg)\.?\s+[A-Za-z]{3,}(?:\s+[A-Za-z]+)*$", re.IGNORECASE,
+)
+
+
+def _after_marker(building: str, marker: str) -> str:
+    """The part of *building* after its last building word ("WATER TOWER DR"
+    with marker "TOWER" -> "DR"); empty when the building word ends it."""
+    idx = building.lower().rfind(marker.lower())
+    return building[idx + len(marker):].strip() if idx >= 0 else ""
+
+
+def _building_word_names_a_street(rest: str | None) -> bool:
+    """True when the text after a building word starts with a street type, so
+    the building word is part of a street name ("Tower Dr", "House Drive")."""
+    first = re.split(r"[\s,;/]+", (rest or "").strip(), maxsplit=1)[0]
+    if not first:
+        return False
+    first = first.rstrip(".")
+    first = _STREET_TYPE_ALIASES.get(first.lower(), first)
+    return bool(_has_street_type(first) or _STREET_TYPE_EXTRA_RE.fullmatch(first))
+
+
+def _name_holds_address(value: str, slot_index: int) -> bool:
+    parts = _extract_addresses(value)[0]
+    if slot_index == 0:
+        parts = [p for p in parts if not _BUILDING_TRADE_RE.match(p.strip())]
+    return bool(parts)
+
+
 # ---------------------------------------------------------------------------
 # G1 — Data in Wrong Field
 # ---------------------------------------------------------------------------
@@ -1179,8 +1410,17 @@ def _detect_wrong_field(
     # preprocess.py:2405, which also raises ``_ev_name_site_conflict`` — so the
     # detector was silent on a class of misplaced content the pipeline both
     # recognises and acts on.
-    for nm in judged:
-        if nm and (_extract_addresses(nm)[0] or _has_site_qualifier(nm)):
+    for slot_index, nm in enumerate(judged):
+        if not nm:
+            continue
+        if _name_holds_address(nm, slot_index) or _has_site_qualifier(nm):
+            found.add("G1-CROSS-001")
+            break
+        # A whole line below Name 1 that is a country ("United States").
+        if (
+            slot_index > 0 and len(nm.strip()) >= 4
+            and country_to_iso_code(nm.strip()) is not None
+        ):
             found.add("G1-CROSS-001")
             break
 
@@ -1192,11 +1432,22 @@ def _detect_wrong_field(
             continue
         without_centre = _UNIVERSITY_CENTRE_RE.sub(" ", st)
         if (
-            _ORG_IN_STREET_RE.search(without_centre)
-            and not _STREET_TYPE_WORD_RE.search(st)
+            not _ORG_IN_STREET_RE.search(without_centre)
+            or _STREET_TYPE_WORD_RE.search(st)
+            or _STREET_TYPE_EXTRA_RE.search(st)
+            or _BUILDING_WORD_RE.search(st)
         ):
-            found.add("G1-CROSS-002")
-            break
+            continue
+        strong = _ORG_IN_STREET_RE.search(
+            _ORG_IN_STREET_WEAK_RE.sub(" ", without_centre)
+        )
+        if not strong and (
+            re.search(r"\d", st)
+            or looks_like_university_or_research_institute(record.name_1)
+        ):
+            continue
+        found.add("G1-CROSS-002")
+        break
 
     # G1-CROSS-003 — contact info (email / phone / URL / c-o-ATTN / person) in a
     # Name or Street field.
@@ -1205,6 +1456,9 @@ def _detect_wrong_field(
             found.add("G1-CROSS-003")
             break
     else:
+        # A titled person filling a line below Name 1, or a street line.
+        if any(_is_titled_person(v) for v in judged[1:] + streets):
+            found.add("G1-CROSS-003")
         for st in streets:
             if st and _street_person_name(st):
                 found.add("G1-CROSS-003")
@@ -1233,13 +1487,22 @@ def _detect_wrong_field(
     # "Dept of Chemistry Building") never reports a sub-location that nothing
     # will ever extract. Street 1 is included: the extractor leaves it in place
     # there, but the steward should still see it.
+    #
+    # Every building word counts, not only the ambiguous ones (2026-12-02):
+    # "FONDREN SCIENCE BUILDING" and "Heroy Bldg" are as much a building in a
+    # street line as "Moore Hall" is. Two shapes are held back because they are
+    # streets, not buildings: a building word followed by a street type
+    # ("WATER TOWER DR", "TWO TOWER PLACE", "VALLEY HOUSE DRIVE"), and a match
+    # with no building word at all ("N I35E").
     if "G1-ADDR-003" not in found:
         name_1 = names[0] if names else None
         for st in streets:
             if not st:
                 continue
             nb = _named_building_value(st, name_1, allow_rest=True)
-            if nb and nb.marker.lower() in _NAMED_BUILDING_AMBIGUOUS_MARKERS:
+            if nb and nb.marker and not _building_word_names_a_street(
+                _after_marker(nb.building, nb.marker) or nb.rest
+            ):
                 found.add("G1-ADDR-003")
                 break
 
@@ -1280,7 +1543,7 @@ def _detect_wrong_field(
 
     # G1-ADDR-011 — department label inside a Street field.
     for st in streets:
-        if _looks_like_department(st):
+        if st and _looks_like_department(_DIVISION_STREET_RE.sub(" ", st)):
             found.add("G1-ADDR-011")
             break
 
@@ -1302,8 +1565,23 @@ def _detect_wrong_field(
             break
 
     # G1-NAME-013 — a Name field whose entire value is an internal/opaque code.
-    for nm in judged:
-        if nm and _is_opaque_code(nm):
+    for slot_index, nm in enumerate(judged):
+        if not nm:
+            continue
+        if _is_opaque_code(nm):
+            found.add("G1-NAME-013")
+            break
+        # A code in front of other content below Name 1 ("Lb169 - Manesh
+        # Gopinadhan", "B800000123 c/o Dr. Mark Adams"): the same token
+        # preprocessing strips.
+        # Not when the token is the organisation's own name ("A123 Us
+        # Operations" under "A123 Systems Inc").
+        lead = nm.split(None, 1)[0].strip(",;:|/-").lower()
+        if (
+            slot_index > 0
+            and (_strip_leading_opaque_code(nm) or "") != nm.strip()
+            and lead not in (judged[0] or "").lower().split()
+        ):
             found.add("G1-NAME-013")
             break
 
@@ -1421,6 +1699,15 @@ def _detect_missing(
             continue
         if not is_granular_unit(value):
             continue
+        # "MD Anderson Cancer Center" under "University of Texas" is an
+        # institution, not a research group short of a department.
+        if _INSTITUTION_LEVEL_RE.search(value or ""):
+            continue
+        # A centre ("Engineering Center", "Albert Sherman Center") is as often
+        # a building as a research unit, and is not reported as a lab short
+        # of a department unless the line also names a lab or group.
+        if _CENTRE_RE.search(value or "") and not _LAB_OR_GROUP_RE.search(value or ""):
+            continue
         others = [v for j, v in enumerate(dept_values) if j != i]
         if not any(
             is_specific_unit_construction(x) or is_unit_construction(x)
@@ -1475,8 +1762,9 @@ def _detect_duplicate(
     if not is_blank(record.po_box):
         po_box_count += 1
 
-    # G3-ADDR-005 — more than one PO Box on the record.
-    if po_box_count >= 2:
+    # G3-ADDR-005 — more than one DISTINCT PO Box on the record. The same box
+    # written in a street line and in the PO Box field is one box.
+    if len(_po_box_ids(record, streets)) >= 2:
         found.add("G3-ADDR-005")
 
     # G3-ADDR-012 — the same street address appears in more than one slot.
@@ -1485,14 +1773,18 @@ def _detect_duplicate(
     # repeats the combined "<number> <name>" — e.g. Street 1 "Innovation Blvd"
     # + House Number "500" duplicates Street 2 "500 Innovation Blvd". Plain
     # exact duplicates across slots are caught too.
-    street_sigs = [
-        sig
+    keyed = [
+        (key, _is_street_line(st, record.house_number, idx))
         for idx, st in enumerate(streets)
         # House Number conventionally pairs with Street 1 only.
-        if (sig := _street_signature(st, record.house_number if idx == 0 else None))
+        if (key := _address_key(st, record.house_number if idx == 0 else None))
         is not None
     ]
-    if len(street_sigs) != len(set(street_sigs)):
+    if any(
+        _same_address(a, b, either_is_street=a_street or b_street)
+        for i, (a, a_street) in enumerate(keyed)
+        for b, b_street in keyed[i + 1:]
+    ):
         found.add("G3-ADDR-012")
 
     # G3-ADDR-013 — two distinct real street addresses across street slots.
@@ -1509,20 +1801,29 @@ def _detect_duplicate(
     # comparison is what keeps the pair mutually exclusive; comparing folded
     # text here instead would drift the moment a house number carried a letter
     # ("809-C" tokenises to an extra word the -012 signature does not have).
-    address_sigs = []
-    for idx, st in enumerate(streets):
-        house_number = record.house_number if idx == 0 else None
-        candidate = _fold_house_number(st, house_number) if idx == 0 else st
-        if not _looks_like_street(candidate):
-            continue
-        sig = _street_signature(st, house_number)
-        if sig is not None:
-            address_sigs.append(sig)
-    if len(set(address_sigs)) >= 2:
+    street_lines = [
+        (key, st)
+        for idx, st in enumerate(streets)
+        if _is_street_line(st, record.house_number, idx)
+        and (key := _address_key(st, record.house_number if idx == 0 else None))
+        is not None
+    ]
+    if any(
+        not _same_address(a, b, either_is_street=True)
+        and not _near_same_street(sa, sb)
+        for i, (a, sa) in enumerate(street_lines)
+        for b, sb in street_lines[i + 1:]
+    ):
         found.add("G3-ADDR-013")
 
     # G3-ADDR-014 — a PO Box and a real street both present on the record.
-    if po_box_count >= 1 and any(_looks_like_street(st) for st in streets):
+    # ``_is_street_line`` reads Street 1 with its House Number field: SAP
+    # stores "1400" / "BRUSH ROW RD", and tested without the number that line
+    # was not a street, so 9 in 10 of these records reported nothing.
+    if po_box_count >= 1 and any(
+        _is_street_line(st, record.house_number, idx)
+        for idx, st in enumerate(streets)
+    ):
         found.add("G3-ADDR-014")
 
     # G3-CONTACT-007 — more than one contact in the Contact field.
@@ -1579,6 +1880,73 @@ def _detect_format(record: EnrichmentRecord, found: set[str]) -> None:
 # G5 — Non-Standard Naming
 # ---------------------------------------------------------------------------
 
+# "W A FOOTE MEM HOSPITAL": the enrichment expands "Mem" only between two other
+# words, where "Memorial" is the only reading; the detector reads it the same.
+_MID_MEM_RE = re.compile(r"(?<=\s)Mem\.?(?=\s)", re.IGNORECASE)
+
+# Any punctuation or symbol except the ampersand and the apostrophe ("Aura's
+# Company", "Turtle & Hughes") \u2014 the two marks the standardisation keeps. A
+# mangled apostrophe (U+FFFD) is not an apostrophe and reports.
+_NAME_PUNCTUATION_RE = re.compile(r"[^\w\s&'\u2019]|_")
+
+
+def _is_all_caps_name(value: str) -> bool:
+    """True when *value* is written entirely in capitals AND the pipeline's
+    own casing rule would rewrite it — "LARGO MEDICAL CENTER" reports, while
+    "IBM", "3M" and "NASA" are already in the form the pipeline writes."""
+    letters = [c for c in value if c.isalpha()]
+    if not letters or not all(c.isupper() for c in letters):
+        return False
+    return smart_title_case(value) != value
+
+
+def _is_unstandardised_form(value: str | None) -> bool:
+    """The marks of a non-standard name that are not abbreviation tokens:
+    ALL-CAPS casing, punctuation other than an apostrophe, mid-name "Mem"."""
+    if not value or not value.strip():
+        return False
+    return bool(
+        _is_all_caps_name(value)
+        or _NAME_PUNCTUATION_RE.search(value)
+        or _MID_MEM_RE.search(value)
+    )
+
+
+def _is_misplaced_line(value: str | None, slot_index: int) -> bool:
+    """True when a name line is not a name at all but address or contact
+    content ("PO BOX 4755", "Dr. Emily Carter", "United States"). G1-CROSS-001
+    / -003 report it; G5 asks whether a NAME is in official form, a question
+    that has no answer for an address, so G5 does not judge the line."""
+    if not value or not value.strip():
+        return False
+    if _name_holds_address(value, slot_index) or _is_contact_content(value):
+        return True
+    # A line that is only an internal code ("Ref# E004120188") is G1-NAME-013.
+    if _is_opaque_code(value):
+        return True
+    if slot_index > 0 and _is_titled_person(value):
+        return True
+    return bool(
+        slot_index > 0 and len(value.strip()) >= 4
+        and country_to_iso_code(value.strip())
+    )
+
+
+def _without_leading_code(value: str | None, name_1: str | None) -> str | None:
+    """*value* without a leading internal code, under the same condition the
+    G1-NAME-013 leading-code arm uses: the lead token is not a word of Name 1
+    ("A123 Us Operations" under "A123 Systems Inc" keeps its first word)."""
+    if not value:
+        return value
+    stripped = (_strip_leading_opaque_code(value) or "").lstrip(" -–—:,;").strip()
+    if not stripped or stripped == value.strip():
+        return value
+    lead = value.split()[0].lower()
+    if lead in (name_1 or "").lower().split():
+        return value
+    return stripped
+
+
 def _detect_naming(
     record: EnrichmentRecord,
     found: set[str],
@@ -1613,18 +1981,33 @@ def _detect_naming(
     # produced. Same shape, same silence.
     overflow = _overflow_slots(record) | continuations
 
-    if "name_1" not in overflow and _is_non_canonical_name(
-        record.name_1, _NONCANON_TOKENS_ORG
+    if "name_1" not in overflow and not _is_misplaced_line(record.name_1, 0) and (
+        _is_non_canonical_name(record.name_1, _NONCANON_TOKENS_ORG)
+        or _is_unstandardised_form(record.name_1)
     ):
         found.add("G5-NAME-001")
 
     # G5-NAME-002 — a unit-level name (Name 2..N) abbreviated / non-canonical.
     # Dept / Div / Inst are accepted unit forms and are exempt here — see
     # ``_UNIT_EXEMPT_TOKENS``. Dept and Div still raise -001 in Name 1.
-    for field, nm in zip(RECORD_NAME_FIELDS[1:], _names(record)[1:]):
-        if field in overflow:
+    for index, (field, nm) in enumerate(
+        zip(RECORD_NAME_FIELDS[1:], _names(record)[1:]), start=1,
+    ):
+        if field in overflow or _is_misplaced_line(nm, index):
             continue
-        if _is_non_canonical_name(nm, _NONCANON_TOKENS_UNIT):
+        # A code in front of the line ("P0557 EMPSC TECH BAYTOWN") is
+        # G1-NAME-013's; G5 judges only the name behind it.
+        nm = _without_leading_code(nm, record.name_1)
+        if not nm or _is_misplaced_line(nm, index):
+            continue
+        # A lab or group line is excluded from G5 by the catalogue, under a
+        # university and under a company alike ("Park St. Lab" under
+        # ExxonMobil): "Lab" in a lab's own name is not a naming defect.
+        if is_granular_unit(nm) and _LAB_OR_GROUP_RE.search(nm or ""):
+            continue
+        if _is_non_canonical_name(nm, _NONCANON_TOKENS_UNIT) or (
+            _is_unstandardised_form(nm)
+        ):
             found.add("G5-NAME-002")
             break
 

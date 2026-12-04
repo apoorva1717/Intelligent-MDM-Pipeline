@@ -766,15 +766,23 @@ def test_g3_addr_013_folds_the_house_number_into_street_1():
     assert "G3-ADDR-012" not in issues
 
 
-def test_g3_addr_013_needs_a_house_number_to_fold():
-    """With House Number blank, Street 1 is a street NAME and nothing more —
-    one address on the record, not two."""
+def test_g3_addr_013_street_1_without_a_number_is_still_a_street():
+    """Catalogue v2's own example is Street 1 "MAIN ST" beside "ALSO 250
+    CENTRAL AVE": a street-type word makes Street 1 a street line with or
+    without a house number, so a second, different street is a second address.
+    (This test used to pin the opposite, which made the catalogue example
+    unreportable.)"""
     rec = _record(**{
         "House Number": "",
         "Street 1": "COMMONWEALTH AVE",
         "Street 2": "129 Lake Street 250",
     })
-    assert "G3-ADDR-013" not in detect_issues(rec)
+    assert "G3-ADDR-013" in detect_issues(rec)
+    rec = _record(**{
+        "House Number": "", "Street 1": "MAIN ST",
+        "Street 2": "ALSO 250 CENTRAL AVE",
+    })
+    assert "G3-ADDR-013" in detect_issues(rec)
 
 
 def test_g3_addr_013_a_sub_location_is_not_a_second_address():
@@ -1532,7 +1540,10 @@ def test_g5_name_001_does_not_fire_for_an_abbreviated_legal_suffix(name1):
     trailing legal suffix is now exempt from both arms; the four records still
     stand as the witnesses, with their answer reversed.
     """
-    assert "G5-NAME-001" not in detect_issues(_record(**{"Name 1": name1}))
+    # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
+    # suffix exemption is pinned on the abbreviation arm it belongs to.
+    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
 
 
 @pytest.mark.parametrize("name1", [
@@ -1556,10 +1567,17 @@ def test_g5_name_001_fires_for_a_dotted_acronym():
     "Acme Corporation",     # the expanded form is what the rule asks for
     "Smith Incorporated",
     "University of Florida",
-    "St. Louis Biosciences",  # "St." is two letters, not a dotted acronym
 ])
 def test_g5_name_001_does_not_fire_on_an_expanded_name(name1):
     assert "G5-NAME-001" not in detect_issues(_record(**{"Name 1": name1}))
+
+
+def test_st_is_not_a_dotted_acronym():
+    """"St." is two letters, not a dotted acronym. The full stop itself has
+    raised G5-NAME-001 as punctuation since 2026-12-02."""
+    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    assert not _is_non_canonical_name("St. Louis Biosciences", _NONCANON_TOKENS_ORG)
+    assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": "St. Louis Biosciences"}))
 
 
 def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
@@ -1572,10 +1590,14 @@ def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
     pins the record's new answer. The witness here is S2 13128841, where
     Name 1 is clean and Name 2 carries "Lab", a live token in the unit set.
     """
-    rec = _record(**{"Name 1": "ExxonMobil", "Name 2": "Park St. Lab"})
+    rec = _record(**{"Name 1": "ExxonMobil", "Name 2": "Central Testing Svcs"})
     issues = detect_issues(rec)
     assert "G5-NAME-002" in issues
     assert "G5-NAME-001" not in issues
+    # The earlier witness, "Park St. Lab", no longer reports: since
+    # 2026-12-01 a lab line is excluded from G5 in every slot.
+    rec = _record(**{"Name 1": "ExxonMobil", "Name 2": "Park St. Lab"})
+    assert "G5-NAME-002" not in detect_issues(rec)
 
 
 # ---------------------------------------------------------------------------
@@ -1603,7 +1625,10 @@ def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
     "ExxonMobil Research & Engineering Co.,",   # trailing punctuation
 ])
 def test_g5_name_001_does_not_fire_on_a_trailing_legal_suffix(name1):
-    assert "G5-NAME-001" not in detect_issues(_record(**{"Name 1": name1}))
+    # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
+    # suffix exemption is pinned on the abbreviation arm it belongs to.
+    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
 
 
 @pytest.mark.parametrize("name1", [
@@ -1676,8 +1701,14 @@ def test_g5_name_002_carries_the_same_suffix_exemption():
     """The unit-slot arm has the same defect for the same reason, so it takes
     the same fix; ``HYDRAULICS INC`` is the attribution fixture's name and no
     longer raises on the suffix alone."""
-    rec = _record(**{"Name 1": "ADAMS AIR", "Name 2": "HYDRAULICS INC"})
+    from enrichment.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+    assert not _is_non_canonical_name("HYDRAULICS INC", _NONCANON_TOKENS_UNIT)
+    # Written properly it raises nothing; in ALL CAPS it has reported as
+    # non-standard casing since 2026-12-02.
+    rec = _record(**{"Name 1": "Adams Air", "Name 2": "Hydraulics Inc"})
     assert "G5-NAME-002" not in detect_issues(rec)
+    rec = _record(**{"Name 1": "ADAMS AIR", "Name 2": "HYDRAULICS INC"})
+    assert "G5-NAME-002" in detect_issues(rec)
 
 
 def test_g5_name_002_still_fires_on_a_mid_name_suffix_in_a_unit_slot():
@@ -1696,10 +1727,16 @@ def test_g5_name_002_known_gap_care_of_payload_in_a_name_slot():
     the trailing "Inc.", so the suffix exemption clears -002 for it. The
     misplacement is G1-CROSS-* territory and is reported there — G5 was never
     the code that made this row visible."""
+    from enrichment.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+    assert not _is_non_canonical_name("C/o Glover Systems, Inc.", _NONCANON_TOKENS_UNIT)
+    # Since 2026-12-03 G5 does not judge a care-of line at all: it is contact
+    # content, reported by G1-CROSS-003, not a unit name.
     rec = _record(
         **{"Name 1": "Acme Corporation", "Name 2": "C/o Glover Systems, Inc."}
     )
-    assert "G5-NAME-002" not in detect_issues(rec)
+    issues = detect_issues(rec)
+    assert "G5-NAME-002" not in issues
+    assert "G1-CROSS-003" in issues
 
 
 # The thirteen S2 rows where enrichment wrote the registered form and the
@@ -1728,7 +1765,11 @@ S2_POST_ONLY_ENRICHED_NAMES = [
     ids=[c for c, _ in S2_POST_ONLY_ENRICHED_NAMES],
 )
 def test_g5_name_001_clears_the_s2_post_only_raisers(customer, name1):
-    assert "G5-NAME-001" not in detect_issues(_record(**{"Name 1": name1}))
+    """The legal suffix clears. The registered forms still carry punctuation
+    (",", ".", "&", "-"), which has raised G5-NAME-001 since 2026-12-02."""
+    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
+    assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))
 
 
 def test_g2_name_012_fires_when_name_2_is_blank_and_the_department_is_lower():

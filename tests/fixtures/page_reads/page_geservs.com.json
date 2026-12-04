@@ -1,0 +1,14 @@
+{
+ "domain": "geservs.com",
+ "fetched_at": "2026-12-03",
+ "payload": {
+  "status": 404,
+  "blocked": false,
+  "error": null,
+  "url": "https://geservs.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

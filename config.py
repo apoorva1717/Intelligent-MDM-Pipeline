@@ -200,6 +200,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "WIKIDATA_ENABLED": "true",
     "WIKIDATA_DOMAIN_CORROBORATION": "true",
     "WIKIDATA_API_BASE": "https://www.wikidata.org/w/api.php",
+    "WIKIDATA_CONTACT": "",
     "WIKIDATA_TIMEOUT_SECONDS": "10",
     "WIKIDATA_MAX_RETRIES": "2",
     "WIKIDATA_SEARCH_LIMIT": "5",
@@ -848,6 +849,13 @@ class Settings:
         default_factory=lambda: os.getenv(
             "WIKIDATA_API_BASE", "https://www.wikidata.org/w/api.php",
         )
+    )
+    # Who to contact about this client: a URL or an email address, sent in the
+    # User-Agent. Wikimedia's robot policy asks every automated client for
+    # one and answers 403 to a client without it, which the lane reports as
+    # `wikidata_unavailable` on every record. Empty: the old header is sent.
+    wikidata_contact: str = field(
+        default_factory=lambda: os.getenv("WIKIDATA_CONTACT", "").strip()
     )
     # Hard per-request timeout. Short for the same reason the page read's is:
     # this lane is optional evidence on a record that will proceed to the web

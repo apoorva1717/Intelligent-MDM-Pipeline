@@ -486,3 +486,74 @@ def test_link_ids_are_stable_across_runs_and_input_order(flags_on, fixture) -> N
     assert first, "no row carried a Link ID at all"
     assert first == second, "two runs of the same input disagreed"
     assert first == reordered, "the input's row order reached the Link IDs"
+
+
+# ---------------------------------------------------------------------------
+# Identical names on different streets
+# ---------------------------------------------------------------------------
+
+class _NeverCalledLLM:
+    """A block whose rows share one signature never reaches the model."""
+
+    model = "never-called"
+
+    async def adjudicate(self, *args, **kwargs):  # pragma: no cover - guard
+        raise AssertionError("the model must not be called for one signature")
+
+
+def _named(row_id: str, house: str, street: str, name: str = "University of Massachusetts Amherst") -> DedupRow:
+    return DedupRow(
+        row_id=row_id, name1=name, house_no=house, street=street,
+        postal_code="01003", city="Amherst", country="US",
+    )
+
+
+@pytest.mark.asyncio
+async def test_identical_names_on_different_streets_link_and_go_to_review(flags_on) -> None:
+    """UMass Amherst at 100 Holdsworth Way and 100 Natural Resources Rd.
+
+    Same zip and house number, so one block; same name, so one signature —
+    which used to merge them with no check at all. They are one organisation
+    and possibly two buildings: linked, not clustered, and a reviewer decides.
+    """
+    from tests.dedup_v2_support import run_clustering
+
+    results, _ = await run_clustering(
+        [_named("a", "100", "Holdsworth Way"), _named("b", "100", "Natural Resources Rd")],
+        _NeverCalledLLM(),
+    )
+    a, b = results["a"], results["b"]
+    assert a.cluster_id is None and b.cluster_id is None
+    assert a.link_id is not None and a.link_id == b.link_id
+    assert a.routing == b.routing == "manual_review"
+    assert "streets differ" in (a.reasoning or "")
+
+
+@pytest.mark.asyncio
+async def test_a_street_spelling_variant_still_merges(flags_on) -> None:
+    """The comparison is fuzzy on purpose: streets are not standardised."""
+    from tests.dedup_v2_support import run_clustering
+
+    results, _ = await run_clustering(
+        [_named("a", "5215", "Hellyer Ave", "Ges Inc"),
+         _named("b", "5215", "Hellyer Avenue", "Ges Inc"),
+         _named("c", "5215", "Helyer Av", "Ges Inc")],
+        _NeverCalledLLM(),
+    )
+    assert results["a"].cluster_id is not None
+    assert results["a"].cluster_id == results["b"].cluster_id == results["c"].cluster_id
+    assert {r.routing for r in results.values()} == {"cluster"}
+
+
+@pytest.mark.asyncio
+async def test_a_row_with_no_street_does_not_split(flags_on) -> None:
+    """A missing street is not a different street."""
+    from tests.dedup_v2_support import run_clustering
+
+    results, _ = await run_clustering(
+        [_named("a", "100", "Holdsworth Way"), _named("b", "100", "")],
+        _NeverCalledLLM(),
+    )
+    assert results["a"].cluster_id is not None
+    assert results["a"].cluster_id == results["b"].cluster_id
+    assert results["a"].routing == "cluster"

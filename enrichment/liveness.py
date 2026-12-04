@@ -325,6 +325,45 @@ def _domain_stem(domain: str | None) -> str:
     return (domain or "").split(".")[0].strip().lower()
 
 
+#: Words an acronym skips — "University of Texas" abbreviates to ``ut``.
+_ACRONYM_SKIP: frozenset[str] = frozenset({"of", "the", "and", "for", "at", "in"})
+
+
+def name_owns_domain(name: str | None, domain: str | None) -> bool:
+    """True when *domain* is this organisation's own, not a parent's.
+
+    A redirect says something about whoever owns the departing domain. For
+    ``hgst.com`` → ``westerndigital.com`` that is HGST. For a hospital listed
+    under its health system's site (``dignityhealth.org`` →
+    ``commonspirit.org``, Marian Regional Medical Center) it is the health
+    system: the hospital still exists under its own name, and flagging it was
+    7 of the 9 redirect-only flags on the stress-200 file, all false.
+
+    The test is that the name accounts for the WHOLE stem — its leading words
+    run together (``horizontherapeutics``, ``mellanox``) or its initials
+    (``hgst``, ``bms``). A stem with something left over names another body:
+    ``medicalcityhealthcare`` is not "Medical City Hospital".
+    """
+    stem = "".join(ch for ch in _domain_stem(canonicalise_domain(domain)) if ch.isalnum())
+    words = [
+        "".join(ch for ch in word if ch.isalnum())
+        for word in _normalise_legal_name(name or "").split()
+    ]
+    words = [word for word in words if word]
+    if not stem or not words:
+        return False
+    run = ""
+    for word in words:
+        run += word
+        if run == stem:
+            return True
+    if len(stem) < 2:
+        return False
+    initials = "".join(word[0] for word in words)
+    short = "".join(word[0] for word in words if word not in _ACRONYM_SKIP)
+    return stem in (initials, short)
+
+
 def redirect_verdict(
     name: str | None,
     start_domain: str | None,
@@ -374,6 +413,9 @@ def redirect_verdict(
 
     start_stem, final_stem = _domain_stem(start), _domain_stem(final)
     if not final_stem:
+        return None
+    # A parent's domain redirecting is news about the parent, not this record.
+    if not name_owns_domain(name, start):
         return None
     # Best of the two readings of "does the landing domain still name us" — the
     # record's own name against it, and the departing domain against it. The

@@ -283,4 +283,5 @@ class TestFinaliseNormalisesEveryAPReference:
             {"name1": "McLaren", "name2": value},
             {"name1": "McLaren", "name2": value},
         )
-        assert r["name2_enriched"] == value
+        # Kept as one field; only the slash goes (name standardisation).
+        assert r["name2_enriched"] == "McLaren HealthCare Corp Acct Pay"

@@ -16,7 +16,7 @@ import logging
 import os
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, List, Optional
 
 from dedup.llm import DedupLLM, parse_json_object
@@ -416,6 +416,79 @@ def _enforce_address_split(
                 "number, or postcodes more than one edit apart); routed to "
                 "manual review."
             )
+            result.append(Entity(
+                entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
+            ))
+            next_index += 1
+    return result, next_index
+
+
+STREET_MISMATCH_REASON = (
+    "Same name, house number and postcode, but the streets differ (they may "
+    "be two buildings, or one address written two ways); linked, not merged "
+    "— routed to manual review."
+)
+
+
+def _split_street_mismatch(
+    entities: List[Entity], addresses: dict, block_id: str, next_index: int
+) -> tuple[List[Entity], int]:
+    """Deterministic guard: identical names on different streets do not merge.
+
+    Blocks key on ``zip | house`` and not on the street, so "UMass Amherst,
+    100 Holdsworth Way" and "UMass Amherst, 100 Natural Resources Rd" share a
+    block. With identical names they collapse into ONE signature before any
+    model or address check sees them — an automatic merge of two buildings.
+
+    Rows inside a signature are grouped by :func:`address_compatible`, which
+    compares streets fuzzily (Jaro-Winkler plus a token rule), so spelling
+    variants — "Forrest Ln" / "Forest Ln", "E Qume Dr" / "Qume Dr" — stay
+    together. An exact comparison was measured on the US exports and would
+    have split 173 of 820 automatic merges against 61 for the fuzzy one.
+
+    A row with no street joins the first group: absence is not a difference.
+    The parts are linked (``street_split_of``) and every part goes to manual
+    review: a rule cannot tell "1818 S Hwy 441" from "1818 S Orange Blossom
+    Trail" (one road) or "1000 Victors Way" from "1000 Wall St" (two).
+    """
+    from dedup.address import address_compatible
+
+    result: List[Entity] = []
+    for ent in entities:
+        extra: List[Signature] = []
+        for sig in ent.signatures:
+            groups: List[List[str]] = []
+            for rid in sig.row_ids:
+                parsed = addresses.get(rid)
+                for group in groups:
+                    first = addresses.get(group[0])
+                    if (
+                        parsed is None or first is None
+                        or address_compatible(parsed, first) != "incompatible"
+                    ):
+                        group.append(rid)
+                        break
+                else:
+                    groups.append([rid])
+            if len(groups) < 2:
+                continue
+            tag = f"{block_id}:{sig.signature_id}"
+            sig.row_ids = groups[0]
+            for index, group in enumerate(groups[1:], start=2):
+                extra.append(replace(
+                    sig,
+                    signature_id=f"{sig.signature_id}.{index}",
+                    row_ids=group,
+                    aliases=list(sig.aliases),
+                    hints=list(sig.hints),
+                    address=addresses.get(group[0]),
+                ))
+            for part in [sig, *extra[-(len(groups) - 1):]]:
+                part.street_split_of = tag
+                part.uncertain = True
+                part.merge_reasoning = STREET_MISMATCH_REASON
+        result.append(ent)
+        for sig in extra:
             result.append(Entity(
                 entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
             ))
@@ -1084,6 +1157,10 @@ def _institution_links(
     for index, left in enumerate(signatures):
         for offset, right in enumerate(signatures[index + 1:], start=index + 1):
             shared_id = _ids_converge_pair(left, right)
+            if left.street_split_of and left.street_split_of == right.street_split_of:
+                # One signature split only by street: same organisation.
+                union(index, offset)
+                continue
             if cross_block:
                 if shared_id:
                     union(index, offset)
@@ -1367,6 +1444,9 @@ async def _process_block(
     if v2_blocking():
         entities, _ = _enforce_address_split(
             entities, addresses, _next_entity_index(entities)
+        )
+        entities, _ = _split_street_mismatch(
+            entities, addresses, block_id, _next_entity_index(entities)
         )
 
     # Deterministic verdict guards, applied uniformly to both modes' output.

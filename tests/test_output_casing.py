@@ -331,7 +331,7 @@ class TestExitPaths:
         # preprocessing, which predates this fix and is out of its scope. Fix 5
         # only guarantees that CASING adds and removes nothing — see
         # `test_no_character_is_added_or_removed`.
-        assert r.name1_enriched == "Coastal Diagnostics, Inc"
+        assert r.name1_enriched == "Coastal Diagnostics Inc"
         # "MS-4" is a mail stop and is routed to its own field, so the
         # cleaned street keeps only the street itself.
         assert r.street_cleaned == "500 Tech Dr"

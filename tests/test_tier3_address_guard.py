@@ -126,7 +126,7 @@ class TestFinaliseBlankName2Guard:
             tier_used=3, source="LLM", confidence="medium",
             name2_original=None, name2_enriched="Finance/Procurement",
         ), time.perf_counter())
-        assert out["name2_enriched"] == "Finance/Procurement"
+        assert out["name2_enriched"] == "Finance Procurement"
 
     def test_tier3_blank_name2_high_kept(self):
         out = finalise(self._dict(
