@@ -1,0 +1,167 @@
+{
+ "domain": "entity:q65",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q65",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Los Angeles"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Pink City"
+    },
+    {
+     "language": "en",
+     "value": "The town of Our Lady the Queen of the Angels of the Little Portion"
+    },
+    {
+     "language": "en",
+     "value": "La La Land"
+    },
+    {
+     "language": "en",
+     "value": "Tinsel Town"
+    },
+    {
+     "language": "en",
+     "value": "City of Angels"
+    },
+    {
+     "language": "en",
+     "value": "City of Los Angeles"
+    },
+    {
+     "language": "en",
+     "value": "LA, California"
+    },
+    {
+     "language": "en",
+     "value": "Double Dubuque"
+    },
+    {
+     "language": "en",
+     "value": "Los Angeles, CA"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 13218391,
+        "id": "Q13218391"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 515,
+        "id": "Q515"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 200250,
+        "id": "Q200250"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 131338872,
+        "id": "Q131338872"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 1093829,
+        "id": "Q1093829"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://lacity.gov/",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P1278": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P1278",
+      "datavalue": {
+       "value": "549300E7TO710PTXPJ65",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

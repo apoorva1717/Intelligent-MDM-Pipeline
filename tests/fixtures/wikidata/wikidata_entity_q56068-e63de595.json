@@ -1,0 +1,83 @@
+{
+ "domain": "entity:q56068",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q56068",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Jennifer Doudna"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Jennifer Anne Doudna"
+    },
+    {
+     "language": "en",
+     "value": "Jennifer A. Doudna"
+    },
+    {
+     "language": "en",
+     "value": "Jennifer A Doudna"
+    },
+    {
+     "language": "en",
+     "value": "J. A. Doudna"
+    },
+    {
+     "language": "en",
+     "value": "J A Doudna"
+    },
+    {
+     "language": "en",
+     "value": "J. Doudna"
+    },
+    {
+     "language": "en",
+     "value": "J Doudna"
+    },
+    {
+     "language": "en",
+     "value": "Doudna"
+    },
+    {
+     "language": "en",
+     "value": "Doudna J"
+    },
+    {
+     "language": "en",
+     "value": "Doudna J."
+    },
+    {
+     "language": "en",
+     "value": "Doudna J. A."
+    },
+    {
+     "language": "en",
+     "value": "Doudna JA"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 5,
+        "id": "Q5"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

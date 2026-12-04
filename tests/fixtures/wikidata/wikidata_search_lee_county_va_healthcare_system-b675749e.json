@@ -1,0 +1,11 @@
+{
+ "domain": "search:lee county va healthcare system",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Lee County VA Healthcare System"
+  },
+  "search": [],
+  "success": 1
+ }
+}

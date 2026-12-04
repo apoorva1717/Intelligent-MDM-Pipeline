@@ -189,8 +189,11 @@ class TestFlagFieldsStayConsistent:
             assert bool(r.flag_reason) is (
                 bool(r.flag_codes) or bool(r.flag_low_confidence)
             )
-            # The retired token can never come back as a code.
-            assert flags.LOW_CONFIDENCE_UNCHANGED not in r.flag_codes
+            # The derived token appears exactly when the derivation says so,
+            # and is never raised independently of it.
+            assert (
+                flags.LOW_CONFIDENCE_UNCHANGED in r.flag_codes
+            ) is bool(r.flag_low_confidence)
 
     def test_codes_are_deduplicated_and_ordered(self):
         """Two conditions touching the same field yield two codes, once each,
@@ -319,7 +322,7 @@ class TestFlaggedConditions:
         ).enrich_batch(
             [EnrichmentRecord(
                 record_id="UC13", name1="Stanford University",
-                name2="Smith Research Program", name3=None,
+                name2="Smith Lab", name3=None,
                 city="Stanford", state="CA", country="US",
             )],
             EnrichmentOptions(max_concurrency=1),
@@ -327,7 +330,7 @@ class TestFlaggedConditions:
         r = resp.results[0]
         assert 13 in r.use_cases_triggered
         assert r.name2_enriched == "Department of Chemistry"
-        assert r.name3_enriched == "Smith Research Program"
+        assert r.name3_enriched == "Smith Laboratory"
         assert "dept-via-lab" in r.flag_codes
         assert r.flagged_fields == ["name2", "name3"]
         assert "name1" not in r.flagged_fields
@@ -390,9 +393,9 @@ class TestFlaggedConditions:
         )
         # Name 2 is a department slot, and the marker is the only thing that
         # can speak for it: there is no corroborating evidence class for a
-        # unit name. The code is retired, so the doubt arrives as the derived
-        # low instead — same field, same prose, no token.
-        assert out["flag_codes"] == []
+        # unit name. The doubt arrives as the derived low, and the code it
+        # emits is the only one on the record — nothing else was raised.
+        assert out["flag_codes"] == [flags.LOW_CONFIDENCE_UNCHANGED]
         assert out["flag_low_confidence"] == ["name2"]
         assert out["flag_for_review"] is True
         assert out["flagged_fields"] == ["name2"]
@@ -422,7 +425,7 @@ class TestFlaggedConditions:
             _ev_low_conf_unchanged={"name1"},
         )
         assert "unverified-inference" not in out["flag_codes"]
-        assert out["flag_codes"] == []
+        assert out["flag_codes"] == [flags.LOW_CONFIDENCE_UNCHANGED]
         assert out["flag_low_confidence"] == ["name1"]
         assert out["flag_for_review"] is True
 
@@ -435,7 +438,7 @@ class TestFlaggedConditions:
             name2_enriched="Chemistry Bits",
             _ev_low_conf_unchanged={"name2"},
         )
-        assert out["flag_codes"] == []
+        assert out["flag_codes"] == [flags.LOW_CONFIDENCE_UNCHANGED]
         assert out["flag_low_confidence"] == ["name2"]
         assert out["flagged_fields"] == ["name2"]
 
@@ -655,11 +658,14 @@ class TestRenderAndRetract:
             name1_enriched="Acme Labs", name2_enriched="Chemistry",
             _ev_low_conf_unchanged={"name2"}, _domain_unverified=True,
         )
-        # The retired code is not in the scope map, because it is not a code.
-        # The field it concerned is in `flag_low_confidence`, and
-        # `flagged_fields` is still the union of both halves — which is what a
-        # consumer of that column actually reads.
-        assert out["flag_scopes"] == {flags.DOMAIN_UNVERIFIED: ["domain"]}
+        # The derived code IS in the scope map — it is a code again — but its
+        # scope is rendered from `flag_low_confidence` and not from anything a
+        # tier put there. `flagged_fields` is still the union of both halves,
+        # which is what a consumer of that column actually reads.
+        assert out["flag_scopes"] == {
+            flags.LOW_CONFIDENCE_UNCHANGED: ["name2"],
+            flags.DOMAIN_UNVERIFIED: ["domain"],
+        }
         assert out["flag_low_confidence"] == ["name2"]
         assert out["flagged_fields"] == ["name2", "domain"]
 
@@ -701,14 +707,21 @@ class TestRenderAndRetract:
 
     def test_retract_drops_the_derived_low_and_re_renders(self):
         """The derived low is withdrawn the way a code is, and reported under
-        the retired code's name — the STATEMENT withdrawn is the one that code
-        used to make, and its prose is what was rendered, so a telemetry line
-        saying anything else would describe a different withdrawal."""
+        the derived code's name — the STATEMENT withdrawn is the one that code
+        makes, and its prose is what was rendered, so a telemetry line saying
+        anything else would describe a different withdrawal.
+
+        `retract` is handed back the `flag_scopes` this render produced, which
+        now carries the derived code's own entry. The withdrawal has to come
+        off `flag_low_confidence` and take that entry with it — reading the
+        scope map instead would leave the clause and the token standing on a
+        record whose doubt was just withdrawn."""
         result = _Flagged(flags.render(
             {flags.DOMAIN_UNVERIFIED: {"domain"}},
             low_confidence=["name1"],
         ))
         assert "left exactly as supplied" in result.flag_reason
+        assert flags.LOW_CONFIDENCE_UNCHANGED in result.flag_codes
         assert flags.retract(result, [], "name1") == (
             flags.LOW_CONFIDENCE_UNCHANGED,
         )
@@ -788,11 +801,30 @@ class TestRenderAndRetract:
         assert result.flagged_fields == ["name2"]
         assert result.flag_scopes == {flags.MULTIPLE_CONTACTS: ["name2"]}
 
-    def test_the_retired_code_cannot_be_raised_as_a_code(self):
-        """A caller that has not been migrated fails loudly. Silently
-        discarding its scope would lose a real doubt about a real field."""
-        with pytest.raises(ValueError, match="retired"):
+    def test_the_derived_code_cannot_be_raised_as_a_code(self):
+        """A caller that raises the derived code fails loudly. Silently
+        discarding its scope would lose a real doubt about a real field, and
+        accepting it would reopen the drift the derivation closed: a marker a
+        tier remembers to leave, disagreeing with the write history."""
+        with pytest.raises(ValueError, match="derived"):
             flags.render({flags.LOW_CONFIDENCE_UNCHANGED: {"name1"}})
+
+    def test_a_re_render_of_its_own_scope_map_is_not_a_raise(self):
+        """The guard is about a caller RAISING the code, not about the map
+        `render` itself produced. `retract` and `raise_after` hand that map
+        straight back with the derived list beside it, and it re-renders
+        byte-identically."""
+        first = flags.render(
+            {flags.DOMAIN_UNVERIFIED: {"domain"}}, low_confidence=["name1"],
+        )
+        assert flags.LOW_CONFIDENCE_UNCHANGED in first["flag_scopes"]
+        again = flags.render(
+            first["flag_scopes"],
+            first["flag_details"],
+            first["flag_notes"],
+            first["flag_low_confidence"],
+        )
+        assert again == first
 
     def test_retracting_the_last_code_clears_the_record(self):
         result = _Flagged(flags.render({flags.NO_MATCH: {"name1"}}))
@@ -1129,3 +1161,297 @@ class TestAnAdminDeskIsNotSentForCanonicalisation:
         assert flags.name2_needs_no_verification(
             {"name2_enriched": name2},
         ) is True
+
+
+# ---------------------------------------------------------------------------
+# An `undecidable` write always raises
+# ---------------------------------------------------------------------------
+
+class TestUndecidableAlwaysRaises:
+    """The verdict is about the identity comparison, and nothing else answers it.
+
+    S3 rows 13336690 and 13336733 share an address and differ only in the case
+    of their input. One shipped `Redding VA Clinic`, the correct name; the
+    other shipped `Veterans Affairs Medical Center Redding`, an institution the
+    model composed. Both were written `undecidable`. Neither was flagged for
+    the name — `_ev_name_verdict` was read only inside the evidence-free loop,
+    as a detail on a flag raised for another reason, so a field that was
+    registry-named or corroborated never reached it.
+    """
+
+    @staticmethod
+    def _ship(supplied, written, **overrides):
+        return _finalised(
+            {"name1": supplied},
+            name1_enriched=written,
+            _ev_name_verdict={"name1": "undecidable"},
+            **overrides,
+        )
+
+    @pytest.mark.parametrize("supplied,written,lane", [
+        # The registry pairs: a matched id, an official spelling, and a record
+        # whose own codes appear nowhere in it.
+        ("VAMC MIAMI VISN 8", "Miami VA Healthcare System", "registry"),
+        ("VA MC West LA Visn 22",
+         "VA Greater Los Angeles Healthcare System", "registry"),
+        # The grounded pairs: same address, inputs differing only in case.
+        ("VAMC REDDING VISN 21", "Redding VA Clinic", "grounded"),
+        ("VAMC Redding Visn 21",
+         "Veterans Affairs Medical Center Redding", "grounded"),
+    ])
+    def test_the_name_is_flagged_whichever_lane_wrote_it(
+        self, supplied, written, lane,
+    ):
+        extra = (
+            {"_registry_name_fields": {"name1"}, "ror_id": "https://ror.org/xxx"}
+            if lane == "registry" else {}
+        )
+        result = self._ship(supplied, written, **extra)
+        assert result["name1_enriched"] == written
+        assert flags.UNVERIFIED_INFERENCE in (result.get("flag_codes") or [])
+        assert "name1" in (result.get("flagged_fields") or [])
+        assert f"was '{supplied}'" in (result.get("flag_reason") or "")
+
+    def test_a_same_verdict_raises_nothing(self):
+        # The gate reconciled the two names. There is no doubt to report.
+        result = _finalised(
+            {"name1": "VAMC Miami Visn 8"},
+            name1_enriched="Miami VA Medical Center",
+            _ev_name_verdict={"name1": "same"},
+            _registry_name_fields={"name1"},
+            ror_id="https://ror.org/xxx",
+        )
+        assert flags.UNVERIFIED_INFERENCE not in (result.get("flag_codes") or [])
+
+    def test_a_registry_write_with_a_same_verdict_raises_nothing(self):
+        result = _finalised(
+            {"name1": "Mayo Clinic"},
+            name1_enriched="Mayo Clinic",
+            _ev_name_verdict={"name1": "same"},
+            _registry_name_fields={"name1"},
+            ror_id="https://ror.org/02qp3tb03",
+        )
+        assert flags.UNVERIFIED_INFERENCE not in (result.get("flag_codes") or [])
+
+    def test_an_unchanged_value_raises_nothing(self):
+        # The same `*_changed` test the evidence-free loop applies: a rewrite
+        # that only recased the record's own text makes no claim to doubt.
+        result = _finalised(
+            {"name1": "Redding VA Clinic"},
+            name1_enriched="Redding VA Clinic",
+            _ev_name_verdict={"name1": "undecidable"},
+        )
+        assert flags.UNVERIFIED_INFERENCE not in (result.get("flag_codes") or [])
+
+
+class TestARegistryIdOnName1DoesNotVouchForARelocatedSlot:
+    """`relocated-unverified` asks one question: does a value the routers MOVED
+    belong in the slot they moved it to?
+
+    The rule used to drop the whole record the moment it carried a `ror_id` or
+    an `lei_id`, which answers a different question. A registry match settles
+    the ENTITY in Name 1; it says nothing about a department the pipeline
+    lifted out of a street line. Record 13343608 shipped Harbor-UCLA Medical
+    Center with "Supply Chain Oper. Warehouse" pulled from Street 2 and no
+    flag on it, because Name 1 had matched ROR.
+
+    Where a registry answered for the SLOT the exclusion is still made, one
+    line lower and for the right reason: the slot's provenance is no longer
+    input-class. A department domain keeps its record-level exclusion, because
+    that IS evidence about the department block.
+    """
+
+    @staticmethod
+    def _relocated(**overrides):
+        from enrichment.provenance import deterministic_evidence, registry_evidence
+
+        result = _init_result(EnrichmentRecord(
+            record_id="R1", country="US", name1="Harbor-UCLA Medical Center",
+            street2="Supply Chain Oper. Warehouse",
+        ))
+        seed(result, registry_evidence("ror", "https://ror.org/00x"),
+             name1_enriched="Harbor-UCLA Medical Center",
+             ror_id="https://ror.org/00x")
+        seed(result, deterministic_evidence("passthrough"),
+             name2_enriched="Supply Chain Oper. Warehouse")
+        seed(result, _slot_origin={"name2": "preprocess:street"})
+        for field, value in overrides.items():
+            seed(result, **{field: value})
+        return finalise(result, time.monotonic())
+
+    def test_the_harbor_ucla_row_is_flagged_alongside_its_registry_match(self):
+        out = self._relocated()
+        assert flags.RELOCATED_UNVERIFIED in (out.get("flag_codes") or [])
+        assert "name2" in (out.get("flagged_fields") or [])
+
+    def test_a_department_domain_still_excludes_the_record(self):
+        # Evidence about the block itself, so it answers the question asked.
+        out = self._relocated(department_domain="supplychain.humc.edu")
+        assert flags.RELOCATED_UNVERIFIED not in (out.get("flag_codes") or [])
+
+    def test_a_slot_nothing_moved_is_not_flagged(self):
+        """The other half: `input` origin means the value was supplied where it
+        sits. 13213895's "ANTHROPOLOGY DEPT." is unverified, but nobody moved
+        it, so this flag has nothing to say about it."""
+        from enrichment.provenance import deterministic_evidence
+
+        result = _init_result(EnrichmentRecord(
+            record_id="R2", country="US", name1="Texas A&M University",
+            name2="ANTHROPOLOGY DEPT.",
+        ))
+        seed(result, deterministic_evidence("passthrough"),
+             name2_enriched="ANTHROPOLOGY DEPT.")
+        seed(result, _slot_origin={"name2": "input"})
+        out = finalise(result, time.monotonic())
+        assert flags.RELOCATED_UNVERIFIED not in (out.get("flag_codes") or [])
+
+
+class TestAReviewRequestAlwaysCarriesAReason:
+    """The invariant a steward depends on: a queued row says what to do.
+
+    `flag_for_review` is deliberately NOT "there is a code" — a core field at
+    `low` raises it with `flag_codes == []`, which is the authorised taxonomy
+    change and what record 13337073 ships. That is fine precisely BECAUSE the
+    derived clause is still rendered: codes may be empty, the reason may not.
+
+    Asserted over every code rather than over a corpus, so a code no batch
+    happens to raise is covered too.
+    """
+
+    @staticmethod
+    def _render_one(code):
+        """Render *code* alone on Name 1, however that code is emitted.
+
+        `low-confidence-unchanged` is derived and refuses to be raised, so it
+        reaches `render` through `low_confidence=` — the only path it has.
+        Every other code is raised with a scope. The point of parametrising
+        over the whole vocabulary is that no code escapes the assertion, so
+        the one that is emitted differently is routed rather than skipped."""
+        if code == flags.LOW_CONFIDENCE_UNCHANGED:
+            return flags.render({}, low_confidence=["name1"])
+        return flags.render({code: ["name1"]})
+
+    @pytest.mark.parametrize("code", [c for c in flags.ALL_CODES])
+    def test_every_code_that_requests_review_renders_prose(self, code):
+        out = self._render_one(code)
+        if out["flag_for_review"]:
+            assert out["flag_reason"], f"{code} queues a row with no reason"
+
+    @pytest.mark.parametrize("code", [c for c in flags.ALL_CODES])
+    def test_every_code_renders_prose_even_when_advisory(self, code):
+        """An advisory code does not queue the row, but it still explains
+        itself — the column is what a reviewer reads either way."""
+        assert self._render_one(code)["flag_reason"]
+
+    def test_the_derived_low_alone_queues_with_its_own_code_and_clause(self):
+        out = flags.render({}, low_confidence=["name1"])
+        assert out["flag_for_review"] is True
+        assert out["flag_codes"] == [flags.LOW_CONFIDENCE_UNCHANGED]
+        assert out["flag_reason"]
+        assert "name1" in out["flagged_fields"]
+
+    def test_nothing_at_all_queues_nothing(self):
+        out = flags.render({})
+        assert out["flag_for_review"] is False
+        assert out["flag_reason"] is None
+
+    def test_an_advisory_code_alone_does_not_queue_but_still_explains(self):
+        advisory = sorted(flags.ADVISORY_CODES)
+        if not advisory:
+            pytest.skip("no advisory codes in the vocabulary")
+        out = flags.render({advisory[0]: ["name1"]})
+        assert out["flag_for_review"] is False
+        assert out["flag_reason"]
+
+    @pytest.mark.parametrize(
+        "code", [c for c in flags.ALL_CODES if c != flags.LOW_CONFIDENCE_UNCHANGED],
+    )
+    def test_a_code_combined_with_a_derived_low_keeps_both_clauses(self, code):
+        out = flags.render({code: ["name2"]}, low_confidence=["name1"])
+        assert out["flag_for_review"] is True
+        assert out["flag_reason"] and ";" in out["flag_reason"]
+
+
+# ---------------------------------------------------------------------------
+# The derived token travels in `flag_codes` (Step F)
+#
+# It used to render its prose and its field scope and then `continue` before
+# `ordered.append`, so a record left exactly as supplied shipped
+# `Flag for Review = True` with an EMPTY `Flag Codes` and a populated
+# `Flag Reason`. `/issues` compensated by re-deriving the state from the
+# provenance columns, asking one question where `render` asks five. The token
+# travelling is what let that second path be deleted.
+# ---------------------------------------------------------------------------
+
+class TestTheDerivedTokenTravelsInFlagCodes:
+
+    @pytest.mark.parametrize("scopes,low", [
+        ({}, ["name1"]),
+        ({}, ["name2"]),
+        ({}, ["name1", "name2"]),
+        ({flags.NO_MATCH: ["name1"]}, []),
+        ({flags.NO_MATCH: ["name1"]}, ["name2"]),
+        ({flags.OPAQUE_CODE: ["name2"]}, ["name1"]),
+        # An advisory code does not queue on its own; a derived low does, and
+        # the row must then name a code for it.
+        *[({a: ["name1"]}, ["name2"]) for a in sorted(flags.ADVISORY_CODES)],
+    ])
+    def test_a_queued_record_always_names_a_non_advisory_code(self, scopes, low):
+        """`Flag for Review = True` with an empty `Flag Codes` is impossible.
+
+        The review flag is derived (`bool(ordered - ADVISORY_CODES) or
+        bool(low)`), and the second arm used to be reachable with nothing in
+        `ordered` at all. It is not any more: a non-empty `low` puts the
+        derived token — which is not advisory — into the same list.
+        """
+        out = flags.render(scopes, low_confidence=low)
+        if out["flag_for_review"]:
+            assert set(out["flag_codes"]) - flags.ADVISORY_CODES, (
+                f"queued with no non-advisory code: {out['flag_codes']}"
+            )
+            assert out["flag_reason"]
+
+    @pytest.mark.parametrize("advisory", sorted(flags.ADVISORY_CODES))
+    def test_an_advisory_code_alone_still_does_not_queue(self, advisory):
+        """The other direction, so the rule above cannot be satisfied by
+        queueing everything."""
+        out = flags.render({advisory: ["name1"]}, low_confidence=[])
+        assert out["flag_for_review"] is False
+
+    def test_a_low_name2_that_is_an_admin_desk_carries_neither(self):
+        """The exemption the pipeline already applies, now visible in the
+        column. "Accounts Payable" is `input:low` because there is no
+        canonical form to establish — not because the pipeline failed to
+        establish one — so it is not a doubt and must not be queued.
+
+        `Department of Anthropology` is the control: identical provenance,
+        identical everything else, and it does carry both.
+        """
+        from enrichment.provenance import registry_evidence
+
+        def _render(name2):
+            result = _init_result(EnrichmentRecord(
+                record_id="ADMIN", country="US", name1="Ohio State University",
+                name2=name2, city="Columbus", region="OH",
+            ))
+            seed(
+                result, registry_evidence("ror", "https://ror.org/00rs6vg23"),
+                name1_enriched="Ohio State University",
+                ror_id="https://ror.org/00rs6vg23",
+            )
+            out = finalise(result, time.monotonic())
+            read = (
+                out.get if callable(getattr(out, "get", None))
+                else (lambda k, d=None: getattr(out, k, d))
+            )
+            return read("flag_codes"), read("flag_for_review"), read("name2_provenance")
+
+        desk_codes, desk_review, desk_prov = _render("Accounts Payable")
+        assert desk_prov == "input:low"
+        assert flags.LOW_CONFIDENCE_UNCHANGED not in desk_codes
+        assert desk_review is False
+
+        dept_codes, dept_review, dept_prov = _render("Department of Anthropology")
+        assert dept_prov == "input:low"
+        assert flags.LOW_CONFIDENCE_UNCHANGED in dept_codes
+        assert dept_review is True

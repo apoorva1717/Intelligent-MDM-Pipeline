@@ -331,7 +331,7 @@ class TestExitPaths:
         # preprocessing, which predates this fix and is out of its scope. Fix 5
         # only guarantees that CASING adds and removes nothing — see
         # `test_no_character_is_added_or_removed`.
-        assert r.name1_enriched == "Coastal Diagnostics, Inc"
+        assert r.name1_enriched == "Coastal Diagnostics Inc"
         # "MS-4" is a mail stop and is routed to its own field, so the
         # cleaned street keeps only the street itself.
         assert r.street_cleaned == "500 Tech Dr"
@@ -397,3 +397,151 @@ class TestExitPaths:
             assert val != val.upper() or not any(c.isalpha() for c in val), (
                 f"{field} is still fully upper-case: {val!r}"
             )
+
+
+class TestOneAcronymRule:
+    """`_case_core` and `_case_segment` answer the acronym question once.
+
+    Two casing implementations reached the same name: `smart_title_case` via
+    `_case_segment`, and `normalise_output_fields` via `_case_core`. Only the
+    first carried the four-letter rule, and the second runs LAST — so
+    "VAMC REDDING VISN 21" left `smart_title_case` correct as
+    "VAMC Redding VISN 21" and shipped as "Vamc Redding Visn 21". The rule is
+    now defined once and consulted by both.
+    """
+
+    @pytest.mark.parametrize("value,expected", [
+        # The VA rows that surfaced it. Four letters, final pair carrying no
+        # vowel — an acronym, not a word.
+        ("VAMC REDDING VISN 21", "VAMC Redding VISN 21"),
+        ("VAMC MIAMI VISN 8", "VAMC Miami VISN 8"),
+        # The token that got the unpronounceable rule copied here originally.
+        ("USDA - KERRVILLE MLRA OFFICE", "USDA - Kerrville MLRA Office"),
+        ("UTSW MEDICAL CENTER", "UTSW Medical Center"),
+    ])
+    def test_a_four_letter_acronym_survives_the_final_pass(self, value, expected):
+        assert normalise_case(value, mode="name") == expected
+
+    @pytest.mark.parametrize("value,expected", [
+        # The other half of the rule, and the reason the wordlist is asked
+        # first: these all end in two consonants and are all words.
+        ("FIRST NATIONAL BANK", "First National Bank"),
+        ("WEST PARK LABS", "West Park Labs"),
+        ("ACME TECH", "Acme Tech"),
+        ("NORTH MILL WORKS", "North Mill Works"),
+        # A four-letter word with a vowel in its final pair was never at risk.
+        ("AMES RESEARCH CENTER", "Ames Research Center"),
+        # A <=3-letter word. Its escape hatch is `_FORCE_TITLE_SHORT`, not
+        # `_SHORT_ORG_WORDS` — `_case_core` does not consult the latter for a
+        # token this short, which is why "SOUTHWEST GAS" shipped with one word
+        # title-cased and one shouting.
+        ("SOUTHWEST GAS", "Southwest Gas"),
+        ("GAS TECHNOLOGY INSTITUTE", "Gas Technology Institute"),
+    ])
+    def test_a_known_word_is_still_a_word(self, value, expected):
+        assert normalise_case(value, mode="name") == expected
+
+    @pytest.mark.parametrize("token,keeps_supplied_case", [
+        ("VAMC", True), ("VISN", True), ("UTSW", True), ("MLRA", True),
+        ("BANK", False), ("LABS", False), ("MASS", False), ("WING", False),
+        ("AMES", False),
+    ])
+    def test_the_two_paths_agree_token_by_token(self, token, keeps_supplied_case):
+        # The invariant the shared rule exists to hold. Asserted on tokens
+        # rather than whole strings: `smart_title_case` and `normalise_case`
+        # differ on other things (an "&"-joined token, a <=3-letter token in
+        # name mode), and those divergences are deliberate and separate.
+        from utils.text_utils import _case_segment
+
+        assert _case_segment(token) == normalise_case(token, mode="name")
+        assert (_case_segment(token) == token) is keeps_supplied_case
+
+
+class TestMemExpansion:
+    """"W A FOOTE MEM HOSPITAL" — the middle position is the only safe one.
+
+    Whitespace is required on both sides. Leading or standalone, "MEM" is far
+    more likely to be an acronym or a code than the word "Memorial", and this
+    map has no way to tell them apart.
+    """
+
+    @pytest.mark.parametrize("value,expected", [
+        ("W A FOOTE MEM HOSPITAL", "W A Foote Memorial Hospital"),
+        ("Foote Mem Hospital", "Foote Memorial Hospital"),
+    ])
+    def test_the_middle_position_expands(self, value, expected):
+        from utils.text_utils import expand_abbreviations
+        assert normalise_case(expand_abbreviations(value), mode="name") == expected
+
+    @pytest.mark.parametrize("value", [
+        "MEM",              # standalone
+        "MEM Hospital",     # leading
+        "Huntsville Mem",   # trailing
+        "MEMPHIS CLINIC",   # not the token at all
+    ])
+    def test_standalone_leading_and_trailing_are_left_alone(self, value):
+        from utils.text_utils import expand_abbreviations
+        assert "Memorial" not in (expand_abbreviations(value) or "")
+
+
+class TestASlashJoinsTwoIndependentlyCasedSegments:
+    """Records 13333689 and 13337503 supplied "CALM/UCSD" and shipped
+    "Calm/ucsd" — two acronyms mangled into one half-shouting word.
+
+    Each half is cased correctly on its own: `CALM` reads as an acronym by
+    shape (four letters ending in two consonants) and `UCSD` is allow-listed.
+    Joined, the casers saw a single token that is not uniformly an acronym,
+    title-cased it, and everything after the "/" went lower-case. The hyphen
+    was already treated as a joiner ("DANA-FARBER" -> "Dana-Farber"); "/" is
+    the same relationship written with a different character.
+
+    Both casing paths split on it, through one shared definition — a
+    separator handled in only one of them is a token the pass that runs last
+    re-cases wrong on the way out, which is the bug `_shape_says_acronym` was
+    factored out to end.
+    """
+
+    @pytest.mark.parametrize("value,expected", [
+        ("CALM/UCSD", "CALM/UCSD"),
+        ("UCLA/USC", "UCLA/USC"),
+        ("LABORATORY/STE 150", "Laboratory/STE 150"),
+        ("CHEMISTRY/BIOLOGY", "Chemistry/Biology"),
+        # Regressions: the joiners that already worked, and the whole-value
+        # rules that must not notice the change.
+        ("DANA-FARBER", "Dana-Farber"),
+        ("MCINTYRE", "McIntyre"),
+        ("STERLING INDUSTRY LLC", "Sterling Industry LLC"),
+        ("VAMC REDDING VISN 21", "VAMC Redding VISN 21"),
+    ])
+    def test_smart_title_case_cases_each_segment(self, value, expected):
+        from utils.text_utils import smart_title_case
+
+        assert smart_title_case(value) == expected
+
+    @pytest.mark.parametrize("value,expected", [
+        ("CALM/UCSD", "CALM/UCSD"),
+        ("LABORATORY/STE", "Laboratory/STE"),
+        ("TECHNOLOGY-NIST", "Technology-NIST"),
+        ("ICB&DD", "ICB&DD"),
+    ])
+    def test_the_output_pass_agrees_with_it(self, value, expected):
+        from utils.text_utils import _case_core
+
+        assert _case_core(value, mode="name", first=True) == expected
+
+    def test_a_mixed_case_value_is_left_alone(self):
+        """Harbor/UCLA arrives already cased — neither path may touch it."""
+        from utils.text_utils import _case_core, smart_title_case
+
+        assert smart_title_case("Harbor/UCLA") == "Harbor/UCLA"
+        assert _case_core("Harbor/UCLA", mode="name", first=True) == "Harbor/UCLA"
+
+    def test_casing_still_changes_nothing_but_letter_case(self):
+        """The module's standing rule, restated for the new separator: the
+        split must rejoin on the character it split at."""
+        from utils.text_utils import smart_title_case
+
+        for value in ("CALM/UCSD", "A/B", "LABORATORY/STE 150", "X//Y"):
+            out = smart_title_case(value)
+            assert out is not None
+            assert out.lower() == value.lower()

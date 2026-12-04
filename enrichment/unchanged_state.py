@@ -57,6 +57,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from dedup.signatures import normalize_key
+from enrichment.page_corroborator import NAME_MISMATCH
 from enrichment.provenance import (
     INPUT_CORROBORATED,
     INPUT_SELF_CONSISTENT,
@@ -92,8 +93,49 @@ INPUT_PRODUCER = "input"
 #: ``unguarded`` is excluded because the guard was switched off, so nothing was
 #: checked at all.
 NAME_TYING_OWNERSHIP_CONDITIONS: frozenset[str] = frozenset(
+    # `name` — the domain's own label matches Name 1 above the ownership
+    # threshold. `registry` — a registry published this website for this
+    # entity. Both tie the DOMAIN to the NAME, which is what this state
+    # asserts.
+    #
+    # `serp` — a search result for this organisation was found ON that host.
+    # Usually a real tie (`aixelo.com` for "Aixelo Inc"), but it is also true
+    # of every regulator, court record, directory and news site that MENTIONS
+    # a company, because those pages carry the company's name in their title
+    # too. An NLRB case page naming ExxonMobil made `nlrb.gov` the domain for
+    # an ExxonMobil record and then verified its Name 1, removing the review
+    # flag from a record whose domain the pipeline itself rated
+    # `web:nlrb.gov:provisional`. It is kept, and qualified below by
+    # `_serp_label_relates`.
     {"name", "serp", "registry"},
 )
+
+#: How closely a `serp`-accepted domain's LABEL must resemble Name 1 before
+#: that acceptance counts as tying the domain to the name.
+#:
+#: Far below the ownership threshold (82) on purpose — this is not a second
+#: ownership test, it is the one signal that separates an organisation's OWN
+#: site from a page ABOUT it. Both carry the name in a title; only the former
+#: also carries it in the host. "aixelo" against "Aixelo Inc" scores ~100 and
+#: still verifies; "nlrb" against "Exxonmobil Research & Engineering Co"
+#: scores 15.8 and no longer does.
+SERP_LABEL_RELATION_MIN = 60.0
+
+
+def _serp_label_relates(result: Any) -> bool:
+    """True when a `serp`-accepted domain's label resembles Name 1 at all."""
+    from rapidfuzz import fuzz
+
+    from utils.domain_resolver import domain_label
+
+    label = domain_label(result.get("domain"))
+    name1 = (result.get("name1_enriched") or "").strip()
+    if not label or not name1:
+        return False
+    return (
+        fuzz.token_set_ratio(name1.lower(), label.lower())
+        >= SERP_LABEL_RELATION_MIN
+    )
 
 
 @dataclass(frozen=True)
@@ -127,6 +169,38 @@ def name1_was_kept(result: Any) -> bool:
         return False
     event = log.attributing_event("name1_enriched")
     return bool(event) and event.producer_chain[-1] == INPUT_PRODUCER
+
+
+def _page_contradicts_the_name(result: Any, domain: str | None) -> bool:
+    """True when the page read of *domain* recorded a name mismatch.
+
+    Witness consistency for the rung below. The domain rung reads an accepted
+    domain as corroboration of a retained Name 1 — but the page corroborator
+    may already have read that same site and recorded that it names a
+    different organisation, and both facts then live on the same record. On
+    13333920 the domain rung upgraded "Heart of TX CHC" to
+    `input:verified+web` on `heartoftexasdpc.com` while the page read of that
+    very domain said `name_mismatch`, stating "Heart of Texas Direct Primary
+    Care". The pipeline verified a name against a witness it had already
+    written down as disagreeing.
+
+    No thresholds and no escape logic: this reads the outcome the corroborator
+    recorded, for THIS domain, and only skips the rung. The ladder continues
+    to its lower rungs, so a record with other corroboration still reaches
+    `unchanged-verified` by that route — and the `domain` column itself is not
+    touched, because whether the domain is wrong is a different question from
+    whether it can vouch for the name.
+
+    A page that CORROBORATED is unaffected: it is the top rung, and the
+    ladder returned there long before this one.
+    """
+    page = result.get("_page_corroboration")
+    if not isinstance(page, dict):
+        return False
+    if page.get("outcome") != NAME_MISMATCH:
+        return False
+    read = str(page.get("domain") or "").strip().lower()
+    return bool(read) and read == str(domain or "").strip().lower()
 
 
 def resolve(result: Any) -> UnchangedOutcome | None:
@@ -171,8 +245,30 @@ def resolve(result: Any) -> UnchangedOutcome | None:
             page.get("source_url") or page.get("domain"),
         )
 
+    # The grounded lane searched, fetched, read and returned the record's own
+    # name back. That is the same KIND of evidence as the rung above — a page
+    # stating the organisation's identity — reached by a different route, so
+    # it sits immediately below it and above the domain check. It is placed
+    # here rather than at `unchanged-confirmed` because a confirmation from
+    # this lane is not a second opinion: the lane was never shown the
+    # record's answer, and it read pages before agreeing.
+    grounded = result.get("_ev_grounded_confirmed_name1")
+    if grounded and normalize_key(grounded.get("value") or "") == normalize_key(name1):
+        domain = grounded.get("domain")
+        return UnchangedOutcome(
+            UNCHANGED_VERIFIED,
+            f"page:{domain}" if domain else "page:grounded",
+            grounded.get("source_url") or domain,
+        )
+
     verified_by = result.get("domain_verified_by")
-    if result.get("domain") and verified_by in NAME_TYING_OWNERSHIP_CONDITIONS:
+    if verified_by == "serp" and not _serp_label_relates(result):
+        verified_by = None
+    if (
+        result.get("domain")
+        and verified_by in NAME_TYING_OWNERSHIP_CONDITIONS
+        and not _page_contradicts_the_name(result, result["domain"])
+    ):
         return UnchangedOutcome(
             UNCHANGED_VERIFIED, f"domain:{verified_by}", result["domain"],
         )

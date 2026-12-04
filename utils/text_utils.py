@@ -192,6 +192,9 @@ _ABBREV_MAP: dict[str, str] = {
     r"\bLab\.?(?=\s|$)": "Laboratory",
     r"\bInst\.?(?=\s|$)": "Institute",
     r"\bCtr\.?(?=\s|$)": "Center",
+    # "UTSW Medical Center Univ Hosp" (13343777): "Univ" expanded, "Hosp" did
+    # not, leaving "University Hosp".
+    r"\bHosp\.?(?=\s|$)": "Hospital",
     r"\bChem\.?(?=\s|$)": "Chemistry",
     r"\bBiol\.?(?=\s|$)": "Biology",
     r"\bPhys\.?(?=\s|$)": "Physics",
@@ -212,6 +215,12 @@ _ABBREV_MAP: dict[str, str] = {
     r"\bNatl\.?(?=\s|$)": "National",
     r"\bIntl\.?(?=\s|$)": "International",
     r"\bDiv\.?(?=\s|$)": "Division",
+    # "W A FOOTE MEM HOSPITAL". Deliberately narrower than the rules above:
+    # whitespace is required on BOTH sides, so a leading or standalone "MEM"
+    # is left alone. Leading, it is far more likely to be an acronym or a code
+    # than the word "Memorial" — this expansion is for the middle position,
+    # where "<name> Mem <institution word>" is the only reading.
+    r"(?<=\s)Mem\.?(?=\s)": "Memorial",
 }
 
 _COMPILED_ABBREVS: list[tuple[re.Pattern[str], str]] = [
@@ -234,6 +243,31 @@ def expand_abbreviations(text: str | None) -> str | None:
     return result.strip()
 
 
+# ---------------------------------------------------------------------------
+# Name punctuation (standardisation rule, 2026-12-02)
+# ---------------------------------------------------------------------------
+# A standardised name carries no punctuation except the ampersand and the
+# apostrophe: "Merck & Co., Inc." ships as "Merck & Co Inc", "McKesson
+# Medical-Surgical Inc." as "McKesson Medical Surgical Inc", "U.S.A." as "USA".
+# A full stop is deleted, so the letters of a dotted acronym close up; every
+# other mark becomes a space, so the words it separated stay separate.
+_APOSTROPHE_LOOKALIKES = str.maketrans({"`": "'", "\u00b4": "'", "\u2018": "'"})
+_NAME_PUNCT_DELETE_RE = re.compile(r"\.")
+_NAME_PUNCT_TO_SPACE_RE = re.compile(r"[^\w\s&'\u2019]|_")
+
+
+def strip_name_punctuation(value: str | None) -> str | None:
+    """Remove every punctuation mark except ``&`` and the apostrophe from a
+    name value. Returns the value unchanged when nothing would be left."""
+    if not value or not str(value).strip():
+        return value
+    text = str(value).translate(_APOSTROPHE_LOOKALIKES)
+    text = _NAME_PUNCT_DELETE_RE.sub("", text)
+    text = _NAME_PUNCT_TO_SPACE_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text or value
+
+
 # Connectors kept lowercase when title-casing an ALL-CAPS org name.
 _TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
 
@@ -246,6 +280,12 @@ _TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
 _FORCE_TITLE_SHORT = {
     "INC", "LTD", "CO", "BAY", "NEW", "OLD", "SUN", "OAK", "BIG", "RED",
     "SKY", "SEA", "AIR", "SON", "TWO", "ONE", "KEY", "TOP", "BOX",
+    # "SOUTHWEST GAS" shipped one word title-cased and one shouting. This is
+    # the <=3-token escape hatch — a different set from `_SHORT_ORG_WORDS`,
+    # which already holds "gas" and which `_case_core` does not consult for a
+    # token this short. That the two paths keep two allowlists for one
+    # question is the remaining divergence; it is on the post-thesis list.
+    "GAS",
 }
 # ---------------------------------------------------------------------------
 # Parent-organisation acronyms
@@ -299,22 +339,106 @@ PARENT_ORG_ACRONYMS: dict[str, str] = {
 # Longer tokens (≥4 letters, vowel-bearing) that should stay uppercase.
 _KEEP_UPPER_ACRONYMS = {
     "NASA", "NOAA", "NIH", "FDA", "USDA", "EMSL", "IEEE",
+    # "DBA" is uppercase by definition — it is a marker, not a word, and it is
+    # the marker UC 11 keys on. Needed in this set rather than the length
+    # heuristics because the ADDRESS casing path treats a <=3-letter token as
+    # a word ("WAY", "OAK"), which shipped "Dba Waco Family Medicine" on
+    # 13333920 while the NAME path had it right all along.
+    "DBA",
     # Vowel-bearing institution acronyms that the length/vowel heuristics would
-    # otherwise title-case ("TUHH" → "Tuhh"). Extend as they come up.
-    "NIST", "NJIT", "TUHH", "NREL", "SLAC", "CERN", "CNRS", "CSIRO", "CCSF",
-    # University acronyms (4-6 chars, vowel-bearing) that the heuristics would
-    # otherwise lower-case ("UCSF" → "Ucsf"). Surface directly from a street
-    # field (e.g. "UCSF; 600 16th Ave") before ROR resolves them, so they must
-    # keep their casing. The 3-char campuses (UCI, UCR, UCB, UCD) are already
-    # kept by the length rule.
-    "UCSF", "UCSD", "UCLA", "UCSB", "UCSC", "SUNY", "CUNY", "UMASS",
-    "UPENN", "UCONN",
+    # otherwise title-case ("NREL" → "Nrel"). Extend as they come up. The ones
+    # that are universities live in `_UNIVERSITY_ACRONYMS` below.
+    "NIST", "NREL", "SLAC", "CERN", "CNRS", "CSIRO",
 }
+
+# University acronyms written as the whole Name 1 ("UCSF"). They keep their
+# casing (the heuristics would otherwise lower-case "UCSF" → "Ucsf"; they
+# surface directly from a street field, e.g. "UCSF; 600 16th Ave", before ROR
+# resolves them) AND they count as a university for the missing-department
+# issue codes, whose word regex cannot see a university in "UCSF".
+#
+# The 3-char campuses (UCI, UCR, UCB, UCD) are left out: they are already
+# kept upper by the length rule, and as org signals they collide with company
+# initialisms — UCB is UCB Pharma. `PARENT_ORG_ACRONYMS` is left out too:
+# NASA, NIH and USDA are agencies whose centres are units in their own right,
+# not labs short of a department.
+_UNIVERSITY_ACRONYMS: frozenset[str] = frozenset({
+    "UCSF", "UCSD", "UCLA", "UCSB", "UCSC", "SUNY", "CUNY", "UMASS",
+    "UPENN", "UCONN", "NJIT", "TUHH", "CCSF",
+})
+_KEEP_UPPER_ACRONYMS |= _UNIVERSITY_ACRONYMS
 # Every parent-org acronym is by definition an acronym, so it keeps its casing
 # too. Folded in rather than duplicated: one edit to PARENT_ORG_ACRONYMS is
 # enough, and the two lists can never disagree about whether "USDA" is a word.
 _KEEP_UPPER_ACRONYMS |= set(PARENT_ORG_ACRONYMS)
 _VOWELS = set("AEIOU")
+
+# Short English words that occur in organisation names. The casing rule below
+# needs to tell "GAS" (a word) from "RECG" (a code), and length alone cannot:
+# both are short, both are all-caps in an ALL-CAPS field. Before this list the
+# rule guessed from shape — length, vowels, pronounceability — and guessed
+# wrongly in both directions, title-casing "IDEXX" into "Idexx" and leaving
+# "SOUTHWEST GAS" as "Southwest GAS".
+#
+# Deliberately a wordlist and not a dictionary: the question is not "is this
+# an English word" but "does this word appear in organisation names", and a
+# full dictionary answers the first at the cost of the second — "ipso", "avid"
+# and "iota" are dictionary words and are also company names.
+_SHORT_ORG_WORDS = {
+    # Materials, utilities, industry
+    "gas", "oil", "coal", "steel", "iron", "gold", "zinc", "lead", "wood",
+    "pulp", "paper", "glass", "brick", "sand", "salt", "lime", "clay",
+    "water", "power", "solar", "wind", "grid", "fuel", "auto", "tire",
+    "tyre", "rail", "road", "port", "dock", "farm", "food", "meat", "milk",
+    "corn", "rice", "seed", "crop", "fish", "wine", "beer", "malt",
+    # Science, health, education
+    "gene", "cell", "bone", "skin", "eye", "ear", "lung", "brain", "heart",
+    "blood", "drug", "care", "aid", "med", "labs", "data", "tech", "web",
+    "arts", "art", "law", "math", "phys", "chem", "bio", "eco", "soil",
+    "star", "space", "earth", "ocean", "river", "lake", "hill", "rock",
+    # Business, structure, place
+    "bank", "fund", "trust", "trade", "shop", "store", "mall", "works",
+    "plant", "mill", "yard", "shed", "hall", "home", "house", "park",
+    "field", "green", "grove", "ridge", "creek", "brook", "bend", "cove",
+    "point", "cape", "isle", "bay", "gulf", "peak", "vale", "glen",
+    "north", "south", "east", "west", "main", "high", "low", "old", "new",
+    "first", "great", "grand", "royal", "prime", "core", "edge", "apex",
+    "unit", "team", "crew", "line", "link", "path", "way", "gate", "key",
+    # Four-letter words whose final pair carries no vowel. The shape rule in
+    # `_shape_says_acronym` reads those as acronyms — which is right for
+    # "VAMC" and "UTSW" and wrong for these, and the wordlist is where that
+    # is settled. Surfaced by "ICB&DD MASS SPECTROMETRY" and "Building C
+    # WING"; `smart_title_case` was already mangling both before the two
+    # casing paths shared one rule.
+    "mass", "wing", "comm",
+    "sun", "moon", "sky", "fire", "ice", "snow", "rain", "wind", "wave",
+    "life", "mind", "body", "hope", "peace", "youth", "child", "kids",
+    "women", "men", "boys", "girls", "baby", "home", "one", "two", "six",
+    "ten", "five", "four", "nine", "best", "true", "safe", "pure", "fine",
+    # Organisational structure words that are themselves short. "GROUP" is a
+    # word wherever it appears; leaving it upper because it is five characters
+    # would ship "RECG GROUP" for a record whose only acronym is the first
+    # token.
+    "group", "corp", "dept", "labs", "lab", "works", "plant", "mills",
+    "foods", "parts", "tools", "metal", "media", "press", "hotel", "club",
+    "svcs", "mfg", "intl", "natl", "assoc", "inst", "univ", "ctr", "hosp",
+    "org", "co", "and", "of", "the", "for", "at", "in", "on",
+    # Four-letter words that really are words, so the acronym rule above does
+    # not shout them.
+    "sons", "labs", "arts", "eyes", "care", "home", "park", "bank", "food",
+    "gold", "iron", "mill", "hall", "east", "west", "main", "high", "line",
+    "team", "unit", "wine", "beer", "fish", "farm", "seed", "auto", "rail",
+    "port", "dock", "road", "fuel", "tire", "wood", "pulp", "clay", "lime",
+    "sand", "salt", "zinc", "lead", "coal", "star", "moon", "wave", "life",
+    "mind", "body", "hope", "kids", "baby", "true", "safe", "pure", "fine",
+    "best", "peak", "isle", "cove", "bend", "glen", "vale", "gate", "path",
+    "link", "edge", "core", "apex", "crew", "yard", "shed", "shop", "mall",
+    "fund", "gene", "cell", "bone", "lung", "drug", "data", "tech", "math",
+    "soil", "corn", "rice", "crop", "malt", "meat", "milk", "gulf", "cape",
+}
+# The forced-title short tokens are words by the same test, so one list can
+# answer for both rather than two that may disagree.
+_SHORT_ORG_WORDS |= {w.lower() for w in _FORCE_TITLE_SHORT}
 
 # Consonant clusters that can BEGIN an English syllable. Used by the
 # pronounceability test below; "Y" counts as a vowel throughout, which makes
@@ -395,6 +519,58 @@ def _mc_name(word: str) -> str:
     return f"{m.group(1)}{m.group(2).upper()}{m.group(3)}" if m else word
 
 
+def _shape_says_acronym(letters: str) -> bool:
+    """The SHAPE half of "is this ALL-CAPS token an acronym or a word?".
+
+    One rule, consulted by both casing paths. `smart_title_case` reaches a name
+    through `_case_segment` and `normalise_output_fields` reaches the same name
+    through `_case_core`, and the second runs LAST — so a token the first got
+    right was being re-cased wrong on the way out. "VAMC REDDING VISN 21" left
+    `smart_title_case` as "VAMC Redding VISN 21" and shipped as "Vamc Redding
+    Visn 21", because only `_case_segment` carried the four-letter rule.
+
+    Shape only: the caller asks the wordlist first. A KNOWN word is a word
+    whatever its shape — "LABS" and "BANK" both end in two consonants.
+    """
+    if not letters:
+        return False
+    upper = letters.upper()
+    # A four-letter token ending in two consonants: "UTSW", "VAMC", "VISN",
+    # "RECG". A four-letter WORD carries a vowel in its final pair — "Ames",
+    # "Sven", "Labs" — which is what separates the two without asking length
+    # to decide something length cannot see.
+    if len(letters) == 4 and not (set(upper[-2:]) & _VOWELS):
+        return True
+    # Vowel-less and short: IBM, MRI, PLLC.
+    if len(letters) <= 5 and not (set(upper) & _VOWELS):
+        return True
+    # Vowel-bearing but unsayable: "MLRA", "NRLF".
+    return _unpronounceable(upper)
+
+
+# Characters that JOIN two independently-cased segments rather than sitting
+# inside one word. "CALM/UCSD" is two acronyms, and casing the joined token as
+# a single word lower-cased the second half — "Calm/ucsd", and "UCLA/USC" ->
+# "Ucla/usc". The hyphen was already treated this way ("DANA-FARBER"); "/" is
+# the same relationship written with a different character.
+#
+# One definition, consulted by both casing paths, for the same reason
+# `_shape_says_acronym` is: `smart_title_case` reaches a name through
+# `_case_segment` and `normalise_output_fields` reaches it through
+# `_case_core`, and a separator handled in only one of them is a token the
+# second pass re-cases wrong on the way out.
+_SEGMENT_JOINERS = "-/"
+
+
+def _split_on_joiners(token: str, joiners: str) -> list[str]:
+    """Split *token* into segments AND the joiners between them, in order.
+
+    The interleaved form `re.split` with a capturing group returns, so a caller
+    can case the segments and rejoin without losing which separator sat where.
+    """
+    return re.split(f"([{re.escape(joiners)}])", token)
+
+
 def _case_segment(seg: str) -> str:
     """Case one hyphen-free segment, preserving acronyms/connectors."""
     letters = re.sub(r"[^A-Za-z]", "", seg)
@@ -407,15 +583,20 @@ def _case_segment(seg: str) -> str:
         return _mc_name(seg.capitalize())
     if upper in _KEEP_UPPER_ACRONYMS:
         return seg
+    # §3 — a KNOWN word is cased as a word, whatever its length. This is the
+    # half of the rule that shape cannot supply: "GAS" is three characters, so
+    # every length heuristic reads it as an acronym and "SOUTHWEST GAS" ships
+    # with one word title-cased and one shouting. Consulted before the length
+    # rules below precisely so that length no longer decides it.
+    if letters.lower() in _SHORT_ORG_WORDS:
+        return _mc_name(seg.capitalize())
+    # Unknown and short: keep the case the record supplied. Guessing a shape
+    # for a token this function does not know is what turns "UTSW" into
+    # "Utsw"; an acronym that survives unchanged costs a reviewer nothing,
+    # and a mangled one costs the record its identity.
     if len(letters) <= 3:
         return seg  # short → assume acronym: IBM, MRI, LLC, USA, HCA
-    if len(letters) <= 5 and not (set(upper) & _VOWELS):
-        return seg  # no-vowel 4-5 char acronym: MGMT, PLLC
-    if _unpronounceable(upper):
-        # Vowel-bearing but unsayable: "MLRA", "NRLF". Before this rule an
-        # ALL-CAPS field lower-cased every acronym that was not in the
-        # allowlist by name, so "USDA - KERRVILLE MLRA OFFICE" shipped
-        # "Kerrville Mlra Office".
+    if _shape_says_acronym(letters):
         return seg
     return _mc_name(seg.capitalize())
 
@@ -441,8 +622,11 @@ def smart_title_case(value: str | None) -> str | None:
         key = w.lower()
         if key in _CASE_EXCEPTIONS:
             out.append(_CASE_EXCEPTIONS[key])
-        elif "-" in w:
-            out.append("-".join(_case_segment(s) if s else s for s in w.split("-")))
+        elif any(ch in w for ch in _SEGMENT_JOINERS):
+            out.append("".join(
+                seg if (seg in _SEGMENT_JOINERS or not seg) else _case_segment(seg)
+                for seg in _split_on_joiners(w, _SEGMENT_JOINERS)
+            ))
         else:
             out.append(_case_segment(w))
     return " ".join(out)
@@ -465,7 +649,7 @@ def smart_title_case(value: str | None) -> str | None:
 _BRACKETED_SPAN_RE = re.compile(r"\s*[(\[{][^(){}\[\]]*[)\]}]\s*")
 
 # An opening bracket with no closing partner, to end of string. SAP name
-# columns are 35 characters, so "Bayer (Leverkusen Werk" — a truncated
+# columns are 40 characters (SAP `ADRC-NAME1`), so "Bayer (Leverkusen Werk" — a truncated
 # disambiguator — is as common as the closed form.
 _UNCLOSED_BRACKET_RE = re.compile(r"\s*[(\[{][^(){}\[\]]*$")
 
@@ -667,13 +851,29 @@ def _case_core(core: str, *, mode: str, first: bool) -> str:
         # Vowel-less short token: an acronym, not a word (IBM, MRI, PLLC).
         if letter_count <= 5 and not (set(upper) & _VOWELS):
             return core
-        # Vowel-bearing but unsayable: "MLRA", "NRLF". Applied in both modes —
-        # a token no English word could open is not a word in a street line
-        # either. `smart_title_case` carries the same rule; the two casing
-        # paths must agree, or a value lands cased differently depending on
-        # which one reached it. That is exactly how "USDA - KERRVILLE MLRA
-        # OFFICE" kept "MLRA" in Name 1 and shipped "Mlra" from Name 2.
+        # Vowel-bearing but unsayable: "MLRA", "NRLF". Both modes — a token no
+        # English word could open is not a word in a street line either.
         if _unpronounceable(upper):
+            return core
+        # The four-letter rule, shared with `_case_segment` through
+        # `_shape_says_acronym` rather than copied a third time. This pass runs
+        # LAST, so where the two casing paths disagreed this one won:
+        # "VAMC REDDING VISN 21" left `smart_title_case` correct and shipped as
+        # "Vamc Redding Visn 21".
+        #
+        # Name mode only, for the same reason the <=3 rule below is name-mode
+        # only: in a street or a city a four-letter token ending in two
+        # consonants is overwhelmingly a word — applying it there produces
+        # "LONG Vista Dr", "FORT Loramie", "CAMP Wisdom Rd", "MARK Ave". An
+        # organisation name is where the acronyms live.
+        #
+        # The wordlist is asked first, exactly as `_case_segment` asks it: a
+        # known word is a word whatever its shape ("BANK", "LABS", "MASS").
+        if (
+            mode == "name"
+            and "".join(letters).lower() not in _SHORT_ORG_WORDS
+            and _shape_says_acronym("".join(letters))
+        ):
             return core
         # Name fields keep the existing short-token default — a <=3-letter
         # token in an organisation name is an acronym (HCA, UCI, IBM) unless
@@ -687,12 +887,13 @@ def _case_core(core: str, *, mode: str, first: bool) -> str:
     # an acronym on either side survives ("TECHNOLOGY-NIST" ->
     # "Technology-NIST", "ICB&DD" -> "ICB&DD" — each segment is short enough to
     # read as an acronym on its own).
-    if "-" in core or "&" in core:
-        segs = re.split(r"([-&])", core)
+    _joiners = _SEGMENT_JOINERS + "&"
+    if any(ch in core for ch in _joiners):
+        segs = _split_on_joiners(core, _joiners)
         out: list[str] = []
         seg_index = 0
         for seg in segs:
-            if seg in ("-", "&") or not seg:
+            if seg in _joiners or not seg:
                 out.append(seg)
                 continue
             out.append(_case_core(seg, mode=mode, first=first and seg_index == 0))
@@ -834,6 +1035,18 @@ _UNIVERSITY_OR_RESEARCH_SIGNALS_RE = re.compile(
 )
 
 
+# A university acronym is not enough on its own when the rest of the name says
+# hospital: "Ronald Reagan UCLA Medical Center" and "UCSF Health" are the
+# clinical enterprise, which routinely has no department. Applied only to the
+# acronym path — the word regex above already decides "University of X Medical
+# Center" and this does not revisit that.
+_CLINICAL_SIGNALS_RE = re.compile(
+    r"\b(?:Hospitals?|Clinics?|Health|Healthcare|"
+    r"Med(?:ical)?\.?\s+(?:Cent(?:er|re)|Ctr))\b",
+    re.IGNORECASE,
+)
+
+
 def looks_like_university_or_research_institute(name: str | None) -> bool:
     """Heuristic: does *name* read as a university, research institute,
     college or academy?
@@ -843,10 +1056,22 @@ def looks_like_university_or_research_institute(name: str | None) -> bool:
     health systems) and standalone labs/observatories. Used to gate the
     missing-department issue codes so they only fire for org types where
     a department is actually expected.
+
+    A university acronym standing as a whole word ("UCSF", "CALM/UCSD")
+    counts too — see ``_UNIVERSITY_ACRONYMS`` — unless the name reads as
+    the university's clinical arm ("UCSF Health", "Harbor-UCLA Medical
+    Center"), which is the org type this gate exists to leave out.
     """
     if not name or not name.strip():
         return False
-    return bool(_UNIVERSITY_OR_RESEARCH_SIGNALS_RE.search(name))
+    if _UNIVERSITY_OR_RESEARCH_SIGNALS_RE.search(name):
+        return True
+    if _CLINICAL_SIGNALS_RE.search(name):
+        return False
+    return any(
+        tok in _UNIVERSITY_ACRONYMS
+        for tok in re.split(r"[^A-Z0-9]+", name.upper())
+    )
 
 
 def is_granular_unit(text: str | None) -> bool:
@@ -914,6 +1139,40 @@ def is_granular_unit(text: str | None) -> bool:
             return True
 
     return False
+
+
+# The laboratory vocabulary — the only granular units UC 13 asks a parent
+# department for. A deliberate subset of `is_granular_unit`: centres, cores,
+# facilities, groups, units and programmes are still granular (UC 4 / UC 5
+# still refuse them as a department) but they are not sent to the lab
+# resolver. "Lab" / "Lab." reach here already expanded to "Laboratory" by
+# `expand_abbreviations`; "Labs" is not expanded, so it is listed itself.
+# `laborat\w*` rather than the two whole words because SAP's 35-character
+# field cuts the word where it falls ("Fermi National Accelerator Laborato").
+# It stops short of "Labor", which is "Department of Labor", not a lab.
+_LAB_WORDS = r"(?:labs?|laborat\w*)"
+_IN_SCOPE_HEAD_RE = re.compile(
+    r"^(?:department|division|school|college|faculty)\s+(?:of|for)\s+",
+)
+_LAB_SUFFIX_RE = re.compile(rf"\b\S+\s+{_LAB_WORDS}\.?$")
+_LAB_PREFIX_RE = re.compile(rf"^{_LAB_WORDS}\s+(?:of|for)\s+")
+
+
+def is_lab_unit(text: str | None) -> bool:
+    """Return True when *text* names a laboratory — "Smith Lab",
+    "NMR Labs", "Bronson Diagnostic Laboratories", "Laboratory of X".
+
+    Same two shapes as :func:`is_granular_unit` (lab word as the last word
+    after at least one other, or as the first word followed by of/for), and
+    the same exemption for department-level heads: "Department of Pathology
+    and Laboratory Medicine" is a department.
+    """
+    if not text or not text.strip():
+        return False
+    lowered = (expand_abbreviations(text) or text).strip().lower()
+    if _IN_SCOPE_HEAD_RE.match(lowered):
+        return False
+    return bool(_LAB_SUFFIX_RE.search(lowered) or _LAB_PREFIX_RE.match(lowered))
 
 
 def is_unit_construction(text: str | None) -> bool:
@@ -1003,6 +1262,34 @@ def ordered_unit_word(text: str | None) -> str | None:
     return None
 
 
+#: Unit words whose trailing form is INTERCHANGEABLE with "<Unit> of <Subject>".
+#: "Chemistry Department" and "Department of Chemistry" are one unit written
+#: two ways, so normalising to one of them loses nothing.
+#:
+#: The unit words deliberately absent — Institute, Laboratory, Center, Centre,
+#: College, School — are the ones that NAME an organisation when they trail:
+#: the Salk Institute is not the "Institute of Salk", and the Texas Heart
+#: Institute is not the "Institute of Texas Heart". A record stating one of
+#: those is stating a name, and the canonical form is the one it supplied.
+#:
+#: School joined them last, and for the same reason read off the corpus: a
+#: trailing "School" is far more often the last word of a name than a unit
+#: word after its subject. "Harvard Medical School" shipped as "School of
+#: Harvard Medical" — which nobody calls it, which no registry lists, and
+#: which the record still carried the `input:low` provenance of, because the
+#: inversion runs in finalise as a `transform`. "Wharton School", "Stanford
+#: Law School" and "London Business School" invert into the same nonsense.
+#: What is given up is "Nursing School" → "School of Nursing", where the two
+#: forms genuinely are interchangeable; there is no test that separates that
+#: case from "Wharton School" on the text alone, and between fabricating a
+#: name and leaving the record's own wording, the module's rule everywhere
+#: else is to leave it. An already-canonical "School of X" is still normalised
+#: by the prefix pass, which is a casing fix and not an invention.
+_INVERTIBLE_UNITS: frozenset[str] = frozenset(
+    {"Department", "Division", "Faculty"},
+)
+
+
 #: Rank of each ordered unit word — lower sits in the higher (earlier) slot.
 UNIT_SLOT_RANK: dict[str, int] = {
     word: index for index, word in enumerate(_ORDERED_UNIT_WORDS)
@@ -1029,7 +1316,7 @@ def canonicalise_unit_name(text: str | None) -> str | None:
         "Dept of Chemistry"              → "Department of Chemistry"
         "Radiology Dept"                 → "Department of Radiology"
         "Biology Division"               → "Division of Biology"
-        "Medicine School"                → "School of Medicine"
+        "School of Medicine"             → "School of Medicine"
         "Cancer Research Center"         → "Center for Cancer Research"
 
     Rules:
@@ -1058,6 +1345,15 @@ def canonicalise_unit_name(text: str | None) -> str | None:
             return prefix_re.sub(f"{unit} {connector} ", cleaned, count=1)
 
     for unit, connector in _UNIT_CANONICAL_FORMS:
+        if unit not in _INVERTIBLE_UNITS:
+            # "Salk Institute", "Greenberg Laboratory", "Texas Heart
+            # Institute", "Baylor College" — here the trailing word is part of
+            # the organisation's NAME, and inverting it fabricates something
+            # nobody calls it ("Institute of Texas Heart"). Only the unit
+            # words below genuinely carry the "<Unit> of <Subject>" convention.
+            # The prefix pass above still normalises an already-canonical
+            # "Institute of X", which is a casing fix, not an invention.
+            continue
         # Suffix form: "X Department", "X Division", ...
         suffix_re = re.compile(
             rf"^(.+?)\s+{unit}\b\.?$",
@@ -1614,3 +1910,81 @@ def is_admin_unit(text: str | None) -> bool:
     if _admin_canonical(text) in _ADMIN_UNIT_STEMS:
         return True
     return _admin_phrase_form(text) in _ADMIN_UNIT_PHRASE_FORMS
+
+
+#: Unit words a record may state, mapped to the form they are completed to.
+#: The KEY set is what counts as "the input carries a unit construction"; the
+#: value is what gets written. Nothing here is a synonym of anything else — a
+#: School is not a Department — so the completion can only ever restore the
+#: word the record itself used.
+_UNIT_WORD_FORMS: dict[str, str] = {
+    "dept": "Department", "dept.": "Department", "department": "Department",
+    "div": "Division", "div.": "Division", "division": "Division",
+    "school": "School", "college": "College", "faculty": "Faculty",
+    "office": "Office", "inst": "Institute", "inst.": "Institute",
+    "institute": "Institute", "ctr": "Center", "center": "Center",
+    "centre": "Centre", "lab": "Laboratory", "laboratory": "Laboratory",
+    "program": "Program", "programme": "Programme",
+}
+
+#: The prepositions a unit construction uses. Read off the RECORD rather than
+#: chosen: "Institute for Memory Impairments" and "Institute of Technology"
+#: are both right and only the record knows which one it said.
+_UNIT_PREPOSITIONS: frozenset[str] = frozenset({"of", "for"})
+
+
+def _unit_tokens(text: str) -> list[str]:
+    return [t for t in re.split(r"[\s,]+", str(text or "").strip()) if t]
+
+
+def carries_unit_word(text: str | None) -> bool:
+    """True when *text* states what KIND of unit it is."""
+    return any(
+        t.strip(".,").lower() in _UNIT_WORD_FORMS for t in _unit_tokens(text or "")
+    )
+
+
+def complete_unit_construction(
+    supplied: str | None, proposal: str | None,
+) -> str | None:
+    """Give *proposal* back the unit construction *supplied* states.
+
+    A department that arrives split across two SAP columns — "ENGINEERING Dept
+    of Mechanical" / "Engineering" — is reassembled by the lanes into
+    "Mechanical Engineering", which names the subject and drops the record's
+    own statement that this is a *Department*. The record said "Dept of"; no
+    lane is entitled to decide it did not.
+
+    Deterministic and closed: the unit word and its preposition come from
+    *supplied* and nowhere else, so this can restore only what the record
+    already stated. It cannot invent one — a bare input with a bare proposal
+    is returned unchanged — and it cannot change one, because the map holds no
+    synonyms.
+
+    Returns *proposal* unchanged where the rule does not apply.
+    """
+    prop = str(proposal or "").strip()
+    sup = str(supplied or "").strip()
+    if not prop or not sup:
+        return proposal
+    # The proposal already says what kind of thing it is.
+    if carries_unit_word(prop):
+        return proposal
+    tokens = _unit_tokens(sup)
+    for i, raw in enumerate(tokens):
+        word = _UNIT_WORD_FORMS.get(raw.strip(".,").lower())
+        if not word:
+            continue
+        nxt = tokens[i + 1].strip(".,").lower() if i + 1 < len(tokens) else ""
+        # The record must state the construction as a PREFIX — "Dept of X",
+        # "Inst for X". A trailing unit word states it the other way round
+        # ("Baytown Refinery Lab", "Dairy Diagnostics Laboratory"), and
+        # turning that into "Laboratory of Baytown Refinery" is not restoring
+        # the record's construction, it is rewriting it into a different one.
+        # The preposition is what marks the prefix form, and it is read off
+        # the record rather than supplied — "Institute for" and "Institute of"
+        # are both right and only the record knows which it said.
+        if nxt not in _UNIT_PREPOSITIONS:
+            continue
+        return f"{word} {nxt} {prop}"
+    return proposal

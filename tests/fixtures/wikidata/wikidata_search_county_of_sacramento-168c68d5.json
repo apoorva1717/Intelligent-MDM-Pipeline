@@ -1,0 +1,136 @@
+{
+ "domain": "search:county of sacramento",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "County of Sacramento"
+  },
+  "search": [
+   {
+    "id": "Q5589307",
+    "title": "Q5589307",
+    "pageid": 5350275,
+    "concepturi": "http://www.wikidata.org/entity/Q5589307",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q5589307",
+    "display": {
+     "label": {
+      "value": "County of Sacramento",
+      "language": "en"
+     },
+     "description": {
+      "value": "government of Sacramento County, California, United States",
+      "language": "en"
+     }
+    },
+    "label": "County of Sacramento",
+    "description": "government of Sacramento County, California, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "County of Sacramento"
+    }
+   },
+   {
+    "id": "Q5177914",
+    "title": "Q5177914",
+    "pageid": 4948831,
+    "concepturi": "http://www.wikidata.org/entity/Q5177914",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q5177914",
+    "display": {
+     "label": {
+      "value": "County of Sacramento v. Lewis",
+      "language": "en"
+     },
+     "description": {
+      "value": "1998 United States Supreme Court case",
+      "language": "en"
+     }
+    },
+    "label": "County of Sacramento v. Lewis",
+    "description": "1998 United States Supreme Court case",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "County of Sacramento v. Lewis"
+    }
+   },
+   {
+    "id": "Q138891054",
+    "title": "Q138891054",
+    "pageid": 132357162,
+    "concepturi": "http://www.wikidata.org/entity/Q138891054",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q138891054",
+    "display": {
+     "label": {
+      "value": "Sacramento County District Attorney's Office",
+      "language": "en"
+     },
+     "description": {
+      "value": "office in the government of Sacramento County, California, United States",
+      "language": "en"
+     }
+    },
+    "label": "Sacramento County District Attorney's Office",
+    "description": "office in the government of Sacramento County, California, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "County of Sacramento Office of the District Attorney"
+    },
+    "aliases": [
+     "County of Sacramento Office of the District Attorney"
+    ]
+   },
+   {
+    "id": "Q66332070",
+    "title": "Q66332070",
+    "pageid": 65942037,
+    "concepturi": "http://www.wikidata.org/entity/Q66332070",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q66332070",
+    "display": {
+     "label": {
+      "value": "County of Sacramento, et al., Petitioners v. Teri Lewis and Thomas Lewis, Personal Representatives of the Estate of Philip Lewis, Deceased [Case 96-1337] / Arthur Calderon, Warden, Petitioner v. Thomas Thompson [Case 97-215] (NAID 138282686)",
+      "language": "en"
+     },
+     "description": {
+      "value": "item in the National Archives and Records Administration's holdings",
+      "language": "en"
+     }
+    },
+    "label": "County of Sacramento, et al., Petitioners v. Teri Lewis and Thomas Lewis, Personal Representatives of the Estate of Philip Lewis, Deceased [Case 96-1337] / Arthur Calderon, Warden, Petitioner v. Thomas Thompson [Case 97-215] (NAID 138282686)",
+    "description": "item in the National Archives and Records Administration's holdings",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "County of Sacramento, et al., Petitioners v. Teri Lewis and Thomas Lewis, Personal Representatives of the Estate of Philip Lewis, Deceased [Case 96-1337] / Arthur Calderon, Warden, Petitioner v. Thomas Thompson [Case 97-215] (NAID 138282686)"
+    }
+   },
+   {
+    "id": "Q108735235",
+    "title": "Q108735235",
+    "pageid": 103961331,
+    "concepturi": "http://www.wikidata.org/entity/Q108735235",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q108735235",
+    "display": {
+     "label": {
+      "value": "County of Sacramento v. Lewis: A Conscience-Shocking Decision Regarding Office Liability in High-Speed Police Pursuits",
+      "language": "en"
+     }
+    },
+    "label": "County of Sacramento v. Lewis: A Conscience-Shocking Decision Regarding Office Liability in High-Speed Police Pursuits",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "County of Sacramento v. Lewis: A Conscience-Shocking Decision Regarding Office Liability in High-Speed Police Pursuits"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

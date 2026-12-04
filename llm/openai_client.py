@@ -1,10 +1,20 @@
-"""Async Azure OpenAI client for LLM calls.
+"""Async OpenAI client for LLM calls — Azure OpenAI or OpenAI direct.
 
-Azure OpenAI is the only LLM backend, in every environment — there is no
-direct-OpenAI / "local" path. The deployment is read from
-``AZURE_OPENAI_DEPLOYMENT`` (the dedup adjudicator may override it via
-``AOAI_DEPLOYMENT_DEDUP``); the endpoint and key come from
-``AZURE_OPENAI_ENDPOINT`` / ``AZURE_OPENAI_API_KEY``.
+The provider is chosen by :func:`config.llm_provider`:
+
+* **Azure OpenAI** when ``AZURE_OPENAI_API_KEY`` and ``AZURE_OPENAI_ENDPOINT``
+  are set (the historical behaviour, unchanged). The deployment is read from
+  ``AZURE_OPENAI_DEPLOYMENT`` (the dedup adjudicator may override it via
+  ``AOAI_DEPLOYMENT_DEDUP``).
+* **OpenAI direct** otherwise, when ``OPENAI_API_KEY`` is set. The model is
+  ``OPENAI_MODEL`` (dedup: ``OPENAI_MODEL_DEDUP``); ``OPENAI_BASE_URL``
+  optionally overrides the API URL.
+* **Anthropic** when neither is set and ``ANTHROPIC_API_KEY`` is. The model is
+  ``ANTHROPIC_MODEL``. :func:`get_openai_client` then returns an
+  ``AsyncAnthropic`` and :func:`call_openai` hands the call to
+  ``llm/anthropic_client.py``, so callers do not change.
+
+Azure and OpenAI get the same TLS handling, timeouts and request parameters.
 """
 
 from __future__ import annotations
@@ -19,7 +29,9 @@ from typing import Any
 
 import certifi
 import httpx
-from openai import AsyncAzureOpenAI
+from openai import AsyncAzureOpenAI, AsyncOpenAI
+
+from config import ANTHROPIC, AZURE, OPENAI, llm_model, llm_provider
 
 from utils.cache import active_evidence_cache, llm_disk_key, note_network_call
 
@@ -228,8 +240,26 @@ def resolve_tls_verify() -> "ssl.SSLContext | bool":
     return context
 
 
-def get_openai_client(api_version: str | None = None) -> AsyncAzureOpenAI:
-    """Returns Azure OpenAI async client.
+#: The api-version part of an LLM cache key for OpenAI direct. Azure keys keep
+#: their real API version, so existing Azure recordings still replay, and an
+#: answer from one provider is never served as the other's.
+OPENAI_CACHE_API_VERSION = "openai-direct"
+#: The same, for Anthropic: no API version, and never mistaken for either.
+ANTHROPIC_CACHE_API_VERSION = "anthropic"
+
+
+def llm_cache_api_version(api_version: str | None = None) -> str:
+    """The api-version recorded in an LLM cache key for the active provider."""
+    provider = llm_provider()
+    if provider == OPENAI:
+        return OPENAI_CACHE_API_VERSION
+    if provider == ANTHROPIC:
+        return ANTHROPIC_CACHE_API_VERSION
+    return api_version or os.getenv("AZURE_OPENAI_API_VERSION") or DEFAULT_AZURE_OPENAI_API_VERSION
+
+
+def get_openai_client(api_version: str | None = None) -> "AsyncAzureOpenAI | AsyncOpenAI":
+    """Returns the async client for the active provider (see module docstring).
 
     The httpx client is constructed with an explicit ``verify`` resolved by
     :func:`resolve_tls_verify`, so a corporate VPN that intercepts TLS with
@@ -241,24 +271,28 @@ def get_openai_client(api_version: str | None = None) -> AsyncAzureOpenAI:
     we also bypass openai SDK's ``AsyncHttpxClientWrapper``, sidestepping its
     noisy ``__del__`` aclose-as-task behaviour on Python 3.13 + httpx 0.28.
 
-    ``api_version`` overrides the REST API version; when omitted it falls back
-    to ``AZURE_OPENAI_API_VERSION`` then ``DEFAULT_AZURE_OPENAI_API_VERSION``.
-    Phase 1 callers pass nothing and keep the historical version; the dedup
-    adjudicator passes a newer version that supports ``reasoning_effort``.
+    ``api_version`` overrides the Azure REST API version; when omitted it
+    falls back to ``AZURE_OPENAI_API_VERSION`` then
+    ``DEFAULT_AZURE_OPENAI_API_VERSION``. Phase 1 callers pass nothing and keep
+    the historical version; the dedup adjudicator passes a newer version that
+    supports ``reasoning_effort``. OpenAI direct has no API version and
+    ignores it.
+
+    With the Anthropic provider this returns an ``AsyncAnthropic`` (see the
+    module docstring); every caller only stores it, passes it back to
+    :func:`call_openai` and closes it.
     """
-    api_key = os.getenv("AZURE_OPENAI_API_KEY")
-    endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
-    api_version = (
-        api_version
-        or os.getenv("AZURE_OPENAI_API_VERSION")
-        or DEFAULT_AZURE_OPENAI_API_VERSION
-    )
-    if not api_key or not endpoint:
+    provider = llm_provider()
+    if provider is None:
         raise RuntimeError(
-            "AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT must be set. "
-            "Copy .env.example to .env and add your values, "
-            "then restart the server."
+            "No LLM provider configured: set AZURE_OPENAI_API_KEY and "
+            "AZURE_OPENAI_ENDPOINT (Azure OpenAI), OPENAI_API_KEY (OpenAI "
+            "direct) or ANTHROPIC_API_KEY (Anthropic). Copy .env.example to "
+            ".env and add your values, then restart the server."
         )
+    if provider == ANTHROPIC:
+        from llm.anthropic_client import get_anthropic_client
+        return get_anthropic_client()
     # Connect timeout is generous because a VPN tunnel can add real latency
     # to the initial handshake; override via LLM_HTTP_CONNECT_TIMEOUT if needed.
     connect_timeout = float(os.getenv("LLM_HTTP_CONNECT_TIMEOUT", "30"))
@@ -268,10 +302,20 @@ def get_openai_client(api_version: str | None = None) -> AsyncAzureOpenAI:
         timeout=httpx.Timeout(read_timeout, connect=connect_timeout),
         trust_env=True,
     )
+    if provider == OPENAI:
+        return AsyncOpenAI(
+            api_key=os.environ["OPENAI_API_KEY"].strip(),
+            base_url=os.getenv("OPENAI_BASE_URL", "").strip() or None,
+            http_client=http_client,
+        )
     return AsyncAzureOpenAI(
-        api_key=api_key,
-        azure_endpoint=endpoint,
-        api_version=api_version,
+        api_key=os.environ["AZURE_OPENAI_API_KEY"].strip(),
+        azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"].strip(),
+        api_version=(
+            api_version
+            or os.getenv("AZURE_OPENAI_API_VERSION")
+            or DEFAULT_AZURE_OPENAI_API_VERSION
+        ),
         http_client=http_client,
     )
 
@@ -282,7 +326,7 @@ async def call_openai(
     max_tokens: int = 500,
     client: AsyncAzureOpenAI | None = None,
     *,
-    temperature: float = LLM_TEMPERATURE,
+    temperature: float | None = LLM_TEMPERATURE,
 ) -> str:
     """Call OpenAI with structured JSON output enforced.
 
@@ -296,6 +340,9 @@ async def call_openai(
     ``top_p=1`` and a fixed ``seed``. If the deployment rejects ``seed`` the
     parameter is dropped **once, process-wide**, logged, and the call is
     retried without it — every later call goes straight out without it.
+    ``temperature=None`` omits the parameter (the model's default); only the
+    VAT lookups pass it, for models that reject temperature 0
+    (``vat/llm_cache.py``).
 
     Raises RuntimeError on failure so the orchestrator can log and
     escalate to the next tier cleanly.
@@ -305,18 +352,34 @@ async def call_openai(
     if own_client:
         client = get_openai_client()
 
+    if llm_provider() == ANTHROPIC:
+        # temperature / top_p / seed do not apply (llm/anthropic_client.py).
+        from llm import anthropic_client
+        try:
+            return (await anthropic_client.complete(
+                client, system_prompt, user_prompt, max_tokens)).text
+        except Exception as e:
+            raise RuntimeError(f"Anthropic call failed: {str(e)}") from e
+        finally:
+            if own_client:
+                try:
+                    await client.close()
+                except Exception:  # noqa: BLE001
+                    pass
+
     def _params(with_seed: bool) -> dict[str, Any]:
         params: dict[str, Any] = {
-            "model": os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-5.4"),
+            "model": llm_model(),  # Azure deployment or OpenAI model
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
             "max_completion_tokens": max_tokens,
-            "temperature": temperature,
             "top_p": LLM_TOP_P,
             "response_format": {"type": "json_object"},
         }
+        if temperature is not None:
+            params["temperature"] = temperature
         if with_seed:
             params["seed"] = LLM_SEED
         return params
@@ -378,14 +441,14 @@ class OpenAIClient:
     """
 
     def __init__(self, settings: Any = None) -> None:
-        self._model = os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-5.4")
+        self._model = llm_model()
         if settings and hasattr(settings, "openai_model"):
             self._model = settings.openai_model
         # Lazy: only build the AsyncAzureOpenAI on first use. This keeps
         # construction cheap and avoids initialising a network client
         # in code paths that end up using a mock instead.
         self._client: AsyncAzureOpenAI | None = None
-        logger.info("LLM client initialised with Azure OpenAI (deployment=%s)", self._model)
+        logger.info("LLM client initialised (provider=%s, model=%s)", llm_provider(), self._model)
 
     def _get_client(self) -> AsyncAzureOpenAI:
         if self._client is None:
@@ -439,10 +502,7 @@ class OpenAIClient:
         if store is not None:
             key = llm_disk_key(
                 deployment=self._model,
-                api_version=(
-                    os.getenv("AZURE_OPENAI_API_VERSION")
-                    or DEFAULT_AZURE_OPENAI_API_VERSION
-                ),
+                api_version=llm_cache_api_version(),
                 temperature=temperature,
                 top_p=LLM_TOP_P,
                 seed=LLM_SEED if _SEED_SUPPORTED else None,

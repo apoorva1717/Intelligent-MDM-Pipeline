@@ -1,0 +1,14 @@
+{
+ "domain": "ecolab.com",
+ "fetched_at": "2026-12-03",
+ "payload": {
+  "status": null,
+  "blocked": false,
+  "error": "SSLError",
+  "url": "https://ecolab.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

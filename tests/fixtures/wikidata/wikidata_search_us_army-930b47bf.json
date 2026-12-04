@@ -1,0 +1,153 @@
+{
+ "domain": "search:us army",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "US Army"
+  },
+  "search": [
+   {
+    "id": "Q9212",
+    "title": "Q9212",
+    "pageid": 10572,
+    "concepturi": "http://www.wikidata.org/entity/Q9212",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9212",
+    "display": {
+     "label": {
+      "value": "United States Army",
+      "language": "en"
+     },
+     "description": {
+      "value": "land service branch of the United States Armed Forces",
+      "language": "en"
+     }
+    },
+    "label": "United States Army",
+    "description": "land service branch of the United States Armed Forces",
+    "match": {
+     "type": "alias",
+     "language": "mul",
+     "text": "US Army"
+    },
+    "aliases": [
+     "US Army"
+    ]
+   },
+   {
+    "id": "Q635078",
+    "title": "Q635078",
+    "pageid": 597416,
+    "concepturi": "http://www.wikidata.org/entity/Q635078",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q635078",
+    "display": {
+     "label": {
+      "value": "United States Army War College",
+      "language": "en"
+     },
+     "description": {
+      "value": "United States Army school located in Carlisle, Pennsylvania",
+      "language": "en"
+     }
+    },
+    "label": "United States Army War College",
+    "description": "United States Army school located in Carlisle, Pennsylvania",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "US Army War College"
+    },
+    "aliases": [
+     "US Army War College"
+    ]
+   },
+   {
+    "id": "Q741723",
+    "title": "Q741723",
+    "pageid": 697712,
+    "concepturi": "http://www.wikidata.org/entity/Q741723",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q741723",
+    "display": {
+     "label": {
+      "value": "United States Army Air Forces",
+      "language": "en"
+     },
+     "description": {
+      "value": "aerial warfare branch of the United States Army from 1941 to 1947",
+      "language": "en"
+     }
+    },
+    "label": "United States Army Air Forces",
+    "description": "aerial warfare branch of the United States Army from 1941 to 1947",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "US Army Air Forces"
+    },
+    "aliases": [
+     "US Army Air Forces"
+    ]
+   },
+   {
+    "id": "Q27722603",
+    "title": "Q27722603",
+    "pageid": 29438869,
+    "concepturi": "http://www.wikidata.org/entity/Q27722603",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q27722603",
+    "display": {
+     "label": {
+      "value": "U.S. Army Medical Department journal",
+      "language": "en"
+     },
+     "description": {
+      "value": "journal",
+      "language": "en"
+     }
+    },
+    "label": "U.S. Army Medical Department journal",
+    "description": "journal",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "US Army Med Dep J"
+    },
+    "aliases": [
+     "US Army Med Dep J"
+    ]
+   },
+   {
+    "id": "Q1049334",
+    "title": "Q1049334",
+    "pageid": 998355,
+    "concepturi": "http://www.wikidata.org/entity/Q1049334",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q1049334",
+    "display": {
+     "label": {
+      "value": "United States Army Corps of Engineers",
+      "language": "en"
+     },
+     "description": {
+      "value": "direct reporting unit and U.S. Army's branch for military engineering",
+      "language": "en"
+     }
+    },
+    "label": "United States Army Corps of Engineers",
+    "description": "direct reporting unit and U.S. Army's branch for military engineering",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "US Army Corps of Engineers"
+    },
+    "aliases": [
+     "US Army Corps of Engineers"
+    ]
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

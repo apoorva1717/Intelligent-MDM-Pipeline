@@ -1,0 +1,40 @@
+{
+ "domain": "search:honeywell international inc",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "HONEYWELL INTERNATIONAL INC."
+  },
+  "search": [
+   {
+    "id": "Q898208",
+    "title": "Q898208",
+    "pageid": 849046,
+    "concepturi": "http://www.wikidata.org/entity/Q898208",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q898208",
+    "display": {
+     "label": {
+      "value": "Honeywell",
+      "language": "en"
+     },
+     "description": {
+      "value": "American multinational conglomerate",
+      "language": "en"
+     }
+    },
+    "label": "Honeywell",
+    "description": "American multinational conglomerate",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "HONEYWELL INTERNATIONAL INC. (Charlotte, NC)"
+    },
+    "aliases": [
+     "HONEYWELL INTERNATIONAL INC. (Charlotte, NC)"
+    ]
+   }
+  ],
+  "success": 1
+ }
+}

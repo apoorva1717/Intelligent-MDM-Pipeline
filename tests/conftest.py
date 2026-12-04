@@ -25,6 +25,13 @@ os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 # query is reported as `wikidata_unavailable` and no network call is made.
 # A test that wants the lane to match injects a `wikidata` client of its own.
 os.environ.setdefault("WIKIDATA_FIXTURE_REPLAY_ONLY", "true")
+# The suite's existing tests describe the previous design's lanes (SerpAPI +
+# several model calls), so they run with it selected. The Sol resolver is on
+# by default in production; its tests select it explicitly and inject the
+# record call (tests/test_sol_*.py). Without this, a test that builds an
+# Orchestrator with no injected clients would construct the real web-search
+# client.
+os.environ.setdefault("ENRICHMENT_RESOLVER", "legacy")
 # FIX(Bug 6): use direct OpenAI env vars, not Azure
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
@@ -74,6 +81,20 @@ def _reset_evidence_cache():
     set_active_evidence_cache(None)
     yield
     set_active_evidence_cache(None)
+
+
+@pytest.fixture(autouse=True)
+def _no_azure_quota_from_env(monkeypatch):
+    """The Azure rate limits in a developer's ``.env`` (VAT_AZURE_TPM/RPM)
+    are for live runs: in tests they would pace the fakes and serialise
+    the parallel ones. Tests that test the limiter set their own."""
+    from vat import rate_limit
+
+    for name in ("VAT_AZURE_TPM", "VAT_AZURE_RPM"):
+        monkeypatch.delenv(name, raising=False)
+    rate_limit.reset()
+    yield
+    rate_limit.reset()
 
 
 @pytest.fixture

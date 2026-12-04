@@ -1102,7 +1102,12 @@ class TestNoRecordShipsTwoIdentities:
         assert result.lei_id == "LEI00BIC0000000000001"
         # GLEIF's "BIC CORPORATION", after UC 17's legal-suffix collapse and
         # output casing — the record's own identity, not Centene's.
-        assert result.name1_enriched == "BIC Corp"
+        # §3 — changed deliberately. GLEIF wrote this name, so the legal form
+        # it publishes is the authority on its own spelling; the house rule
+        # that shortened "Corporation" to "Corp" no longer runs on a field a
+        # registry or the gate settled. What this test is about — the record
+        # keeps ONE identity, GLEIF's, and ROR's is nulled — is unchanged.
+        assert result.name1_enriched == "BIC Corporation"
         assert result.ror_id is None
         assert result.domain is None
         assert SOURCE_CONFLICT in result.flag_codes
@@ -1205,8 +1210,17 @@ class TestTheRegistryLocationCheck:
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
 
 
-class TestTheFlagVocabularyGrewByExactlyTwo:
-    def test_only_the_two_authorised_codes_were_added(self):
+class TestTheFlagVocabularyIsClosed:
+    """Every code a record can carry, listed here and nowhere else.
+
+    A flag code is a promise to a reviewer about what a row means, so the
+    vocabulary only grows deliberately: adding one means editing this list and
+    saying, in the comment beside it, what the code is for. It was named
+    "grew by exactly two" for the Fix D work that added the first pair; the
+    guard is the same, and the list below is now the whole of it.
+    """
+
+    def test_no_code_was_added_without_being_authorised_here(self):
         from enrichment.flags import ALL_CODES
 
         assert set(ALL_CODES) == {
@@ -1214,13 +1228,39 @@ class TestTheFlagVocabularyGrewByExactlyTwo:
             "person-unresolved", "overflow", "opaque-code",
             "domain-unverified", "email-conflict", "name3-not-demoted",
             "multiple-contacts", "unverified-inference", "entity-superseded",
-            # The two this work authorised, and nothing else.
+            # The two Fix D authorised.
             "source-conflict", "registry-location-mismatch",
-            # `low-confidence-unchanged` was RETIRED by the provenance
-            # migration — it said exactly what `input:low` on the field says,
-            # and the flag is now derived from that. Its prose survives on the
-            # derived flag; the token cannot be emitted again. See
-            # tests/test_provenance_scheme_b.py::TestTheRetiredCode.
+            # Preprocessing MOVED content into a name slot — out of a street
+            # line, out of Name 1, or out of another slot — and nothing has
+            # vouched for the placement. Authorised because neither doubt
+            # beside it can say this: the derived low requires the slot to be
+            # UNCHANGED, and these changed; `unverified-inference` requires a
+            # model to have written, and the routers are deterministic. The
+            # question it puts to a reviewer is about the SLOT ("does this
+            # belong here"), not the spelling, which is why it carries its own
+            # prose rather than joining either of theirs.
+            "relocated-unverified",
+            # The record contradicts ITSELF: a site qualifier on a name field
+            # ("Veracyte, Inc. - South San Francisco, CA") named a place the
+            # address block denies. Distinct from
+            # `registry-location-mismatch`, which is a disagreement with an
+            # outside register and is advisory for that reason.
+            "name-states-another-site",
+            # DERIVED, not raised: `low-confidence-unchanged` says exactly
+            # what `input:low` on the field says, and `render` emits it from
+            # the provenance-derived list and from nothing else. It is in the
+            # vocabulary because the issue catalogue's `G7-UNCHANGED-001` is
+            # defined over the vocabulary and a consumer reading `Flag Codes`
+            # cannot see a confidence column it was not given; a tier that
+            # tries to raise it still fails. See
+            # tests/test_provenance_scheme_b.py::TestTheDerivedCode.
+            "low-confidence-unchanged",
+            # The department came from the affiliation of the PERSON in the
+            # Contact column (Tier 2A `2A_population`) rather than from a
+            # child unit's page. It was reported under `dept-via-lab` with
+            # the source named in the reason; the prose is unchanged and the
+            # two findings are now separable by anything that counts codes.
+            "dept-via-contact",
         }
 
 
@@ -1834,8 +1874,21 @@ class TestTheRegistryLocationTriggerIsAConjunction:
             _orch(ror=_StubROR(res), lei=_StubLEI(None)),
             name1="Aurora University", city="Aurora", state="CO",
         )
-        assert REGISTRY_LOCATION_MISMATCH in result.flag_codes
-        assert "Illinois" in (result.flag_reason or "")
+        # POLICY CHANGE (Adam/Ada). Both halves of the conjunction hold, and
+        # two disagreements are no longer an advisory kept alongside the
+        # match — they refuse it. The name is not the one the record states
+        # and the region is not where the record is, so the identification had
+        # neither anchor; keeping it made 13338646 ship a different company's
+        # name and LEI at `gleif:verified` with nothing flagged on the name.
+        #
+        # The input stands, the refused match is handed to the steward, and
+        # the advisory goes with the match it described.
+        assert result.name1_enriched == "Aurora University"
+        assert not result.ror_id
+        assert result.suggested_name == "Aurora University Foundation"
+        assert "refused: registry_region_mismatch" in (result.suggestion_source or "")
+        assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
+        assert "name1" in (result.flagged_fields or [])
 
     @pytest.mark.asyncio
     async def test_the_same_contradiction_under_the_exact_name_is_not_flagged(
@@ -1882,4 +1935,17 @@ class TestTheRegistryLocationTriggerIsAConjunction:
             ))),
             name1="Bicorporate Products Inc", city="Milford", state="CT",
         )
-        assert REGISTRY_LOCATION_MISMATCH in result.flag_codes
+        # Silence about the strength of a match is not a claim that the match
+        # was strong — and under the Adam/Ada rule it now falls to the
+        # REFUSING side, not merely the flagging one: "Bicorporate Products
+        # Inc" is not "BIC CORPORATION" under the separator fold, and the
+        # region contradicts.
+        assert result.name1_enriched == "Bicorporate Products Inc"
+        assert not result.lei_id
+        # The REGISTRY's own string, taken from its event in the log rather
+        # than from the name column: the column may have been re-cased, or
+        # overwritten by a later lane entirely (13104777, where Tier 3 replaced
+        # ROR's "American Welding Society" with "AWS" and suggesting the column
+        # would have handed the steward the record's own value back).
+        assert result.suggested_name == "BIC CORPORATION"
+        assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes

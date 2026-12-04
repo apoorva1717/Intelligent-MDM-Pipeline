@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import (
@@ -10,6 +11,8 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    field_validator,
+    model_validator,
 )
 
 from api.output_columns import RESPONSE_COLUMNS
@@ -27,6 +30,33 @@ from enrichment.provenance import (
 # ---------------------------------------------------------------------------
 # Request models
 # ---------------------------------------------------------------------------
+
+_TRUE_WORDS = frozenset({"true", "1", "yes", "y", "x"})
+
+
+def parse_bool(value: Any) -> bool:
+    """Read a JSON, spreadsheet or SQL truth value: ``True``, ``1``,
+    ``"TRUE"``, ``"yes"``, ``"X"`` … Blank, missing and anything
+    unrecognised read as ``False``."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if value is None:
+        return False
+    text = str(value).strip().lower()
+    if text in _TRUE_WORDS:
+        return True
+    try:
+        return float(text) != 0
+    except ValueError:
+        return False
+
+
+def _norm_key(name: object) -> str:
+    """Case-, space- and punctuation-insensitive form of a column header."""
+    return "".join(ch for ch in str(name).lower() if ch.isalnum())
+
 
 class EnrichmentRecord(BaseModel):
     """A single customer master data record to enrich.
@@ -230,6 +260,39 @@ class EnrichmentRecord(BaseModel):
         validation_alias=AliasChoices("email", "Email"),
     )
 
+    # ── Enrichment state ─────────────────────────────────────────────
+    # Set on every result enrichment completed. A record that arrives with
+    # it set is not enriched again: it is returned exactly as it came (see
+    # Orchestrator.enrich_batch). Blank or missing reads as False, so a raw
+    # SAP export is enriched as before.
+    enriched: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("Enriched", "enriched"),
+    )
+    # The record's output-only columns (Domain, ROR ID, Suite, Flag Codes …),
+    # keyed by EnrichmentResult field name. Read only to echo an
+    # already-enriched record back — held here rather than as attributes so
+    # the pipeline can never read them for a record it does enrich.
+    echo: Dict[str, Any] = Field(default_factory=dict, exclude=True)
+
+    @field_validator("enriched", mode="before")
+    @classmethod
+    def _parse_enriched(cls, value: Any) -> bool:
+        return parse_bool(value)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _collect_echo(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        headers = _echo_headers()
+        echo: dict[str, Any] = {}
+        for key, value in data.items():
+            field = headers.get(_norm_key(key))
+            if field and value not in (None, "") and field not in echo:
+                echo[field] = value
+        return {**data, "echo": echo} if echo else data
+
     # No field is mandatory: every column is optional, including the
     # customer identifier. When absent, ``record_id`` falls back to an
     # empty string (the record is still processed; correlation just lacks
@@ -301,6 +364,29 @@ class EnrichmentRecord(BaseModel):
         return self.country_region_key
 
 
+@lru_cache(maxsize=1)
+def _echo_headers() -> dict[str, str]:
+    """Normalised output header → result field, for every output column that
+    is not also an input column, plus the Legacy table's "Unloading"."""
+    inputs: set[str] = set()
+    for name, field in EnrichmentRecord.model_fields.items():
+        alias = field.validation_alias
+        if isinstance(alias, AliasChoices):
+            names = [str(choice) for choice in alias.choices]
+        elif isinstance(alias, str):
+            names = [alias]
+        else:
+            names = []
+        inputs.update(_norm_key(n) for n in (*names, name))
+    headers = {
+        _norm_key(header): field
+        for field, header in RESPONSE_COLUMNS.items()
+        if _norm_key(header) not in inputs
+    }
+    headers[_norm_key("Unloading")] = "unloading_point"
+    return headers
+
+
 class EnrichmentOptions(BaseModel):
     """Per-request processing options."""
     max_concurrency: int = Field(default=5, ge=1, le=20)
@@ -369,6 +455,21 @@ class EnrichmentResult(BaseModel):
     # `operating_name_extracted` trace line — a decaying token in an exported
     # field is read as part of the claim.
     operating_name_provenance: Optional[str] = None
+
+    # ── Suggested Name — steward-facing, never a value ────────────────
+    # A name that survived an IDENTITY COMPARISON and was refused on
+    # authority — never a dissimilarity, shape, or evidence-absence refusal.
+    # Surfaced so a reviewer confirming a flagged row is handed what the
+    # pipeline declined instead of researching it again. Populated only where
+    # `flag_for_review` is true.
+    #
+    # Deliberately without a provenance column: a provenance answers "who
+    # says this value is right", and nothing says these are right — the
+    # pipeline's own judgement was that they are not written. `suggestion_source`
+    # names the lane and the refusal reason instead. Nothing downstream reads
+    # either field.
+    suggested_name: Optional[str] = None
+    suggestion_source: Optional[str] = None
     # Serialised as the "Domain" column: the registrable domain ('mit.edu'),
     # written only through utils.domain_resolver.resolve_domain. Null when the
     # candidate could not be verified as belonging to this organisation (the
@@ -475,7 +576,32 @@ class EnrichmentResult(BaseModel):
     # the derivation (see enrichment.flags.retract). The confidence itself
     # ships, in `name1_provenance` / `name2_provenance`.
     flag_low_confidence: List[str] = Field(default_factory=list, exclude=True)
+    # Name slots holding a later piece of a value UC 0's rewrite cut at the
+    # column edge (`enrichment.name_repack.classify_slots`). Not a value the
+    # record states and not one any producer chose: the SAP column ran out
+    # mid-name and the remainder went to the slot below. Internal, like the
+    # four above — nothing about it belongs in a customer-facing column, and
+    # it ships in none.
+    #
+    # It is on the model rather than dropped with `finalise`'s other transient
+    # keys because the audit path needs it and cannot re-derive it: by the
+    # time `detect_issues` reads a record, a continuation slot is an ordinary
+    # populated Name column and the only thing that could tell it apart is a
+    # width heuristic — which is exactly what `G1-NAME-001` was withdrawn for
+    # being. See `enrichment.issue_detection.detect_issues`.
+    uc0_continuation_slots: List[str] = Field(
+        default_factory=list, exclude=True,
+    )
     error: Optional[str] = None
+    # True once enrichment has completed for this record — set by
+    # enrich_batch, left False when `error` is set so a failed record is
+    # picked up again. Echoed True for a record that arrived already enriched.
+    enriched: bool = False
+    # The Sol resolver's record call for this record: None when none was
+    # needed (rules and registries settled it), "answered", or why it could
+    # not be made ("failed", "budget", "frozen_miss"). A record whose call
+    # could not be made is left `enriched = False`, so the next run asks again.
+    resolver_call: Optional[str] = None
     record_type: Literal["research_institution", "company", "unknown"] = "unknown"
     # Registry identifiers — both surface in the JSON (not excluded) so the
     # dedup phase can converge records on a shared identifier: ror_id for
@@ -495,6 +621,22 @@ class EnrichmentResult(BaseModel):
     # kept because it is real evidence about how the match was made, and the
     # trace is where that belongs.
     name2_registry_id: Optional[str] = Field(default=None, exclude=True)
+
+    # The Name 1 the record ARRIVED with, carried past finalisation.
+    #
+    # `batch_consensus` groups on it, and used to read it back out of the
+    # provenance log (`original_value("name1_enriched")`). That read is only
+    # truthful when the input reached the log as a passthrough event, and on a
+    # record whose Name 1 was written into an EMPTY slot by a tier it never
+    # does: the first event is the tier's own write with `old_value=None`, so
+    # the log says the record supplied nothing. Two VA rows at one address,
+    # supplied the same name in different case, were invisible to each other
+    # for exactly that reason. Carried on the result instead, where it does
+    # not depend on which lane happened to write the column.
+    #
+    # Excluded from the response body: it is the input, and the input is
+    # already the caller's.
+    name1_supplied: Optional[str] = Field(default=None, exclude=True)
 
     # ── Per-field provenance (Fix 10) ────────────────────────────────
     # Six derived scalars, one per Phase 1 scoped field, in Provenance
@@ -612,7 +754,8 @@ class EnrichmentResult(BaseModel):
     name2_match_result: Literal["exact", "partial", "no_match", "not_applicable", "unknown"] = Field(default="not_applicable", exclude=True)
     # Which use cases (0-9) fired for this record
     use_cases_triggered: List[int] = Field(default_factory=list, exclude=True)
-    enrichment_status: Literal["enriched", "verified", "unresolved", "failed"] = Field(default="failed", exclude=True)
+    # "skipped": the record arrived already enriched and was echoed back.
+    enrichment_status: Literal["enriched", "verified", "unresolved", "failed", "skipped"] = Field(default="failed", exclude=True)
     duration_ms: int = Field(default=0, exclude=True)
 
     # ── The write lock, carried past finalisation (Fix 10, Step 1) ───
@@ -663,6 +806,67 @@ class EnrichmentResult(BaseModel):
         self.__pydantic_fields_set__.add(name)
 
 
+# Result fields an already-enriched record echoes from its own input fields.
+# Every other column comes from ``EnrichmentRecord.echo``.
+_ECHO_FROM_INPUT: dict[str, str] = {
+    **{name: name for name in (
+        "ecc_customer_number", "central_deletion_flag", "comments",
+        "account_group", "company_code", "sales_organization",
+        "distribution_channel", "division", "house_number",
+        "country_region_key", "postal_code", "city", "region",
+        "language_key", "reconciliation_acct", "tax_jurisdiction",
+        "central_delivery_block", "delivery_priority", "shipping_conditions",
+        "delivering_plant", "created_on", "created_by", "vat_registration_no",
+        "search_term_1", "search_term_2",
+    )},
+    **{f"name{n}_enriched": f"name_{n}" for n in range(1, 6)},
+    "care_of_enriched": "care_of",
+    "contact_enriched": "contact",
+    "email_enriched": "email",
+    "street_cleaned": "street_1",
+    **{f"street_{n}_cleaned": f"street_{n}" for n in range(2, 6)},
+    "po_box_extracted": "po_box",
+    "terms_of_payment": "terms_of_payment_contact",
+}
+_RECORD_TYPES = ("research_institution", "company", "unknown")
+
+
+def echo_result(record: EnrichmentRecord) -> EnrichmentResult:
+    """An already-enriched record, returned exactly as it arrived.
+
+    Every output column is filled from the record itself — its input fields,
+    or ``record.echo`` for the columns only enrichment writes — so a caller
+    that stores every column (the Legacy merge overwrites them all) gets back
+    what it sent instead of blanks. Nothing is recomputed.
+    """
+    values: dict[str, Any] = {}
+    for field, value in record.echo.items():
+        if field == "flag_for_review":
+            value = parse_bool(value)
+        elif field in ("flag_codes", "flagged_fields"):
+            # A list from JSON, or the "; "-joined text the file writer and
+            # the Legacy merge store.
+            items = value if isinstance(value, list) else str(value).split(";")
+            value = [str(v).strip() for v in items if str(v).strip()]
+        elif field == "record_type":
+            value = str(value).strip()
+            if value not in _RECORD_TYPES:
+                value = "unknown"
+        else:
+            value = str(value).strip() or None
+        values[field] = value
+    for field, source in _ECHO_FROM_INPUT.items():
+        value = getattr(record, source)
+        if value is not None or field not in values:
+            values[field] = value
+    return EnrichmentResult(
+        **values,
+        record_id=record.record_id,
+        enriched=True,
+        enrichment_status="skipped",
+    )
+
+
 class EnrichmentSummary(BaseModel):
     """Aggregate statistics for the batch."""
     total: int = 0
@@ -670,6 +874,9 @@ class EnrichmentSummary(BaseModel):
     verified: int = 0
     unresolved: int = 0
     failed: int = 0
+    # Records that arrived with Enriched set and were echoed back unprocessed.
+    # Not part of the four counts above, which describe records enrichment ran on.
+    skipped: int = 0
     research_institution_count: int = 0
     company_count: int = 0
     tier1_resolved: int = 0
@@ -820,6 +1027,26 @@ class EnrichmentSummary(BaseModel):
     tier3_count: int = 0
     contact_lookup_attempted: int = 0
     contact_lookup_success: int = 0
+    # The design that resolved what rules and registries left open:
+    # "sol" (one record call per record) or "legacy".
+    resolver: str = "legacy"
+    # Record calls this batch (enrichment/sol_resolver.py). `sol_search_calls`
+    # had web search on; `sol_plain_calls` had it off (a line to classify on a
+    # record whose organisation was already known). `sol_live_calls` were
+    # billed; `sol_cache_replays` were answers recorded earlier. The cost is
+    # list price for the live calls, 0.0 when the deployment has no price in
+    # the table.
+    sol_calls: int = 0
+    sol_search_calls: int = 0
+    sol_plain_calls: int = 0
+    sol_live_calls: int = 0
+    sol_cache_replays: int = 0
+    sol_calls_failed: int = 0
+    sol_budget_refused: int = 0
+    sol_cost_usd: float = 0.0
+    # What was done with the answers (records, lines, flags) — see
+    # `Orchestrator._new_sol_counts`.
+    sol_outcomes: Dict[str, int] = Field(default_factory=dict)
     # Batch consensus pass (enrichment/batch_consensus.py): groups are
     # (address block, canonical name, legal form) sets holding 2+ records;
     # `consensus_conflicts` counts the groups that held two or more
@@ -859,3 +1086,48 @@ class TierConfigResponse(BaseModel):
     default_max_concurrency: int
     serp_provider: str
     mock_mode: bool
+
+
+# ---------------------------------------------------------------------------
+# Issue-detection models (JSON twin of the /issues file endpoint)
+# ---------------------------------------------------------------------------
+
+class IssueDetectionRequest(BaseModel):
+    """Top-level POST /issues/json request body.
+
+    Each entry in ``records`` is one spreadsheet row expressed as an object:
+    every column of the file, keyed by its header (``"Customer"``,
+    ``"Name 1"``, ``"Postal Code"`` … and the aliases ``EnrichmentRecord``
+    accepts). Columns the model does not know — including the pass-through
+    CRM/scoring ones — may be sent and are ignored by detection, exactly as
+    the file endpoint ignores them.
+
+    Records are free-form objects rather than ``EnrichmentRecord`` because
+    detection is *column-aware*: which keys are present is itself an input
+    (a payload that never carries ``Postal Code`` must not be reported as
+    missing it), and a typed model cannot distinguish "absent" from "null".
+    """
+    records: List[Dict[str, Any]] = Field(
+        ...,
+        min_length=1,
+        description="One object per record; keys are the file's column headers.",
+    )
+
+
+class IssueDetectionResult(BaseModel):
+    """Issue codes detected for one record."""
+    record_id: str = Field(
+        description="The record's Customer / ECC Customer Number; empty when the record carries neither.",
+    )
+    issues: List[str] = Field(
+        default_factory=list,
+        description="Issue-Catalogue codes in catalogue order; empty when clean.",
+    )
+
+
+class IssueDetectionResponse(BaseModel):
+    """Top-level POST /issues/json response body.
+
+    One result per request record, in request order.
+    """
+    results: List[IssueDetectionResult]

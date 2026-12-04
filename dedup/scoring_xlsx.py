@@ -14,6 +14,7 @@ from typing import Dict, List, Optional, Tuple
 
 from dedup.scoring import (
     SCORE_BREAKDOWN_COLUMNS as BREAKDOWN_COLUMNS,
+    SF_HEADER_SPELLINGS,
     ScoringRow,
     ScoringSummary,
     build_summary,
@@ -30,42 +31,48 @@ WEIGHTS_SHEET_NAME = "Weights"
 ISSUES_SHEET_NAME = "Issues"
 ISSUES_COLUMNS = ("row_id", "cluster_id", "issue_type", "detail")
 
-# Input column header -> ScoringRow field (matched via _norm, so case /
-# whitespace / punctuation variants of these headers still resolve).
-INPUT_HEADERS: Dict[str, str] = {
-    "Customer": "row_id",
-    "Account group": "account_group",  # note the space in the column name
-    "Sales_Order_Last_Used": "last_order_year",
+# ScoringRow field -> the accepted spellings of its input column header, in
+# preference order (matched via _norm, so case / whitespace / punctuation
+# variants of each still resolve; the FIRST spelling present in the sheet
+# wins). Two fields carry a second spelling because the click report names
+# them differently and _norm's tolerance is not wide enough to bridge the
+# gap — "Customer Account Group" normalises to "customeraccountgroup", not
+# "accountgroup", and "Customer No." to "customerno", not "customer". Every
+# other scoring header in that report already binds on the first spelling.
+INPUT_HEADERS: Dict[str, Tuple[str, ...]] = {
+    "row_id": ("Customer", "Customer No."),
+    # note the space in the column name
+    "account_group": ("Account group", "Customer Account Group"),
+    "last_order_year": ("Sales_Order_Last_Used",),
     # G1: despite the "_Total_" header, this is interpreted as the count of
     # sales orders WITHIN the last-used year (Bernd's year-priority rule). The
     # count only differentiates records sharing the most-recent year in a
     # cluster. OPEN ITEM P2-21: confirm the click-report column layout actually
     # supplies a within-year count here (not a lifetime total) before go-live.
-    "Sales_Order_Total_Count": "orders_in_last_used_year",
-    "Sales_Order_Partner_Last_Used": "partner_last_order_year",
+    "orders_in_last_used_year": ("Sales_Order_Total_Count",),
+    "partner_last_order_year": ("Sales_Order_Partner_Last_Used",),
     # G1: within-year partner count (same P2-21 caveat as above).
-    "Sales_Order_Partner_Total_Count": "partner_orders_in_last_used_year",
-    "Equipment_Total_Count": "equipment_count",
-    "SleepingCustomer": "sleeping_band",
-    "CustomerStatus": "customer_status",
-    "Company_Code_Consolidated": "company_code_consolidated",
-    "Sales_Org_Consolidated": "sales_org_consolidated",
+    "partner_orders_in_last_used_year": ("Sales_Order_Partner_Total_Count",),
+    "equipment_count": ("Equipment_Total_Count",),
+    "sleeping_band": ("SleepingCustomer",),
+    "customer_status": ("CustomerStatus",),
+    "company_code_consolidated": ("Company_Code_Consolidated",),
+    "sales_org_consolidated": ("Sales_Org_Consolidated",),
 }
 
-# The 8 Salesforce id slots, in order.
-SF_ID_HEADERS: List[str] = [
-    "SF_ID_Biosystems", "SF_ID_AXS",
-    "SF_ID_3", "SF_ID_4", "SF_ID_5", "SF_ID_6", "SF_ID_7", "SF_ID_8",
-]
+# Every accepted spelling of the Customer column, for locating the data sheet.
+ROW_ID_HEADERS: Tuple[str, ...] = INPUT_HEADERS["row_id"]
+
+# The 8 Salesforce id slots, in order, each with its accepted header
+# spellings (first present in the sheet wins, as for INPUT_HEADERS). Shared
+# with the JSON route, which binds the same spellings the same way.
+SF_ID_HEADERS: Tuple[Tuple[str, ...], ...] = SF_HEADER_SPELLINGS
 
 # score_breakdown key -> output column header: imported from dedup.scoring as
 # BREAKDOWN_COLUMNS (single source of truth shared with the JSON model).
 
 DERIVED_COLUMNS = ("Company_Code_Count", "Sales_Org_Count", "Salesforce_Instance_Count")
-ELECTION_COLUMNS = (
-    "is_golden_record", "golden_record_id", "proposed_golden_id",
-    "election_status", "approval_status",
-)
+ELECTION_COLUMNS = ("is_golden_record", "golden_record_id", "election_status")
 
 
 class ScoringFileError(ValueError):
@@ -113,9 +120,10 @@ def _parse_weights_sheet(ws, expected: dict) -> Tuple[Optional[dict], Optional[s
 
 def _find_data_sheet(wb):
     """First sheet whose header row carries a Customer column."""
+    wanted = {_norm(h) for h in ROW_ID_HEADERS}
     for ws in wb.worksheets:
         headers = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
-        if any(_norm(h) == "customer" for h in headers if h is not None):
+        if any(_norm(h) in wanted for h in headers if h is not None):
             return ws
     raise ScoringFileError("No sheet with a 'Customer' header column found.")
 
@@ -212,16 +220,22 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
             request_warnings.append(reason)
             logger.warning("scoring file: %s", reason)
 
+    # First spelling actually present in the sheet wins; None if none is.
     input_cols = {
-        field: columns.get(_norm(header))
-        for header, field in INPUT_HEADERS.items()
+        field: next(
+            (columns[k] for k in map(_norm, headers) if k in columns), None
+        )
+        for field, headers in INPUT_HEADERS.items()
     }
     if input_cols["row_id"] is None:
         raise ScoringFileError("The data sheet has no 'Customer' column.")
-    sf_cols = [columns.get(_norm(h)) for h in SF_ID_HEADERS]
+    sf_cols = [
+        next((columns[k] for k in map(_norm, spellings) if k in columns), None)
+        for spellings in SF_ID_HEADERS
+    ]
     routing_col, cluster_col = _cluster_columns(columns)
-    # Adjudication merge confidence persisted by clustering — gates
-    # low-confidence merges to manual_review at election time (no LLM re-run).
+    # Adjudication merge confidence persisted by clustering — a below-threshold
+    # merge is reported as a low_confidence_merge issue (no LLM re-run).
     confidence_col = columns.get(_norm("Confidence"))
     # Adjudication reasoning — surfaced as a verdict_contradiction issue.
     reasoning_col = columns.get(_norm("Reasoning"))
@@ -273,10 +287,14 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
     cc_col, so_col, sf_count_col = (
         _ensure_column(ws, columns, h) for h in DERIVED_COLUMNS
     )
-    golden_col, golden_id_col, proposed_col, status_col, approval_col = (
+    golden_col, golden_id_col, status_col = (
         _ensure_column(ws, columns, h) for h in ELECTION_COLUMNS
     )
     weights_ver_col = _ensure_column(ws, columns, "scored_with_weights_version")
+    # Additive, appended last: the anchor the relative *_last_used ladders were
+    # scored against, so two runs can be checked for ladder drift the same
+    # way the weights fingerprint checks weights drift.
+    ref_year_col = _ensure_column(ws, columns, "scored_with_reference_year")
 
     for ws_row, row, result in zip(row_indices, rows, results):
         for key, col in breakdown_cols.items():
@@ -288,19 +306,13 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
         ws.cell(row=ws_row, column=cc_col, value=company_codes)
         ws.cell(row=ws_row, column=so_col, value=sales_orgs)
         ws.cell(row=ws_row, column=sf_count_col, value=sf_instances)
-        # A manual_review row leaves is_golden_record / golden_record_id EMPTY —
-        # nobody filtering is_golden_record alone may act on an unreviewed row.
-        # The computed winner survives in proposed_golden_id.
-        is_mr = result.election_status == "manual_review"
-        ws.cell(row=ws_row, column=golden_col,
-                value=None if is_mr else result.is_golden_record)
-        ws.cell(row=ws_row, column=golden_id_col,
-                value=None if is_mr else result.golden_record_id)
-        ws.cell(row=ws_row, column=proposed_col, value=result.proposed_golden_id)
+        ws.cell(row=ws_row, column=golden_col, value=result.is_golden_record)
+        ws.cell(row=ws_row, column=golden_id_col, value=result.golden_record_id)
         ws.cell(row=ws_row, column=status_col, value=result.election_status)
-        ws.cell(row=ws_row, column=approval_col, value=result.approval_status)
         ws.cell(row=ws_row, column=weights_ver_col,
                 value=result.scored_with_weights_version)
+        ws.cell(row=ws_row, column=ref_year_col,
+                value=result.scored_with_reference_year)
 
     # Second sheet: the potential-inconsistency list (Bernd's feedback loop).
     # Rebuilt fresh each run — never round-tripped through pandas — so the

@@ -1,0 +1,11 @@
+{
+ "domain": "search:us dept of energy",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "US Dept of Energy"
+  },
+  "search": [],
+  "success": 1
+ }
+}

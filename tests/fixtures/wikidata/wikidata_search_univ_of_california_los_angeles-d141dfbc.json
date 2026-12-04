@@ -1,0 +1,11 @@
+{
+ "domain": "search:univ of california los angeles",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Univ of California Los Angeles"
+  },
+  "search": [],
+  "success": 1
+ }
+}

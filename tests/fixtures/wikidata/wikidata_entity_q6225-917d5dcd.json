@@ -1,0 +1,107 @@
+{
+ "domain": "entity:q6225",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q6225",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Coventry"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Coventry, England, United Kingdom"
+    },
+    {
+     "language": "en",
+     "value": "Coventry, England, UK"
+    },
+    {
+     "language": "en",
+     "value": "Coventry, West Midlands"
+    },
+    {
+     "language": "en",
+     "value": "Coventry, Warwickshire"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 515,
+        "id": "Q515"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 1549591,
+        "id": "Q1549591"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 7897276,
+        "id": "Q7897276"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 145,
+        "id": "Q145"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.coventry.gov.uk/",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

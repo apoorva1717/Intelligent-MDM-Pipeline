@@ -698,10 +698,23 @@ class WikidataClient:
 
     def __init__(self, settings: Any, cache: PageCache | None = None) -> None:
         self._base_url = settings.wikidata_api_base
+        # Wikimedia's format: "<client>/<version> (<contact>) <library>/<version>".
+        contact = str(getattr(settings, "wikidata_contact", "") or "").strip()
+        self._user_agent = (
+            f"BrukerMDM-EnrichmentAPI/1.0 ({contact}) httpx/{httpx.__version__}"
+            if contact else self.USER_AGENT
+        )
         self._timeout = settings.wikidata_timeout_seconds
         self._max_retries = settings.wikidata_max_retries
         self._search_limit = settings.wikidata_search_limit
         self._cache = cache if cache is not None else PageCache()
+        #: Record a failed call as an ``__unavailable__`` marker, so a frozen
+        #: re-run replays the failure instead of counting a cache miss
+        #: (WIKIDATA_RECORD_UNAVAILABLE). Off: a failure is never recorded and
+        #: a recorded one is retried, which is what a production run wants.
+        self._record_unavailable = bool(
+            getattr(settings, "wikidata_record_unavailable", False)
+        )
         #: HTTP requests actually issued, **retries included** — the load this
         #: client puts on the API. A fixture hit costs none.
         self.calls = 0
@@ -725,7 +738,7 @@ class WikidataClient:
         async with httpx.AsyncClient(
             timeout=self._timeout,
             verify=resolve_tls_verify(),
-            headers={"User-Agent": self.USER_AGENT, "Accept": "application/json"},
+            headers={"User-Agent": self._user_agent, "Accept": "application/json"},
         ) as client:
             while True:
                 try:
@@ -753,19 +766,39 @@ class WikidataClient:
     async def _cached(self, key: str, params: dict[str, str]) -> dict[str, Any]:
         """Fixture-cached GET. *key* is the cache key AND the fixture filename."""
         cached = self._cache.get(key)
-        if cached is not None:
-            if isinstance(cached, dict) and cached.get("__unavailable__"):
+        if self._is_marker(cached):
+            if self._replays_markers:
                 raise WikidataUnavailable(str(cached.get("error") or "recorded"))
+            cached = None  # a live run asks again
+        if cached is not None:
             return cached
         if self._cache.replay_only:
             # An offline re-analysis must never silently reach the network. A
             # missing fixture is reported as "we could not look".
             raise WikidataUnavailable("replay_only_miss")
-        payload = await self._get(params)
-        if not isinstance(payload, dict):
-            raise WikidataUnavailable("malformed_json")
+        try:
+            payload = await self._get(params)
+            if not isinstance(payload, dict):
+                raise WikidataUnavailable("malformed_json")
+        except WikidataUnavailable as exc:
+            self._record_failure(key, exc)
+            raise
         self._cache.set(key, payload)
         return payload
+
+    # -- recorded failures ----------------------------------------------------
+
+    @staticmethod
+    def _is_marker(cached: Any) -> bool:
+        return isinstance(cached, dict) and bool(cached.get("__unavailable__"))
+
+    @property
+    def _replays_markers(self) -> bool:
+        return self._cache.replay_only or self._record_unavailable
+
+    def _record_failure(self, key: str, exc: Exception) -> None:
+        if self._record_unavailable:
+            self._cache.set(key, {"__unavailable__": True, "error": str(exc)})
 
     # -- the two calls ------------------------------------------------------
 
@@ -821,28 +854,35 @@ class WikidataClient:
         missing: list[str] = []
         for qid in wanted:
             cached = self._cache.get(f"entity:{qid}")
+            if self._is_marker(cached):
+                if self._replays_markers:
+                    raise WikidataUnavailable(str(cached.get("error") or "recorded"))
+                cached = None  # a live run asks again
             if cached is None:
                 missing.append(qid)
-            elif isinstance(cached, dict) and cached.get("__unavailable__"):
-                raise WikidataUnavailable(str(cached.get("error") or "recorded"))
             else:
                 out[qid] = cached
 
         if missing:
             if self._cache.replay_only:
                 raise WikidataUnavailable("replay_only_miss")
-            payload = await self._get({
-                "action": "wbgetentities",
-                # The API caps `ids` at 50; the lane never asks for more than
-                # the search limit plus a handful of referenced items.
-                "ids": "|".join(missing[:50]),
-                "props": "labels|aliases|claims",
-                "languages": "en",
-                "format": "json",
-            })
-            entities = payload.get("entities")
-            if not isinstance(entities, dict):
-                raise WikidataUnavailable("malformed_entities")
+            try:
+                payload = await self._get({
+                    "action": "wbgetentities",
+                    # The API caps `ids` at 50; the lane never asks for more
+                    # than the search limit plus a handful of referenced items.
+                    "ids": "|".join(missing[:50]),
+                    "props": "labels|aliases|claims",
+                    "languages": "en",
+                    "format": "json",
+                })
+                entities = payload.get("entities")
+                if not isinstance(entities, dict):
+                    raise WikidataUnavailable("malformed_entities")
+            except WikidataUnavailable as exc:
+                for qid in missing:
+                    self._record_failure(f"entity:{qid}", exc)
+                raise
             for qid in missing:
                 entity = entities.get(qid)
                 if not isinstance(entity, dict) or entity.get("missing") is not None:

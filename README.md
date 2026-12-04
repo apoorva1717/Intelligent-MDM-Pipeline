@@ -102,6 +102,26 @@ The API uses a **tiered escalation approach**: start with the cheapest, most rel
 | **Tier 2B** | Department web search (SERP + page fetch + LLM) | Medium | Medium-Low | When no contact or Tier 2A failed |
 | **Tier 3** | Pure LLM inference | Medium | Low (anything it writes is flagged `unverified-inference`) | Last resort, all other tiers failed |
 
+### The Sol resolver (`ENRICHMENT_RESOLVER=sol`, the default)
+
+The table above describes the previous design, which is still available as `ENRICHMENT_RESOLVER=legacy` and is described stage by stage below. The default design keeps every rule, registry and guard and changes who is asked when they leave something open:
+
+| Step | What runs | Model call |
+|------|-----------|------------|
+| 1. Rules | Preprocessing, as before. Lines the rules settle are **locked** (`enrichment/locks.py`): admin desks such as "Accounts Payable", DBA lines, lines a registry wrote. The overflow **rule gate** (`enrichment/overflow_check.py`) joins a split name it can prove ("of Technology", "Inc.") and leaves alone what is plainly its own line. | none |
+| 2. Registries | ROR, GLEIF, Wikidata, ROR child match, every guard unchanged. | none |
+| 3. The record call | Only when something is still open: the organisation has no registry match, a name line cannot be read by rule, the rule gate could not decide a pair, or a plain name may be a person. **One call per record** (`enrichment/sol_resolver.py`), same prompt and answer shape for all of it. Web search (2 searches + 2 page opens) is on only when the organisation is unknown or a person's employer is wanted. | 0 or 1 |
+| 4. Checks in code | The page the call cites is fetched by us and should state the name. Then the grounded lane's guards (address, written in the evidence, same organisation), ROR / GLEIF again with the name, and the name gate at the write. A name no fetched page states (page blocked, or name not on it) is written only when it is the same organisation respelled or expanded, as a model-only name (`llm:provisional`), and the registries are then asked about it (`ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME`); a name that is still refused is shown as Suggested Name. An answer that only drops the supplied legal form confirms the record and never rewrites it. A person's employer still needs ROR's confirmation in the record's country. | none |
+| 5. Departments | The existing lanes: Tier 2 canonical, lab to parent department, contact lookup, and the SerpAPI department search. The search now runs after the website is known and asks the organisation's own site first (`site:<domain>`), the open web only when that finds nothing. A department that only the address stage recognises in a street line (its street-line question, or a c/o payload naming a unit) is moved to the name block before the registries run, so these lanes look it up too (`ENRICHMENT_STREET_DEPT_EARLY`); each street line is still asked about once. | reader calls, no web search |
+
+Three properties worth knowing:
+
+- **Rules are enforced in code, not in the prompt.** A locked line is shown to the model as context, is never offered for judgement, and any answer about it is dropped at the parser and again at the write.
+- **A decision that changes the registry query restarts the record.** When the call says a line continues the one above it, or that a line is a person, the record is run again from the top with that decision, once, so preprocessing and the registries work on the right name. No second call is made.
+- **An organisation is answered once.** Its answer is stored under name (after a split is joined) + city + region + country in `<EVIDENCE_CACHE_DIR>/sol_org` for `ENRICHMENT_SOL_ORG_TTL_DAYS`. Later records of the same organisation cost no search, including records being enriched at the same moment. An organisation nobody could identify is remembered too.
+
+A record call that fails changes nothing: the record keeps what rules and registries gave it, is flagged by the ordinary flag rules, reports `resolver_call = failed`, and is left `enriched = false` so the next run asks again. The batch summary reports the calls and their list-price cost (`sol_calls`, `sol_search_calls`, `sol_plain_calls`, `sol_live_calls`, `sol_cost_usd`, `sol_outcomes`). Settings are in `.env.example` under "The resolver".
+
 **Key design principles:**
 
 1. **Never fabricate data.** If confidence is low, return the original values and flag for human review.
@@ -953,7 +973,7 @@ The doubt an unchanged Name 1 carries is not one thing, so one outcome cannot ex
 |---|---|---|---|
 | `unchanged-verified` | the input name is corroborated by evidence independent of the record: an ownership-guard-passing domain tied to Name 1, or a [page read](#stage-5b-page-read-corroborator) that states this organisation's identity | `input:verified+web` (or `+wikidata` / `+registry` per the actual witness) | No |
 | `unchanged-confirmed` | the company-canonical model, asked what the organisation is called and never shown the record's answer, returned it — `normalize_key(proposal) == normalize_key(input)` | `input:provisional+llm` — the one `+llm` the [confidence table](#the-provenance-grammar--scheme-b) allows, and `provisional` because hard rule 1 bars a model from carrying anything to `verified` | No |
-| `unchanged-unresolved` | nothing came back, or what came back was refused by the identity guard and names something materially different | `input:low` | Yes — **derived** from the confidence, with the same reason text. The `low-confidence-unchanged` code is [retired](#the-derived-review-flag): it said exactly what `input:low` says |
+| `unchanged-unresolved` | nothing came back, or what came back was refused by the identity guard and names something materially different | `input:low` | Yes — **derived** from the confidence, with the same reason text, and the `low-confidence-unchanged` code is [derived from it too](#the-derived-review-flag): the code says exactly what `input:low` says, and no tier may raise it |
 
 **Decided once, from the settled record.** The same rule as [`compute_flags`](#flag-rules) and for the same reason: which tier ran is not the question. That is also what makes the treatment consistent, because the answer no longer depends on which branch reached the passthrough. The per-branch `_ev_low_conf_unchanged` markers for Name 1 are gone; the department slots keep theirs.
 
@@ -1318,7 +1338,7 @@ The flag was correct when `compute_flags` ran and stopped being correct afterwar
 
 | withdrawn on a propagated `name1_enriched` | registry mode | name-form mode |
 |---|---|---|
-| the derived low (ex-`low-confidence-unchanged`) | ✅ | ✅ |
+| the derived low (`low-confidence-unchanged`) | ✅ | ✅ |
 | `no-match` | ✅ | — |
 | `unverified-inference` | ✅ | — |
 
@@ -1545,7 +1565,7 @@ The claims must survive to *finalisation*, because that is when a candidate doma
 
 Resolved by `orchestrator._probe_department_url` (writes `result["department_domain"]` directly; never touches `website_url`). Runs on every return path.
 
-**Preconditions (all must hold, else `None`):** `routing_type == "research_institution"` (the provisional type — the probe runs during the pipeline, before `record_type` is decided); `department_domain` not already set; the institution **`domain`** (base) is present; a usable Name 2 that is **not** an admin desk (`is_admin_unit` — §5a, skipped before any fetch/SERP), **not** an address/location fragment, and **not** a granular unit (lab/group/core/facility); and at least one significant token or acronym derives from the cleaned Name 2.
+**Preconditions (all must hold, else `None`):** any organisation type; `department_domain` not already set; Name 2 is not a Tier 3 guess that finalise will drop (`_is_droppable_tier3_guess`); Name 2 does not name a legal entity (`_names_a_legal_entity` — a trailing LLC / Inc / Co / Corp / Ltd / GmbH… or a DBA marker); the institution **`domain`** (base) is present; a usable Name 2 that is **not** an admin desk (`is_admin_unit` — §5a, skipped before any fetch/SERP), **not** an address/location fragment, and **not** a granular unit (lab/group/core/facility); and at least one significant token or acronym derives from the cleaned Name 2.
 
 **Base resolution (§5e/§5f).** Before the stages run, the base host is resolved once (cached per batch): the institution website's redirect chain is followed once (`PageFetcher.resolve_final_url`) so a stale ROR site is corrected (`dur.ac.uk` → `durham.ac.uk`, §5f); and when the institution host is itself a subdomain the **full host** is used (`gc.cuny.edu`, so `site:gc.cuny.edu` doesn't leak other CUNY campuses, §5e). `www.`/`web.` prefixes are stripped (`web.mit.edu` → base `mit.edu`).
 
@@ -1682,9 +1702,11 @@ core fields    := Name 1, Name 2
 advisory codes := registry-location-mismatch, domain-unverified
 ```
 
-The flag no longer follows from `flag_codes` alone. A core field whose [provenance confidence](#the-provenance-grammar--scheme-b) is `low` raises it with **no code attached**, because `low-confidence-unchanged` was a code whose entire content was *"the value was left in place and nothing corroborated it"* — which is the definition of `input:low`. Recording it twice meant the two could disagree: one was raised by a tier remembering to leave a marker, the other is derived from the record's write history.
+The flag no longer follows from `flag_codes` alone: an advisory code emits its prose without asking anyone to act (below), so a populated `Flag Reason` beside `flag_for_review = false` is a valid state.
 
-**`low-confidence-unchanged` is retired.** It cannot appear in `flag_codes` again — it is not in `ALL_CODES`, and `flags.render` **raises** if a caller still passes it, rather than silently discarding a real doubt about a real field. What survives is the part a human reads: its reason text is attached to the derived flag, in the same position in a multi-part reason, so `Flag Reason` is byte-identical to what it was before the migration on all 100 records of the reference batch.
+**`low-confidence-unchanged` is derived, never raised.** Its entire content is *"the value was left in place and nothing corroborated it"* — which is the definition of `input:low` — so it is read off the record's write history by `flags.low_confidence_core_fields` and emitted by `flags.render` from that list and from nothing else. A tier that passes it in `scopes` still gets a **`ValueError`**, because a marker a tier remembers to leave and a fact derived from the write history are exactly the two things that could once disagree.
+
+The token itself was withdrawn by the provenance migration on the ground that the confidence column already stated the fact, and is **emitted again**: a consumer reading `flag_codes` cannot see a column it was not given, and the Issue Catalogue's [`G8-VERIFY-001`](#post-issues) is defined over this vocabulary, so withdrawing the token made the largest population the catalogue describes reachable only by reading provenance. Nothing else moved — the clause was always rendered at this code's position in a multi-part reason, and the flag was always raised by it — so `Flag Reason`, `Flag for Review` and `Flagged Fields` are byte-identical either side of the change on all four demo strata.
 
 **An advisory code states a finding without requesting a review.** Two carry it: `registry-location-mismatch` and `domain-unverified`. The code, its field scope and its reason prose are emitted exactly as any other code — what it no longer does is put the record in the queue. The reason is what a contradicted registry address usually turns out to mean: a register holds the addresses of a legal **entity** (GLEIF publishes two, the incorporation address and the head office), and a large organisation operates from far more sites than that. Merck has plants in fifty places behind a single Darmstadt LEI record; Arkema Inc. is registered in King of Prussia PA while the record names its North Carolina site. Neither is a doubt about *which* company the record names, and asking a human to confirm each one spends the reviewer's attention on the ordinary case. The disagreement is still worth **saying** — a reviewer already in the record for another reason should see it — so only the queue membership goes.
 
@@ -1703,13 +1725,15 @@ One case is not derivable and is read from the tier's marker instead: the **depa
 | Code | Raised when | Scope |
 |---|---|---|
 | `no-match` | Every tier failed: no identifier, no domain, no evidence URL, no field changed. Suppressed when any other code applies — it means "nothing to go on at all" | `name1` |
-| `dept-via-lab` | UC 13 fired: Name 2 was a granular unit and the parent department was **inferred from the lab's page**, not read from a stated department | `name2`, `name3` |
+| `low-confidence-unchanged` | **Derived**, never raised: a core field (Name 1, Name 2) whose provenance confidence is `low` — the pipeline left the value exactly as supplied and could not establish a canonical form. Withheld for a Name 2 that *has* no canonical form (an administrative desk, or a phrase of pure facility functions) — the provenance still says `input:low`, only the review request goes | the `low` core field(s) |
+| `dept-via-lab` | UC 13 fired: Name 2 was a granular unit and the parent department was **inferred from the lab's page**, not read from a stated department. A "parent" that is Name 1 again is not a department — it is rejected at the write, so neither the value nor this code ships | `name2`, `name3` |
+| `dept-via-contact` | Tier 2A `2A_population`: the record stated no department and one was read off the **affiliation of the person in Contact**. Reported under `dept-via-lab` until it had a code of its own; the reason prose is unchanged | `name2` |
 | `name3-not-demoted` | UC 13 fired but every slot below Name 2 was already populated, so the lab name could not be moved down | `name2`…`name5` |
 | `person-unresolved` | A person was detected in Name 1 and their affiliation could not be resolved | `name1` |
 | `overflow` | preprocessing ran out of name/street slots, or UC 0's rewrite had a piece with no slot left — content the SAP field split could not place. **Not** raised for a split UC 0 repaired | the overflowing pair (e.g. `name3`, `name4`); the whole name block when preprocessing ran out of slots |
 | `opaque-code` | UC 10: Name 1 holds an internal code, not a name (preprocessing clears these from Name 2-5 but never from Name 1) | `name1` |
 | `domain-unverified` | The candidate website failed every ownership condition. It is **written anyway**, at `web:{domain}:low` — see [§2b](#2b--ownership-guard-domain_ownership_guard_enabled-default-on) and [shipping the unverified domain](#shipping-the-unverified-domain). The code says the column's value is uncorroborated, not that the column is empty. **Advisory**: emits its reason but does not set `flag_for_review` | `domain` |
-| `email-conflict` | An email found in the record differs from a populated email field | `email` |
+| `email-conflict` | The record states more than one email address — a second one found in a name or street slot, or two already in the Email column as supplied. **Both ship**, joined in the column; the flag asks a steward which one the mail is for | `email` |
 | `multiple-contacts` | The contact field names more than one person and Tier 2A could not act | `contact`, `name2` |
 | `unverified-inference` | Tier 3 **wrote** a value, at any confidence — see [Tier 3](#stage-4-tier-3--llm-inference-last-resort) | the field(s) Tier 3 wrote |
 | `entity-superseded` | The organisation the record names no longer exists. Raised by the [liveness lane](#stage-5c-liveness--does-this-organisation-still-exist) from any of three sources — a ROR `status: inactive`, a GLEIF `entity.status=INACTIVE` / `registration.status=RETIRED`, or a website that redirects to a domain naming a **different** organisation — and by the [Wikidata crosswalk lane](#stage-2c-wikidata-crosswalk-lane) on an item carrying `P576` (dissolved) or `P1366` (replaced by). The name is **not** rewritten to the successor — that is a business decision — so the reason names what was found and stops. Every source that fired is named, not just the first | `name1` |
@@ -2290,15 +2314,64 @@ Same enrichment as `/enrich`, but accepts an `.xlsx`/`.xlsm` upload (SAP column 
 
 Audits an uploaded `.xlsx` against the deterministic Issue Catalogue (`enrichment/issue_detection.py`) and returns the same sheet with one appended `Issues` column. Pure audit — no enrichment, LLM, or external calls.
 
-The catalogue is aligned to **Issue Catalogue v2**: 38 declared entries, of which 35 can be emitted. Each entry carries an explicit `group` (G1–G7), `name`, `field`, `mandatory`, `origin` and `status`. Three things are worth knowing before consuming the output:
+The catalogue is aligned to **Issue Catalogue v2**: 41 declared entries, of which 38 can be emitted. Each entry carries an explicit `group` (G1–G8), `name`, `field`, `mandatory`, `origin` and `status`. Four things are worth knowing before consuming the output:
 
 - **The group is an attribute, not the code prefix.** v2's **G6 — Not Resolvable by Enrichment** is a *regrouping* of four codes that keep their original `G2-` identifiers (`G2-VAL-001`, `G2-VAL-003`, `G2-VAL-006`, `G2-NAME-012`). Read `ISSUE_CATALOGUE[code].group`; do not split the code string.
 - **`G7-VERIFY-001` is not a quality issue.** It is raised *by* successful enrichment, so a steward can be assigned the record through DATAshaper's Category dropdown, and it fires only when the uploaded sheet carries a truthy `Flag for Review` cell. A raw input file has no such column and can never receive it. The per-record trigger is in `Flag Reason`, deliberately not split into finer codes.
+- **Four codes are derived from enrichment output, not from record content.** `G7-VERIFY-001` reads the `Flag for Review` cell; the other three read `Flag Codes` and say *which* doubt the pipeline recorded, because the three ask a reviewer for different work:
+
+  | Issue code | Group | Raised by these `flag_codes` | What the reviewer is being asked |
+  |---|---|---|---|
+  | `G6-RESOLVE-001` | G6 | `opaque-code`, `email-conflict`, `multiple-contacts`, `name-states-another-site` | Supply a value no automated path can resolve — a name behind an internal code, which of two addresses the mail is for, one contact per record, which of two places the record is for |
+  | `G7-CONFIRM-001` | G7 | `domain-unverified`, `unverified-inference`, `dept-via-lab`, `dept-via-contact`, `relocated-unverified` | Confirm a value the pipeline *wrote* that nothing independent backs |
+  | `G8-VERIFY-001` | G8 | `low-confidence-unchanged`, `no-match`, `person-unresolved` | Establish a value the pipeline could not — it shipped the record's own, or none |
+
+  The mapping is `enrichment.issue_detection.FLAG_CODE_ISSUES` and is many-to-one on purpose: flags that ask for the same work are one queue, not three. **Five flag codes map to nothing**, and the five are declared in `UNMAPPED_FLAG_CODES` rather than left implicit, so a code that maps to nothing and a code that maps to nothing *deliberately* are distinguishable: `overflow` and `name3-not-demoted` are already reported as `G4-NAME-015` from the record's own content and would double-count one defect; `registry-location-mismatch` is [advisory](#the-derived-review-flag) and a catalogue code would put it in the queue the pipeline kept it out of; `entity-superseded` and `source-conflict` ask which legal entity a record should point at after a merger, which is a business decision no catalogue code carries the meaning for.
+
+  `low-confidence-unchanged` is also read from the `Name 1 Provenance` / `Name 2 Provenance` columns, not only from `Flag Codes`. The pipeline [emits the token](#the-derived-review-flag) again, so a current export names it; an export taken while it was withdrawn has the state in the provenance columns and nowhere else. Measured on a 99-row enriched export of that vintage, that is 40 of the 40 rows carrying `G8-VERIFY-001`. The provenance path applies the same Name 2 exemption the pipeline does — a `Name 2 Provenance` of `input:low` on an administrative desk raises nothing, because `compute_flags` decided there was nothing to ask.
+
+  None of the four is a raw-input rule, and none touches the reduction metric — G6 is expected to persist, G7 and G8 are reported in the comparison's own **Verification** block.
 - **`origin` records who raises a rule** — `DS` (native DATAshaper rule), `API` (this service), or `BOTH`. All 11 DS-only codes are raised here by default, which duplicates them in DATAshaper; that is deliberate, because `/issues` is also run standalone on a raw workbook. Pass `origins=("API", "BOTH")` to `detect_issues` for a feed that must not duplicate a native DS rule.
 
-The `Issues` column's **shape is unchanged** — one appended column of semicolon-separated bare codes — so the DATAshaper contract is untouched. Only the set of codes that can appear in it changed: `G2-CONTACT-008` and `G2-CONTACT-009` are withdrawn and no longer appear; `G7-VERIFY-001` newly can, on enriched files only.
+The `Issues` column's **shape is unchanged** — one appended column of semicolon-separated bare codes — so the DATAshaper contract is untouched. Only the set of codes that can appear in it changed: `G2-CONTACT-008` and `G2-CONTACT-009` are withdrawn and no longer appear; `G6-RESOLVE-001`, `G7-CONFIRM-001` and `G8-VERIFY-001` newly can, on enriched files only. `G7-VERIFY-001` is raised by the detector but withheld from this column — it says only *that* a record was flagged, which the `Flag for Review` column already carries, whereas the three new codes say *which* doubt and therefore what to do.
 
 Run `python3 scripts/issue_catalogue_census.py` for the derived counts and the full per-code table.
+
+### POST /issues/json
+
+JSON twin of `POST /issues` — same detector, same suppression set, same column-awareness, no spreadsheet. Send one object per record carrying **all the columns of the file**, keyed by header; get back `record_id` and the issue codes for each, in request order.
+
+```bash
+curl -X POST http://localhost:8000/issues/json   -H "Content-Type: application/json"   -d '{
+    "records": [
+      {
+        "Customer": "R1",
+        "Name 1": "Univ of Florida",
+        "Name 2": "PO BOX 115350",
+        "Postal Code": "",
+        "Country/Region Key": "USA"
+      }
+    ]
+  }'
+```
+
+```json
+{"results": [{"record_id": "R1", "issues": ["G1-CROSS-001", "G2-VAL-002", "G4-ADDR-027", "G5-NAME-001"]}]}
+```
+
+Two things follow from detection being column-aware, and they are the difference between matching the file endpoint and not:
+
+- **A key you omit is a column the file does not have.** Detection runs over the union of keys across the request's records, exactly as it runs over a sheet's header row, so a payload that never mentions `Postal Code` is not reported as missing it. Send every column the row has.
+- **A key with an empty value is a present-but-blank cell** — that *is* reported (`G2-VAL-002`), matching an empty cell in the workbook. `null` is treated as blank in the same way.
+
+Unknown columns (the pass-through CRM/scoring ones, say) may be sent and are ignored, as they are on the file path. `record_id` is the record's `Customer` (falling back to `ECC Customer Number`), and is `""` when it carries neither — no field is mandatory. Codes in `_ISSUES_SUPPRESSED_CODES` are withheld here too, so the `issues` list is exactly what the file endpoint would write into its `Issues` column.
+
+Parity is verified by differential runs over both `testall100_CLEAN_INPUT.xlsx` (99 rows) and `PresentationTestData_enriched_checked_v1.xlsx` (500 rows, `Flag for Review` present): posting the same rows to `/issues` and to `/issues/json` yields identical codes on every row, across 26 distinct codes. Two things are worth knowing at the boundary, because JSON and a worksheet are not quite the same container:
+
+- **An all-empty record gets a result here; a blank sheet row is skipped there.** This is the one deliberate divergence. A blank row is a spreadsheet artefact, whereas an empty JSON object was deliberately sent, and the response is positional — one result per request record, in order — so dropping it would silently misalign the caller's join.
+- **A JSON object cannot carry a duplicated key, and real enriched workbooks do have duplicate headers** (`Name 1`, `Street 1`, `Comments` … appear twice once input and enriched columns coexist). Collapse duplicates the way `_parse_xlsx` does — **last non-empty value wins** — before building the record object, or the two endpoints will legitimately disagree.
+
+Numbers are accepted as well as strings, and an integral float is normalised (`12345.0` → `"12345"`) to match what openpyxl hands back for the same cell — without that, a postal code sent as a JSON float would be reported as malformed (`G4-ADDR-026`) when the workbook raises nothing.
 
 ### POST /issues/compare
 
@@ -2311,6 +2384,83 @@ The report is **segmented into three blocks**, because a single "issues remainin
 | **Reduced** | G1–G5 | Codes with a remediation path. Present before and absent after = work the pipeline did. **The headline reduction % is computed over these groups alone.** |
 | **Expected to persist** | G6 | No automated path exists to supply the value. These are *supposed* to survive to the enriched file and be routed to a steward; their persistence is correct behaviour, not a pipeline failure. Excluded from the reduction %. |
 | **Verification** | G7 | Raised by successful enrichment. Counting it would inflate the post-pipeline total in proportion to how well enrichment performed — inverting the meaning of the delta. Reported separately, never in any reduction figure. |
+
+### POST /api/preprocess/consolidate and /api/preprocess/consolidate/file
+
+**Row grain → customer grain.** The SAP customer extract arrives at *row* grain: one row per customer per company-code / sales-area assignment, so a single customer occupies 1 to 68 rows. Every master-data field (`Name 1-4`, `Street 1-4`, `City`, `Postal Code`, `Region`, `Country/Region Key`, `Account group`, `Created On/By`) is byte-identical across a customer's rows; only the sales-area fields vary.
+
+The scorer needs two **customer-level** columns the extract does not carry — `Company_Code_Consolidated` and `Sales_Org_Consolidated` — because `derived_counts` turns them into `Company_Code_Count`, `Sales_Org_Count`, `score_CompanyCodeCount` and `score_CombinedPresence`. They used to be produced by filtering the extract down to one arbitrary row per customer, which keeps **one** of a customer's company codes. Measured over 21,201 customers: 8,789 hold more than one company code, and 1,725 lose their company code entirely because the surviving row was a sales-area row with a blank company code.
+
+**This is a column-append, not a collapse.** Rows in == rows out, in the same order. No row is dropped, merged, reordered or otherwise altered; two strings are computed per customer and written onto **every** row of that customer. Collapsing the extract to one row per customer is a separate downstream concern and is deliberately not done here.
+
+- **Grouping key** — `Customer`, trimmed, leading zeros stripped, so `0013119338` and `13119338` are one customer. Used for grouping only: the `Customer` cell itself is never rewritten.
+- **Value set** — the distinct non-blank values of `Company Code` / `Sales Organization` across the group, each trimmed. A value on six rows appears once; blanks are dropped rather than emitted as empty positions, so a 7-row group with one sales org yields `2401`, not `,,2401,,,,`.
+- **Ordering** — ascending and deterministic: numeric codes sort numerically, non-numeric sort lexicographically after them. Same input yields byte-identical output.
+- **The two lists are independent.** They are computed separately and routinely differ in length; nothing is positionally aligned between them — the *n*th company code does not pair with the *n*th sales org.
+- **Empty group** — `""`. Never `None`, never `"None"`, never `"[]"`. (In XLSX that is a blank cell: the format has no empty-string cell.)
+- **Idempotent** — if the columns already exist they are recomputed and overwritten in place, so a second run over a processed file is a no-op. A stale consolidation is worse than a recomputed one.
+
+**Identical columns, two transports** (the pattern `/api/dedup/score` and `/api/dedup/score/file` already establish), so a caller can move between them without remapping:
+
+- **Input columns read** (both) — `Customer`, `Company Code`, `Sales Organization`. **Nothing else is read.** The snake_case aliases `customer`, `company_code`, `sales_organization` are accepted, consistent with `populate_by_name` elsewhere.
+- **Output columns written** (both) — `Company_Code_Consolidated` and `Sales_Org_Consolidated`, exactly these two. `Company_Code_Count` / `Sales_Org_Count` are **not** emitted here: they are derived by the scorer from these strings, and writing them in both places would create two sources of truth for the same number.
+- **Summary** (both) — `rows_in`, `rows_out` (equal by construction), `customers`, `customers_with_no_company_code`, `customers_with_multiple_company_codes`, `customers_with_no_sales_org`, `customers_with_multiple_sales_orgs`, `max_rows_per_customer`, `errors`, `warnings`. The JSON endpoint returns it in the body; the file endpoint logs it.
+- **Error policy** — matching the scorer's permissive stance: a blank or missing `Customer` is an **error** counted in `summary.errors`, and the row is passed through unchanged with both columns empty. Never a 500, never a dropped row. A missing `Company Code` or `Sales Organization` **column** is a **warning**, not an error; that consolidated column is written empty for every row. (The file endpoint does 400 on a sheet with no `Customer` column at all — that is a wrong upload, not a dirty row.)
+
+The JSON endpoint takes `{"rows": [...]}` and returns the same rows plus a `summary`. The file endpoint takes multipart `file` (`.xlsx`/`.xlsm`) and an optional `?sheet=` (default: the first worksheet), edits the workbook **in place** with openpyxl — every other sheet and every original column survive untouched — and returns the workbook bytes.
+
+```bash
+curl -X POST "http://localhost:8000/api/preprocess/consolidate/file?sheet=Data" \
+  -F "file=@extract.xlsx" -o extract_consolidated.xlsx
+```
+
+**Worked JSON example.** Pass the *whole* row — every key is echoed back and only the three input columns are read. Header matching ignores case, spacing and punctuation. This example is pinned to the real transform by `tests/test_preprocess_consolidate.py::TestOpenAPIExamples` and is the same one Swagger serves.
+
+```jsonc
+// POST /api/preprocess/consolidate
+{
+  "rows": [
+    {"Customer": "0013119338", "Name 1": "Contra Costa County", "Company Code": "1140", "Sales Organization": ""},
+    {"Customer": "13119338",   "Name 1": "Contra Costa County", "Company Code": "1207", "Sales Organization": ""},
+    {"Customer": "13119338",   "Name 1": "Contra Costa County", "Company Code": "1240", "Sales Organization": "2401"}
+  ]
+}
+```
+
+```jsonc
+// 200 OK — three rows in, three rows out
+{
+  "rows": [
+    {"Customer": "0013119338", "Name 1": "Contra Costa County", "Company Code": "1140", "Sales Organization": "",
+     "Company_Code_Consolidated": "1140,1207,1240", "Sales_Org_Consolidated": "2401"},
+    {"Customer": "13119338",   "Name 1": "Contra Costa County", "Company Code": "1207", "Sales Organization": "",
+     "Company_Code_Consolidated": "1140,1207,1240", "Sales_Org_Consolidated": "2401"},
+    {"Customer": "13119338",   "Name 1": "Contra Costa County", "Company Code": "1240", "Sales Organization": "2401",
+     "Company_Code_Consolidated": "1140,1207,1240", "Sales_Org_Consolidated": "2401"}
+  ],
+  "summary": {
+    "rows_in": 3, "rows_out": 3, "customers": 1,
+    "customers_with_no_company_code": 0, "customers_with_multiple_company_codes": 1,
+    "customers_with_no_sales_org": 0, "customers_with_multiple_sales_orgs": 0,
+    "max_rows_per_customer": 3, "errors": 0,
+    "warnings": ["Batch-boundary risk: customer(s) 13119338 sit at the first/last row of this request, ..."]
+  }
+}
+```
+
+Four things that example demonstrates: `0013119338` and `13119338` are **one** customer; all three company codes land on **every** row; the two blank sales orgs are **dropped**, so the sales-org list has one entry and not three; and `Name 1` — a column this stage never reads — comes back untouched.
+
+#### The delimiter, and the downstream contract
+
+The delimiter is **`,`**, defined once as `CONSOLIDATED_DELIMITER` in `dedup/consolidate.py` and used by every writer. `split_consolidated` (`dedup/scoring.py`), which turns these cells back into counts, used to split on `;` **only** — a comma-delimited value would have counted as **1** and silently flattened `score_CompanyCodeCount` and `score_CombinedPresence` across the whole run. It now splits on **both** `,` and `;`, stripping each part and dropping empties. The widening is purely additive: every existing semicolon-delimited extract keeps its current count (`"1140;1207"` → 2, `"1140,1207"` → 2, `"1140, 1207 ,,"` → 2). Reversing the delimiter decision means changing the constant and nothing else.
+
+#### The batching invariant
+
+> **Consolidation is only correct when every row of a customer is in the same request.** If ADF splits a customer's rows across two `ForEach` offsets, each batch produces a partial list and **both are wrong, silently**.
+
+- The **file endpoint processes the whole workbook** and is therefore always safe. **Preprocess runs once over the complete extract, before any batching.** This is the supported production path.
+- The **JSON endpoint cannot verify completeness from inside a single request.** It emits a warning naming the customers at the first and last row positions of the batch — the only places a split would show. That is a *heuristic, not a guarantee*, and it is documented as such in the endpoint's docstring.
+- There is deliberately **no cross-request state** to work around this. The fix for a split customer is ordering in ADF, not memory in the service.
 
 ### POST /api/dedup/cluster-block
 
@@ -2333,23 +2483,19 @@ Same clustering as `/api/dedup/cluster-block`, but accepts an `.xlsx`/`.xlsm` up
 
 ### POST /api/dedup/score and /api/dedup/score/file
 
-Deterministic golden-record election over the clustered rows (no LLM). Each duplicate cluster elects a proposed winner; losers point at it. A merge is demoted to `manual_review` when clustering already flagged it uncertain, when every member is blocked, or when the adjudication confidence is below `CONFIDENCE_MERGE_THRESHOLD` (default `0.95`, env-overridable — a pure data retune that never re-runs the LLM). A `manual_review` row leaves `is_golden_record`/`golden_record_id` **empty** in the file; its computed winner survives in `proposed_golden_id`.
+Deterministic golden-record election over the clustered rows (no LLM). Each duplicate cluster elects a winner; losers point at it, and every member gets `election_status = "cluster"`. A row with no cluster (or a cluster of one) is `unique` and self-references. The golden fields are always filled — every `golden_record_id` is a proposal by design, and review happens downstream of this pipeline. Doubtful merges go to the Issues list instead: `low_confidence_merge` when the adjudication confidence is below `CONFIDENCE_MERGE_THRESHOLD` (default `0.95`, env-overridable — a pure data retune that never re-runs the LLM), `all_blocked_cluster`, and `empty_scoring_payload`.
 
 **Identical columns, two transports.** The JSON `/api/dedup/score` endpoint and the XLSX `/api/dedup/score/file` endpoint are functionally identical and use the **exact same column names**, so a caller can move between them without remapping fields:
 
 - **Input columns** (both) — `Customer`, `Cluster ID`, `Routing`, `Confidence`, `Reasoning`, `Sales_Order_Last_Used`, `Sales_Order_Total_Count`, `Sales_Order_Partner_Last_Used`, `Sales_Order_Partner_Total_Count`, `Equipment_Total_Count`, `SleepingCustomer`, `CustomerStatus`, `Account group`, `Company_Code_Consolidated`, `Sales_Org_Consolidated`, and the eight flat Salesforce id columns `sf1`…`sf8` (`sf1` = Biosystems, `sf2` = AXS, `sf3`…`sf8`). The JSON body accepts these exact keys; snake_case names (`row_id`, `last_order_year`, …) and a legacy `salesforce_ids` list still validate for backward compatibility (`populate_by_name`).
-- **Output columns** (both) — `score_final` (total) and the eleven per-criterion point columns (`score_SalesOrderLastUsed`, `score_SalesOrderCount`, `score_SalesOrderPartnerLastUsed`, `score_SalesOrderPartnerCount`, `score_EquipmentCount`, `score_SleepingCustomer`, `score_CustomerStatus`, `score_AccountGroup`, `score_CompanyCodeCount`, `score_CombinedPresence`, `score_SalesforceInstances`), the derived counts `Company_Code_Count` / `Sales_Org_Count` / `Salesforce_Instance_Count`, and the election columns `is_golden_record`, `golden_record_id`, `proposed_golden_id`, `election_status`, `approval_status`, `scored_with_weights_version`. The JSON serializes these exact keys (the per-criterion points, exposed as a `score_breakdown` dict internally, are flattened to the `score_*` columns on output).
+- **Output columns** (both) — `score_final` (total) and the eleven per-criterion point columns (`score_SalesOrderLastUsed`, `score_SalesOrderCount`, `score_SalesOrderPartnerLastUsed`, `score_SalesOrderPartnerCount`, `score_EquipmentCount`, `score_SleepingCustomer`, `score_CustomerStatus`, `score_AccountGroup`, `score_CompanyCodeCount`, `score_CombinedPresence`, `score_SalesforceInstances`), the derived counts `Company_Code_Count` / `Sales_Org_Count` / `Salesforce_Instance_Count`, and the election columns `is_golden_record`, `golden_record_id`, `election_status` (`cluster` | `unique`), `scored_with_weights_version`. The JSON serializes these exact keys (the per-criterion points, exposed as a `score_breakdown` dict internally, are flattened to the `score_*` columns on output).
 - **Weights override** (both) — a caller may supply a custom weights table (same structure as `dedup/weights.json`): the file endpoint reads it from an optional `Weights` sheet, and the JSON endpoint accepts an optional `weights` object in the request body. Both use the same all-or-nothing rule (`coerce_weights`): a valid override applies wholesale; a malformed one is ignored wholesale with a warning in `summary.warnings` (never a hard error). Omit it to use `dedup/weights.json`.
 
 Both endpoints emit a **potential-inconsistency list** (the reviewer feedback loop): the file gets a second `Issues` sheet (`row_id, cluster_id, issue_type, detail`; the `Weights` sheet and all originals are preserved), and the JSON response returns the same list under `issues`. Issue types: `low_confidence_merge`, `verdict_contradiction`, `all_blocked_cluster`, `tiebreak_decided`, `empty_scoring_payload`, `count_suppressed_by_recency` (a sales-order count zeroed by the G1 recency gate), `candidate_cap_exceeded` (a block routed to manual_review for blowing the residue-candidate cap), and a reserved `missing_building_inconsistency`.
 
 An offline **evaluation harness** scores a workbook against its `expected_*` fixture columns: `python -m eval.dedup_eval <scored.xlsx>` prints pairwise precision/recall/F1 plus the named business-risk counts (`wrongful_block_candidates`, `competing_goldens`, `uncertainty_upgrades`) with offending row_ids, and writes `eval_report.json`.
 
-### POST /api/dedup/approve
-
-Records a human's approve/reject decision on one cluster. Stateless: submit the scored rows plus `{"cluster_id", "decision": "approved"|"rejected", "approver"}`; the decision is applied to that cluster (on `approved` the proposed winner is promoted into the golden fields) and the updated rows are echoed back. Persistence is out of scope for now.
-
-> **Phase 3 contract:** Phase 3 consumes **only** rows with `approval_status == "approved"` or `election_status == "unique"`. Everything else is a proposal awaiting human sign-off — filtering on `is_golden_record` alone must never be used to act on unreviewed rows.
+> **Phase 3 contract:** Phase 3 reads `is_golden_record` / `golden_record_id` directly — there is no approval state in this pipeline. Clusters worth a second look are the ones named in the `Issues` list.
 
 ### GET /diag/llm
 
@@ -2595,6 +2741,8 @@ enrichment_api/
 │   └── middleware.py             # Request logging, timing, error handling
 │
 ├── dedup/                        # Phase 2: deduplication adjudicator + election
+│   ├── consolidate.py            # Preprocess: row grain -> customer grain (company codes, sales orgs)
+│   ├── consolidate_xlsx.py       # XLSX in-place consolidation writeback (openpyxl)
 │   ├── models.py                 # Pydantic schemas: DedupRow/Request/ResultRow/Summary/Response
 │   ├── signatures.py             # STEP A: normalization, block derivation, signature collapsing
 │   ├── prompts.py                # System + Mode A/B prompts, PROMPT_VERSION
@@ -2696,7 +2844,7 @@ Creates the shared FastAPI app instance with middleware attached. This single ap
 
 ### `api/routes.py` — Route Definitions
 
-Defines all endpoints: `/health`, `/tiers`, `/enrich`, `/enrich/file`, `/issues`, `/issues/compare`, the Phase 2 `/api/dedup/cluster-block` and `/api/dedup/file`, and the `/diag/llm` + `/diag/dedup-llm` diagnostics. The `/enrich` endpoint instantiates the Orchestrator and runs `enrich_batch()`; the dedup endpoint builds a `DedupLLM` (or its mock in mock mode) and runs `cluster_blocks()`, closing the client cleanly in a `finally` block.
+Defines all endpoints: `/health`, `/tiers`, `/enrich`, `/enrich/file`, `/issues`, `/issues/json`, `/issues/compare`, the Phase 2 `/api/dedup/cluster-block` and `/api/dedup/file`, and the `/diag/llm` + `/diag/dedup-llm` diagnostics. The `/enrich` endpoint instantiates the Orchestrator and runs `enrich_batch()`; the dedup endpoint builds a `DedupLLM` (or its mock in mock mode) and runs `cluster_blocks()`, closing the client cleanly in a `finally` block.
 
 ### `api/models.py` — Pydantic Schemas
 
@@ -2844,13 +2992,21 @@ Deterministic, pure (no LLM/network) nomination of the residue pairs Mode A/B ne
 
 A tiny, dependency-free module (so `dedup.scoring` can import it without the LLM stack). `cluster_hash` returns `c_` + first 12 hex of sha256 over the sorted member `row_id`s — the same membership yields the same id across runs, machines, and input orderings; the scorer re-derives it to detect a *partial* cluster (members split across score calls).
 
+### `dedup/consolidate.py` — Row Grain → Customer Grain (Preprocess)
+
+The transform behind `POST /api/preprocess/consolidate`. Groups input rows by `Customer` (trimmed, leading zeros stripped — grouping only, the cell is never rewritten), collects the distinct non-blank `Company Code` / `Sales Organization` values per group, and writes both ascending, delimiter-joined strings onto **every** row of the group. A column-append: rows in == rows out, order preserved, originals untouched, and a re-run overwrites in place rather than appending. Owns `CONSOLIDATED_DELIMITER` (`,`) — the single constant `split_consolidated` in `dedup/scoring.py` is widened to read. The `Consolidation` accumulator is shared by both transports so JSON and XLSX cannot drift. Permissive like the scorer: a blank `Customer` is counted in `summary.errors` and its row passes through with both columns empty, never a raise.
+
+### `dedup/consolidate_xlsx.py` — Consolidation Workbook I/O
+
+`consolidate_workbook` appends the two consolidated columns to one sheet of an uploaded workbook **in place** with openpyxl (never round-trips through pandas, so every other sheet and every original column survive). Reuses `_ensure_column` / `_header_columns` from `scoring_xlsx` verbatim — the column this stage appends is the column that stage looks for. Two passes: fold every data row into the per-customer value sets, then write both strings onto every row. A row is skipped only when *every* cell in it is blank.
+
 ### `dedup/scoring.py` — Golden-Record Election (Pass 3)
 
-Pure-arithmetic scoring + election over an editable weights table (`weights.json`), separate from the LLM adjudicator so it can be re-run on retuned weights without paying for adjudication again. `elect_golden_records` scores every row (`score_row`) and elects one winner per cluster; `_award_count` implements **G1 (Bernd's year-priority rule)** — a sales-order count only "adds something" when the row owns its cluster's most-recent year. Demotes a cluster to `manual_review` when clustering already flagged it, every member is blocked, the merge confidence is below `CONFIDENCE_MERGE_THRESHOLD`, or the whole cluster scored 0. `detect_issues` derives the potential-inconsistency list; `apply_approval` promotes a proposed winner into the golden fields on human sign-off; `weights_version` fingerprints the weights for drift detection. Permissive throughout — a missing/dirty value scores 0 and never fails the batch; the one hard error is a duplicated `row_id` (broken upstream join).
+Pure-arithmetic scoring + election over an editable weights table (`weights.json`), separate from the LLM adjudicator so it can be re-run on retuned weights without paying for adjudication again. `elect_golden_records` scores every row (`score_row`) and elects one winner per cluster; `_award_count` implements **G1 (Bernd's year-priority rule)** — a sales-order count only "adds something" when the row owns its cluster's most-recent year. Every row comes out `cluster` or `unique` with its golden fields filled. `detect_issues` derives the potential-inconsistency list, which is where a doubtful merge surfaces (merge confidence below `CONFIDENCE_MERGE_THRESHOLD`, every member blocked, or the whole cluster scored 0); `weights_version` fingerprints the weights for drift detection. Permissive throughout — a missing/dirty value scores 0 and never fails the batch; the one hard error is a duplicated `row_id` (broken upstream join).
 
 ### `dedup/scoring_xlsx.py` — Scoring Workbook I/O
 
-`score_workbook` fills the empty `score_*` / election columns of an uploaded scoring workbook **in place** with openpyxl (never round-trips through pandas, so the `Weights` sheet and every original column survive). Locates all columns by header name; reads an optional `Weights` sheet as an all-or-nothing weights override; rebuilds a second `Issues` sheet each run. A `manual_review` row is written with `is_golden_record`/`golden_record_id` blank (winner kept in `proposed_golden_id`).
+`score_workbook` fills the empty `score_*` / election columns of an uploaded scoring workbook **in place** with openpyxl (never round-trips through pandas, so the `Weights` sheet and every original column survive). Locates all columns by header name; reads an optional `Weights` sheet as an all-or-nothing weights override; rebuilds a second `Issues` sheet each run.
 
 ### `eval/dedup_eval.py` — Evaluation Harness
 
@@ -2977,7 +3133,7 @@ Copy `.env.example` to `.env` and configure:
 | `MAX_PAGE_CONTENT_CHARS` | `3000` | Maximum body text extracted per page |
 | `PAGE_FETCH_TIMEOUT_SECONDS` | `10` | HTTP timeout for page fetching |
 | `DEFAULT_MAX_CONCURRENCY` | `5` | Default concurrent record processing limit |
-| `CONFIDENCE_MERGE_THRESHOLD` | `0.95` | Election: a merge below this adjudication confidence is demoted to `manual_review` (pure data retune, no LLM re-run) |
+| `CONFIDENCE_MERGE_THRESHOLD` | `0.95` | Election: a merge below this adjudication confidence is reported as a `low_confidence_merge` issue (pure data retune, no LLM re-run) |
 | `NAME_CANDIDATE_THRESHOLD` | `0.85` | Residue nomination: suffix-stripped Jaro-Winkler name similarity to nominate a pair for LLM adjudication |
 | `TOKEN_CANDIDATE_THRESHOLD` | `0.6` | Residue nomination: token-set Jaccard overlap to nominate a pair |
 | `MAX_CANDIDATES_PER_BLOCK` | `50` | Residue nomination: over this many candidate pairs, the block routes to `manual_review` |
@@ -3054,7 +3210,7 @@ The name threshold is **not** a new knob: the lane reuses `LEI_NAME_MATCH_THRESH
 | `NAME_CANDIDATE_THRESHOLD` | `0.85` | Residue pass: suffix-stripped Jaro-Winkler name similarity to nominate a pair |
 | `TOKEN_CANDIDATE_THRESHOLD` | `0.6` | Residue pass: token-set Jaccard overlap to nominate a pair |
 | `MAX_CANDIDATES_PER_BLOCK` | `50` | Residue pass: candidate-pair cap per block; over it the block → `manual_review` |
-| `CONFIDENCE_MERGE_THRESHOLD` | `0.95` | Election (`/api/dedup/score`): demote a below-threshold merge to `manual_review`; never re-runs the LLM |
+| `CONFIDENCE_MERGE_THRESHOLD` | `0.95` | Election (`/api/dedup/score`): report a below-threshold merge as a `low_confidence_merge` issue; never re-runs the LLM |
 
 > The adjudicator resolves its API version as `AOAI_API_VERSION_DEDUP` → `AZURE_OPENAI_API_VERSION` → `2025-04-01-preview`. If everything routes to `manual_review` with `errors > 0`, the API version or deployment name is almost always the cause — confirm with `GET /diag/dedup-llm`.
 
@@ -3298,6 +3454,8 @@ In production, the enrichment API is called by Azure Data Factory (ADF) as part 
 ```
 SAP Source  →  DATAshaper Stored Procedure (extract batch)
                          ↓
+            POST /api/preprocess/consolidate/file     (Preprocess — ONCE, whole extract)
+                         ↓
             ADF Web Activity: POST /enrich            (Phase 1)
                          ↓
             Enrichment API processes batch
@@ -3314,6 +3472,8 @@ SAP Source  →  DATAshaper Stored Procedure (extract batch)
                          ↓
             DATAshaper writes back cluster_id + routing per row
 ```
+
+Preprocess runs **first and exactly once, over the complete extract, before any batching**. The extract is at row grain, and consolidating company codes and sales orgs is only correct when every row of a customer is in the same call — a customer split across two `ForEach` offsets yields two partial lists and both are silently wrong. The file endpoint sees the whole workbook and is therefore always safe; the JSON endpoint can only warn heuristically (see [the batching invariant](#the-batching-invariant)). Neither the extract's row count nor any existing column changes: two customer-level columns are appended.
 
 Phase 2 runs **after** Phase 1 and the address gates: enrichment first canonicalizes each record's names, DATAshaper then groups records by shared address, and the dedup adjudicator decides which of the same-address records are true duplicates. The orchestrator handles the file ↔ JSON conversion on both sides; the dedup endpoint is JSON in / JSON out.
 
@@ -3485,7 +3645,18 @@ RETURN EnrichmentResponse (JSON)
 
 ## Changelog
 
-### Domain witnesses, trigger parity and cross-source name normalisation (newest)
+### Preprocess — company codes and sales orgs consolidated to customer grain (newest)
+
+A new, additive stage in front of everything else. Nothing in enrichment, issue detection, clustering, scoring or election changes behaviour; the untouched test suite passing unmodified is the proof.
+
+- **The defect.** The SAP extract is at *row* grain — one row per customer per company-code / sales-area assignment, 1 to 68 rows per customer. The scorer's `Company_Code_Consolidated` / `Sales_Org_Consolidated` columns were being produced by filtering that down to one arbitrary row per customer, which keeps **one** of the customer's company codes. Over 21,201 customers, 8,789 hold more than one and **1,725 lose their company code entirely**, because the surviving row was a sales-area row with a blank company code. `Company_Code_Count`, `Sales_Org_Count`, `score_CompanyCodeCount` and `score_CombinedPresence` are all derived from those two columns.
+- **New endpoint, two transports** — `POST /api/preprocess/consolidate` (JSON) and `/api/preprocess/consolidate/file` (XLSX), identical column names, following the `/api/dedup/score` pattern. A **column-append, not a collapse**: rows in == rows out, same order, no row dropped, merged or altered; the two consolidated strings are written onto every row of a customer. Grouping is on `Customer` with leading zeros stripped (`0013119338` and `13119338` are one customer) and the cell itself is never rewritten. Distinct values only, blanks dropped rather than emitted as empty positions, deterministic ascending order, empty group → `""`, and a re-run recomputes and overwrites in place. See [the endpoint section](#post-apipreprocessconsolidate-and-apipreprocessconsolidatefile).
+- **`split_consolidated` now reads both `,` and `;`.** The new writer joins on `,` (`CONSOLIDATED_DELIMITER`, one constant); the scorer's splitter knew only `;`, so a comma-delimited cell would have counted as **1** and silently flattened `score_CompanyCodeCount` and `score_CombinedPresence` across the whole run. The widening is additive — every existing semicolon-delimited extract keeps its exact current count. **This is the half of the change that makes the other half safe.**
+- **The batching invariant is a documented constraint, not a fixed bug.** Consolidation is only correct when every row of a customer is in the same request. The file endpoint sees the whole workbook and is always safe — **preprocess runs once over the complete extract, before any batching**. The JSON endpoint cannot verify completeness from inside one request and emits a heuristic warning naming the customers at the batch's first and last row positions. There is deliberately no cross-request state: the fix for a split customer is ordering in ADF.
+- **Verified on `dedup_STRESS_200_v1-verified_sapgrain.xlsx`** (839 rows, 183 customers, 839 rows out). Customer 13119338 (Contra Costa County, 7 rows) → `1140,1207,1240,1505,1506,1507,1569` and `2401`; customer 13118369 (Merck & Co Inc, 14 rows) → 11 company codes and 7 sales orgs on all 14 rows, which through `split_consolidated` give `Company_Code_Count = 11`, `Sales_Org_Count = 7` and earn `score_CombinedPresence`.
+- **New:** `dedup/consolidate.py`, `dedup/consolidate_xlsx.py`, `tests/test_preprocess_consolidate.py` (46).
+
+### Domain witnesses, trigger parity and cross-source name normalisation
 
 The final calibration before evaluation code freeze. Three fixes, all of them expressed as rules of an existing comparator rather than as cases; none of them moves a threshold. Measured on the 99-row S2 evaluation stratum, both runs warm-cache and zero network calls: **flag instances 46 → 35**, flagged records 41 → 31, records carrying a domain 65 → 77, and 14 of 99 rows changed. Full before/after in [`calibration_findings.md`](calibration_findings.md).
 
@@ -3677,8 +3848,8 @@ Full detail in [Website, Domain, Department-Domain & Search-Term Resolution](#we
 ### Phase 2 — Golden-record election, residue nomination & evaluation harness (new)
 
 - **Golden-record election (Pass 3)** — `dedup/scoring.py` + `dedup/weights.json`: deterministic, no-LLM scoring over an editable weights table, electing one proposed winner per cluster. Re-runnable on retuned weights without re-adjudicating. Implements **G1 (Bernd's year-priority rule)** — a sales-order count only scores when the row owns its cluster's most-recent year (`_award_count`). New endpoints `POST /api/dedup/score` + `/api/dedup/score/file` (workbook I/O in `dedup/scoring_xlsx.py`, filled in place so the `Weights` sheet and originals survive).
-- **Approval lifecycle** — `POST /api/dedup/approve` applies a human approve/reject to one cluster (stateless; on approve the proposed winner is promoted into the golden fields). A `manual_review` row leaves `is_golden_record`/`golden_record_id` blank — the winner lives in `proposed_golden_id`. **Phase 3 contract:** consume only `approval_status == "approved"` or `election_status == "unique"`.
-- **Confidence-gated merges** — a merge below `CONFIDENCE_MERGE_THRESHOLD` (default `0.95`), an all-blocked cluster, an inherited clustering `manual_review`, or a zero-signal cluster is demoted to `manual_review` at election time (never re-runs the LLM).
+- **Election status** — every row is `cluster` or `unique`, with `is_golden_record` / `golden_record_id` always filled. There is no approval step and no `proposed_golden_id` / `approval_status` column: every golden_record_id is a proposal by design.
+- **Doubtful merges are issues, not statuses** — a merge below `CONFIDENCE_MERGE_THRESHOLD` (default `0.95`), an all-blocked cluster, or a zero-signal cluster is reported in the Issues list and never changes the election (never re-runs the LLM).
 - **Potential-inconsistency list** — `detect_issues` emits `low_confidence_merge`, `verdict_contradiction`, `all_blocked_cluster`, `tiebreak_decided`, `empty_scoring_payload`, `count_suppressed_by_recency`, `candidate_cap_exceeded` to a second `Issues` sheet and the JSON `issues` field (reviewer feedback loop).
 - **Residue candidate nomination** — `dedup/candidates.py` + `_adjudicate_residue`: nominates the pairs Mode A/B never compared (empty-vs-populated Name 2, lone-bucket signatures) via converging ROR/LEI, suffix-stripped Jaro-Winkler name similarity, or token-set Jaccard, then pairwise-adjudicates each. Nomination never merges; runs before the identity guard. Capped by `MAX_CANDIDATES_PER_BLOCK` (default 50). New telemetry: `candidates_generated`, `candidates_by_rule`, `rejected_with_reasoning`, `candidate_cap_exceeded`.
 - **Stable cluster id** — `dedup/cluster_key.py`: `cluster_hash` (`c_` + 12 hex sha256 over sorted member row_ids). The adjudicator mints it; the scorer re-derives it to detect a partial cluster (members split across score calls).

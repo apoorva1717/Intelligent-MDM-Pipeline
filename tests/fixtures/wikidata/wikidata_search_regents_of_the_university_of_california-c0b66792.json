@@ -1,0 +1,135 @@
+{
+ "domain": "search:regents of the university of california",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Regents of the University of California"
+  },
+  "search": [
+   {
+    "id": "Q7308136",
+    "title": "Q7308136",
+    "pageid": 7213599,
+    "concepturi": "http://www.wikidata.org/entity/Q7308136",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7308136",
+    "display": {
+     "label": {
+      "value": "University of California Regents",
+      "language": "en"
+     },
+     "description": {
+      "value": "governing board of the University of California",
+      "language": "en"
+     }
+    },
+    "label": "University of California Regents",
+    "description": "governing board of the University of California",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Regents of the University of California"
+    },
+    "aliases": [
+     "Regents of the University of California"
+    ]
+   },
+   {
+    "id": "Q7308137",
+    "title": "Q7308137",
+    "pageid": 7213600,
+    "concepturi": "http://www.wikidata.org/entity/Q7308137",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7308137",
+    "display": {
+     "label": {
+      "value": "Regents of the University of California v. Bakke",
+      "language": "en"
+     },
+     "description": {
+      "value": "1978 U.S. Supreme Court case declaring racial quotas in college admissions unconstitutional",
+      "language": "en"
+     }
+    },
+    "label": "Regents of the University of California v. Bakke",
+    "description": "1978 U.S. Supreme Court case declaring racial quotas in college admissions unconstitutional",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Regents of the University of California v. Bakke"
+    }
+   },
+   {
+    "id": "Q66333169",
+    "title": "Q66333169",
+    "pageid": 65942268,
+    "concepturi": "http://www.wikidata.org/entity/Q66333169",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q66333169",
+    "display": {
+     "label": {
+      "value": "Regents of the University of California v. Allan Bakke [Case 76-811] / Central Illinois Public Service Company v. United States [Case 76-1058] / Commissioner of Internal Revenue v. Robert J. Kowalski, et ux. [Case 76-1095] (NAID 102048584)",
+      "language": "en"
+     },
+     "description": {
+      "value": "item in the National Archives and Records Administration's holdings",
+      "language": "en"
+     }
+    },
+    "label": "Regents of the University of California v. Allan Bakke [Case 76-811] / Central Illinois Public Service Company v. United States [Case 76-1058] / Commissioner of Internal Revenue v. Robert J. Kowalski, et ux. [Case 76-1095] (NAID 102048584)",
+    "description": "item in the National Archives and Records Administration's holdings",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Regents of the University of California v. Allan Bakke [Case 76-811] / Central Illinois Public Service Company v. United States [Case 76-1058] / Commissioner of Internal Revenue v. Robert J. Kowalski, et ux. [Case 76-1095] (NAID 102048584)"
+    }
+   },
+   {
+    "id": "Q131850089",
+    "title": "Q131850089",
+    "pageid": 125738438,
+    "concepturi": "http://www.wikidata.org/entity/Q131850089",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q131850089",
+    "display": {
+     "label": {
+      "value": "Regents of the University of California, Santa Barbara",
+      "language": "mul"
+     }
+    },
+    "label": "Regents of the University of California, Santa Barbara",
+    "match": {
+     "type": "label",
+     "language": "mul",
+     "text": "Regents of the University of California, Santa Barbara"
+    }
+   },
+   {
+    "id": "Q44941559",
+    "title": "Q44941559",
+    "pageid": 46123708,
+    "concepturi": "http://www.wikidata.org/entity/Q44941559",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q44941559",
+    "display": {
+     "label": {
+      "value": "Regents of the University of California v. Bakke: must medical school admissions programs be \"color-blind\"?",
+      "language": "en"
+     },
+     "description": {
+      "value": "scientific article published on November 1, 1977",
+      "language": "en"
+     }
+    },
+    "label": "Regents of the University of California v. Bakke: must medical school admissions programs be \"color-blind\"?",
+    "description": "scientific article published on November 1, 1977",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Regents of the University of California v. Bakke: must medical school admissions programs be \"color-blind\"?"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

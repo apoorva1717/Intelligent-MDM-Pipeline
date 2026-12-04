@@ -56,6 +56,7 @@ from enrichment.registry_match import (
     CROSSWALK_TIER,
     ambiguity_verdict,
     is_collision_prone,
+    name_core,
     name_match_tier,
     rank_key,
     second_signal,
@@ -93,6 +94,35 @@ _TOKEN_SPLIT_RE = re.compile(r"[a-z0-9]+")
 #: GLEIF request. The five taken are the five with the smallest LEI, not the
 #: first five returned — see :func:`_fuzzy_lookup`.
 _FUZZY_RESOLVE_LIMIT = 5
+
+#: A one-word name accepts only a registry name with the same one word (legal
+#: forms aside). See `_best_verified_candidate`.
+SINGLE_TOKEN_EXACT = True
+
+
+def _one_word_agrees(name: str, registry_name: str) -> bool:
+    """Is *registry_name* the same word as one-word *name*, spelling aside?
+
+    Equal ignoring a leading "The", spaces ("Exxon Mobil") and a plural "s"
+    ("Walgreens"); or the registry name starts with the word and adds more
+    ("Merck & Co", "ExxonMobil Oil"). A one-letter difference is not
+    forgiven: "Janssen" / "Jansen LLC" and "Alexion" / "Alexin" are
+    different companies, and a spelling score cannot tell them from a typo.
+    """
+    def words(s: str) -> list[str]:
+        out = ["".join(ch for ch in t.lower() if ch.isalnum()) for t in name_core(s)]
+        out = [w for w in out if w]
+        return out[1:] if out[:1] == ["the"] else out
+    query = "".join(words(name))
+    other = words(registry_name)
+    if not query or not other:
+        return False
+    joined = "".join(other)
+    return (
+        joined == query
+        or joined.rstrip("s") == query.rstrip("s")
+        or other[0] == query
+    )
 
 
 def _normalise_legal_name(s: str) -> str:
@@ -486,6 +516,31 @@ def _best_verified_candidate(
     fields["name_match_tier"] = name_match_tier(
         [name], fields.get("entity_names") or [fields.get("legal_name")],
     )
+
+    # A one-word name must be the registry's word. On a single token the
+    # spelling score cannot tell a typo from a different code: "UTSWMC" (UT
+    # Southwestern Medical Center) scored 90.9 against "UTWMC LLC", an
+    # unrelated Austin company, one letter apart. Exact-core matches
+    # ("PFIZER" / "PFIZER INC") are untouched; multi-word names are untouched.
+    if SINGLE_TOKEN_EXACT and len(name_core(name)) == 1:
+        variants = fields.get("entity_names") or [fields.get("legal_name")]
+        if not any(_one_word_agrees(name, v) for v in variants if v):
+            logger.info(
+                "GLEIF: refusing '%s' → '%s' (LEI=%s) — a one-word name must "
+                "be the registry's word, and it is not",
+                name[:60], fields.get("legal_name"), fields.get("lei_id"),
+            )
+            if rejections is not None:
+                rejections.append({
+                    "guard": "single_token_inexact",
+                    "candidate_name": fields.get("legal_name"),
+                    "candidate_id": fields.get("lei_id"),
+                    "score": score,
+                    "threshold": threshold,
+                    "detail": "one-word name not equal to the registry name",
+                    "query": name,
+                })
+            return None, best_score, "single_token_inexact"
 
     # Fix C(3).
     if is_collision_prone(name):

@@ -1,0 +1,115 @@
+{
+ "domain": "search:hoag memorial hospital",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Hoag Memorial Hospital"
+  },
+  "search": [
+   {
+    "id": "Q5874290",
+    "title": "Q5874290",
+    "pageid": 5642345,
+    "concepturi": "http://www.wikidata.org/entity/Q5874290",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q5874290",
+    "display": {
+     "label": {
+      "value": "Hoag Hospital Newport Beach",
+      "language": "en"
+     },
+     "description": {
+      "value": "hospital in Orange County, California, United States",
+      "language": "en"
+     }
+    },
+    "label": "Hoag Hospital Newport Beach",
+    "description": "hospital in Orange County, California, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Hoag Memorial Hospital Presbyterian"
+    },
+    "aliases": [
+     "Hoag Memorial Hospital Presbyterian"
+    ]
+   },
+   {
+    "id": "Q74833841",
+    "title": "Q74833841",
+    "pageid": 74437439,
+    "concepturi": "http://www.wikidata.org/entity/Q74833841",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q74833841",
+    "display": {
+     "label": {
+      "value": "Hoag Memorial Hospital Presbyterian heliport",
+      "language": "en"
+     },
+     "description": {
+      "value": "heliport in Orange County, California, United States",
+      "language": "en"
+     }
+    },
+    "label": "Hoag Memorial Hospital Presbyterian heliport",
+    "description": "heliport in Orange County, California, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Hoag Memorial Hospital Presbyterian heliport"
+    }
+   },
+   {
+    "id": "Q46112095",
+    "title": "Q46112095",
+    "pageid": 47254828,
+    "concepturi": "http://www.wikidata.org/entity/Q46112095",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q46112095",
+    "display": {
+     "label": {
+      "value": "Hoag Memorial Hospital. The product-line management team",
+      "language": "en"
+     },
+     "description": {
+      "value": "scientific article published on January 1, 1991",
+      "language": "en"
+     }
+    },
+    "label": "Hoag Memorial Hospital. The product-line management team",
+    "description": "scientific article published on January 1, 1991",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Hoag Memorial Hospital. The product-line management team"
+    }
+   },
+   {
+    "id": "Q46599393",
+    "title": "Q46599393",
+    "pageid": 47722620,
+    "concepturi": "http://www.wikidata.org/entity/Q46599393",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q46599393",
+    "display": {
+     "label": {
+      "value": "Hoag Memorial Hospital. Product-line management through organizational redesign",
+      "language": "en"
+     },
+     "description": {
+      "value": "scientific article published on January 1, 1991",
+      "language": "en"
+     }
+    },
+    "label": "Hoag Memorial Hospital. Product-line management through organizational redesign",
+    "description": "scientific article published on January 1, 1991",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Hoag Memorial Hospital. Product-line management through organizational redesign"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

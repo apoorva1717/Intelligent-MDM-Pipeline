@@ -1,0 +1,11 @@
+{
+ "domain": "search:us dept of defense",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "US DEPT OF DEFENSE"
+  },
+  "search": [],
+  "success": 1
+ }
+}

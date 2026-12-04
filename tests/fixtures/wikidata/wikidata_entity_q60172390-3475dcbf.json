@@ -1,0 +1,79 @@
+{
+ "domain": "entity:q60172390",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q60172390",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Office of Inspector General, Department of Veterans Affairs"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Department of Veterans Affairs, Office of Inspector General"
+    },
+    {
+     "language": "en",
+     "value": "Department of Veterans Affairs Office of Inspector General"
+    },
+    {
+     "language": "en",
+     "value": "VA OIG"
+    },
+    {
+     "language": "en",
+     "value": "U.S. Department of Veterans Affairs, Office of Inspector General"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 115055474,
+        "id": "Q115055474"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.va.gov/oig/",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "domain": "search:nalco co",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Nalco Co"
+  },
+  "search": [],
+  "success": 1
+ }
+}

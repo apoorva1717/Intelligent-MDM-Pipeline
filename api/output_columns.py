@@ -44,6 +44,8 @@ RESPONSE_COLUMNS: dict[str, str] = {
     # corroborator_report.md for the SQL/ADF artefacts that need it.
     "operating_name": "Operating Name",
     "operating_name_provenance": "Operating Name Provenance",
+    "suggested_name": "Suggested Name",
+    "suggestion_source": "Suggestion Source",
     # "Domain" and "Website URL" are merged into a single "Domain" column. It
     # carries the registrable ``domain`` (mit.edu) — never a full URL: the
     # homepage ``website_url`` is derived from it (https://mit.edu) and kept
@@ -96,6 +98,10 @@ RESPONSE_COLUMNS: dict[str, str] = {
     "flagged_fields": "Flagged Fields",
     "flag_reason": "Flag Reason",
     "error": "Error",
+    # True on every result that enrichment completed without an error. Read
+    # back on input: a record that arrives with it set is returned as it came,
+    # without being enriched again (Orchestrator.enrich_batch).
+    "enriched": "Enriched",
     "record_type": "Record Type",
     # Registry identifiers — ror_id for institutions, lei_id for companies.
     "ror_id": "ROR ID",

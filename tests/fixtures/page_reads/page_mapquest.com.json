@@ -1,0 +1,17 @@
+{
+ "domain": "mapquest.com",
+ "fetched_at": "2026-12-03",
+ "payload": {
+  "status": 202,
+  "blocked": false,
+  "error": null,
+  "url": "https://mapquest.com/",
+  "title": "",
+  "h1": "",
+  "text": "[/impressum]",
+  "paths": [
+   "/",
+   "/impressum"
+  ]
+ }
+}

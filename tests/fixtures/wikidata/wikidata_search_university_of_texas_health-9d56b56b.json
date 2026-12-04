@@ -1,0 +1,133 @@
+{
+ "domain": "search:university of texas health",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "University of Texas Health"
+  },
+  "search": [
+   {
+    "id": "Q7896431",
+    "title": "Q7896431",
+    "pageid": 7834007,
+    "concepturi": "http://www.wikidata.org/entity/Q7896431",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7896431",
+    "display": {
+     "label": {
+      "value": "University of Texas Health Science Center at Houston",
+      "language": "en"
+     },
+     "description": {
+      "value": "academic health center in Houston, Texas, United States",
+      "language": "en"
+     }
+    },
+    "label": "University of Texas Health Science Center at Houston",
+    "description": "academic health center in Houston, Texas, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Texas Health Science Center at Houston"
+    }
+   },
+   {
+    "id": "Q4005868",
+    "title": "Q4005868",
+    "pageid": 3819090,
+    "concepturi": "http://www.wikidata.org/entity/Q4005868",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q4005868",
+    "display": {
+     "label": {
+      "value": "University of Texas Health Science Center at San Antonio",
+      "language": "en"
+     },
+     "description": {
+      "value": "hospital in Texas, United States",
+      "language": "en"
+     }
+    },
+    "label": "University of Texas Health Science Center at San Antonio",
+    "description": "hospital in Texas, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Texas Health Science Center at San Antonio"
+    }
+   },
+   {
+    "id": "Q7896437",
+    "title": "Q7896437",
+    "pageid": 7834015,
+    "concepturi": "http://www.wikidata.org/entity/Q7896437",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7896437",
+    "display": {
+     "label": {
+      "value": "University of Texas Health Science Center at Tyler",
+      "language": "en"
+     },
+     "description": {
+      "value": "hospital in Texas, United States",
+      "language": "en"
+     }
+    },
+    "label": "University of Texas Health Science Center at Tyler",
+    "description": "hospital in Texas, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Texas Health Science Center at Tyler"
+    }
+   },
+   {
+    "id": "Q30264447",
+    "title": "Q30264447",
+    "pageid": 31877194,
+    "concepturi": "http://www.wikidata.org/entity/Q30264447",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q30264447",
+    "display": {
+     "label": {
+      "value": "University of Texas Health Science Center",
+      "language": "en"
+     },
+     "description": {
+      "value": "education organization in Austin, United States",
+      "language": "en"
+     }
+    },
+    "label": "University of Texas Health Science Center",
+    "description": "education organization in Austin, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Texas Health Science Center"
+    }
+   },
+   {
+    "id": "Q7896434",
+    "title": "Q7896434",
+    "pageid": 7834011,
+    "concepturi": "http://www.wikidata.org/entity/Q7896434",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7896434",
+    "display": {
+     "label": {
+      "value": "University of Texas Health Science Center at San Antonio Graduate School of Biomedical Sciences",
+      "language": "en"
+     }
+    },
+    "label": "University of Texas Health Science Center at San Antonio Graduate School of Biomedical Sciences",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Texas Health Science Center at San Antonio Graduate School of Biomedical Sciences"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

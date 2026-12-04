@@ -1,0 +1,77 @@
+{
+ "domain": "entity:q1077124",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q1077124",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Uchinoura Space Center"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "USC"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 194188,
+        "id": "Q194188"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 17,
+        "id": "Q17"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.jaxa.jp/about/centers/usc/",
+       "type": "string"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://global.jaxa.jp/about/centers/usc/",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

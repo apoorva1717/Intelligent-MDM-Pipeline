@@ -1,0 +1,14 @@
+{
+ "domain": "desertcarenetwork.com",
+ "fetched_at": "2026-12-03",
+ "payload": {
+  "status": 403,
+  "blocked": true,
+  "error": null,
+  "url": "https://desertcarenetwork.com/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}

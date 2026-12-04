@@ -1,0 +1,11 @@
+{
+ "domain": "search:vamc dallas visn 17",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "VAMC Dallas VISN 17"
+  },
+  "search": [],
+  "success": 1
+ }
+}

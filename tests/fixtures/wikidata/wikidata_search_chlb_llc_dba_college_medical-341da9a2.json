@@ -1,0 +1,11 @@
+{
+ "domain": "search:chlb llc dba college medical",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "CHLB, LLC DBA College Medical"
+  },
+  "search": [],
+  "success": 1
+ }
+}

@@ -127,6 +127,116 @@ class TestRoutes:
         resp = await client.post("/enrich", json=payload)
         assert resp.status_code == 200
 
+    @pytest.mark.parametrize("value, expected", [
+        (True, True), ("TRUE", True), ("true", True), (1, True), ("1", True),
+        ("1.0", True), ("Yes", True), ("X", True),
+        (False, False), ("false", False), (0, False), ("0", False),
+        ("", False), (None, False), ("no", False),
+    ])
+    def test_enriched_input_values(self, value, expected):
+        from api.models import EnrichmentRecord
+        assert EnrichmentRecord.model_validate({"Enriched": value}).enriched is expected
+
+    @pytest.mark.asyncio
+    async def test_enriched_record_is_returned_unchanged(self, client):
+        """A record that arrives with Enriched set skips enrichment entirely:
+        every column comes back as sent, blanks included, so the Legacy merge
+        (which overwrites every column) writes back what it read."""
+        record = {
+            "Customer": "SKIP_1", "Enriched": True,
+            "Name 1": "princeton university", "Name 2": "Chemistry",
+            "Street 1": "SOUTH DR", "Street 2": None,
+            "Suite": "100", "Unloading": "Loading Dock",
+            "Domain": "princeton.edu", "ROR ID": "https://ror.org/00hx57361",
+            "Record Type": "research_institution", "Flag for Review": 1,
+            "Flag Codes": "domain-unverified; source-conflict",
+            "Name 1 Provenance": "ror:verified", "Terms of Payment": "Z030",
+        }
+        resp = await client.post("/enrich", json={"records": [record]})
+        assert resp.status_code == 200
+        data = resp.json()
+        out = data["results"][0]
+        assert out["Enriched"] is True
+        assert out["Name 1"] == "princeton university"  # not re-cased or resolved
+        assert out["Street 2"] is None
+        assert out["Suite"] == "100"
+        assert out["Unloading Point"] == "Loading Dock"
+        assert out["Domain"] == "princeton.edu"
+        assert out["ROR ID"] == "https://ror.org/00hx57361"
+        assert out["Record Type"] == "research_institution"
+        assert out["Flag for Review"] is True
+        assert out["Flag Codes"] == ["domain-unverified", "source-conflict"]
+        assert out["Name 1 Provenance"] == "ror:verified"
+        assert out["Terms of Payment"] == "Z030"
+        assert out["provenance"] == []
+        assert data["summary"]["total"] == 1
+        assert data["summary"]["skipped"] == 1
+        assert data["summary"]["failed"] == 0
+
+    @pytest.mark.asyncio
+    async def test_mixed_batch_enriches_only_unmarked_and_keeps_order(self, client):
+        payload = {"records": [
+            {"Customer": "A", "Name 1": "Massachusetts Institute of Technology",
+             "Enriched": "false"},
+            {"Customer": "B", "Name 1": "left alone", "Enriched": "TRUE"},
+            {"Customer": "C", "Name 1": "Pfizer Inc"},
+        ]}
+        resp = await client.post("/enrich", json=payload)
+        assert resp.status_code == 200
+        data = resp.json()
+        results = data["results"]
+        assert [r["Customer"] for r in results] == ["A", "B", "C"]
+        assert all(r["Enriched"] is True for r in results)
+        # Enriched rows carry a derived provenance; the echoed one only what it sent.
+        assert results[0]["Name 1 Provenance"]
+        assert results[1]["Name 1"] == "left alone"
+        assert results[1]["Name 1 Provenance"] is None
+        assert data["summary"]["total"] == 3
+        assert data["summary"]["skipped"] == 1
+
+    @pytest.mark.asyncio
+    async def test_failed_record_is_not_marked_enriched(self, client, monkeypatch):
+        """A record whose enrichment raised stays Enriched = false so the next
+        run retries it rather than keeping what the failure returned."""
+        from enrichment.orchestrator import Orchestrator
+
+        async def boom(self, record, options, cache):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(Orchestrator, "_enrich_single", boom)
+        resp = await client.post(
+            "/enrich", json={"records": [{"Customer": "F1", "Name 1": "MIT"}]},
+        )
+        assert resp.status_code == 200
+        out = resp.json()["results"][0]
+        assert out["Error"] == "boom"
+        assert out["Enriched"] is False
+
+    @pytest.mark.asyncio
+    async def test_enriched_file_reuploaded_comes_back_identical(self, client):
+        """Re-running an enriched workbook changes nothing: every row carries
+        Enriched = true, so every row is echoed back cell for cell."""
+        data = self._xlsx_bytes(
+            ["Customer", "Name 1", "Name 2", "Street 1", "Street 2", "City",
+             "Region", "Postal Code", "Country/Region Key"],
+            ["RT1", "Princeton University", "Chemistry", "SOUTH DR",
+             "Loading Dock", "PRINCETON", "NJ", "08544", "US"],
+            ["RT2", "Pfizer Inc", None, "235 E 42nd St", "Suite 400",
+             "New York", "NY", "10017", "US"],
+        )
+        first = await client.post("/enrich/file", files=self._xlsx_upload(data))
+        assert first.status_code == 200
+        second = await client.post(
+            "/enrich/file", files=self._xlsx_upload(first.content),
+        )
+        assert second.status_code == 200
+
+        def cells(content):
+            ws = load_workbook(io.BytesIO(content)).active
+            return [[c.value for c in row] for row in ws.iter_rows()]
+
+        assert cells(first.content) == cells(second.content)
+
     @staticmethod
     def _xlsx_bytes(header: list, *rows: list) -> bytes:
         wb = Workbook()
@@ -346,10 +456,11 @@ class TestRoutes:
 
         ws = load_workbook(io.BytesIO(resp.content)).active
         header = [c.value for c in ws[1]]
-        # Original headers preserved, "Issues" appended last.
+        # Original headers preserved; "Issue Names" (code + catalogue name)
+        # and "Issues" (codes only, last) appended.
         assert header == [
             "Customer", "Name 1", "Name 2", "Postal Code",
-            "Country/Region Key", "Issues",
+            "Country/Region Key", "Issue Names", "Issues",
         ]
 
         rows = [[c.value for c in row] for row in ws.iter_rows(min_row=2)]
@@ -358,6 +469,9 @@ class TestRoutes:
         assert rows[0][:5] == ["R1", "Acme Corp", "PO BOX 115350", "12345", "US"]
         # PO Box in a name field surfaces as address-content-in-name.
         assert "G1-CROSS-001" in (rows[0][-1] or "")
+        # The readable column carries the catalogue name beside each code.
+        assert "G1-CROSS-001 " in (rows[0][-2] or "")
+        assert rows[0][-2] != rows[0][-1]
 
     @pytest.mark.asyncio
     async def test_issues_multiple_codes_semicolon_joined(self, client):
@@ -389,6 +503,178 @@ class TestRoutes:
         ws = load_workbook(io.BytesIO(resp.content)).active
         issues_cell = [c.value for c in ws[2]][-1] or ""
         assert "G2-VAL-002" not in issues_cell  # Postal Code column absent
+
+    # ── /issues/json endpoint ───────────────────────────────────────────
+
+    @pytest.mark.asyncio
+    async def test_issues_json_returns_record_id_and_issues(self, client):
+        """One {record_id, issues} entry per record, in request order."""
+        resp = await client.post(
+            "/issues/json",
+            json={
+                "records": [
+                    {
+                        "Customer": "R1",
+                        "Name 1": "Acme Corp",
+                        "Name 2": "PO BOX 115350",
+                        "Postal Code": "12345",
+                        "Country/Region Key": "US",
+                    },
+                    {
+                        "Customer": "R2",
+                        "Name 1": "Acme Corp",
+                        "Name 2": "Engineering",
+                        "Postal Code": "12345",
+                        "Country/Region Key": "US",
+                    },
+                ]
+            },
+        )
+        assert resp.status_code == 200
+        results = resp.json()["results"]
+        assert [r["record_id"] for r in results] == ["R1", "R2"]
+        # PO Box in a name field surfaces as address-content-in-name.
+        assert "G1-CROSS-001" in results[0]["issues"]
+
+    @pytest.mark.asyncio
+    async def test_issues_json_matches_the_file_endpoint(self, client):
+        """The JSON twin returns exactly what the file endpoint writes into
+        its Issues column, for the same rows."""
+        headers = ["Customer", "Name 1", "Postal Code", "Country/Region Key"]
+        rows = [
+            ["R1", "Univ of Florida", "", "USA"],
+            ["R2", "Acme Corp", "12345", "US"],
+        ]
+        data = self._xlsx_bytes(headers, *rows)
+        file_resp = await client.post("/issues", files=self._xlsx_upload(data))
+        assert file_resp.status_code == 200
+        ws = load_workbook(io.BytesIO(file_resp.content)).active
+        from_file = [
+            {c.strip() for c in ([cell.value for cell in row][-1] or "").split(";") if c.strip()}
+            for row in ws.iter_rows(min_row=2)
+        ]
+
+        json_resp = await client.post(
+            "/issues/json",
+            json={"records": [dict(zip(headers, row)) for row in rows]},
+        )
+        assert json_resp.status_code == 200
+        from_json = [set(r["issues"]) for r in json_resp.json()["results"]]
+        assert from_json == from_file
+        assert {"G2-VAL-002", "G4-ADDR-027", "G5-NAME-001"} <= from_json[0]
+
+    @pytest.mark.asyncio
+    async def test_issues_json_column_aware_skips_absent_columns(self, client):
+        """A payload that doesn't carry Postal Code is not reported as missing it."""
+        resp = await client.post(
+            "/issues/json",
+            json={"records": [{"Customer": "R1", "Name 1": "Acme Corp", "Name 2": "Sales"}]},
+        )
+        assert resp.status_code == 200
+        assert "G2-VAL-002" not in resp.json()["results"][0]["issues"]
+
+    @pytest.mark.asyncio
+    async def test_issues_json_blank_value_counts_as_present_but_empty(self, client):
+        """Sending the column with an empty value is "present but blank" —
+        the same distinction the workbook draws between a missing column and
+        an empty cell."""
+        resp = await client.post(
+            "/issues/json",
+            json={"records": [{"Customer": "R1", "Name 1": "Acme Corp", "Postal Code": ""}]},
+        )
+        assert resp.status_code == 200
+        assert "G2-VAL-002" in resp.json()["results"][0]["issues"]
+
+    @pytest.mark.asyncio
+    async def test_issues_json_withholds_nothing_from_the_column(self, client):
+        """The JSON twin reports exactly what the column reports. The three
+        codes a suppression set used to hide on "no automated path resolves
+        this" grounds are withdrawn outright; G2-NAME-012, which is not,
+        appears here like any other code."""
+        resp = await client.post(
+            "/issues/json",
+            json={
+                "records": [
+                    {
+                        "Customer": "R1",
+                        "Name 1": "Acme Corp",
+                        "Postal Code": "12345",
+                        "Country/Region Key": "US",
+                        "Flag for Review": "X",
+                    }
+                ]
+            },
+        )
+        assert resp.status_code == 200
+        issues = resp.json()["results"][0]["issues"]
+        assert not ({"G2-VAL-003", "G2-VAL-006", "G7-VERIFY-001"} & set(issues))
+
+    @pytest.mark.asyncio
+    async def test_issues_json_record_without_identifier_gets_empty_id(self, client):
+        """No field is mandatory: a record with no customer identifier is
+        audited rather than rejected."""
+        resp = await client.post(
+            "/issues/json", json={"records": [{"Name 1": "MIT"}]}
+        )
+        assert resp.status_code == 200
+        assert resp.json()["results"][0]["record_id"] == ""
+
+    @pytest.mark.asyncio
+    async def test_issues_json_integral_float_is_not_a_malformed_postal_code(self, client):
+        """openpyxl hands back a whole-numbered cell as an int, so a postal
+        code sent as the JSON number 12345.0 must reach the detector as
+        "12345" — "12345.0" would be read as malformed (G4-ADDR-026), an issue
+        the workbook never raises for the same value."""
+        resp = await client.post(
+            "/issues/json",
+            json={
+                "records": [
+                    {
+                        "Customer": "R1",
+                        "Name 1": "Acme Corp",
+                        "Postal Code": 12345.0,
+                        "Country/Region Key": "US",
+                    }
+                ]
+            },
+        )
+        assert resp.status_code == 200
+        assert "G4-ADDR-026" not in resp.json()["results"][0]["issues"]
+
+    @pytest.mark.asyncio
+    async def test_issues_json_keeps_an_all_empty_record(self, client):
+        """The one intentional divergence from the file endpoint: a blank
+        spreadsheet row is a parsing artefact and is skipped, but an empty
+        JSON object was deliberately sent and the response is positional, so
+        it gets its own result rather than misaligning the caller's join."""
+        resp = await client.post(
+            "/issues/json",
+            json={"records": [{"Customer": "R1", "Name 1": "Acme Corp"}, {}]},
+        )
+        assert resp.status_code == 200
+        results = resp.json()["results"]
+        assert len(results) == 2
+        assert results[1]["record_id"] == ""
+
+    @pytest.mark.asyncio
+    async def test_issues_json_null_and_absent_and_blank_agree(self, client):
+        """null, "" and an omitted key are the same "blank cell" — but only
+        omitting it from *every* record removes the column."""
+        payload = [
+            {"Customer": "R1", "Name 1": "Acme Corp", "Postal Code": None},
+            {"Customer": "R2", "Name 1": "Acme Corp", "Postal Code": ""},
+            {"Customer": "R3", "Name 1": "Acme Corp"},
+        ]
+        resp = await client.post("/issues/json", json={"records": payload})
+        assert resp.status_code == 200
+        issues = [set(r["issues"]) for r in resp.json()["results"]]
+        assert issues[0] == issues[1] == issues[2]
+        assert "G2-VAL-002" in issues[0]  # the column is present across records
+
+    @pytest.mark.asyncio
+    async def test_issues_json_rejects_empty_records(self, client):
+        resp = await client.post("/issues/json", json={"records": []})
+        assert resp.status_code == 422
 
     # ── /issues/compare endpoint ────────────────────────────────────────
 
@@ -465,12 +751,11 @@ class TestRoutes:
         assert len(reduced_rows) == summary["Reduced: issues after"]
 
     @pytest.mark.asyncio
-    async def test_issues_suppresses_unresolvable_g6_codes(self, client):
-        """The suppressed G6 codes are withheld from the /issues column even in
-        the conditions that raise them; the sibling required-field codes still
-        fire, so the suppression is targeted rather than a column-gating side
-        effect. Name 1 is a research institution with an empty Name 2, which is
-        what G2-NAME-012 reads."""
+    async def test_issues_reports_the_unresolvable_codes_it_used_to_suppress(self, client):
+        """Two of the three codes the column used to withhold are withdrawn and
+        cannot appear; the third, G2-NAME-012, is reported. Name 1 is a research
+        institution with an empty Name 2, which is what G2-NAME-012 reads, and
+        the sibling required-field codes still fire."""
         data = self._xlsx_bytes(
             ["Customer", "Name 1", "Name 2", "Tax Jurisdiction", "Language Key",
              "Postal Code", "Country/Region Key"],
@@ -480,9 +765,9 @@ class TestRoutes:
         assert resp.status_code == 200
         ws = load_workbook(io.BytesIO(resp.content)).active
         codes = {c.strip() for c in ([c.value for c in ws[2]][-1] or "").split(";")}
-        assert "G2-VAL-003" not in codes
-        assert "G2-VAL-006" not in codes
-        assert "G2-NAME-012" not in codes
+        assert "G2-VAL-003" not in codes  # withdrawn
+        assert "G2-VAL-006" not in codes  # withdrawn
+        assert "G2-NAME-012" in codes
         assert "G2-VAL-002" in codes  # Postal Code blank — still reported
 
     @pytest.mark.asyncio
@@ -502,10 +787,12 @@ class TestRoutes:
         assert "G7-VERIFY-001" not in cell
 
     @pytest.mark.asyncio
-    async def test_issues_suppresses_g7_on_flagged_enriched_rows(self, client):
-        """G7-VERIFY-001 is withheld from the /issues column even for a row the
-        pipeline flagged — the case where the detector does raise it. The
-        detector-level behaviour is pinned in tests/test_issue_detection.py."""
+    async def test_issues_omits_g7_verify_on_flagged_enriched_rows(self, client):
+        """G7-VERIFY-001 is absent from the /issues column for a flagged row.
+        It used to be withheld by a suppression set while the detector still
+        raised it; the code is withdrawn now, so nothing raises it in the first
+        place. The detector-level behaviour is pinned in
+        tests/test_issue_detection.py."""
         data = self._xlsx_bytes(
             ["Customer", "Name 1", "Flag for Review", "Flag Reason"],
             ["R1", "Acme Corporation", "TRUE", "LLM canonical form — verify"],
@@ -520,24 +807,145 @@ class TestRoutes:
         assert "G7-VERIFY-001" not in unflagged
 
     @pytest.mark.asyncio
-    async def test_issues_compare_segments_g6_and_g7_out_of_the_metric(self, client):
-        """G6 codes that survive enrichment are expected persistence, not
-        unreduced defects, and a G7 raised by the enrichment must not inflate
-        the post-pipeline total. Neither may touch the reduction figures."""
-        # Before: a G1 defect (address in a name) plus two G6 codes that no
-        # automated path can fix (Tax Jurisdiction, Language).
-        original = self._xlsx_bytes(
-            ["Customer", "Name 1", "Name 2", "Tax Jurisdiction", "Language Key",
-             "Country/Region Key"],
-            ["R1", "Acme Corp", "10901 Roosevelt Blvd N", "", "", "US"],
+    async def test_issues_column_carries_the_flag_derived_codes(self, client):
+        """The three codes the pipeline's own review flags map onto. Each names
+        which of three different jobs a reviewer has, which is what an Issues
+        column is for."""
+        data = self._xlsx_bytes(
+            ["Customer", "Name 1", "Flag for Review", "Flag Codes"],
+            ["R1", "Acme Corporation", "TRUE", "opaque-code; email-conflict"],
+            ["R2", "Beta Industries", "TRUE", "domain-unverified"],
+            ["R3", "Gamma Labs", "TRUE", "person-unresolved"],
+            ["R4", "Delta Works", "FALSE", ""],
         )
-        # After: the G1 defect is fixed, both G6 codes still there (correctly),
-        # and the record is flagged for steward verification.
+        resp = await client.post("/issues", files=self._xlsx_upload(data))
+        assert resp.status_code == 200
+        ws = load_workbook(io.BytesIO(resp.content)).active
+        cells = [([c.value for c in row][-1] or "") for row in ws.iter_rows(min_row=2)]
+
+        # R1's two flags name two different defects and both are reported.
+        assert "G1-NAME-013" in cells[0]
+        assert "G3-CONTACT-010" in cells[0]
+        assert "G6-CONFIRM-001" in cells[1]
+        assert "G7-UNCHANGED-001" in cells[2]
+        # A row the pipeline flagged nothing on carries none of them.
+        for code in ("G1-NAME-013", "G3-CONTACT-010", "G6-CONFIRM-001",
+                     "G7-UNCHANGED-001"):
+            assert code not in cells[3]
+
+    @pytest.mark.asyncio
+    async def test_issues_column_never_reads_provenance_for_g7(self, client):
+        """G7-UNCHANGED-001 comes from `Flag Codes` and from nothing else.
+
+        `/issues` used to re-derive `low-confidence-unchanged` from
+        `Name 1 / Name 2 Provenance` when the column was empty. That path is
+        deleted. R1 is the case it existed for — an empty column beside an
+        `input:low` name — and it now raises nothing: `render` puts the token
+        in the column, so a row without it is a row the pipeline did not raise
+        the doubt on. R2 carries the token and does raise it.
+        """
+        data = self._xlsx_bytes(
+            ["Customer", "Name 1", "Flag Codes", "Name 1 Provenance"],
+            ["R1", "Acme Corporation", "", "input:low"],
+            ["R2", "Beta Industries", "low-confidence-unchanged", "input:low"],
+            ["R3", "Gamma Labs", "", "ror:verified"],
+        )
+        resp = await client.post("/issues", files=self._xlsx_upload(data))
+        assert resp.status_code == 200
+        ws = load_workbook(io.BytesIO(resp.content)).active
+        cells = [([c.value for c in row][-1] or "") for row in ws.iter_rows(min_row=2)]
+        assert "G7-UNCHANGED-001" not in cells[0]
+        assert "G7-UNCHANGED-001" in cells[1]
+        assert "G7-UNCHANGED-001" not in cells[2]
+
+    @pytest.mark.asyncio
+    async def test_issues_raises_nothing_when_the_flag_codes_column_is_absent(
+        self, client,
+    ):
+        """No column, no flag-derived codes — not even from a provenance
+        column that is present and says `low`."""
+        data = self._xlsx_bytes(
+            ["Customer", "Name 1", "Name 1 Provenance", "Name 2 Provenance"],
+            ["R1", "Acme Corporation", "input:low", "input:low"],
+        )
+        resp = await client.post("/issues", files=self._xlsx_upload(data))
+        assert resp.status_code == 200
+        ws = load_workbook(io.BytesIO(resp.content)).active
+        issues = ([c.value for c in ws[2]][-1] or "")
+        assert "G7-UNCHANGED-001" not in issues
+        assert "G6-CONFIRM-001" not in issues
+
+    def test_the_export_writes_the_derived_token_into_flag_codes(self):
+        """The other half of the same rule: the column `/issues` now trusts
+        has to carry the token. `render` computes it; this is the assertion
+        that it survives the response model and the cell serialiser."""
+        import time
+
+        from api.models import EnrichmentRecord, EnrichmentResult
+        from api.routes import _build_output_xlsx
+        from enrichment.orchestrator import _init_result, finalise
+
+        result = _init_result(EnrichmentRecord(
+            record_id="LOW_1", country="US", name1="Wexner Med Ctr",
+            name2="Radiology", city="Columbus", region="OH",
+        ))
+        out = finalise(result, time.monotonic())
+        record = (
+            out if isinstance(out, EnrichmentResult)
+            else EnrichmentResult.model_validate(dict(out))
+        )
+        assert "low-confidence-unchanged" in record.flag_codes
+
+        ws = load_workbook(io.BytesIO(_build_output_xlsx([record]))).active
+        headers = [c.value for c in ws[1]]
+        row = [c.value for c in ws[2]]
+        codes = row[headers.index("Flag Codes")] or ""
+        assert "low-confidence-unchanged" in codes
+        assert row[headers.index("Flag for Review")] is True
+
+    @pytest.mark.asyncio
+    async def test_raw_input_never_gets_a_flag_derived_code(self, client):
+        """A file with neither a Flag Codes nor a provenance column is a raw
+        audit, and the question was never asked of it."""
+        data = self._xlsx_bytes(
+            ["Customer", "Name 1", "Name 2"],
+            ["R1", "E004120188", "10901 Roosevelt Blvd N"],
+        )
+        resp = await client.post("/issues", files=self._xlsx_upload(data))
+        assert resp.status_code == 200
+        ws = load_workbook(io.BytesIO(resp.content)).active
+        issues = ([c.value for c in ws[2]][-1] or "")
+        for code in ("G6-RESOLVE-001", "G6-CONFIRM-001", "G7-UNCHANGED-001"):
+            assert code not in issues
+
+    @pytest.mark.asyncio
+    async def test_issues_compare_segments_on_remedy_and_raised(self, client):
+        """The three blocks are decided per code, from `remedy` and `raised`.
+
+        One record carrying one of each: a rule-fixable defect that the
+        pipeline resolved (G1-CROSS-001, remedy=rule) is the only thing the
+        percentage sees; a steward-only defect that survives (G2-VAL-001,
+        remedy=steward) is expected persistence, not an unreduced defect;
+        and a code the raw file could not have carried (G6-CONFIRM-001,
+        raised=enriched) is absent before and present after, which is normal
+        rather than a regression.
+
+        G2-VAL-001 is the case the old group rule got wrong: it sits in G2
+        beside G2-VAL-007, which a rule does fix, so no group membership
+        could put one in the metric and keep the other out.
+        """
+        # Before: Name 2 holds an address (G1-CROSS-001, rule) and Name 1 is
+        # blank (G2-VAL-001, steward).
+        original = self._xlsx_bytes(
+            ["Customer", "Name 1", "Name 2", "Country/Region Key"],
+            ["R1", "", "10901 Roosevelt Blvd N", "US"],
+        )
+        # After: the address is out of the name block, Name 1 is still blank
+        # (nothing automated supplies it), and enrichment wrote a website it
+        # could not corroborate.
         enriched = self._xlsx_bytes(
-            ["record_id", "Name 1", "Name 2", "Tax Jurisdiction", "Language Key",
-             "Country/Region Key", "Flag for Review", "Flag Reason"],
-            ["R1", "Acme Corporation", "Sales Department", "", "", "US",
-             "TRUE", "domain-unverified"],
+            ["record_id", "Name 1", "Name 2", "Country/Region Key", "Flag Codes"],
+            ["R1", "", "Sales Department", "US", "domain-unverified"],
         )
         resp = await client.post(
             "/issues/compare",
@@ -550,17 +958,16 @@ class TestRoutes:
         wb = load_workbook(io.BytesIO(resp.content))
         summary = self._summary(wb["Summary"])
 
-        # The reduction block sees only the G1 defect: 1 before, 0 after, 100%.
+        # The reduction block sees only the rule-fixable defect.
         assert summary["Reduced: issues before"] == 1
         assert summary["Reduced: issues after"] == 0
         assert summary["Reduction %"] == 100.0
-        # G7 fired, and did not enter the reduction block.
+        # The steward-only defect persisted, and is reported as such.
+        assert summary["Expected to persist: issues before"] == 1
+        assert summary["Expected to persist: issues after"] == 1
+        assert summary["Expected to persist: persisted as expected"] == 1
+        # The enrichment-raised code did not enter either figure above.
         assert summary["Verification: records requiring verification"] == 1
-        # Both G6 codes persisted, and are reported as such rather than as
-        # unreduced defects.
-        assert summary["Expected to persist: issues before"] == 2
-        assert summary["Expected to persist: issues after"] == 2
-        assert summary["Expected to persist: persisted as expected"] == 2
 
         rows = {
             row[0]: row
@@ -569,9 +976,12 @@ class TestRoutes:
             )
             if row and isinstance(row[0], str) and row[0].startswith("G")
         }
-        assert rows["G2-VAL-003"][2:4] == ["G6", "Expected to persist"]
-        assert rows["G7-VERIFY-001"][2:4] == ["G7", "Verification"]
-        assert rows["G1-CROSS-001"][2:4] == ["G1", "Reduced"]
+        assert rows["G1-CROSS-001"][3] == "Reduced"
+        assert rows["G2-VAL-001"][3] == "Expected to persist"
+        assert rows["G6-CONFIRM-001"][3] == "Verification"
+        # G2-VAL-001 and G1-CROSS-001 land in different blocks; the group
+        # column shows they are not separated by group.
+        assert rows["G2-VAL-001"][2] == "G2"
 
     @pytest.mark.asyncio
     async def test_issues_compare_rejects_non_xlsx(self, client):

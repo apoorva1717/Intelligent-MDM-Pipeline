@@ -1,0 +1,91 @@
+{
+ "domain": "entity:q94259388",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q94259388",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "2020 COVID-19 pandemic in Contra Costa County"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "COVID-19 pandemic in Contra Costa County, California"
+    },
+    {
+     "language": "en",
+     "value": "2020 coronavirus outbreak in Contra Costa County, California"
+    },
+    {
+     "language": "en",
+     "value": "2020 COVID-19 pandemic in Contra Costa County, California"
+    },
+    {
+     "language": "en",
+     "value": "2020 Contra Costa County COVID-19 pandemic"
+    },
+    {
+     "language": "en",
+     "value": "Contra Costa County COVID-19 pandemic"
+    },
+    {
+     "language": "en",
+     "value": "2020 COVID pandemic in Contra Costa County"
+    },
+    {
+     "language": "en",
+     "value": "2020 COVID-19 pandemic in Contra Costa County, United States of America"
+    },
+    {
+     "language": "en",
+     "value": "COVID-19 pandemic in Contra Costa County, United States of America"
+    },
+    {
+     "language": "en",
+     "value": "2020 COVID-19 pandemic in Contra Costa County, United States"
+    },
+    {
+     "language": "en",
+     "value": "COVID-19 pandemic in Contra Costa County, United States"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 3241045,
+        "id": "Q3241045"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

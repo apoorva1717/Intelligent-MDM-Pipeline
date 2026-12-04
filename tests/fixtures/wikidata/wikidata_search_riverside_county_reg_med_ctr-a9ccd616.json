@@ -1,0 +1,11 @@
+{
+ "domain": "search:riverside county reg med ctr",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Riverside County Reg Med Ctr"
+  },
+  "search": [],
+  "success": 1
+ }
+}

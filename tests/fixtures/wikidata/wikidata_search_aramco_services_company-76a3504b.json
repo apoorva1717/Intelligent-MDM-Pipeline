@@ -1,0 +1,32 @@
+{
+ "domain": "search:aramco services company",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Aramco Services Company"
+  },
+  "search": [
+   {
+    "id": "Q141866379",
+    "title": "Q141866379",
+    "pageid": 135441741,
+    "concepturi": "http://www.wikidata.org/entity/Q141866379",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q141866379",
+    "display": {
+     "label": {
+      "value": "ARAMCO SERVICES COMPANY",
+      "language": "en"
+     }
+    },
+    "label": "ARAMCO SERVICES COMPANY",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "ARAMCO SERVICES COMPANY"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

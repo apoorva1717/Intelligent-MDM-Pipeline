@@ -440,3 +440,52 @@ class TestLeiOrchestration:
         assert summary.lei_attempts == 1
         assert summary.lei_hits_exact == 1
         assert summary.tier1_lei_count == 1
+
+
+class TestOneWordNames:
+    """A one-word name accepts only the registry's own word."""
+
+    def test_a_one_letter_different_code_is_refused(self):
+        """UTSWMC (UT Southwestern Medical Center) scored 90.9 against
+        UTWMC LLC, an unrelated Austin company."""
+        records = [_rec("549300LWN6O8WGCBBQ56", "UTWMC LLC", "US")]
+        fields, _, refusal = _best_verified_candidate("UTSWMC", records, 88.0, "US")
+        assert fields is None
+        assert refusal == "single_token_inexact"
+
+    @pytest.mark.parametrize("name", ["PFIZER", "Pfizer Inc", "pfizer inc."])
+    def test_the_same_word_with_or_without_a_legal_form_still_matches(self, name):
+        records = [_rec("PFIZERINCLEI0000000X", "PFIZER INC.", "US")]
+        fields, _, refusal = _best_verified_candidate(name, records, 88.0, "US")
+        assert refusal is None
+        assert fields is not None and fields["lei_id"] == "PFIZERINCLEI0000000X"
+
+    @pytest.mark.parametrize("name, registry", [
+        ("Lubrizol Corporation", "THE LUBRIZOL CORPORATION"),
+        ("Exxonmobil Corp", "EXXON MOBIL CORPORATION"),
+        ("WALGREENS", "Walgreen Co."),
+        ("Merck", "MERCK & CO., INC."),
+        ("ExxonMobil Corporation", "EXXONMOBIL OIL CORPORATION"),
+    ])
+    def test_spelling_conventions_are_not_a_different_name(self, name, registry):
+        """Measured on the US exports: these were lost by a strict
+        word-for-word rule, and each is the right company."""
+        records = [_rec("549300ABCDEFGHIJKL99", registry, "US")]
+        fields, _, refusal = _best_verified_candidate(name, records, 88.0, "US")
+        assert refusal != "single_token_inexact"
+
+    @pytest.mark.parametrize("name, registry", [
+        ("Janssen", "JANSEN LLC"),
+        ("Alexion", "Alexin, LLC"),
+        ("SEMATECH", "SEMTECH CORPORATION"),
+        ("Transaera, Inc.", "Transaero, Inc."),
+    ])
+    def test_one_letter_off_is_another_company(self, name, registry):
+        records = [_rec("549300ABCDEFGHIJKL98", registry, "US")]
+        fields, _, refusal = _best_verified_candidate(name, records, 88.0, "US")
+        assert fields is None and refusal == "single_token_inexact"
+
+    def test_multi_word_names_are_untouched(self):
+        records = [_rec("549300ABCDEFGHIJKL12", "LOCKHEED MARTIN CORPORATION", "US")]
+        fields, _, _ = _best_verified_candidate("Lockheed Martin Corp", records, 88.0, "US")
+        assert fields is not None

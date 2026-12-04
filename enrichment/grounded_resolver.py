@@ -46,6 +46,7 @@ field's proposal, and the record's own original value, are untouched.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field as dc_field
 from typing import Any, Sequence
 
@@ -68,8 +69,9 @@ from llm.prompts import (
 from search.base import SearchClient, SearchResult
 from search.page_fetcher import PageContent, PageFetcher
 from utils.cache import BatchCache, cached_serp
+from utils.name_identity import DIFFERENT, classify_name_change
 from utils.text_utils import (
-    canonical_preserves_identity,
+    expand_abbreviations,
     looks_like_research_institution,
 )
 
@@ -181,6 +183,11 @@ class GroundedProposal:
     registry_response: dict[str, Any] | None = None
     evidence_index: int | None = None
     source_url: str | None = None
+    #: `same` | `undecidable` — the identity verdict for `proposed` against
+    #: the value the record supplied. `different` never becomes a proposal;
+    #: it is refused below and travels in `dropped` / `suggestions` so the
+    #: flag can name it. Read by the caller to decide flag selectivity.
+    verdict: str = "same"
 
     @property
     def from_registry(self) -> bool:
@@ -210,6 +217,13 @@ class GroundedResult:
     #: The record keeps its original value for these; nothing else changes.
     dropped: dict[str, str] = dc_field(default_factory=dict)
 
+    #: field → the refused proposal, verbatim. A refusal is a decision about
+    #: the FIELD, never a reason to destroy what the model said: the caller
+    #: renders this into the flag detail so a reviewer sees the candidate the
+    #: pipeline declined and can accept it in one step. Before §1 this text
+    #: existed only in a log line.
+    suggestions: dict[str, str] = dc_field(default_factory=dict)
+
     #: field → the model's proposal, for fields where the proposal REPRODUCED
     #: the value the record already held and no registry improved on it.
     #:
@@ -226,6 +240,11 @@ class GroundedResult:
     #: returning that answer. The caller hands it to `_canonical_proposal`, the
     #: field that decision already reads.
     confirmed: dict[str, str] = dc_field(default_factory=dict)
+    #: The evidence item behind each confirmation — ``field -> source_url``.
+    #: A confirmation is a PAGE READ agreeing with the record, and without the
+    #: URL the caller cannot say so: it could record that the lane agreed, but
+    #: not what a reviewer should open to see why.
+    confirmed_source: dict[str, str] = dc_field(default_factory=dict)
 
     query: str = ""
     evidence: list[EvidenceItem] = dc_field(default_factory=list)
@@ -242,6 +261,39 @@ class GroundedResult:
         either, and the caller must not describe the record as a passthrough
         that found nothing when the model independently reproduced its name."""
         return self.wrote_anything or bool(self.confirmed)
+
+
+def _flatten_for_containment(text: Any) -> str:
+    """*text* reduced to the form the containment test compares on.
+
+    Casefolded, punctuation dropped or turned into a gap (see below), and
+    whitespace collapsed. Those are the only three differences a verbatim
+    answer is allowed: the model may recase, repunctuate or rewrap what it
+    copied. It may not add a word.
+    """
+    if text is None:
+        return ""
+    # Periods and apostrophes sit INSIDE a word — "V.A." is the same token as
+    # "VA", "St. Mary's" the same as "St Marys" — so they are removed rather
+    # than turned into a gap. Every other mark separates, and becomes one.
+    flat = re.sub(r"[.\u2019\']", "", str(text).casefold())
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", flat)).strip()
+
+
+def _appears_in(value: str, haystack: str) -> bool:
+    """True when *value* appears verbatim in the rendered evidence.
+
+    Substring, not fuzzy, and deliberately so. The prompt tells the model to
+    copy the name from the evidence; a proposal that is merely CLOSE to
+    something in the evidence is a proposal the model composed, and the whole
+    point of the grounded lane is that it does not do that. Loosening this to
+    a ratio would re-admit exactly the value it exists to catch:
+    "Veterans Affairs Medical Center Redding" scores well against evidence
+    holding "Veterans Affairs" and "Redding VA Clinic" while naming an
+    institution that appears in neither.
+    """
+    flat = _flatten_for_containment(value)
+    return bool(flat) and flat in haystack
 
 
 def _clean(value: Any) -> str | None:
@@ -282,12 +334,16 @@ def build_query(
 ) -> str:
     """The one SERP query, built from the record's own identifying material.
 
-    Name 1 quoted (it is the subject), the department's *core* subject added
-    unquoted via ``clean_name2_phrase`` — the same reduction the search-term
-    derivation uses, so "Department of Chemistry" contributes "Chemistry"
-    rather than three structural words the index will match everywhere — and
-    the city/state as disambiguating context, which is what separates the
+    Name 1 as the subject, the department's *core* subject added via
+    ``clean_name2_phrase`` — the same reduction the search-term derivation
+    uses, so "Department of Chemistry" contributes "Chemistry" rather than
+    three structural words the index will match everywhere — and the
+    city/state as disambiguating context, which is what separates the
     University of Melbourne in Australia from the one in Florida.
+
+    Name 1 quoted (it is the subject), the department's *core* subject added
+    unquoted via ``clean_name2_phrase``, and the city/state as disambiguating
+    context.
     """
     parts: list[str] = []
     subject = (name1 or "").strip()
@@ -310,7 +366,9 @@ async def _gather_evidence(
     cache: BatchCache,
     country_code: str | None,
 ) -> tuple[list[EvidenceItem], str | None]:
-    """``(evidence, degraded_reason)``. One SERP call, up to three fetches."""
+    """``(evidence, degraded_reason)``. One or two SERP calls, up to three fetches.
+
+    """
     results: list[SearchResult] = await cached_serp(
         cache, search_client, query,
         num_results=NUM_RESULTS, country=country_code,
@@ -345,6 +403,92 @@ async def _gather_evidence(
         return items, "all_fetches_failed"
 
     return items, None
+
+
+def build_site_query(name2: str | None, domain: str | None) -> str | None:
+    """The department search restricted to the organisation's own website.
+
+    ``<the line, abbreviations written out> site:<domain>``. The organisation
+    needs no naming here — the site is the organisation — and a page on its
+    own site states the unit in the organisation's own wording, which is the
+    wording the lane exists to find. None when there is no department line or
+    no domain to restrict to.
+    """
+    unit = (expand_abbreviations(name2 or "") or (name2 or "")).strip()
+    host = (domain or "").strip().lower().rstrip(".")
+    if not unit or not host:
+        return None
+    return f"{unit} site:{host}"
+
+
+def _on_domain(url: str | None, domain: str) -> bool:
+    """True when *url* is on *domain* or one of its subdomains."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(url or "").hostname or "").lower().rstrip(".")
+    domain = domain.lower().rstrip(".")
+    return bool(host) and (host == domain or host.endswith("." + domain))
+
+
+async def _gather_evidence_site_first(
+    record_id: str,
+    name2: str | None,
+    prefer_domain: str | None,
+    open_query: str,
+    search_client: SearchClient,
+    page_fetcher: PageFetcher,
+    cache: BatchCache,
+    country_code: str | None,
+) -> tuple[list[EvidenceItem], str | None, str]:
+    """``(evidence, degraded_reason, the query that produced it)``.
+
+    The organisation's own site is asked first. An open search for
+    "<organisation> <unit> <city>" returns whoever ranks for those words —
+    "County of Sacramento" + "Dept of Public Health" came back with San
+    Joaquin County's health department — and a page on another site is weaker
+    evidence of what THIS organisation calls its unit even when it is about
+    the right one. Only results on the domain are kept. When the site search
+    finds nothing readable the open query runs exactly as before, so a unit
+    with its own website (a hospital of a university, an affiliated
+    institute) is still found.
+    """
+    site_query = build_site_query(name2, prefer_domain)
+    if site_query and prefer_domain:
+        results: list[SearchResult] = await cached_serp(
+            cache, search_client, site_query,
+            num_results=NUM_RESULTS, country=country_code,
+        )
+        on_site = [r for r in results or [] if _on_domain(r.url, prefer_domain)]
+        items: list[EvidenceItem] = []
+        for position, hit in enumerate(on_site[:MAX_FETCHES]):
+            item = EvidenceItem(
+                index=position,
+                url=hit.url,
+                serp_title=(hit.title or "").strip(),
+                serp_snippet=(hit.snippet or "").strip(),
+            )
+            try:
+                item.page = await page_fetcher.fetch_page_content(hit.url)
+            except Exception as exc:  # noqa: BLE001 — a fetch must not fail a record
+                logger.info(
+                    "[%s] Grounded resolver: fetch raised for %s: %s",
+                    record_id, hit.url[:80], exc,
+                )
+                item.page = None
+            items.append(item)
+        if any(item.fetched for item in items):
+            return items, None, site_query
+        logger.info({
+            "record_id": record_id,
+            "step": "grounded_site_search_empty",
+            "query": site_query,
+            "results": len(results or []),
+            "on_domain": len(on_site),
+        })
+    items, reason = await _gather_evidence(
+        record_id, open_query, search_client, page_fetcher, cache, country_code,
+    )
+    return items, reason, open_query
 
 
 async def _re_verify(
@@ -485,12 +629,27 @@ async def run_grounded_resolver(
     lei_client: Any,
     cache: BatchCache,
     settings: Settings,
+    prefer_domain: str | None = None,
+    supplied_evidence: list[EvidenceItem] | None = None,
+    supplied_extraction: dict[str, Any] | None = None,
 ) -> GroundedResult:
     """Resolve one record against the open web, then against the registries.
 
     ``name1_registry_ids`` are the identifiers Name 1 already holds (its
     ``ror_id`` / ``lei_id``, plus anything this run has just attached). A
     Name 2 match against one of them is refused — see :func:`_re_verify`.
+
+    ``prefer_domain`` — the organisation's own website, when one passed the
+    ownership guard. The search is then asked on that site first
+    (:func:`_gather_evidence_site_first`).
+
+    ``supplied_evidence`` + ``supplied_extraction`` — the Sol resolver's
+    entry. The record call has already searched and answered; its cited pages
+    were fetched by the caller and arrive here as the evidence, and its answer
+    arrives in this lane's own reply shape. Neither the search nor the reader
+    runs. Everything after them does, unchanged: the address guard, the
+    containment guard (the name must be written in the evidence), the
+    identity verdict and the registry re-verification.
     """
     result = GroundedResult()
 
@@ -503,41 +662,65 @@ async def run_grounded_resolver(
         return result
 
     result.query = build_query(name1, name2, city, state)
-    evidence, reason = await _gather_evidence(
-        record_id, result.query, search_client, page_fetcher, cache,
-        country_code,
-    )
-    result.evidence = evidence
-    if reason:
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_degraded",
-            "reason": reason,
-            "query": result.query,
-        })
-        result.degraded = True
-        result.degraded_reason = reason
-        return result
+    # The proposal an earlier lane could not confirm, asked as its own search.
+    # It is a lead, not an answer — the containment guard still requires the
+    # model's reply to appear in whatever comes back.
+    hint_query = None
+    if supplied_evidence is not None and supplied_extraction is not None:
+        # The Sol resolver's entry: the search and the read have happened.
+        evidence = list(supplied_evidence)
+        for position, item in enumerate(evidence):
+            item.index = position
+        result.query = "sol:record-call"
+        result.evidence = evidence
+        rendered_evidence = "\n".join(item.render() for item in evidence)
+        extraction = dict(supplied_extraction)
+    else:
+        if prefer_domain and name2 and name2.strip():
+            evidence, reason, result.query = await _gather_evidence_site_first(
+                record_id, name2, prefer_domain, result.query,
+                search_client, page_fetcher, cache, country_code,
+            )
+        else:
+            evidence, reason = await _gather_evidence(
+                record_id, result.query, search_client, page_fetcher, cache,
+                country_code,
+            )
+        result.evidence = evidence
+        if reason:
+            logger.info({
+                "record_id": record_id,
+                "step": "grounded_degraded",
+                "reason": reason,
+                "query": result.query,
+            })
+            result.degraded = True
+            result.degraded_reason = reason
+            return result
 
-    user_prompt = GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE.format(
-        name1=name1 or "not recorded",
-        name2=name2 or "not recorded",
-        city=city or "not recorded",
-        state=state or "not recorded",
-        country=country or "not recorded",
-        evidence="\n".join(item.render() for item in evidence),
-    )
-    try:
-        extraction = await llm_client.extract_json(
-            GROUNDED_RESOLVER_SYSTEM_PROMPT, user_prompt, temperature=0.0,
+        # Rendered once: the string the model is shown IS the string its
+        # answer must appear in, and building it twice would let the two
+        # drift.
+        rendered_evidence = "\n".join(item.render() for item in evidence)
+        user_prompt = GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE.format(
+            name1=name1 or "not recorded",
+            name2=name2 or "not recorded",
+            city=city or "not recorded",
+            state=state or "not recorded",
+            country=country or "not recorded",
+            evidence=rendered_evidence,
         )
-    except Exception:
-        logger.exception(
-            "[%s] Grounded resolver: LLM call failed", record_id,
-        )
-        result.degraded = True
-        result.degraded_reason = "llm_failed"
-        return result
+        try:
+            extraction = await llm_client.extract_json(
+                GROUNDED_RESOLVER_SYSTEM_PROMPT, user_prompt, temperature=0.0,
+            )
+        except Exception:
+            logger.exception(
+                "[%s] Grounded resolver: LLM call failed", record_id,
+            )
+            result.degraded = True
+            result.degraded_reason = "llm_failed"
+            return result
 
     result.ran = True
     result.reasoning = str(extraction.get("reasoning") or "")
@@ -579,17 +762,41 @@ async def run_grounded_resolver(
     # "Liberty Health Sciences" is how a wrong entity acquires a real
     # identifier, which is the one outcome worse than not resolving.
     originals = {"name1": name1, "name2": name2}
+    evidence_haystack = _flatten_for_containment(rendered_evidence)
+    verdicts: dict[str, str] = {}
     for field in list(proposals):
         value = proposals[field]
         if _is_address_like_name(value, street):
             result.dropped[field] = "address_like"
+            result.suggestions[field] = value
             del proposals[field]
             continue
-        if field == "name1" and not canonical_preserves_identity(
-            originals.get(field), value,
-        ):
-            result.dropped[field] = "identity_not_preserved"
+        # The lane's contract, enforced rather than trusted. The model is
+        # handed the evidence and told to copy the name out of it; nothing
+        # checked that it had. Two S3 rows sharing an address and differing
+        # only in the case of their input got "Redding VA Clinic" — which the
+        # evidence states — and "Veterans Affairs Medical Center Redding",
+        # which it does not: the model assembled it from "Veterans Affairs"
+        # and the place name, and it named an institution that does not exist.
+        # A composed name is not a grounded answer, whatever it scores against
+        # the record.
+        if not _appears_in(value, evidence_haystack):
+            result.dropped[field] = "not_in_evidence"
+            result.suggestions[field] = value
             del proposals[field]
+            continue
+        if field == "name1":
+            # Three verdicts, not a boolean (§1b). `same` and `undecidable`
+            # both proceed — an input full of opaque codes ("VA MC West LA
+            # Visn 22") leaves tokens the canonical name cannot account for,
+            # and that is an unanswered question, not a contradiction. Only
+            # `different` refuses, and even then the proposal is kept so the
+            # flag can carry it.
+            verdicts[field] = classify_name_change(originals.get(field), value)
+            if verdicts[field] == DIFFERENT:
+                result.dropped[field] = "identity_not_preserved"
+                result.suggestions[field] = value
+                del proposals[field]
     for field, why in result.dropped.items():
         logger.info({
             "record_id": record_id,
@@ -645,6 +852,7 @@ async def run_grounded_resolver(
                     registry_response=res,
                     evidence_index=idx,
                     source_url=item.url if item else None,
+                    verdict=verdicts.get(field, "same"),
                 )
                 setattr(result, field, proposal)
                 if field == "name1":
@@ -668,6 +876,8 @@ async def run_grounded_resolver(
         incumbent = originals.get(field)
         if incumbent and normalize_key(incumbent) == normalize_key(value):
             result.confirmed[field] = value
+            if item is not None and item.url:
+                result.confirmed_source[field] = item.url
             logger.info({
                 "record_id": record_id,
                 "step": "grounded_confirmed_input",
@@ -688,6 +898,7 @@ async def run_grounded_resolver(
             self_reported=self_reported,
             evidence_index=idx,
             source_url=item.url if item else None,
+            verdict=verdicts.get(field, "same"),
         ))
         logger.info({
             "record_id": record_id,

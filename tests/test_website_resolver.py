@@ -1063,3 +1063,415 @@ class TestShippingTheUnverifiedDomain:
 
     def test_no_candidate_writes_nothing(self):
         assert self._ship().get("domain") in (None, "")
+
+
+# ---------------------------------------------------------------------------
+# §3 — the lane retries the next candidate after a refusal
+# ---------------------------------------------------------------------------
+
+class TestTheLaneRetriesTheNextCandidate:
+    """Record 13333947, "ORCHARD LAB CORP" in West Bloomfield MI.
+
+    The SERP returned `orchard-labs.com` at position 1 and `labcorp.com` at
+    position 2, and the ranker preferred labcorp: `_significant_tokens` drops
+    the generic "lab", so the correct site's own `labs` label reads as a
+    foreign brand word (rank 1, demoted) while `lab**corp**.com` matches the
+    surviving token `corp` cleanly (rank 2, chosen). The ownership guard then
+    declined labcorp — correctly, nothing tied it to the record — and the lane
+    stopped, with the right answer sitting at position 1 of the same results.
+
+    Selection ranks; it does not verify. When the two disagree the lane now
+    walks on to the next candidate in the SAME order, through the SAME guard.
+    """
+
+    RESULTS = [
+        _sr("Orchard Laboratories: Home", "https://orchard-labs.com/"),
+        _sr("Laboratory Testing in Farmington 48334",
+            "https://locations.labcorp.com/mi/farmington/1784/"),
+        _sr("Contact Us", "https://orchard-labs.com/contact-us/"),
+        _sr("ORCHARD LABORATORIES - Updated August 2026",
+            "https://www.yelp.com/biz/orchard-laboratories-west-bloomfield"),
+    ]
+
+    def test_the_runner_up_is_offered_in_ranked_order(self):
+        res = select_website_from_serp(
+            "ORCHARD LAB CORP", self.RESULTS, "company",
+            country="US", city="WEST BLOOMFIELD",
+        )
+        # Selection itself is UNCHANGED — labcorp still wins the ranking.
+        assert res.url == "https://locations.labcorp.com"
+        # …and the site the guard will actually tie to the record is now
+        # reachable behind it.
+        assert res.alternates == ("https://orchard-labs.com",)
+
+    def test_a_blacklisted_host_is_never_an_alternate(self):
+        res = select_website_from_serp(
+            "ORCHARD LAB CORP", self.RESULTS, "company",
+            country="US", city="WEST BLOOMFIELD",
+        )
+        assert not any("yelp" in a for a in res.alternates)
+
+    def test_alternates_are_deduplicated_by_host(self):
+        """Three of the four results are the same site."""
+        res = select_website_from_serp(
+            "ORCHARD LAB CORP", self.RESULTS, "company",
+            country="US", city="WEST BLOOMFIELD",
+        )
+        hosts = [a.split("//", 1)[-1] for a in res.alternates]
+        assert len(hosts) == len(set(hosts))
+
+    def test_a_rank_0_candidate_is_never_an_alternate(self):
+        """Rank 0 is "the name only overlaps the TITLE" — too weak to trust as
+        a first choice, and no stronger as a second."""
+        results = [
+            _sr("Orchard Laboratories: Home", "https://orchard-labs.com/"),
+            _sr("ORCHARD LABORATORIES CORP Company Overview",
+                "https://leadiq.com/c/orchard-laboratories-corp/61608d"),
+        ]
+        res = select_website_from_serp(
+            "ORCHARD LAB CORP", results, "company",
+            country="US", city="WEST BLOOMFIELD",
+        )
+        assert not any("leadiq" in a for a in res.alternates)
+
+    def test_the_attempt_bound_is_three(self):
+        """A ten-candidate result set offers at most two runners-up, so the
+        lane makes at most three attempts."""
+        from enrichment.orchestrator import _DOMAIN_MAX_ATTEMPTS
+
+        results = [
+            _sr(f"Orchard Laboratories {i}", f"https://orchard-labs-{i}.com/")
+            for i in range(10)
+        ]
+        res = select_website_from_serp(
+            "ORCHARD LABORATORIES", results, "company",
+            country="US", city="WEST BLOOMFIELD",
+        )
+        attempted = (res.url, *res.alternates)[:_DOMAIN_MAX_ATTEMPTS]
+        assert len(attempted) == 3
+        assert _DOMAIN_MAX_ATTEMPTS == 3
+
+    def test_a_single_candidate_offers_no_alternates(self):
+        """The unchanged case: one candidate, one attempt, same as before."""
+        res = select_website_from_serp(
+            "ORCHARD LAB CORP",
+            [_sr("Orchard Laboratories: Home", "https://orchard-labs.com/")],
+            "company", country="US", city="WEST BLOOMFIELD",
+        )
+        assert res.url == "https://orchard-labs.com"
+        assert res.alternates == ()
+
+
+class TestTheRetryAddsAttemptsNotAcceptances:
+    """The safety property. Every retried candidate goes through the same
+    guard chain, so a record whose candidates all fail ends exactly where it
+    ended before the retry existed — no domain, and the flag naming the first
+    refusal."""
+
+    @staticmethod
+    def _attempts(monkeypatch, decisions):
+        """Drive the lane's loop with a scripted `_apply_domain`, recording the
+        candidates it was asked about."""
+        from utils.domain_resolver import DomainDecision
+        import enrichment.orchestrator as O
+
+        seen: list[str] = []
+        answers = list(decisions)
+
+        def fake(result, candidate_url, **kw):
+            seen.append(candidate_url)
+            accept = answers.pop(0) if answers else False
+            if accept:
+                return DomainDecision(
+                    domain="orchard-labs.com",
+                    website_url=candidate_url, verified_by="name",
+                )
+            return DomainDecision(rejected=True, rejected_by="conditions",
+                                  candidate=candidate_url)
+
+        monkeypatch.setattr(O, "_apply_domain", fake)
+        return seen
+
+    def test_every_candidate_refused_leaves_no_domain(self, monkeypatch):
+        from utils.domain_resolver import DomainDecision
+        import enrichment.orchestrator as O
+
+        seen = self._attempts(monkeypatch, [False, False, False])
+        result: dict = {}
+        for url in ("https://a.com", "https://b.com", "https://c.com")[
+            :O._DOMAIN_MAX_ATTEMPTS
+        ]:
+            decision = O._apply_domain(result, url)
+            if decision.accepted:
+                break
+        assert seen == ["https://a.com", "https://b.com", "https://c.com"]
+        assert not result.get("domain")
+
+    def test_the_loop_stops_at_the_first_acceptance(self, monkeypatch):
+        import enrichment.orchestrator as O
+
+        seen = self._attempts(monkeypatch, [False, True, False])
+        for url in ("https://a.com", "https://b.com", "https://c.com"):
+            if O._apply_domain({}, url).accepted:
+                break
+        # The third candidate is never consulted — a retry is a fallback, not
+        # a sweep.
+        assert seen == ["https://a.com", "https://b.com"]
+
+
+class TestARefusedRetryDoesNotRewriteWhichCandidateTheRecordIsAbout:
+    """The regression the first cut of §3 shipped, caught by its own gate.
+
+    `_apply_domain` records every refusal as `_domain_unverified`, so walking
+    a candidate list overwrote the marker each time and left it naming the
+    LAST — worst-ranked — candidate. That is what `_ship_unverified_domain`
+    publishes, so 23 rows moved onto a worse domain than they had before the
+    retry existed: `merck.com` -> `merckhelps.com` (a patient-assistance
+    programme), `rowan.edu` -> `medschoolinsiders.com` (a third-party blog),
+    `eminentmedicalcenter.com` -> `visitsaltlake.com` (a tourism board).
+
+    The ranker's first choice is restored when every candidate is refused, and
+    the ordered list is handed to the page read — the one stage that can tell
+    these apart with evidence.
+    """
+
+    def test_the_first_refused_candidate_is_the_one_remembered(self):
+        from utils.domain_resolver import DomainDecision
+
+        # What the loop leaves behind: three refusals, marker on the last.
+        result: dict = {}
+        for host in ("merck.com", "merckmedicalportal.com", "merckhelps.com"):
+            result["_domain_unverified"] = host   # `_apply_domain`'s behaviour
+        assert result["_domain_unverified"] == "merckhelps.com"
+
+        # …and what the fix restores.
+        refused = ["merck.com", "merckmedicalportal.com", "merckhelps.com"]
+        result["_domain_unverified"] = refused[0]
+        result["_domain_candidates"] = refused
+        assert result["_domain_unverified"] == "merck.com"
+
+    def test_the_candidate_list_is_kept_in_ranked_order(self):
+        res = select_website_from_serp(
+            "ORCHARD LAB CORP",
+            TestTheLaneRetriesTheNextCandidate.RESULTS, "company",
+            country="US", city="WEST BLOOMFIELD",
+        )
+        ordered = (res.url, *res.alternates)
+        assert ordered[0] == "https://locations.labcorp.com"
+        assert ordered[1] == "https://orchard-labs.com"
+
+
+class TestThePageRefutationHasThreeEscapes:
+    """§1 refuses to ship a candidate whose page states a different identity.
+    Three ways a page can state a name sharing no token with the record and
+    still be the record's own site — each one measured on the gate, each one
+    having removed a CORRECT domain."""
+
+    @staticmethod
+    def _refutes(name1, stated, domain):
+        from enrichment.orchestrator import _page_refutes_candidate
+
+        return _page_refutes_candidate({
+            "name1_enriched": name1,
+            "_page_corroboration": {"stated_org_name": stated},
+            "_domain_unverified": domain,
+        })
+
+    def test_a_contraction_still_ships(self):
+        """Scores under the threshold, but the tokens are covered."""
+        assert not self._refutes(
+            "Thermo Fisher Scientific", "Fisher Scientific", "fishersci.com",
+        )
+
+    def test_a_page_stating_the_records_acronym_still_ships(self):
+        """thinksrs.com states "SRS" — that IS Stanford Research Systems."""
+        assert not self._refutes(
+            "Stanford Research Systems Inc", "SRS", "thinksrs.com",
+        )
+
+    def test_a_page_stating_the_acquirer_still_ships(self):
+        """darylflood.com states "The Suddath Companies" — the acquirer. A
+        parent's name on the page is not evidence the SITE is someone
+        else's; the host is evidence it is the record's."""
+        assert not self._refutes(
+            "Daryl Flood Austin, Texas", "The Suddath Companies",
+            "darylflood.com",
+        )
+
+    def test_a_page_stating_the_legal_owner_still_ships(self):
+        assert not self._refutes(
+            "CALM/UCSD", "Regents of the University of California", "ucsd.edu",
+        )
+
+    def test_the_case_the_rule_exists_for_is_still_refuted(self):
+        """labcorp.com passes none of the three: `Labcorp` covers neither
+        `orchard` nor `laboratory`, the record's initials are `ol`, and the
+        host carries neither token."""
+        assert self._refutes(
+            "Orchard Laboratory Corp.", "Labcorp", "labcorp.com",
+        )
+
+
+class TestARegistryMatchNeedsOneAnchor:
+    """Record 13338646 supplied "Adam Technologies" in Union NJ and shipped
+    "Ada Technologies Inc." with LEI 549300FIRKSM1MOM7Y22 at `gleif:verified`,
+    with `name1` not even in `flagged_fields`.
+
+    GLEIF's exact tier found nothing; the fuzzy tier scored 97.0, and the
+    identity gate returned `same` because `utils.name_identity._covers` treats
+    a prefix relation at ANY length as one word — `'adam'.startswith('ada')`.
+    `registry-location-mismatch` (OH vs NJ) did fire, but it is one of the two
+    codes in `ADVISORY_CODES`, so the row was never queued. A different
+    company, verified, silent — while the record's own correct domain
+    (`adam-tech.com`) carried the only name-shaped doubt on the row.
+
+    ONE disagreement is not evidence: a registry holds the incorporation
+    address and the record holds a plant, so a region difference on a match
+    identified BY ITS NAME is geography, and a near-miss name whose region
+    agrees is a spelling variant. TWO disagreements are a different claim.
+    """
+
+    @staticmethod
+    def _fold(a, b):
+        from enrichment.registry_match import separator_fold_exact
+
+        return separator_fold_exact(a, b)
+
+    def test_the_fold_is_word_level_and_never_folds_legal_forms(self):
+        assert self._fold("LAC+USC", "LAC USC")
+        assert self._fold("Harbor-UCLA", "Harbor UCLA")
+        assert self._fold("Bio-Rad Laboratories", "Bio Rad Laboratories")
+        # The case the rule acts on.
+        assert not self._fold("Adam Technologies", "Ada Technologies Inc.")
+        # A WORD of difference is still a difference.
+        assert not self._fold("University of Texas", "University of North Texas")
+        # Legal forms are never folded — `batch_consensus._name_parts` records
+        # why a dedup-GROUPING equivalence must not decide identity ACCEPTANCE.
+        assert not self._fold("Delta Analytical Inc", "Delta Analytical LLC")
+
+    def test_the_prefix_rule_is_what_accepted_the_wrong_company(self):
+        """Pinned so the diagnosis cannot be lost: this is the accepted
+        counterpart to steinen's refusal — one letter, opposite failures."""
+        from utils.name_identity import _covers, classify_name_change
+
+        assert _covers("adam", "ada") is True
+        assert classify_name_change(
+            "Adam Technologies", "Ada Technologies Inc.",
+        ) == "same"
+
+    def test_a_region_contradiction_alone_does_not_refuse(self):
+        """One disagreement. An exact-fold name whose region contradicts is a
+        company that moved states — the advisory's legitimate case, and the
+        reason the advisory exists."""
+        from enrichment.orchestrator import _refuse_region_contradicted_registry_match
+
+        result = {
+            "name1_supplied": "Bio-Rad Laboratories",
+            "name1_enriched": "Bio Rad Laboratories",
+            "lei_id": "LEI123",
+        }
+        _refuse_region_contradicted_registry_match(result, {
+            "step": "registry_location_mismatch", "registry": "GLEIF",
+            "scope": "region", "detail": "states region CA; record says NY",
+        })
+        assert result["name1_enriched"] == "Bio Rad Laboratories"
+        assert result["lei_id"] == "LEI123"
+
+    def test_a_city_contradiction_is_not_a_region_contradiction(self):
+        """A plant against a head office inside one state — Houston/Baytown,
+        the advisory's own worked example."""
+        from enrichment.orchestrator import _refuse_region_contradicted_registry_match
+
+        result = {
+            "name1_supplied": "Adam Technologies",
+            "name1_enriched": "Ada Technologies Inc.",
+            "lei_id": "LEI123",
+        }
+        _refuse_region_contradicted_registry_match(result, {
+            "step": "registry_location_mismatch", "registry": "GLEIF",
+            "scope": "city", "detail": "states city Newark; record says Milford",
+        })
+        assert result["name1_enriched"] == "Ada Technologies Inc."
+        assert result["lei_id"] == "LEI123"
+
+    def test_a_name_near_miss_alone_does_not_refuse(self):
+        """The other single disagreement: no location line at all."""
+        from enrichment.orchestrator import _refuse_region_contradicted_registry_match
+
+        result = {
+            "name1_supplied": "Adam Technologies",
+            "name1_enriched": "Ada Technologies Inc.",
+            "lei_id": "LEI123",
+        }
+        _refuse_region_contradicted_registry_match(result, None)
+        assert result["name1_enriched"] == "Ada Technologies Inc."
+        assert result["lei_id"] == "LEI123"
+
+
+class TestAWithdrawnMatchTakesItsDependentsWithIt:
+    """13104777 shipped `domain = aws.org` at **`ror:verified`** after its ROR
+    identifier had been withdrawn — American Welding Society's site, on a
+    Fullerton CA record, with provenance naming a registry match the record no
+    longer had — and `record_type = research_institution` decided by
+    `classifier:ror` from the same match's research flag.
+
+    A withdrawal that stops at the identifier leaves the record asserting the
+    match's consequences on the authority of a match it has deleted. The
+    dependents are read FROM THE LOG, never from a hand-written list of
+    fields: a list goes stale the first time a lane learns to write something
+    new, and the log already knows.
+    """
+
+    @staticmethod
+    def _event(field, value, producers, ref=None, rule="r"):
+        from enrichment.provenance import ProvenanceEvent
+
+        return ProvenanceEvent(
+            seq=0, field=field, old_value=None, new_value=value,
+            producer_chain=tuple(producers), evidence_ref=ref, rule_id=rule,
+        )
+
+    def test_a_write_naming_the_registry_as_producer_cites_it(self):
+        from enrichment.orchestrator import _event_cites_registry
+
+        ev = self._event("domain", "aws.org", ("ror",))
+        assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
+
+    def test_a_write_quoting_the_identifier_cites_it(self):
+        from enrichment.orchestrator import _event_cites_registry
+
+        ev = self._event(
+            "domain", "aws.org", ("website_resolver",),
+            ref={"registry_id": "https://ror.org/00syxh370"},
+        )
+        assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
+
+    def test_the_ownership_guards_registry_condition_cites_it(self):
+        from enrichment.orchestrator import _event_cites_registry
+
+        ev = self._event(
+            "domain", "aws.org", ("website_resolver",),
+            ref={"verified_by": "registry"},
+        )
+        assert _event_cites_registry(ev, "ror", None)
+
+    def test_an_independent_write_does_not_cite_it(self):
+        """13338646's domain came from the web lane on its own evidence, so
+        nothing cascades to it when GLEIF's match is withdrawn."""
+        from enrichment.orchestrator import _event_cites_registry
+
+        ev = self._event(
+            "domain", "adam-tech.com", ("website_resolver",),
+            ref={"verified_by": "serp"},
+        )
+        assert not _event_cites_registry(ev, "gleif", "549300FIRKSM1MOM7Y22")
+
+    def test_the_registry_derived_classifier_inputs_are_cleared(self):
+        """`record_type` is not withdrawn, it is RE-DERIVED: `_classify_record`
+        runs later in `finalise` and is its only writer, so removing the
+        registry's own inputs is all the cascade has to do. Existing
+        machinery, not a second opinion."""
+        from enrichment.orchestrator import _REGISTRY_DERIVED_INPUTS
+
+        assert "_ror_is_research" in _REGISTRY_DERIVED_INPUTS
+        assert "_gleif_category" in _REGISTRY_DERIVED_INPUTS

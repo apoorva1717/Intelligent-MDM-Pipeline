@@ -6,9 +6,9 @@ import io
 import logging
 import time
 from collections import Counter
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import AliasChoices, ValidationError
 
@@ -19,21 +19,30 @@ from api.models import (
     EnrichmentResponse,
     EnrichmentResult,
     HealthResponse,
+    IssueDetectionRequest,
+    IssueDetectionResponse,
+    IssueDetectionResult,
     TierConfigResponse,
 )
 from api.output_columns import RESPONSE_COLUMNS
 from config import Settings, get_settings
 from dedup.adjudicator import cluster_blocks
+from dedup.consolidate import (
+    EXAMPLE_REQUEST as CONSOLIDATE_EXAMPLE_REQUEST,
+    EXAMPLE_RESPONSE as CONSOLIDATE_EXAMPLE_RESPONSE,
+    ConsolidateRequest,
+    ConsolidateResponse,
+    consolidate_rows,
+)
+from dedup.consolidate_xlsx import ConsolidateFileError, consolidate_workbook
 from dedup.llm import DedupLLM
+from dedup.flags import v2_blocking, v2_id_conflict, v2_name2
 from dedup.models import DedupRequest, DedupResponse, DedupRow
+from dedup.prompts import prompt_version
 from dedup.scoring import (
-    ApprovalRequest,
-    ApprovalResponse,
-    ClusterNotFoundError,
     DuplicateRowIdError,
     ScoringRequest,
     ScoringResponse,
-    apply_approval,
     build_summary,
     coerce_weights,
     detect_issues as detect_dedup_issues,
@@ -43,11 +52,9 @@ from dedup.scoring import (
 from dedup.scoring_xlsx import ScoringFileError, score_workbook
 from enrichment.issue_detection import (
     ISSUE_CATALOGUE,
-    PERSISTENT_GROUP,
-    REDUCIBLE_GROUPS,
-    VERIFICATION_GROUP,
     detect_issues,
     flag_for_review_is_set,
+    split_flag_codes,
 )
 from enrichment.orchestrator import Orchestrator
 
@@ -170,13 +177,46 @@ def _flag_for_review(row: dict[str, str], headers: list[str]) -> bool | None:
     such column.
 
     ``None`` and ``False`` are not interchangeable here: ``None`` means "this
-    is a raw input file, G7 cannot apply", while ``False`` means "this is an
-    enriched file and the pipeline did not flag this record". Both suppress
-    G7-VERIFY-001, but only ``None`` says the question was never asked.
+    is a raw input file, the question does not apply", while ``False`` means
+    "this is an enriched file and the pipeline did not flag this record".
+    G7-VERIFY-001, the code this used to drive, is withdrawn; the value is
+    still read and still passed to ``detect_issues``, which no longer acts
+    on it.
     """
     for header in headers:
         if _norm_header(header) == _norm_header("Flag for Review"):
             return flag_for_review_is_set(row.get(header))
+    return None
+
+
+def _flag_codes(row: dict[str, str], headers: list[str]) -> list[str] | None:
+    """The row's enrichment flag codes, or ``None`` when this is a raw file.
+
+    ``None`` and ``[]`` carry the same distinction as in :func:`_flag_for_review`:
+    ``None`` means "no enrichment output here, the flag-derived codes cannot
+    apply", ``[]`` means "enrichment ran and flagged nothing". Both suppress
+    every code in :data:`FLAG_CODE_ISSUES` that has no content detector; only
+    ``None`` says the question was never asked.
+
+    **``Flag Codes`` is read as-is, and nothing else is consulted.** There
+    used to be a second path here: when the column was empty or absent, this
+    re-derived ``low-confidence-unchanged`` from ``Name 1 / Name 2
+    Provenance`` reading ``input:low``. It existed because ``render`` computed
+    that token and then dropped it before it reached the column, so an export
+    could carry the state and not the code.
+
+    It is gone because the premise is gone — ``render`` puts the token in
+    ``flag_codes`` with every other code — and because the two were never
+    equivalent. ``render`` reaches the doubt through five gates (the admin-desk
+    exemption, whether the value was still as supplied, opaque fields, the
+    Name 1 rules); the re-derivation asked one question, "does this column say
+    ``low``", and so raised the doubt on rows the pipeline had deliberately
+    exempted. An audit reports what the file says. If the column is absent,
+    the flag-derived codes are simply not raised.
+    """
+    for header in headers:
+        if _norm_header(header) == _norm_header("Flag Codes"):
+            return split_flag_codes(row.get(header))
     return None
 
 
@@ -388,7 +428,7 @@ def _build_issues_xlsx(
     row_dicts: list[dict[str, str]],
     issues_per_row: list[list[str]],
 ) -> bytes:
-    """Echo the uploaded sheet with one appended ``Issues`` column.
+    """Echo the uploaded sheet with appended ``Issue Names`` and ``Issues`` columns.
 
     The original header row and cell values are preserved verbatim (blanks
     filled where a cell was empty); a trailing ``Issues`` column holds the
@@ -398,11 +438,18 @@ def _build_issues_xlsx(
 
     wb = Workbook()
     ws = wb.active
-    ws.append([*headers, "Issues"])
+    # ``Issue Names`` is the readable twin of ``Issues``: the same issues in
+    # the same order, each written as "<code> <catalogue name>". ``Issues``
+    # stays last and codes-only, because that is the column other tools read.
+    ws.append([*headers, "Issue Names", "Issues"])
 
     for row_dict, codes in zip(row_dicts, issues_per_row):
         values = [row_dict.get(header, "") for header in headers]
-        ws.append([*values, "; ".join(codes)])
+        names = "; ".join(
+            f"{code} {ISSUE_CATALOGUE[code].name}" if code in ISSUE_CATALOGUE else code
+            for code in codes
+        )
+        ws.append([*values, names, "; ".join(codes)])
 
     buffer = io.BytesIO()
     wb.save(buffer)
@@ -441,7 +488,9 @@ async def _audit_upload(file: UploadFile) -> dict[str, list[str]]:
         issue_map.setdefault(
             rid,
             detect_issues(
-                record, present, flag_for_review=_flag_for_review(row, headers),
+                record, present,
+                flag_for_review=_flag_for_review(row, headers),
+                flag_codes=_flag_codes(row, headers),
             ),
         )
 
@@ -492,11 +541,25 @@ def _build_comparison_xlsx(
     only_after = [rid for rid in after_map if rid not in before_map]
 
     def segment(code: str) -> str:
-        """Which of the three report blocks *code* belongs to."""
-        group = ISSUE_CATALOGUE[code].group
-        if group == VERIFICATION_GROUP:
+        """Which of the three report blocks *code* belongs to.
+
+        Decided from ``raised`` and ``remedy``, never from the group. The
+        group says what kind of defect a code is; these two say what a
+        before/after comparison should do with it, and reading the first to
+        answer the second is what put a rule-fixable code and a
+        steward-only one in the same bucket because both start with "G2".
+
+        The order matters and the two tests do not overlap: no code with a
+        ``rule`` or ``enrichment`` remedy is ``raised="enriched"``, so taking
+        the verification test first cannot pull anything out of the reduction
+        metric.
+        """
+        entry = ISSUE_CATALOGUE[code]
+        if entry.raised == "enriched":
+            # Absent before and present after is the normal case for these:
+            # the raw file could not have carried them.
             return "Verification"
-        if group == PERSISTENT_GROUP:
+        if entry.remedy == "steward":
             return "Expected to persist"
         return "Reduced"
 
@@ -551,11 +614,11 @@ def _build_comparison_xlsx(
     summary.append(["Records only in enriched", len(only_after)])
     summary.append([])
 
-    # --- Block 1: the reduction metric (G1-G5 only) ---
+    # --- Block 1: the reduction metric (remedy = rule or enrichment) ---
     # Labels are block-prefixed and unique across the sheet: three blocks each
     # carrying a bare "Issues before" would be ambiguous to a reader and would
     # collide for anything reading the sheet as label -> value pairs.
-    summary.append([f"Reduced — {', '.join(REDUCIBLE_GROUPS)} (the reduction metric)"])
+    summary.append(["Reduced — remedy is a rule or the pipeline (the reduction metric)"])
     summary.append(["Reduced: issues before", reduced_before])
     summary.append(["Reduced: issues after", reduced_after])
     summary.append(["Reduced: issues resolved", seg_resolved["Reduced"]])
@@ -564,9 +627,9 @@ def _build_comparison_xlsx(
     summary.append(["Reduction %", round(pct, 1)])
     summary.append([])
 
-    # --- Block 2: G6, where persistence is the correct outcome ---
+    # --- Block 2: remedy = steward, where persistence is the correct outcome ---
     summary.append([
-        f"Expected to persist — {PERSISTENT_GROUP} (Not Resolvable by Enrichment)"
+        "Expected to persist — remedy is a data steward"
     ])
     summary.append([
         "These codes have no automated remediation path. They are routed to a "
@@ -585,12 +648,17 @@ def _build_comparison_xlsx(
     ])
     summary.append([])
 
-    # --- Block 3: G7, never part of any reduction figure ---
-    summary.append([f"Verification — {VERIFICATION_GROUP} (reported separately)"])
+    # --- Block 3: raised only after enrichment, never part of any reduction figure ---
     summary.append([
-        "Raised BY successful enrichment so DATAshaper can assign the record "
-        "to a steward. Not a quality issue and never counted in the reduction "
-        "metric; see the Flag Reason column for the per-record trigger."
+        "Verification — raised only after enrichment (reported separately)"
+    ])
+    summary.append([
+        "Raised BY enrichment so DATAshaper can assign the record to a "
+        "steward — G6 to confirm a value the pipeline wrote, G7 where it "
+        "could not establish one. A raw file cannot carry them, so absent "
+        "before and present after is normal rather than a regression. Not "
+        "quality issues and never counted in the reduction metric; see the "
+        "Flag Reason column for the per-record trigger."
     ])
     summary.append(["Verification: records requiring verification", seg_after["Verification"]])
     summary.append([])
@@ -694,21 +762,79 @@ async def enrich_file(
     )
 
 
-# Codes withheld from the ``/issues`` audit column.
-#
-# The three G2- codes are all G6 ("Not Resolvable by Enrichment") despite their
-# identifiers: DS-origin rules that no automated path resolves, so they persist
-# from raw to enriched by design and crowd the column without telling a
-# reviewer anything actionable. G7-VERIFY-001 is not a quality issue at all: it
-# is raised *by* successful enrichment to route a record to a steward, so it
-# does not belong in a column that reads as a defect list.
-#
-# The detector still raises all four, and ``/issues/compare`` still reports
-# them in its "Expected to persist" and "Verification" segments; only the
-# standalone audit column drops them.
-_ISSUES_SUPPRESSED_CODES: frozenset[str] = frozenset(
-    {"G2-VAL-003", "G2-VAL-006", "G2-NAME-012", "G7-VERIFY-001"}
-)
+def _audit_rows(
+    headers: list[str], row_dicts: list[dict[str, str]]
+) -> tuple[list[EnrichmentRecord], list[list[str]]]:
+    """Validate a parsed sheet and detect the audit issue codes for each row.
+
+    The one detection path behind both ``/issues`` and ``/issues/json``: same
+    column-awareness, same ``Flag for Review`` and ``Flag Codes`` handling, so
+    the two representations of the audit cannot drift apart. The validated
+    records come back with the codes because the JSON response keys on
+    ``record.record_id``.
+
+    Nothing is withheld from the result. A suppression set used to drop four
+    codes from the audit column; every code it hid on the grounds that no
+    automated path resolves it is now withdrawn from the catalogue outright,
+    and the one survivor — G2-NAME-012 — is reported like any other.
+    """
+    records = _rows_to_records(row_dicts)
+    present = _present_fields(headers)
+    issues_per_row = [
+        detect_issues(
+            record, present,
+            flag_for_review=_flag_for_review(row, headers),
+            flag_codes=_flag_codes(row, headers),
+        )
+        for record, row in zip(records, row_dicts)
+    ]
+    return records, issues_per_row
+
+
+def _json_rows(
+    records: list[dict[str, Any]]
+) -> tuple[list[str], list[dict[str, str]]]:
+    """Turn JSON record objects into the (headers, row dicts) shape the audit
+    helpers already speak.
+
+    Mirrors ``_parse_xlsx`` cell-for-cell: values are stringified and stripped,
+    and empty ones are dropped so a blank string and an absent key mean the
+    same thing they do in a workbook. The header list is the union of the keys
+    across all records, in first-seen order — the JSON equivalent of the sheet's
+    header row, which is what makes detection column-aware (a payload where no
+    record carries ``Postal Code`` is not reported as missing it).
+
+    An integral JSON float is rendered without its ``.0``: openpyxl hands back
+    a whole-numbered cell as an ``int``, so a postal code sent as ``12345.0``
+    has to reach the detector as ``"12345"`` and not as ``"12345.0"`` — which
+    would otherwise be read as a malformed postal code the workbook never saw.
+
+    Unlike ``_parse_xlsx`` this keeps an all-empty record instead of skipping
+    it. A blank spreadsheet row is a parsing artefact; an empty JSON object was
+    deliberately sent, and the response is positional — one result per request
+    record — so dropping it would silently misalign the caller's join.
+    """
+    headers: list[str] = []
+    seen: set[str] = set()
+    row_dicts: list[dict[str, str]] = []
+    for record in records:
+        row: dict[str, str] = {}
+        for key, value in record.items():
+            header = str(key).strip()
+            if not header:
+                continue
+            if header not in seen:
+                seen.add(header)
+                headers.append(header)
+            if value is None:
+                continue
+            if isinstance(value, float) and not isinstance(value, bool) and value.is_integer():
+                value = int(value)
+            text = str(value).strip()
+            if text:
+                row[header] = text
+        row_dicts.append(row)
+    return headers, row_dicts
 
 
 @router.post("/issues")
@@ -720,9 +846,8 @@ async def detect_file_issues(
     Each data row is checked against the deterministic issue-detection rules
     (see ``enrichment.issue_detection``). The uploaded sheet is returned
     unchanged with a single appended ``Issues`` column listing every issue
-    code found on that row (semicolon-separated, codes only), except the codes
-    in ``_ISSUES_SUPPRESSED_CODES``. This is a pure audit: no enrichment, LLM,
-    or external call is made.
+    code found on that row (semicolon-separated, codes only). This is a pure
+    audit: no enrichment, LLM, or external call is made.
     """
     filename = file.filename or ""
     if not filename.lower().endswith((".xlsx", ".xlsm")):
@@ -736,18 +861,7 @@ async def detect_file_issues(
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 
     headers, row_dicts = _parse_xlsx(contents)
-    records = _rows_to_records(row_dicts)
-    present = _present_fields(headers)
-    issues_per_row = [
-        [
-            code
-            for code in detect_issues(
-                record, present, flag_for_review=_flag_for_review(row, headers),
-            )
-            if code not in _ISSUES_SUPPRESSED_CODES
-        ]
-        for record, row in zip(records, row_dicts)
-    ]
+    records, issues_per_row = _audit_rows(headers, row_dicts)
 
     logger.info(
         "Issues file request received: %s, %d records, %d with issues",
@@ -766,6 +880,39 @@ async def detect_file_issues(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         ),
         headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
+    )
+
+
+@router.post("/issues/json", response_model=IssueDetectionResponse)
+async def detect_json_issues(request: IssueDetectionRequest) -> IssueDetectionResponse:
+    """JSON twin of ``POST /issues`` — audit records against the Issue Catalogue.
+
+    Takes the same content the file endpoint takes, as JSON: one object per
+    row carrying the file's columns keyed by header (``"Customer"``,
+    ``"Name 1"``, ``"Postal Code"`` …). Returns one ``{record_id, issues}``
+    entry per record, in request order, where ``issues`` holds the codes
+    detected for that record — the same list the file endpoint writes into
+    its ``Issues`` column.
+
+    Detection is column-aware over the union of keys present across the
+    request's records, so send every column the row has (including empty
+    ones) to get the same verdict the workbook would produce. This is a pure
+    audit: no enrichment, LLM, or external call is made.
+    """
+    headers, row_dicts = _json_rows(request.records)
+    records, issues_per_row = _audit_rows(headers, row_dicts)
+
+    logger.info(
+        "Issues JSON request received: %d records, %d with issues",
+        len(records),
+        sum(1 for issues in issues_per_row if issues),
+    )
+
+    return IssueDetectionResponse(
+        results=[
+            IssueDetectionResult(record_id=record.record_id, issues=issues)
+            for record, issues in zip(records, issues_per_row)
+        ]
     )
 
 
@@ -808,17 +955,149 @@ async def compare_file_issues(
     )
 
 
+# ---------------------------------------------------------------------------
+# Preprocess — row grain -> customer grain (runs BEFORE clustering/scoring)
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/api/preprocess/consolidate",
+    response_model=ConsolidateResponse,
+    # The example is also on the models, but Swagger UI renders a media-type
+    # example unconditionally — and an endpoint whose body is a list of
+    # free-form dicts is exactly the one a caller cannot guess from the schema.
+    responses={
+        200: {
+            "content": {
+                "application/json": {"example": CONSOLIDATE_EXAMPLE_RESPONSE}
+            }
+        }
+    },
+)
+async def preprocess_consolidate(
+    request: ConsolidateRequest = Body(..., openapi_examples={
+        "one_customer_three_rows": {
+            "summary": "One customer over three row-grain rows",
+            "description": (
+                "Shows the whole contract in three rows: '0013119338' and "
+                "'13119338' group as ONE customer; all three company codes "
+                "land on EVERY row; the two blank sales orgs are dropped "
+                "rather than padded, so the sales-org list has one entry, not "
+                "three; and 'Name 1' — a column this stage never reads — is "
+                "echoed back untouched."
+            ),
+            "value": CONSOLIDATE_EXAMPLE_REQUEST,
+        },
+    }),
+) -> ConsolidateResponse:
+    """Consolidate company codes and sales orgs to customer grain (JSON).
+
+    The SAP extract is at ROW grain — one row per customer per company-code /
+    sales-area assignment. This appends the two CUSTOMER-level columns the
+    scorer needs, ``Company_Code_Consolidated`` and ``Sales_Org_Consolidated``,
+    onto every row of each customer. Rows in == rows out, same order, no row
+    dropped, merged or otherwise altered; only ``Customer``, ``Company Code``
+    and ``Sales Organization`` are read (snake_case aliases accepted).
+
+    BATCHING INVARIANT: consolidation is only correct when EVERY row of a
+    customer is in the same request. This endpoint cannot verify that from
+    inside one request, so it emits a HEURISTIC warning naming the customers
+    at the first and last row positions — the only places a split would show.
+    That is a warning, not a guarantee: prefer
+    POST /api/preprocess/consolidate/file, which always sees the whole file.
+
+    A blank Customer is an error counted in ``summary.errors``; the row is
+    still returned, unchanged, with both columns empty. Never a 500.
+    """
+    request_start = time.perf_counter()
+    logger.info("Consolidate request received: %d rows", len(request.rows))
+
+    rows, summary = consolidate_rows(request.rows, warn_batch_boundary=True)
+    for warning in summary.warnings:
+        logger.warning("consolidate request: %s", warning)
+
+    logger.info(
+        "consolidate_request",
+        extra={
+            "summary": summary.model_dump(),
+            "total_latency_ms": int((time.perf_counter() - request_start) * 1000),
+        },
+    )
+    return ConsolidateResponse(rows=rows, summary=summary)
+
+
+@router.post("/api/preprocess/consolidate/file")
+async def preprocess_consolidate_file(
+    file: UploadFile = File(..., description="SAP row-grain extract (.xlsx/.xlsm)"),
+    sheet: Optional[str] = Query(
+        default=None,
+        description="Worksheet to consolidate. Defaults to the first worksheet.",
+    ),
+) -> StreamingResponse:
+    """Same consolidation as /api/preprocess/consolidate, XLSX in / XLSX out.
+
+    The workbook is edited IN PLACE with openpyxl: every other sheet and every
+    original column survive untouched, and the two consolidated columns are
+    located or appended by header name (so a re-run overwrites rather than
+    duplicating them). Identical column names to the JSON transport.
+
+    This endpoint processes the WHOLE workbook and is therefore always safe
+    with respect to the batching invariant — run it once over the complete
+    extract, before any batching.
+    """
+    request_start = time.perf_counter()
+    filename = file.filename or ""
+    if not filename.lower().endswith((".xlsx", ".xlsm")):
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file must be an .xlsx (or .xlsm) workbook.",
+        )
+
+    contents = await file.read()
+    if not contents:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    try:
+        output_bytes, summary = consolidate_workbook(contents, sheet)
+    except ConsolidateFileError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    logger.info(
+        "consolidate_request",
+        extra={
+            "summary": summary.model_dump(),
+            # "filename" is a reserved LogRecord attribute — use upload_name.
+            "upload_name": filename,
+            "total_latency_ms": int((time.perf_counter() - request_start) * 1000),
+        },
+    )
+
+    stem = filename.rsplit("/", 1)[-1].rsplit(".", 1)[0] or "records"
+    out_name = f"{stem}_consolidated.xlsx"
+    return StreamingResponse(
+        io.BytesIO(output_bytes),
+        media_type=(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+        headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
+    )
+
+
 def _get_dedup_llm(settings: Settings):
     """Build the dedup adjudicator LLM, real or mock based on config.
 
     Mirrors ``_get_orchestrator`` — when ``MOCK_EXTERNAL_CALLS`` is set the
     mock client is used so the endpoint runs offline.
     """
+    from dedup.cache import wrap_if_enabled
+
     if settings.mock_external_calls:
         from tests.mocks.dedup_mock import MockDedupLLM
         logger.info("Mock mode enabled — using mock dedup LLM")
         return MockDedupLLM()
-    return DedupLLM(settings)
+    # Unwrapped unless DEDUP_FIXTURE_CACHE_DIR is set, so the shipped path is
+    # unchanged; set it to record or replay a run (see dedup/cache.py).
+    return wrap_if_enabled(DedupLLM(settings))
 
 
 # ---------------------------------------------------------------------------
@@ -857,6 +1136,19 @@ _DEDUP_HEADER_ALIASES: dict[str, str] = {
     "leiid": "lei_id",
     "lei": "lei_id",
     "enrichedname": "enriched_name",
+    # v2 (C.4). Six columns /enrich/file writes that adjudication never saw.
+    # The first three are alternate names and the institution/company verdict —
+    # the signals the slot classifier and the acronym/cross-slot candidate
+    # rules read. The two provenance columns let an id conflict say WHY it is
+    # a conflict rather than only that it is one. "Building" is bound as a
+    # hint: it is shown to the model and kept out of blocking and the
+    # signature key, because a building is not an entity.
+    "operatingname": "operating_name",
+    "suggestedname": "suggested_name",
+    "recordtype": "record_type",
+    "roridprovenance": "ror_id_provenance",
+    "leiidprovenance": "lei_id_provenance",
+    "building": "building",
 }
 
 
@@ -916,6 +1208,56 @@ _DEDUP_RESULT_COLUMNS = ["Cluster ID", "Routing", "LLM Flag", "Confidence", "Rea
 _DEDUP_DEBUG_SHEET = "Dedup Debug"
 _DEDUP_DEBUG_COLUMNS = ["row_id", "Cluster ID", "Block ID", "Signature ID"]
 
+# v2 adds one column, and only while a v2 flag is on: with all three off the
+# workbook must have exactly v1's columns. "Link ID" sits beside "Cluster ID"
+# because a reader comparing the two is asking the question the pair exists to
+# answer — same record, or merely same organisation?
+_DEDUP_RESULT_COLUMNS_V2 = [
+    "Cluster ID", "Link ID", "Routing", "LLM Flag", "Confidence", "Reasoning",
+]
+_DEDUP_DEBUG_COLUMNS_V2 = [
+    "row_id", "Cluster ID", "Link ID", "Block ID", "Signature ID",
+]
+
+#: Written to every dedup workbook, v1 and v2 alike.
+_DEDUP_RUN_SHEET = "Run"
+
+
+def _dedup_run_metadata(response: DedupResponse) -> list[tuple[str, str]]:
+    """What produced this workbook.
+
+    Until now the output carried no record of the configuration behind it: no
+    prompt version, no flag values, no model, no cache mode. Two workbooks
+    could differ in every cluster and look identical in provenance, and the
+    only way to tell a v1 run from a v2 one was to notice a missing column —
+    which is exactly how a run with the flags unset gets mistaken for a run
+    with them set.
+
+    Read off the response rather than off the environment where it can be, so
+    the sheet reports what the run DID rather than what the process was
+    configured to do afterwards.
+    """
+    from dedup.cache import current_mode
+    from dedup.flags import BLOCKING, ID_CONFLICT, NAME2, v2_any
+
+    first = response.rows[0] if response.rows else None
+    return [
+        ("prompt_version", first.prompt_version if first else prompt_version()),
+        ("model", first.model if first else ""),
+        ("model_version", first.model_version if first else ""),
+        (BLOCKING, str(v2_blocking()).lower()),
+        (NAME2, str(v2_name2()).lower()),
+        (ID_CONFLICT, str(v2_id_conflict()).lower()),
+        ("dedup_v2_active", str(v2_any()).lower()),
+        ("fixture_cache", current_mode()),
+        ("rows_in", str(response.summary.rows_in)),
+        ("blocks", str(response.summary.blocks)),
+        ("llm_calls", str(response.summary.llm_calls)),
+        ("rows_clustered", str(response.summary.rows_clustered)),
+        ("rows_unique", str(response.summary.rows_unique)),
+        ("rows_manual_review", str(response.summary.rows_manual_review)),
+    ]
+
 
 def _build_dedup_xlsx(
     headers: list[str],
@@ -937,30 +1279,48 @@ def _build_dedup_xlsx(
     """
     from openpyxl import Workbook
 
+    from dedup.flags import v2_any
+
+    linked = v2_any()
+    result_columns = _DEDUP_RESULT_COLUMNS_V2 if linked else _DEDUP_RESULT_COLUMNS
+    debug_columns = _DEDUP_DEBUG_COLUMNS_V2 if linked else _DEDUP_DEBUG_COLUMNS
+
     result_by_id = {r.row_id: r for r in response.rows}
 
     wb = Workbook()
     ws = wb.active
-    ws.append([*headers, *_DEDUP_RESULT_COLUMNS])
+    ws.append([*headers, *result_columns])
 
     debug_ws = wb.create_sheet(_DEDUP_DEBUG_SHEET)
-    debug_ws.append(_DEDUP_DEBUG_COLUMNS)
+    debug_ws.append(debug_columns)
+
+    # Additive in both directions: v1's data sheets are untouched, and a v1
+    # workbook gains the same sheet saying so.
+    run_ws = wb.create_sheet(_DEDUP_RUN_SHEET)
+    run_ws.append(["setting", "value"])
+    for setting, value in _dedup_run_metadata(response):
+        run_ws.append([setting, value])
 
     for row_dict, parsed in zip(row_dicts, rows):
         values = [row_dict.get(header, "") for header in headers]
         res = result_by_id.get(parsed.row_id)
         if res is None:
-            ws.append([*values, *([""] * len(_DEDUP_RESULT_COLUMNS))])
+            ws.append([*values, *([""] * len(result_columns))])
             continue
         ws.append([
             *values,
             res.cluster_id,
+            *([res.link_id] if linked else []),
             res.routing,
             res.llm_flag,
             res.confidence,
             res.reasoning,
         ])
-        debug_ws.append([res.row_id, res.cluster_id, res.block_id, res.signature_id])
+        debug_ws.append([
+            res.row_id, res.cluster_id,
+            *([res.link_id] if linked else []),
+            res.block_id, res.signature_id,
+        ])
 
     if source_contents is not None:
         _copy_extra_sheets(source_contents, wb)
@@ -1050,12 +1410,25 @@ async def dedup_file(
 
     stem = filename.rsplit("/", 1)[-1].rsplit(".", 1)[0] or "records"
     out_name = f"{stem}_dedup.xlsx"
+
+    # The same facts as the "Run" sheet, on the response itself, so a caller
+    # piping the body to a file can tell which configuration produced it
+    # without opening the workbook.
+    run = dict(_dedup_run_metadata(response))
     return StreamingResponse(
         io.BytesIO(output_bytes),
         media_type=(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         ),
-        headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{out_name}"',
+            "X-Dedup-Prompt-Version": run["prompt_version"],
+            "X-Dedup-Model": run["model"],
+            "X-Dedup-V2-Blocking": run["DEDUP_V2_BLOCKING"],
+            "X-Dedup-V2-Name2": run["DEDUP_V2_NAME2"],
+            "X-Dedup-V2-Id-Conflict": run["DEDUP_V2_ID_CONFLICT"],
+            "X-Dedup-Fixture-Cache": run["fixture_cache"],
+        },
     )
 
 
@@ -1112,37 +1485,6 @@ async def dedup_score(request: ScoringRequest) -> ScoringResponse:
         },
     )
     return ScoringResponse(rows=results, summary=summary, issues=issues)
-
-
-@router.post("/api/dedup/approve", response_model=ApprovalResponse)
-async def dedup_approve(request: ApprovalRequest) -> ApprovalResponse:
-    """Record a human's approve/reject decision on one proposed cluster.
-
-    Stateless: the caller submits the scored rows, the decision is applied to
-    the named cluster_id (approval_status set; on "approved" the proposed winner
-    is promoted into the golden fields), and the updated rows are echoed back.
-    Persistence is intentionally out of scope — a durable approval store is a
-    future step. Phase 3 consumes ONLY rows with approval_status="approved" or
-    election_status="unique".
-    """
-    logger.info(
-        "dedup_approve: cluster=%s decision=%s approver=%s rows=%d",
-        request.cluster_id, request.decision, request.approver, len(request.rows),
-    )
-    try:
-        rows, updated = apply_approval(
-            request.rows, request.cluster_id, request.decision
-        )
-    except ClusterNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-    return ApprovalResponse(
-        cluster_id=request.cluster_id,
-        decision=request.decision,
-        approver=request.approver,
-        updated_row_ids=updated,
-        rows=rows,
-    )
 
 
 @router.post("/api/dedup/score/file")

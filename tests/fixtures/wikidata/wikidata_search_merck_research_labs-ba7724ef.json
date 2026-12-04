@@ -1,0 +1,11 @@
+{
+ "domain": "search:merck research labs",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Merck Research Labs"
+  },
+  "search": [],
+  "success": 1
+ }
+}

@@ -83,5 +83,5 @@ class TestStreetToNameRouting:
     async def test_functional_dept_no_street(self):
         r = await _run("Finance/Procurement")
         names = [r.name1_enriched, r.name2_enriched]
-        assert "Finance/Procurement" in names
+        assert "Finance Procurement" in names
         assert r.street_cleaned is None

@@ -35,12 +35,21 @@ Three rules follow from that, and this module exists to enforce them:
 The three output fields are a contract with DATAshaper and are always
 consistent: ``flag_reason`` is the prose rendering of ``flag_codes``, and
 ``flag_for_review`` says whether the record is being put in front of a
-reviewer. That last one is DERIVED rather than "non-empty codes", in both
-directions — a core field at ``low`` confidence raises it with no code
-attached, and an :data:`ADVISORY_CODES` code emits its prose without raising
-it. A row can therefore ship with ``flag_for_review`` false and a populated
+reviewer. That last one is DERIVED rather than "non-empty codes" — an
+:data:`ADVISORY_CODES` code emits its prose without raising it. A row can
+therefore ship with ``flag_for_review`` false and a populated
 ``flag_reason``: something is worth saying about the record, and nothing is
-being asked of anyone. The scope is
+being asked of anyone.
+
+The derived doubt has a code again. ``low-confidence-unchanged`` was retired
+as a token by the provenance migration and is emitted once more, but it is
+still not a code any tier can raise: :func:`render` DERIVES it from
+``flag_low_confidence``, which is derived in turn from the record's own
+provenance, and a caller that passes it in ``scopes`` still gets a
+:class:`ValueError`. Nothing about the three shipped columns moves — the
+clause was always rendered at this code's ``_CODE_ORDER`` position and the
+flag was always raised by it — so only the machine-readable token came back,
+for the consumers that read the vocabulary rather than the prose. The scope is
 encoded in the reason text as well as in ``flagged_fields``, so a consumer
 that reads only the two pre-Fix-8 columns still learns which field is in
 doubt. :func:`render` builds all three, and is the only thing that does.
@@ -82,19 +91,38 @@ logger = logging.getLogger(__name__)
 # prose template in `_REASONS`.
 
 NO_MATCH = "no-match"
-#: RETIRED by the provenance migration, and kept for exactly two jobs: its
-#: prose (`_REASONS`) is still what the derived flag says, and its slot in
-#: `_CODE_ORDER` is still where that prose appears in a multi-part reason. It
-#: is NOT in `ALL_CODES` and can never appear in `flag_codes` again.
+#: DERIVED, never raised. It says "left exactly as supplied — the canonical
+#: form could not be established with enough confidence to rewrite it", which
+#: is the definition of `input:low` on the field, so the record's own
+#: provenance decides it: `low_confidence_core_fields` reads the write
+#: history, `compute_flags` passes the result to `render` as
+#: `low_confidence=`, and `render` emits the code from that and from nothing
+#: else.
 #:
-#: It said "left exactly as supplied — the canonical form could not be
-#: established with enough confidence to rewrite it". That is the definition of
-#: `input:low` on the field, which the record now carries in its provenance, so
-#: the code was a second recording of a fact the column already stated — and
-#: the two could disagree, because one was raised by a tier remembering to
-#: leave a marker and the other is derived from the write history.
+#: That derivation is the whole of the provenance migration and it stands. The
+#: migration also withdrew the TOKEN, on the ground that the column already
+#: stated the fact — but a consumer reading `flag_codes` cannot see a
+#: confidence column it was not given, and the issue catalogue's
+#: `G7-UNCHANGED-001` is defined over this vocabulary. So the token is emitted
+#: again while the rule that produced the drift stays closed: a tier that
+#: passes this code in `scopes` still gets a `ValueError`, because a marker a
+#: tier remembers to leave and a fact derived from the write history are
+#: exactly the two things that could once disagree.
 LOW_CONFIDENCE_UNCHANGED = "low-confidence-unchanged"
 DEPT_VIA_LAB = "dept-via-lab"
+#: The department was read off the affiliation of the PERSON in the Contact
+#: column, on a record that stated no department of its own (Tier 2A
+#: `2A_population`). The same reviewer question as `dept-via-lab` — is this
+#: the right unit for this record — reached from the other direction, and it
+#: was reported under that code with the source in the reason text.
+#:
+#: Its own token now, because the two are not the same finding to anything
+#: that reads codes rather than prose: one says a parent was inferred from a
+#: child unit's page, the other that a unit was inferred from an individual
+#: who happens to be named on the record. The prose is unchanged — this
+#: code's `_REASONS` entry is character-for-character what the shared
+#: template rendered — so `flag_reason` does not move.
+DEPT_VIA_CONTACT = "dept-via-contact"
 PERSON_UNRESOLVED = "person-unresolved"
 OVERFLOW = "overflow"
 OPAQUE_CODE = "opaque-code"
@@ -107,9 +135,19 @@ OPAQUE_CODE = "opaque-code"
 #: that do NOT ship, of which the substantive one is a page read refuting the
 #: site outright.
 DOMAIN_UNVERIFIED = "domain-unverified"
+#: The record states more than one email address. BOTH ship, joined in the
+#: `email` column — they are both the record's own, and the pipeline has no
+#: basis for choosing between them. The flag asks a steward which one the mail
+#: is for; it does not report a value that was discarded, because none was.
 EMAIL_CONFLICT = "email-conflict"
 NAME3_NOT_DEMOTED = "name3-not-demoted"
 MULTIPLE_CONTACTS = "multiple-contacts"
+#: A slot preprocessing MOVED content into, that nothing has vouched for.
+#: Neither of the two doubts beside it fits: the derived low requires the slot
+#: to be UNCHANGED, and these changed; `unverified-inference` requires a model
+#: to have written, and the routers are deterministic.
+RELOCATED_UNVERIFIED = "relocated-unverified"
+
 UNVERIFIED_INFERENCE = "unverified-inference"
 #: The organisation the record names has been dissolved (Wikidata ``P576``) or
 #: replaced by another entity (``P1366``). The pipeline deliberately does NOT
@@ -135,12 +173,31 @@ SOURCE_CONFLICT = "source-conflict"
 #: different case entirely and never gets this far: Fix C(3) refuses that
 #: match in the registry client.)
 REGISTRY_LOCATION_MISMATCH = "registry-location-mismatch"
+#: The record states two different places. A site qualifier written into a
+#: name field — "Veracyte, Inc. - South San Francisco, CA" on a record
+#: addressed in Pine Brook, NJ — named a city or a state the record's own
+#: address block contradicts. Preprocessing takes the qualifier OFF the name
+#: whatever the verdict: it is not part of the organisation's name, and
+#: carrying it there is why no registry matches the field. Which of the two
+#: places this record is FOR is a different question and not one the pipeline
+#: can answer — one is a site someone typed into a name column, the other is
+#: where the mail goes, and only a steward knows which is stale.
+#:
+#: NOT advisory, unlike `registry-location-mismatch`. That code compares the
+#: record against an external register, where an incorporation address
+#: differing from an operating site is ordinary and means nothing about the
+#: record. This one compares the record against ITSELF, and a row stating two
+#: places disagrees with nobody but itself.
+NAME_STATES_ANOTHER_SITE = "name-states-another-site"
 
 #: Every code that can appear in `flag_codes`. `LOW_CONFIDENCE_UNCHANGED` is
-#: deliberately absent — see its definition above.
+#: in the list and is the one code no caller may raise — `render` derives it
+#: from `low_confidence=`; see its definition above.
 ALL_CODES: tuple[str, ...] = (
     NO_MATCH,
+    LOW_CONFIDENCE_UNCHANGED,
     DEPT_VIA_LAB,
+    DEPT_VIA_CONTACT,
     PERSON_UNRESOLVED,
     OVERFLOW,
     OPAQUE_CODE,
@@ -149,9 +206,11 @@ ALL_CODES: tuple[str, ...] = (
     NAME3_NOT_DEMOTED,
     MULTIPLE_CONTACTS,
     UNVERIFIED_INFERENCE,
+    RELOCATED_UNVERIFIED,
     ENTITY_SUPERSEDED,
     SOURCE_CONFLICT,
     REGISTRY_LOCATION_MISMATCH,
+    NAME_STATES_ANOTHER_SITE,
 )
 
 #: Codes that do NOT on their own put a record in the review queue.
@@ -208,9 +267,14 @@ _CODE_ORDER: tuple[str, ...] = (
     SOURCE_CONFLICT,
     NO_MATCH,
     UNVERIFIED_INFERENCE,
+    # Between the two doubts it sits between: after "we wrote something we
+    # could not reconcile", before "we left it exactly as supplied".
+    RELOCATED_UNVERIFIED,
     LOW_CONFIDENCE_UNCHANGED,
+    NAME_STATES_ANOTHER_SITE,
     REGISTRY_LOCATION_MISMATCH,
     DEPT_VIA_LAB,
+    DEPT_VIA_CONTACT,
     NAME3_NOT_DEMOTED,
     MULTIPLE_CONTACTS,
     EMAIL_CONFLICT,
@@ -229,10 +293,23 @@ _REASONS: dict[str, str] = {
         "established with enough confidence to rewrite it; confirm the value "
         "is correct"
     ),
+    RELOCATED_UNVERIFIED: (
+        "moved here from the address block — confirm it names this record's "
+        "unit or site"
+    ),
     DEPT_VIA_LAB: (
         "parent department was inferred from the lab's own page, not read "
         "from a stated department — confirm the department is the right "
         "parent for this lab"
+    ),
+    # Character-for-character what `_DETAILED_REASONS[DEPT_VIA_LAB]` rendered
+    # for this path with `detail="the contact's own affiliation"`, which is
+    # how it was reported before it had a code. The token changed; the
+    # sentence a reviewer reads did not.
+    DEPT_VIA_CONTACT: (
+        "the department was inferred from the contact's own affiliation, not "
+        "read from a stated department — confirm it is the right unit for "
+        "this record"
     ),
     PERSON_UNRESOLVED: (
         "holds a person, and the organisation they belong to could not be "
@@ -250,9 +327,11 @@ _REASONS: dict[str, str] = {
         "the domain shown was found on the web but nothing independently "
         "tied it to this organisation — confirm it"
     ),
+    # No semicolon in the prose: `render` joins one code's clause to the next
+    # with "; ", and a semicolon inside a clause reads as a second code.
     EMAIL_CONFLICT: (
-        "an email found in the record differs from the one already on file "
-        "— confirm which address is correct"
+        "states more than one email address, all of them kept in this "
+        "column — confirm which one the mail should go to"
     ),
     NAME3_NOT_DEMOTED: (
         "the parent department was written to Name 2 but every slot below it "
@@ -281,6 +360,10 @@ _REASONS: dict[str, str] = {
         "the registry record matched to this organisation is registered at a "
         "different address — confirm the address, or that the organisation "
         "has moved"
+    ),
+    NAME_STATES_ANOTHER_SITE: (
+        "a name field named a site the address block contradicts — confirm "
+        "which location this record is for"
     ),
 }
 
@@ -322,6 +405,33 @@ _DETAILED_REASONS: dict[str, str] = {
         "different address ({detail}) — confirm the address, or that the "
         "organisation has moved"
     ),
+    # Both places, and which column each came from. A reviewer told only that
+    # the record contradicts itself has to go and find the second place — and
+    # it is no longer in the name field to find, because preprocessing took it
+    # out. Naming it is the whole value of the flag.
+    NAME_STATES_ANOTHER_SITE: (
+        "a name field named a site the address block contradicts ({detail}) "
+        "— confirm which location this record is for"
+    ),
+    # Preprocessing MOVED this content into the slot — out of a street
+    # line, out of Name 1, or out of another name slot. The record wrote
+    # the value somewhere, but not here, and nothing has since vouched
+    # for the placement: no registry, no page, no model. The doubt is
+    # about the SLOT, not the spelling.
+    RELOCATED_UNVERIFIED: (
+        "was moved here from {detail} — confirm it names this record's "
+        "unit or site rather than a neighbouring one"
+    ),
+    # §1f. The pipeline WROTE a canonical form it could not fully reconcile
+    # with the record's own text — an `undecidable` verdict: nothing
+    # contradicted the answer, but the record stated codes the canonical name
+    # does not repeat. Naming the previous value is what makes the flag
+    # actionable: the reviewer either accepts the rewrite or restores the
+    # named string, without leaving the queue to find out what it was.
+    UNVERIFIED_INFERENCE: (
+        "was rewritten from evidence that does not fully account for the "
+        "value supplied ({detail}) — confirm the rewrite or restore it"
+    ),
 }
 
 # The `flagged_fields` vocabulary, and how each renders in the reason prose.
@@ -343,10 +453,25 @@ _EVIDENCE_KEYS: tuple[str, ...] = (
     "_ev_overflow",
     "_ev_person_unresolved",
     "_ev_dept_via_lab",
+    "_ev_dept_via_person",
     "_ev_name3_not_demoted",
     "_ev_demoted_to",
     "_ev_low_conf_unchanged",
     "_ev_tier3_wrote",
+    # §1 — the name-acceptance markers. Transient like every key here: read
+    # by the rules below and dropped before pydantic ever sees the record.
+    "_ev_pure_repair",
+    "_ev_name_was",
+    "_ev_name_verdict",
+    "_ev_name_suggestion",
+    "_ev_llm_returned_null",
+    "_ev_input_confirmed",
+    "_ev_registry_name_refused",
+    "_settings",
+    "_name_counts",
+    "_lane_inputs",
+    "_lane_ran",
+    "_dept_lane_ran",
     "_ev_email_conflict",
     "_has_dept_signal",
     "_multi_contact",
@@ -358,6 +483,9 @@ _EVIDENCE_KEYS: tuple[str, ...] = (
     "_ev_source_conflict",
     "_ev_source_conflict_fields",
     "_ev_registry_location_mismatch",
+    # Left by preprocessing: a site qualifier it took off a name field whose
+    # place the record's own address contradicts.
+    "_ev_name_site_conflict",
     # Fix 3 — the OPPOSITE finding: two registries named one organisation.
     # Popped here with the rest so it cannot reach the response model; it
     # raises no flag (an agreement is not a triage signal), and the finding
@@ -555,8 +683,22 @@ def low_confidence_core_fields(result: Any) -> list[str]:
             return result.get(field)
         return getattr(result, field, None)
 
+    # §1f. The phrase this list renders — "left exactly as supplied … the
+    # canonical form could not be established" — is a statement about what
+    # HAPPENED, and it must never sit on a record whose value the pipeline
+    # rewrote. It no longer needs a gate of its own to say so: after §1a/§1d a
+    # name the model resolved carries `llm:provisional` (or a registry's
+    # provenance) rather than `input:low`, so it cannot appear in this list,
+    # and a record that reaches finalisation still on `input:low` is one no
+    # source answered. The one case the derivation cannot see on its own —
+    # the model answered and the GATE refused — is reported separately, by
+    # `unverified-inference` with the candidate named in its detail.
     low: list[str] = []
     for field in CORE_PROVENANCE_FIELDS:
+        if _value(f"{field}_changed"):
+            # Defensive, and cheap: a changed value can never be "left exactly
+            # as supplied", whatever the provenance says.
+            continue
         # An empty field has no value to doubt. Rule 3 of this module:
         # absence of data is not a defect.
         if not _value(field):
@@ -576,11 +718,87 @@ def low_confidence_core_fields(result: Any) -> list[str]:
     return low
 
 
+#: The origins that mean preprocessing MOVED content into a slot.
+_RELOCATED_SLOT_ORIGINS: frozenset[str] = frozenset({
+    "preprocess:street", "preprocess:split", "preprocess:moved",
+})
+
+
+def relocated_unverified_fields(result: Any) -> list[str]:
+    """Slot labels holding a value the pipeline MOVED in that nothing vouched for.
+
+    The gap between the two doubts this module already reports. The derived
+    low says "left exactly as supplied" and requires the slot to be UNCHANGED
+    — these changed, because preprocessing put content in them.
+    `unverified-inference` requires a model to have written, and none did: the
+    routers are deterministic. So a value the record wrote in a street line,
+    or in another name slot, arrives in Name 2 with nobody accountable for it
+    and nobody vouching for it, and ships unflagged.
+
+    The doubt is not "is this the canonical form" — it is "does this belong in
+    this slot at all", which is why it renders under its own clause.
+
+    Excluded, in order: a record a department domain corroborated (that is
+    evidence about the block itself), then per slot — one an authority
+    answered for (its provenance is no longer input-class, which covers a
+    registry that answered for THIS slot), one carrying a witness on the
+    input, one the grounded lane confirmed, and an admin desk — the same
+    exclusion the derived low makes, for the same reason.
+    """
+    origins = (
+        result.get("_slot_origin") if hasattr(result, "get")
+        else getattr(result, "_slot_origin", None)
+    ) or {}
+    if not origins:
+        return []
+    log = getattr(result, "provenance", None)
+    if log is None:
+        return []
+    if isinstance(log, list):
+        log = log_from_dicts(log)
+
+    def _value(field):
+        if hasattr(result, "get"):
+            return result.get(field)
+        return getattr(result, field, None)
+
+    # A department domain corroborates the department BLOCK, so it answers the
+    # question this flag asks. A registry id does not: it vouches for the
+    # entity in Name 1, which says nothing about whether a value the routers
+    # moved belongs in a dept slot. Where a registry answered for the SLOT,
+    # the provenance test below already excludes it — the slot is no longer
+    # input-class. 13343608 (Harbor-UCLA, ROR-matched on Name 1, "Supply
+    # Chain Oper. Warehouse" lifted out of Street 2) was excluded by the id.
+    if _value("department_domain"):
+        return []
+    confirmed = _value("_ev_input_confirmed") or ()
+
+    out = []
+    for slot, origin in sorted(origins.items()):
+        if origin not in _RELOCATED_SLOT_ORIGINS or slot == "name1":
+            continue
+        field = f"{slot}_enriched"
+        value = _value(field)
+        if not value or not str(value).strip():
+            continue
+        if slot in confirmed:
+            continue
+        if field == "name2_enriched" and name2_needs_no_verification(result):
+            continue
+        scalar = derived_scalar(log, field, result)
+        if not scalar or not str(scalar).startswith("input:"):
+            continue
+        if "+" in str(scalar):
+            continue
+        out.append(PROV_FIELD_LABELS.get(field, slot))
+    return out
+
+
 def render(
     scopes: dict[str, Iterable[str]],
     details: dict[str, str] | None = None,
     notes: dict[str, str] | None = None,
-    low_confidence: Iterable[str] = (),
+    low_confidence: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     """Render a code -> field-scope map into the five output fields.
 
@@ -603,46 +821,65 @@ def render(
     keeps the code, the scope and the existing wording untouched, which is the
     point: the flag vocabulary does not grow every time the pipeline learns
     something. A code with no note renders byte-identically to before.
+
+    *low_confidence* carries the fields whose provenance derives ``low``, and
+    is the ONLY way ``low-confidence-unchanged`` is emitted: the code, its
+    scope and its clause are all built from this list, and an entry for it in
+    *scopes* is ignored. Passing it in *scopes* without passing this list at
+    all is a caller raising a derived code, which is the drift the provenance
+    migration closed, and raises :class:`ValueError`. ``None`` (the default)
+    is what "did not pass the list" means; ``[]`` is a caller that derived it
+    and found nothing, which is why :func:`retract` can withdraw the last
+    field without tripping the guard.
     """
-    if LOW_CONFIDENCE_UNCHANGED in scopes:
-        # Raised rather than dropped. The code is retired, so a caller that
-        # still passes it is a caller that has not been migrated — and
-        # silently discarding its scope would lose a real doubt about a real
-        # field, which is the one outcome worse than failing here.
+    if LOW_CONFIDENCE_UNCHANGED in scopes and low_confidence is None:
+        # Raised rather than dropped. The code is derived, so a caller that
+        # raises it is a caller that has not been migrated — and silently
+        # discarding its scope would lose a real doubt about a real field,
+        # which is the one outcome worse than failing here.
         raise ValueError(
-            f"{LOW_CONFIDENCE_UNCHANGED!r} is retired and cannot be raised as "
+            f"{LOW_CONFIDENCE_UNCHANGED!r} is derived and cannot be raised as "
             "a code; pass its fields as `low_confidence=` instead, or let "
             "`low_confidence_core_fields` derive them from the provenance",
         )
-    ordered = [c for c in _CODE_ORDER if c in scopes]
-    scoped = {c: _sorted_fields(set(scopes[c] or ())) for c in ordered}
+    # The derived code's own entry in a re-rendered scope map is dropped here
+    # and rebuilt from `low` below. `retract` and `raise_after` hand back the
+    # `flag_scopes` a previous render produced, which now carries it; taking
+    # it from the map instead of from the list would let a withdrawal empty
+    # `flag_low_confidence` and leave the clause standing.
+    raised = {
+        c: _sorted_fields(set(f or ()))
+        for c, f in scopes.items() if c != LOW_CONFIDENCE_UNCHANGED
+    }
     kept = {
         c: str(v) for c, v in (details or {}).items()
-        if c in scoped and c in _DETAILED_REASONS and v
+        if c in raised and c in _DETAILED_REASONS and v
     }
     kept_notes = {
-        c: str(v) for c, v in (notes or {}).items() if c in scoped and v
+        c: str(v) for c, v in (notes or {}).items() if c in raised and v
     }
     low = _sorted_fields(set(low_confidence or ()))
 
+    ordered: list[str] = []
+    scoped: dict[str, list[str]] = {}
     reasons: list[str] = []
     flagged: set[str] = set()
-    # `_CODE_ORDER` still holds `LOW_CONFIDENCE_UNCHANGED`, and it is never in
-    # `scopes` any more — the slot is walked so the derived clause appears at
-    # the position the retired code occupied. A reviewer reading a multi-part
-    # reason sees the same clause in the same place as before the migration;
-    # only `flag_codes` lost the token.
+    # One pass over `_CODE_ORDER`, the derived code included: it occupies the
+    # slot it always occupied, so a reviewer reading a multi-part reason sees
+    # the same clause in the same place, and `flag_codes` now names it there
+    # too. It takes no detail and no note — its prose states a fact about the
+    # write history and has no value to name.
     for code in _CODE_ORDER:
         if code == LOW_CONFIDENCE_UNCHANGED:
-            if low:
-                flagged.update(low)
-                reasons.append(
-                    f"{_label(low)}: {_REASONS[LOW_CONFIDENCE_UNCHANGED]}",
-                )
+            if not low:
+                continue
+            fields = low
+        elif code in raised:
+            fields = raised[code]
+        else:
             continue
-        if code not in scoped:
-            continue
-        fields = scoped[code]
+        ordered.append(code)
+        scoped[code] = fields
         flagged.update(fields)
         prose = (
             _DETAILED_REASONS[code].format(detail=kept[code])
@@ -656,14 +893,16 @@ def render(
     return {
         "flag_codes": ordered,
         "flagged_fields": _sorted_fields(flagged),
-        # DERIVED, not "true iff there is a code", in both directions. A core
-        # field at `low` raises the flag with no code attached, which is the
-        # whole of the authorised taxonomy change: `low-confidence-unchanged`
-        # was a code that existed only to say what the confidence already
-        # says. And an ADVISORY_CODES code does not raise it at all — the
-        # code and its prose ship, the review request does not. A record
-        # carrying an advisory code alongside a substantive one is still
-        # queued, by the substantive one.
+        # DERIVED, not "true iff there is a code": an ADVISORY_CODES code
+        # does not raise it at all — the code and its prose ship, the review
+        # request does not. A record carrying an advisory code alongside a
+        # substantive one is still queued, by the substantive one.
+        #
+        # `or bool(low)` is now redundant — the derived code is in `ordered`
+        # whenever `low` is non-empty, and it is not advisory — and is kept
+        # because it is the statement that has to stay true: a core field at
+        # `low` queues the row. If the code's emission ever changes again,
+        # this clause is what stops the queue changing with it.
         "flag_for_review": (
             bool(set(ordered) - ADVISORY_CODES) or bool(low)
         ),
@@ -732,6 +971,126 @@ def raise_after(result: Any, code: str, fields: Iterable[str]) -> bool:
     return True
 
 
+def resettle_slots(
+    result: Any,
+    moved: dict[str, str],
+    continuations: Iterable[str],
+    truncated: dict[str, list[str]],
+) -> bool:
+    """Follow UC 0's name-block rewrite with the flags it left behind.
+
+    The third case rule 1 cannot cover, and it exists for a reason worth
+    stating plainly: ``compute_flags`` runs at ``orchestrator.py:3173`` and
+    ``_repack_merged_name_block`` at ``:3240``, so on a merged record every
+    flag was computed against the block as it stood BEFORE the rewrite. The
+    rewrite then moves values between slots and cuts them at the column edge,
+    and each flag stays pointing at the slot number it was given. Nothing is
+    wrong with the flag DECISIONS — they were taken against whole names,
+    which is the only way they can be taken — so this is not a re-judgement
+    and cannot raise anything. It moves, silences and annotates what already
+    stands, in that order, and each of the three answers one way the rewrite
+    made a true statement false:
+
+    *moved* — a value the rewrite put in another slot takes its flags with
+    it. The flag is about the value; the value is where it is. Without this a
+    reviewer reads "moved here from the address block" over ``Inc.`` while the
+    relocated value it was raised for sits one slot below, unflagged.
+
+    *continuations* — a slot holding a later piece of a value carries no flag
+    at all. Not because the doubt is resolved, but because the doubt was never
+    about this slot: it is about the value, and the value's flag is on its
+    head slot, where a reviewer reads it once instead of twice.
+
+    *truncated* — a head slot keeps every flag it has and gains one clause
+    saying the value runs on. This is the case that must NOT clear: the doubt
+    is real and the reviewer still has to act on it. What had gone wrong is
+    only that the prose named a value the slot no longer shows in full, and a
+    reviewer comparing the reason against the cell saw two different strings.
+
+    Returns whether anything changed.
+    """
+    read = (
+        result.get if callable(getattr(result, "get", None))
+        else (lambda key, default=None: getattr(result, key, default))
+    )
+    before_scopes = {
+        code: sorted(fields or ())
+        for code, fields in (read("flag_scopes", None) or {}).items()
+    }
+    before_low = sorted(read("flag_low_confidence", None) or ())
+    notes = dict(read("flag_notes", None) or {})
+    before_notes = dict(notes)
+
+    silenced = set(continuations or ())
+
+    def _resettle(fields: Iterable[str]) -> set[str]:
+        # Move first, then silence. A value that moved OFF a slot the rewrite
+        # then filled with a continuation piece is the ordinary case here
+        # (13332323, 13210802, 13163302 across the six workbooks), and the two
+        # steps in the other order would silence the flag before it had been
+        # carried to the slot its value actually went to.
+        carried = {moved.get(field, field) for field in fields or ()}
+        return carried - silenced
+
+    scopes: dict[str, Iterable[str]] = {}
+    for code, fields in before_scopes.items():
+        kept = _resettle(fields)
+        # A code whose ENTIRE scope was continuation slots goes with them; one
+        # that keeps a slot keeps the code. A record-level code (empty scope)
+        # is untouched, because no slot is in its scope to move or silence.
+        if kept or not fields:
+            scopes[code] = kept
+    low = sorted(_resettle(before_low))
+
+    # One clause per cut slot, on ONE code — the first in `_CODE_ORDER` that
+    # is scoped to it. The clause is a fact about the SLOT, not about any
+    # code's doubt, so a record carrying two codes over one cut slot would
+    # otherwise state it twice in one reason (13213617, `entity-superseded`
+    # and `unverified-inference` both on Name 1). The note names its head slot
+    # rather than relying on the code's leading scope clause, because a code
+    # can be scoped to two slots with only one of them cut.
+    for head, tail in (truncated or {}).items():
+        carrier = next(
+            (c for c in _CODE_ORDER if head in scopes.get(c, ())), None,
+        )
+        if carrier is None:
+            continue
+        clause = (
+            f"{FIELD_LABELS.get(head, head)} holds the first part only; the "
+            f"value continues in {_label(_sorted_fields(set(tail)))}"
+        )
+        existing = notes.get(carrier)
+        notes[carrier] = f"{existing}; {clause}" if existing else clause
+
+    if (
+        {c: sorted(f) for c, f in scopes.items()} == before_scopes
+        and low == before_low
+        and notes == before_notes
+    ):
+        return False
+
+    rendered = render(
+        scopes, dict(read("flag_details", None) or {}), notes, low,
+    )
+    if callable(getattr(result, "update", None)):
+        result.update(rendered)
+    else:
+        for key, value in rendered.items():
+            setattr(result, key, value)
+    logger.info({
+        "record_id": read("record_id", None),
+        "step": "flags_resettled_after_repack",
+        "moved": moved,
+        "silenced": _sorted_fields(silenced),
+        "truncated": {
+            head: _sorted_fields(set(tail))
+            for head, tail in (truncated or {}).items()
+        },
+        "flag_codes": rendered["flag_codes"],
+    })
+    return True
+
+
 def retract(result: Any, codes: Iterable[str], field: str) -> tuple[str, ...]:
     """Withdraw *codes* from *field*'s scope on an already-flagged result.
 
@@ -782,7 +1141,8 @@ def retract(result: Any, codes: Iterable[str], field: str) -> tuple[str, ...]:
     # the marker was consumed by `compute_flags` and is gone.
     low_before = list(getattr(result, "flag_low_confidence", None) or ())
     low_now = list(low_before)
-    if field in low_now and field not in low_confidence_core_fields(result):
+    _low_fields = low_confidence_core_fields(result)
+    if field in low_now and field not in _low_fields:
         low_now.remove(field)
         # Reported under the retired code's name. It is not being emitted —
         # `flag_codes` cannot contain it and `ALL_CODES` does not list it —
@@ -790,6 +1150,16 @@ def retract(result: Any, codes: Iterable[str], field: str) -> tuple[str, ...]:
         # prose is what was rendered, and a telemetry line or a log entry
         # saying anything else would be describing a different withdrawal.
         withdrawn.append(LOW_CONFIDENCE_UNCHANGED)
+    elif field not in low_now and field in _low_fields:
+        # The same re-derivation, in the direction it was missing. An
+        # inheritance now renders at the DONOR's effective scale, so a value
+        # copied from a donor whose field derives `input:low` derives
+        # `input:low` here too — and a re-derivation that could only ever
+        # withdraw left that doubt unflagged on the copy while the original
+        # carried it. Scoped to *field*, exactly like the withdrawal above:
+        # the rest of the set is not this pass's business, and re-judging it
+        # would discard the marker doubts `compute_flags` has consumed.
+        low_now.append(field)
     if not withdrawn and low_now == low_before:
         return ()
     details = dict(getattr(result, "flag_details", None) or {})
@@ -851,9 +1221,21 @@ def compute_flags(result: dict[str, Any]) -> None:
     # UC 10. Preprocessing clears an opaque code out of Name 2..N, but never
     # out of Name 1 — a Name 1 that is only a code leaves the pipeline with
     # no name at all, and a reviewer has to supply one.
-    name1 = result.get("name1_enriched")
-    if name1 and _is_opaque_code(str(name1)):
-        raise_flag(OPAQUE_CODE, "name1")
+    # Every name slot, not only Name 1. A code in Name 2 is the same defect
+    # seen one column over, and it had no code of its own: preprocessing is
+    # supposed to clear it, and where it does not the field fell through to
+    # the generic derived doubt — "the canonical form could not be
+    # established with enough confidence to rewrite it", about a customer
+    # reference number, which has no canonical form to establish. The value
+    # is KEPT (a reference number may be something the business needs); what
+    # changes is that the flag now names the actual problem and asks for the
+    # one thing that would fix it.
+    opaque_fields: set[str] = set()
+    for slot in NAME_SLOTS:
+        value = result.get(f"{slot}_enriched")
+        if value and _is_opaque_code(str(value)):
+            opaque_fields.add(slot)
+            raise_flag(OPAQUE_CODE, slot)
 
     if evidence.get("_ev_person_unresolved"):
         raise_flag(PERSON_UNRESOLVED, "name1")
@@ -888,6 +1270,15 @@ def compute_flags(result: dict[str, Any]) -> None:
     if location_mismatch:
         raise_flag(REGISTRY_LOCATION_MISMATCH, "address")
         details[REGISTRY_LOCATION_MISMATCH] = str(location_mismatch)
+
+    # The record's own two statements about where it is. Scoped to the address
+    # and not to the name slot the site came out of: the name is settled (the
+    # qualifier was never part of it), and the address is the column a
+    # reviewer has to decide about.
+    site_conflict = evidence.get("_ev_name_site_conflict")
+    if site_conflict:
+        raise_flag(NAME_STATES_ANOTHER_SITE, "address")
+        details[NAME_STATES_ANOTHER_SITE] = str(site_conflict)
 
     # ── Field-level uncertainty ───────────────────────────────────────────
     # A value Tier 3 wrote rests on the LLM's training data and nothing else.
@@ -943,6 +1334,42 @@ def compute_flags(result: dict[str, Any]) -> None:
     if name2_needs_no_verification(result):
         corroborated.add("name2")
 
+    # An `undecidable` write always raises, whatever else the record has.
+    #
+    # `undecidable` is the gate saying it could not reconcile the name it
+    # allowed with the name the record supplied. That is a statement about the
+    # IDENTITY COMPARISON, and neither a registry id nor a page witness
+    # answers it — they say the entity exists and is spelled this way, not
+    # that it is the entity this row named. Two S3 rows differing only in case
+    # ("VAMC REDDING VISN 21" / "VAMC Redding Visn 21") shipped one correct
+    # name and one the model composed, both `undecidable`, and neither was
+    # flagged: the verdict was read only INSIDE the loop below, as a detail on
+    # a flag raised for another reason, so a corroborated or registry-named
+    # field skipped it entirely.
+    #
+    # Placed before that loop and deliberately not sharing its guards. The
+    # loop's own `registry_named` / `corroborated` skips still stand for the
+    # doubts they describe; this rule adds one they were never asked about.
+    # A slot preprocessing moved content into that nothing vouched for. Its
+    # own code and its own clause: the doubt is about the SLOT, not the
+    # spelling, and neither of the two rules beside it can express that.
+    for _label in relocated_unverified_fields(result):
+        raise_flag(RELOCATED_UNVERIFIED, _label)
+
+    verdicts = evidence.get("_ev_name_verdict") or {}
+    name_was = evidence.get("_ev_name_was") or {}
+    for field in sorted(verdicts):
+        if verdicts.get(field) != "undecidable":
+            continue
+        # The same `*_changed` test the loop below applies: a rewrite that only
+        # recased or expanded the record's own text makes no claim to doubt.
+        if not result.get(f"{field}_changed"):
+            continue
+        was = name_was.get(field)
+        if was and UNVERIFIED_INFERENCE not in details:
+            details[UNVERIFIED_INFERENCE] = f"was '{was}'"
+        raise_flag(UNVERIFIED_INFERENCE, field)
+
     inferred: set[str] = set()
     for field in sorted(_evidence_free_fields(result, evidence)):
         if field in registry_named or field in corroborated:
@@ -954,7 +1381,24 @@ def compute_flags(result: dict[str, Any]) -> None:
         # unchanged instead.
         if not result.get(f"{field}_changed"):
             continue
+        # §1f. Expanding the record's own abbreviations, completing a value the
+        # SAP field cut off mid-word, or correcting a misspelling is a repair
+        # of the text, not a claim about which entity this is — the model was
+        # asked to do exactly that. Flagging it teaches reviewers to clear the
+        # code unread, which is what costs the substantive ones their meaning.
+        if field in (evidence.get("_ev_pure_repair") or ()):
+            continue
         inferred.add(field)
+        # The value the record arrived with, but only where the rewrite was
+        # `undecidable` — the case §1f introduces, in which the pipeline wrote
+        # a name it could not fully reconcile with the record's own text. An
+        # ordinary evidence-free inference keeps the prose it already had.
+        was = (evidence.get("_ev_name_was") or {}).get(field)
+        verdicts = evidence.get("_ev_name_verdict") or {}
+        if was and verdicts.get(field) == "undecidable" and (
+            UNVERIFIED_INFERENCE not in details
+        ):
+            details[UNVERIFIED_INFERENCE] = f"was '{was}'"
         raise_flag(UNVERIFIED_INFERENCE, field)
 
     # `low-confidence-unchanged` was raised here as a CODE. Retired: the state
@@ -996,6 +1440,16 @@ def compute_flags(result: dict[str, Any]) -> None:
     demoted_to = evidence.get("_ev_demoted_to") or "name3"
     if evidence.get("_ev_dept_via_lab"):
         raise_flag(DEPT_VIA_LAB, "name2", demoted_to)
+    if evidence.get("_ev_dept_via_person"):
+        # Its own code, same reviewer question — "is this the right unit for
+        # this record?" — reached from the other direction. It was raised as
+        # `dept-via-lab` carrying "the contact's own affiliation" as the
+        # detail, which said the right thing in prose and the wrong thing in
+        # the vocabulary: a consumer counting codes could not tell a parent
+        # inferred from a lab page from a unit inferred from a person. The
+        # sentence is unchanged — `_REASONS[DEPT_VIA_CONTACT]` is exactly
+        # what that template rendered — and no detail is needed to say it.
+        raise_flag(DEPT_VIA_CONTACT, "name2")
     if evidence.get("_ev_name3_not_demoted"):
         raise_flag(NAME3_NOT_DEMOTED, *DEPT_SLOTS)
 
@@ -1042,8 +1496,46 @@ def compute_flags(result: dict[str, Any]) -> None:
     # measured, not hypothesised. The two statements are not interchangeable:
     # the pipeline established that the record's own value stands, and
     # `no-match` denies that anything was established at all.
+    # §1f — "left exactly as supplied" can never sit on a value the pipeline
+    # rewrote. The derived half already refuses that (see
+    # `low_confidence_core_fields`); `marker_low` is the OTHER half, raised by
+    # a tier leaving `_ev_low_conf_unchanged` behind, and it never knew what
+    # finalisation went on to do with the field. Measured on the reference
+    # batch, 15 of 21 Name 2 flags sat on a value that had changed — one of
+    # them on a slot that arrived EMPTY and shipped "Lot 20 Princeton
+    # Neuroscience", reported as left exactly as supplied. The filter is
+    # applied to the union so both halves answer to the same fact.
+    pure_repair = evidence.get("_ev_pure_repair") or ()
+    confirmed = evidence.get("_ev_input_confirmed") or ()
+
+    def _still_as_supplied(field: str) -> bool:
+        """True when the sentence is a true description of this field.
+
+        Two ways it stops being true. The field was REWRITTEN — a lane put
+        something else there, so the record does not ship what was supplied
+        (one slot in the reference batch arrived empty and shipped "Lot 20
+        Princeton Neuroscience" under this sentence). Or the value was
+        CONFIRMED — a model, shown web evidence and never told what the record
+        said, produced the record's own value back, which establishes the
+        canonical form rather than failing to.
+
+        An abbreviation the pipeline expanded is neither. "Oncology Lab" ->
+        "Oncology Laboratory" is a deterministic spelling rule, not an
+        institution's canonical wording, so the doubt it carries is unchanged
+        and the flag stands.
+        """
+        if field in confirmed:
+            return False
+        changed = result.get(f"{field}_changed") if hasattr(result, "get") else None
+        if not changed:
+            return True
+        return field in pure_repair
+
     low_confidence = _sorted_fields(
-        set(low_confidence_core_fields(result)) | marker_low,
+        {
+            f for f in (set(low_confidence_core_fields(result)) | marker_low)
+            if _still_as_supplied(f) and f not in opaque_fields
+        },
     )
     if not codes and not low_confidence and _nothing_was_enriched(result):
         raise_flag(NO_MATCH, "name1")

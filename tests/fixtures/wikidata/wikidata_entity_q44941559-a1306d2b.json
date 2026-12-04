@@ -1,0 +1,32 @@
+{
+ "domain": "entity:q44941559",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q44941559",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Regents of the University of California v. Bakke: must medical school admissions programs be \"color-blind\"?"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 13442814,
+        "id": "Q13442814"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

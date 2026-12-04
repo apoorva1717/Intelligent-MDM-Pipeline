@@ -1,0 +1,81 @@
+{
+ "domain": "entity:q27722603",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q27722603",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "U.S. Army Medical Department journal"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "US Army Med Dep J"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 5633421,
+        "id": "Q5633421"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://www.cs.amedd.army.mil/amedd_journal.aspx",
+       "type": "string"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://purl.access.gpo.gov/GPO/LPS15202",
+       "type": "string"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://ufdc.ufl.edu/AA00062689",
+       "type": "string"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://purl.fdlp.gov/GPO/LPS15202",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

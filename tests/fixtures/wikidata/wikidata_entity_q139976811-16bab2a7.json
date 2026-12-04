@@ -1,0 +1,32 @@
+{
+ "domain": "entity:q139976811",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q139976811",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Coviability of Social and Ecological Systems: Reconnecting Mankind to the Biosphere in an Era of Global Change"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 3331189,
+        "id": "Q3331189"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

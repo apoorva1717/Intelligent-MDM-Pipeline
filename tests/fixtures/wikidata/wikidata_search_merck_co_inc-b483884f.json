@@ -1,0 +1,37 @@
+{
+ "domain": "search:merck co inc",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "MERCK & CO., INC."
+  },
+  "search": [
+   {
+    "id": "Q126235353",
+    "title": "Q126235353",
+    "pageid": 120263944,
+    "concepturi": "http://www.wikidata.org/entity/Q126235353",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q126235353",
+    "display": {
+     "label": {
+      "value": "Merck & Co., Inc. v. Hi-Tech Pharmacal Co., Inc. (2006\u20131401)",
+      "language": "en"
+     },
+     "description": {
+      "value": "scholarly article",
+      "language": "en"
+     }
+    },
+    "label": "Merck & Co., Inc. v. Hi-Tech Pharmacal Co., Inc. (2006\u20131401)",
+    "description": "scholarly article",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Merck & Co., Inc. v. Hi-Tech Pharmacal Co., Inc. (2006\u20131401)"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

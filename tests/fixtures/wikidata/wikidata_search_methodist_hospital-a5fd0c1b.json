@@ -1,0 +1,147 @@
+{
+ "domain": "search:methodist hospital",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Methodist Hospital"
+  },
+  "search": [
+   {
+    "id": "Q14707083",
+    "title": "Q14707083",
+    "pageid": 16374133,
+    "concepturi": "http://www.wikidata.org/entity/Q14707083",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q14707083",
+    "display": {
+     "label": {
+      "value": "New York Methodist Hospital",
+      "language": "en"
+     },
+     "description": {
+      "value": "hospital in Brooklyn, New York City",
+      "language": "en"
+     }
+    },
+    "label": "New York Methodist Hospital",
+    "description": "hospital in Brooklyn, New York City",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Methodist Hospital"
+    },
+    "aliases": [
+     "Methodist Hospital"
+    ]
+   },
+   {
+    "id": "Q30281210",
+    "title": "Q30281210",
+    "pageid": 31893814,
+    "concepturi": "http://www.wikidata.org/entity/Q30281210",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q30281210",
+    "display": {
+     "label": {
+      "value": "Park Nicollet Methodist Hospital",
+      "language": "en"
+     },
+     "description": {
+      "value": "healthcare organization in Saint Louis Park, United States",
+      "language": "en"
+     }
+    },
+    "label": "Park Nicollet Methodist Hospital",
+    "description": "healthcare organization in Saint Louis Park, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Methodist Hospital"
+    },
+    "aliases": [
+     "Methodist Hospital"
+    ]
+   },
+   {
+    "id": "Q30253991",
+    "title": "Q30253991",
+    "pageid": 31866708,
+    "concepturi": "http://www.wikidata.org/entity/Q30253991",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q30253991",
+    "display": {
+     "label": {
+      "value": "Methodist University Hospital",
+      "language": "en"
+     },
+     "description": {
+      "value": "healthcare organization in Memphis, United States",
+      "language": "en"
+     }
+    },
+    "label": "Methodist University Hospital",
+    "description": "healthcare organization in Memphis, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Methodist Hospital"
+    },
+    "aliases": [
+     "Methodist Hospital"
+    ]
+   },
+   {
+    "id": "Q24694625",
+    "title": "Q24694625",
+    "pageid": 26658263,
+    "concepturi": "http://www.wikidata.org/entity/Q24694625",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q24694625",
+    "display": {
+     "label": {
+      "value": "Methodist Hospital",
+      "language": "en"
+     },
+     "description": {
+      "value": "hospital in Nebraska, United States",
+      "language": "en"
+     }
+    },
+    "label": "Methodist Hospital",
+    "description": "hospital in Nebraska, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Methodist Hospital"
+    }
+   },
+   {
+    "id": "Q18154353",
+    "title": "Q18154353",
+    "pageid": 19686512,
+    "concepturi": "http://www.wikidata.org/entity/Q18154353",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q18154353",
+    "display": {
+     "label": {
+      "value": "Methodist Hospital",
+      "language": "en"
+     },
+     "description": {
+      "value": "hospital in Philadelphia, Pennsylvania, United States",
+      "language": "en"
+     }
+    },
+    "label": "Methodist Hospital",
+    "description": "hospital in Philadelphia, Pennsylvania, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Methodist Hospital"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

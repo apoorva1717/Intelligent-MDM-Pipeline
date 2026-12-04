@@ -1,0 +1,123 @@
+{
+ "domain": "entity:q17028121",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q17028121",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "University of Texas Rio Grande Valley"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "UTRGV"
+    },
+    {
+     "language": "en",
+     "value": "UT Rio Grande Valley"
+    },
+    {
+     "language": "en",
+     "value": "The University of Texas Rio Grande Valley"
+    },
+    {
+     "language": "en",
+     "value": "utrgv.edu"
+    },
+    {
+     "language": "en",
+     "value": "University of Texas, Rio Grande Valley"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 3918,
+        "id": "Q3918"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 45400320,
+        "id": "Q45400320"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 23002039,
+        "id": "Q23002039"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://www.utrgv.edu",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "02p5xjf12",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

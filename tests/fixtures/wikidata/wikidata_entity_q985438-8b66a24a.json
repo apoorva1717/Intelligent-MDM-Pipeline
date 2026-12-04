@@ -1,0 +1,71 @@
+{
+ "domain": "entity:q985438",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q985438",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Davie"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Davie, Florida"
+    },
+    {
+     "language": "en",
+     "value": "Davie, FL"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 15127012,
+        "id": "Q15127012"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://www.davie-fl.gov",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

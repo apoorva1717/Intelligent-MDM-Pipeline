@@ -1,0 +1,48 @@
+{
+ "domain": "entity:q137652992",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q137652992",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Medical City Hospital. Imo State Nigeria"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 16917,
+        "id": "Q16917"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 1033,
+        "id": "Q1033"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

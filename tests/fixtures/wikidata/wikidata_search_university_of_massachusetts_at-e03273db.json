@@ -1,0 +1,139 @@
+{
+ "domain": "search:university of massachusetts at",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "University of Massachusetts at"
+  },
+  "search": [
+   {
+    "id": "Q21016040",
+    "title": "Q21016040",
+    "pageid": 23067543,
+    "concepturi": "http://www.wikidata.org/entity/Q21016040",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q21016040",
+    "display": {
+     "label": {
+      "value": "Manning School of Business",
+      "language": "en"
+     },
+     "description": {
+      "value": "business school at UMass Lowell",
+      "language": "en"
+     }
+    },
+    "label": "Manning School of Business",
+    "description": "business school at UMass Lowell",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "University of Massachusetts at Lowell Manning School of Business"
+    },
+    "aliases": [
+     "University of Massachusetts at Lowell Manning School of Business"
+    ]
+   },
+   {
+    "id": "Q101015566",
+    "title": "Q101015566",
+    "pageid": 98493458,
+    "concepturi": "http://www.wikidata.org/entity/Q101015566",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q101015566",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts at Boston Department of Psychology",
+      "language": "en"
+     },
+     "description": {
+      "value": "academic department",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts at Boston Department of Psychology",
+    "description": "academic department",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Massachusetts at Boston Department of Psychology"
+    }
+   },
+   {
+    "id": "Q19041706",
+    "title": "Q19041706",
+    "pageid": 20601931,
+    "concepturi": "http://www.wikidata.org/entity/Q19041706",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q19041706",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts at Boston Commencement Address",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts at Boston Commencement Address",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Massachusetts at Boston Commencement Address"
+    }
+   },
+   {
+    "id": "Q101015565",
+    "title": "Q101015565",
+    "pageid": 98493457,
+    "concepturi": "http://www.wikidata.org/entity/Q101015565",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q101015565",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts at Boston Department of Political Science",
+      "language": "en"
+     },
+     "description": {
+      "value": "academic department",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts at Boston Department of Political Science",
+    "description": "academic department",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "University of Massachusetts at Boston Department of Political Science"
+    }
+   },
+   {
+    "id": "Q138954129",
+    "title": "Q138954129",
+    "pageid": 132418967,
+    "concepturi": "http://www.wikidata.org/entity/Q138954129",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q138954129",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts Lowell Department of Policy and Planning",
+      "language": "en"
+     },
+     "description": {
+      "value": "former academic department at UMass Lowell",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts Lowell Department of Policy and Planning",
+    "description": "former academic department at UMass Lowell",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "University of Massachusetts at Lowell Department of Policy and Planning"
+    },
+    "aliases": [
+     "University of Massachusetts at Lowell Department of Policy and Planning"
+    ]
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

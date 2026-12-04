@@ -1,0 +1,14 @@
+{
+ "domain": "alamedahealthsystem.org",
+ "fetched_at": "2026-11-28",
+ "payload": {
+  "status": null,
+  "blocked": false,
+  "error": "ReadTimeout",
+  "url": "https://alamedahealthsystem.org/",
+  "title": "",
+  "h1": "",
+  "text": "",
+  "paths": []
+ }
+}
