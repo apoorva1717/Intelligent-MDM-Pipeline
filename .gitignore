@@ -26,18 +26,22 @@ docs/thesis/exemplar_id_map.local.md
 .python_packages/
 
 # ── Fix B — the shared evidence cache (utils/cache.py) ───────────────────
-# EVIDENCE_CACHE_DIR defaults to tests/fixtures. Two of its namespaces are
-# committed on purpose — a page read and a Wikidata item are claims about what
-# a source said on a day, and a thesis re-run has to reproduce the decisions
-# they drove. The other four are derived and cheap to re-gather, so they are
-# ignored here by default. Un-ignore them to commit a frozen evaluation set —
-# the runs behind determinism_findings.md were measured against exactly that,
-# and `llm/` in particular is what makes a re-run reproduce the model's
-# answers rather than re-ask for them.
+# EVIDENCE_CACHE_DIR defaults to tests/fixtures. Every namespace is a recording
+# of what an outside service answered (one JSON file per answer), kept on the
+# machine that made it and not committed: thousands of files that no unit test
+# reads (tests/conftest.py roots the cache in a temporary directory). They are
+# what lets scripts/gate.py replay a run offline, so do not delete them
+# locally: re-recording costs live model and search calls.
 tests/fixtures/serp/
 tests/fixtures/registry/
 tests/fixtures/fetch/
 tests/fixtures/llm/
+tests/fixtures/page_reads/
+tests/fixtures/wikidata/
+# Dedup model answers: the gate's recording, and the one behind
+# tests/fixtures/dedup_v2_real_model_report.json.
+tests/fixtures/dedup_golden/
+tests/fixtures/dedup_v2_llm_cache/
 # The Sol resolver's namespaces: the record calls (paid, replayed on a re-run),
 # the stored organisation answers, and the cited pages fetched to check them.
 tests/fixtures/sol/
@@ -50,6 +54,9 @@ _cache_backup_*/
 # Excel workbooks (customer data, run outputs). Files already tracked stay tracked
 # until removed with "git rm --cached".
 *.xlsx
+# Except the workbooks a test or the golden gate reads.
+!tests/fixtures/vat/*.xlsx
+!tests/golden/**/*.xlsx
 
 # ── Not part of the product ──────────────────────────────────────────────
 # Everything below is working material: it is not imported by the app, not
