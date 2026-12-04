@@ -70,17 +70,9 @@ def _get_orchestrator(settings: Settings | None = None) -> Orchestrator:
 
     mock_clients = None
     if settings.mock_external_calls:
-        from tests.mocks.openai_mock import MockOpenAIClient
-        from tests.mocks.page_mock import MockPageFetcher
-        from tests.mocks.ror_mock import MockRORClient
-        from tests.mocks.serp_mock import MockSearchClient
+        from api.mock_clients import enrichment_mock_clients
 
-        mock_clients = {
-            "ror": MockRORClient(settings),
-            "search": MockSearchClient(),
-            "page_fetcher": MockPageFetcher(),
-            "llm": MockOpenAIClient(),
-        }
+        mock_clients = enrichment_mock_clients(settings)
         logger.info("Mock mode enabled — using mock clients")
 
     return Orchestrator(settings, mock_clients=mock_clients)
@@ -1092,9 +1084,10 @@ def _get_dedup_llm(settings: Settings):
     from dedup.cache import wrap_if_enabled
 
     if settings.mock_external_calls:
-        from tests.mocks.dedup_mock import MockDedupLLM
+        from api.mock_clients import dedup_mock_llm
+
         logger.info("Mock mode enabled — using mock dedup LLM")
-        return MockDedupLLM()
+        return dedup_mock_llm()
     # Unwrapped unless DEDUP_FIXTURE_CACHE_DIR is set, so the shipped path is
     # unchanged; set it to record or replay a run (see dedup/cache.py).
     return wrap_if_enabled(DedupLLM(settings))
