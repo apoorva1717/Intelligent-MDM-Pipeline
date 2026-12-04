@@ -5,25 +5,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A FastAPI service that cleans and enriches SAP customer master-data name/address
-records (Bruker DATAshaper MDM pipeline). Two phases behind one app:
+records (Bruker DATAshaper MDM pipeline). Three parts behind one app:
 
-- **Phase 1 — enrichment** (`enrichment/`): takes `Name1`/`Name2`/`Name3` + address,
+- **Enrichment** (`enrichment/`): takes `Name1`/`Name2`/`Name3` + address,
   resolves the organisation against registries and the web, and returns canonical
   names, `domain`, `record_type`, `ror_id`, `lei_id`, plus review flags and
   per-field provenance.
-- **Phase 2 — dedup** (`dedup/`): clusters already-enriched rows into entities
+- **Dedup** (`dedup/`): clusters already-enriched rows into entities
   (LLM adjudicator) and elects a golden record per cluster (deterministic scoring).
+- **VAT validation** (`vat/`, routes in `api/vat_routes.py`): looks up and
+  validates VAT numbers. It shares `llm/`, `utils/`, `search/` and `config.py`
+  with enrichment and is **not covered by the golden gate** below.
 
-`README.md` (3,700 lines) is the authoritative spec — pipeline stages, use-case
+`README.md` (3,900 lines) is the authoritative spec — pipeline stages, use-case
 table, flag/issue catalogues, env vars, changelog. Read the relevant section
-before changing behaviour; it explains *why* almost every guard exists.
-`docs/thesis/` holds the derivations (`04_PARAMETERS.md` for every threshold),
-and the root `*_findings.md` / `*_report.md` files are measurement write-ups.
+before changing behaviour; it explains *why* almost every guard exists. Code
+comments that cite `docs/thesis/…` refer to thesis material that is kept locally
+and is no longer in the repository.
 
 ## Commands
 
-The venv is `.venv/` (Python 3.14 here; 3.11+ supported). On Windows PowerShell,
-`.venv\Scripts\python.exe` works without activating.
+The venv is `.venv/` (Python 3.13). On Windows, `.venv\Scripts\python.exe` works
+without activating; use it rather than the system Python, which lacks `yaml`.
+`requirements.txt` is pinned to the versions that recorded the golden baseline.
 
 ```powershell
 pip install -r requirements-dev.txt      # includes requirements.txt
@@ -32,46 +36,60 @@ pip install -r requirements-dev.txt      # includes requirements.txt
 $env:ENV="local"; python main.py                                   # uvicorn :8000, reload
 $env:ENV="local"; $env:MOCK_EXTERNAL_CALLS="true"; python main.py  # no API keys needed
 
-# Tests (fully mocked, ~37s for the whole suite)
+# Tests (fully mocked)
 pytest tests/ -q
 pytest tests/test_orchestrator.py -v
 pytest "tests/test_orchestrator.py::TestOrchestrator::test_tier1_full_resolution" -v
-pytest tests/ --cov=enrichment --cov-report=term-missing
 ```
 
 Most tests live inside a `TestX` class — a bare `file.py::test_name` node id will
 not resolve.
 
-**Known pre-existing failures (verified against a clean tree): 5 failed, 2815
-passed, 5 skipped.** The five are `test_name_slot_parity.py::TestIssueDetectionAppliesToEverySlot::test_department_in_a_lower_slot_is_not_reported_missing`,
-three in `test_orchestrator.py::TestOrchestrator` (`test_tier1_full_resolution`,
-`test_web_search_fallback_for_name1`, `test_web_search_determines_record_type`),
-and `test_routes.py::TestRoutes::test_issues_compare_segments_g6_and_g7_out_of_the_metric`.
-Compare against that baseline, not against zero.
+**Known pre-existing failures** are listed in `tests/KNOWN_FAILURES.md` (12 on a
+clean tree; a local `.env` with the `DEDUP_V2_*` flags on changes the set).
+Compare the failing *set* against that manifest, not against zero.
 
-### Offline batch runs and the reproducibility gate
+### The golden gate — run it before merging any change
 
 ```powershell
-python scripts/run_batch.py docs/thesis/chemspeed_us_100.xlsx `
-  --out logs/runs/run.xlsx --json logs/runs/run.json --concurrency 5 `
-  --retry-trace --trace-out logs/runs/trace.jsonl
-
-python tools/run_diff.py logs/determinism/run1.json logs/determinism/run2.json
-python scripts/test_local.py --mock          # JSON-fixture integration runner
+python scripts/gate.py            # offline, under a minute, no secrets needed
+python scripts/gate.py --record   # deliberate behaviour change: live calls, new baseline
 ```
 
-`run_batch.py` drives the real orchestrator without the API, reusing the same
-`_parse_xlsx` / `_rows_to_records` / `_build_output_xlsx` helpers as
-`POST /enrich/file`. `tools/run_diff.py` is **the** reproducibility gate: it joins
-two run artefacts on `(name1_original, city)` and diffs every column in
-`api/output_columns.py`, exiting non-zero on any difference. Its precondition is
-`evidence_network_calls == 0` on the second run — warm the evidence cache first
-(`--frozen` sets `CACHE_FROZEN=true`, turning a cache miss into a recorded
-`evidence-unavailable-frozen` rather than a network call).
+`scripts/gate.py` replays two recorded runs and diffs the results against
+`tests/golden/`: **tricky-100 through enrichment** (`scripts/run_batch.py
+--frozen`) and **the enriched stress-200 through dedup** (`scripts/run_dedup.py
+--replay`). It fails on any differing field (the `retrieved_at` timestamp aside),
+on a missing recording, and on any network call.
 
-Two run artefacts in different provenance schemes are not comparable; `run_diff`
-detects that and refuses. Use `tools/provenance_invariance.py` to compare across
-a scheme migration.
+- A **refactor** must pass with zero differences. A missing recording means a
+  prompt or a request changed, which is a behaviour change.
+- A **behaviour change** is made on purpose, in its own change, re-records the
+  baseline with `--record`, and commits the new `tests/golden/` files with it.
+  Never mix the two in one change.
+- The recordings are **not in git**. They live on the recording machine under
+  `tests/fixtures/` (the evidence cache, one JSON file per external answer) and
+  `tests/fixtures/dedup_golden/`. Do not delete them: re-recording costs live
+  model and search calls. `tests/golden/gate.env` holds the non-secret settings
+  the baseline was recorded under.
+
+### Offline batch runs
+
+```powershell
+python scripts/run_batch.py in.xlsx --out out.xlsx --json out.json --concurrency 5
+python scripts/run_dedup.py enriched.xlsx --out out.xlsx --json out.json
+python tools/run_diff.py run1.json run2.json
+```
+
+`run_batch.py` and `run_dedup.py` drive the real pipeline without the API,
+reusing the same helpers as `POST /enrich/file` and `POST /api/dedup/file`.
+`--frozen` sets `CACHE_FROZEN=true`, turning a cache miss into a recorded
+`evidence-unavailable-frozen` rather than a network call; the record then
+proceeds without that evidence, so check `evidence_frozen_misses` in the batch
+summary. The Sol deployment rate-limits above one call at a time: use
+`--concurrency 1` for a live run, or re-run until `sol_calls_failed` is 0.
+`tools/run_diff.py` joins two run artefacts on `(name1_original, city)` and
+diffs every output column.
 
 ## Architecture
 
@@ -81,15 +99,27 @@ pipeline logic between them. Because a single catch-all function fronts the app,
 all endpoints share one auth level; there is no per-route auth in app code.
 
 Routes (`api/routes.py`): `/health`, `/tiers`, `/enrich`, `/enrich/file`,
-`/issues`, `/issues/compare`, `/api/dedup/cluster-block`, `/api/dedup/file`,
-`/api/dedup/score`, `/api/dedup/score/file`, `/api/dedup/approve`, `/diag/llm`,
-`/diag/dedup-llm`.
+`/issues`, `/issues/json`, `/issues/compare`,
+`/api/preprocess/consolidate/file`, `/api/dedup/cluster-block`,
+`/api/dedup/file`, `/api/dedup/score`, `/api/dedup/score/file`, `/diag/llm`,
+`/diag/dedup-llm`. VAT routes (`api/vat_routes.py`) are under
+`/api/validate/vat`, including the file jobs that a timer in `function_app.py`
+resumes every minute.
 
-### Phase 1 pipeline
+### Enrichment pipeline
 
-`enrichment/orchestrator.py` (~6,600 lines) is the controller. Records in a batch
-run concurrently under an `asyncio.Semaphore`; each record walks a **tier
-escalation** — cheapest and most deterministic first, escalate only on failure:
+`enrichment/orchestrator.py` (~11,000 lines) is the controller. Records in a
+batch run concurrently under an `asyncio.Semaphore`.
+
+**Two resolvers, chosen by `ENRICHMENT_RESOLVER`.** `sol` is the default and what
+production runs: rules and registries first, then **one** GPT-6-Sol record call
+with web search (`enrichment/sol_resolver.py`; locked lines in
+`enrichment/locks.py`; the rule gate in `enrichment/overflow_check.py`).
+`legacy` is the earlier tier escalation below, unchanged; the unit-test suite
+pins `legacy` in `tests/conftest.py` and the Sol tests select `sol` explicitly.
+
+The legacy escalation — cheapest and most deterministic first, escalate only on
+failure:
 
 ```
 Stage 0  overflow_check      UC 0 — is Name1+Name2 one split name?
@@ -211,7 +241,15 @@ unavailable rather than calling out.
 locally, Azure Application Settings in production). Every threshold, timeout and
 feature flag is centralised there — add new ones to `Settings`, not to
 `os.getenv` at a call site. `.env` is gitignored; `.env.example` is the template.
-Four evidence-cache namespaces (`serp/`, `registry/`, `fetch/`, `llm/` under
-`tests/fixtures/`) are gitignored by default; `page_reads/` and `wikidata/` are
-committed on purpose because a thesis re-run must reproduce the decisions they
-drove.
+`EVIDENCE_CACHE_DIR` defaults to `tests/fixtures`; every namespace under it
+(`serp/`, `registry/`, `fetch/`, `llm/`, `page_reads/`, `wikidata/`, `sol*/`)
+is gitignored. `tests` and `scripts` are excluded from the deployment package
+(`.funcignore`), so runtime code must not import from them.
+
+## Working rules
+
+- Work on a branch and run `scripts/gate.py` before merging to `main`.
+- Customer exports, run outputs and workbooks are not committed (`.gitignore`);
+  the only tracked workbooks are test fixtures and the two gate inputs.
+- Git Bash commands that walk `logs/` or `tests/fixtures/` can take minutes on
+  Windows (tens of thousands of small files); scope searches to code folders.
