@@ -1,0 +1,11 @@
+{
+ "domain": "search:california state university la",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "California State University LA"
+  },
+  "search": [],
+  "success": 1
+ }
+}

@@ -1,0 +1,125 @@
+{
+ "domain": "entity:q2001231",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q2001231",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Northwestern State University"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "NSU"
+    },
+    {
+     "language": "en",
+     "value": "NSULA"
+    },
+    {
+     "language": "en",
+     "value": "Northwestern"
+    },
+    {
+     "language": "en",
+     "value": "NwSU"
+    },
+    {
+     "language": "en",
+     "value": "Louisiana State Normal College"
+    },
+    {
+     "language": "en",
+     "value": "Louisiana State Normal School"
+    },
+    {
+     "language": "en",
+     "value": "Northwestern State University of Louisiana"
+    },
+    {
+     "language": "en",
+     "value": "nsula.edu"
+    },
+    {
+     "language": "en",
+     "value": "Northwestern State"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 3918,
+        "id": "Q3918"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 23002039,
+        "id": "Q23002039"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://www.nsula.edu/",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "049ams583",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

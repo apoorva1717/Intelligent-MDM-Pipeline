@@ -1,0 +1,11 @@
+{
+ "domain": "search:novartis inst for biomedical",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Novartis Inst for BioMedical"
+  },
+  "search": [],
+  "success": 1
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "domain": "search:county of solano",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "error": {
+   "code": "cirrussearch-too-busy-error",
+   "info": "Search is currently too busy. Please try again later.",
+   "*": "See https://www.wikidata.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+  },
+  "servedby": "mw-api-ext.eqiad.migration-54dbfc789-f5j86"
+ }
+}

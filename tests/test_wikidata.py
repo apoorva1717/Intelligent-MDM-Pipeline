@@ -788,6 +788,64 @@ class TestFailureIsClosed:
         with pytest.raises(WikidataUnavailable):
             await client.search("Acme Widgets Inc")
 
+    @pytest.mark.asyncio
+    async def test_a_recorded_failure_replays_frozen_and_is_retried_live(
+        self, monkeypatch,
+    ):
+        """WIKIDATA_RECORD_UNAVAILABLE: a failed lookup is recorded, a frozen
+        run replays it without a cache miss, and a live run asks again."""
+        from utils.cache import PageCache
+
+        cache = PageCache()
+        calls = []
+
+        async def _boom(self, url, params=None, **kw):
+            calls.append("fail")
+            raise httpx.ReadTimeout("too slow")
+
+        class _Resp:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"search": [{"id": "Q1"}]}
+
+        async def _ok(self, url, params=None, **kw):
+            calls.append("ok")
+            return _Resp()
+
+        def _client(record):
+            settings = Settings()
+            object.__setattr__(settings, "wikidata_max_retries", 0)
+            object.__setattr__(settings, "wikidata_record_unavailable", record)
+            return WikidataClient(settings, cache=cache)
+
+        # Off: a failure records nothing.
+        monkeypatch.setattr(httpx.AsyncClient, "get", _boom)
+        with pytest.raises(WikidataUnavailable):
+            await _client(False).search("Acme Widgets Inc")
+        assert cache.get("search:acme widgets inc") is None
+
+        # On: the failure is recorded, and replays without a second call.
+        with pytest.raises(WikidataUnavailable):
+            await _client(True).search("Acme Widgets Inc")
+        assert calls == ["fail", "fail"]
+        with pytest.raises(WikidataUnavailable, match="ReadTimeout"):
+            await _client(True).search("Acme Widgets Inc")
+        assert calls == ["fail", "fail"]
+
+        # Frozen: replayed with the recorded error, and no miss is counted.
+        cache.replay_only = True
+        with pytest.raises(WikidataUnavailable, match="ReadTimeout"):
+            await _client(False).search("Acme Widgets Inc")
+        assert cache.frozen_misses == 0
+        cache.replay_only = False
+
+        # Live with the switch off: the recorded failure is asked again.
+        monkeypatch.setattr(httpx.AsyncClient, "get", _ok)
+        assert await _client(False).search("Acme Widgets Inc") == ["Q1"]
+        assert calls == ["fail", "fail", "ok"]
+
     @pytest.mark.parametrize(
         ("attempt", "status", "headers", "expected"),
         [

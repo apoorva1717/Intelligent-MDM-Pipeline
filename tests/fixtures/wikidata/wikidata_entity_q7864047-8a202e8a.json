@@ -1,0 +1,159 @@
+{
+ "domain": "entity:q7864047",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q7864047",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "UCLA School of the Arts and Architecture"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "School of the Arts and Architecture, UCLA"
+    },
+    {
+     "language": "en",
+     "value": "University of California, Los Angeles School of the Arts and Architecture"
+    },
+    {
+     "language": "en",
+     "value": "UCLA School of the Arts & Architecture"
+    },
+    {
+     "language": "en",
+     "value": "University of California, Los Angeles School of the Arts"
+    },
+    {
+     "language": "en",
+     "value": "UCLA Graduate School of Architecture and Urban Planning"
+    },
+    {
+     "language": "en",
+     "value": "University of California Los Angeles School of the Arts and Architecture"
+    },
+    {
+     "language": "en",
+     "value": "University of California, Los Angeles Graduate School of Architecture and Urban Planning"
+    },
+    {
+     "language": "en",
+     "value": "School of the Arts & Architecture at UCLA"
+    },
+    {
+     "language": "en",
+     "value": "UCLA School of Arts and Architecture"
+    },
+    {
+     "language": "en",
+     "value": "School of the Arts and Architecture at UCLA"
+    },
+    {
+     "language": "en",
+     "value": "School of the Arts and Architecture at the University of California, Los Angeles."
+    },
+    {
+     "language": "en",
+     "value": "School of the Arts & Architecture at the University of California, Los Angeles."
+    },
+    {
+     "language": "en",
+     "value": "UCLA School of the Arts"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 383092,
+        "id": "Q383092"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 10273077,
+        "id": "Q10273077"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 2467461,
+        "id": "Q2467461"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P159": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P159",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 65,
+        "id": "Q65"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://arts.ucla.edu/",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

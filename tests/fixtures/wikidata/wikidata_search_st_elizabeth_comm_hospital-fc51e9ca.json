@@ -1,0 +1,11 @@
+{
+ "domain": "search:st elizabeth comm hospital",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "St Elizabeth Comm Hospital"
+  },
+  "search": [],
+  "success": 1
+ }
+}

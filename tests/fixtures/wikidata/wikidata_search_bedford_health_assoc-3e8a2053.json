@@ -1,0 +1,11 @@
+{
+ "domain": "search:bedford health assoc",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "BEDFORD HEALTH ASSOC"
+  },
+  "search": [],
+  "success": 1
+ }
+}

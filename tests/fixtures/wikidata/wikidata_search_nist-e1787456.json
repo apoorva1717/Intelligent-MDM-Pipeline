@@ -1,0 +1,141 @@
+{
+ "domain": "search:nist",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "NIST"
+  },
+  "search": [
+   {
+    "id": "Q176691",
+    "title": "Q176691",
+    "pageid": 176379,
+    "concepturi": "http://www.wikidata.org/entity/Q176691",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q176691",
+    "display": {
+     "label": {
+      "value": "National Institute of Standards and Technology",
+      "language": "en"
+     },
+     "description": {
+      "value": "measurement standards laboratory in the United States",
+      "language": "en"
+     }
+    },
+    "label": "National Institute of Standards and Technology",
+    "description": "measurement standards laboratory in the United States",
+    "match": {
+     "type": "alias",
+     "language": "mul",
+     "text": "NIST"
+    },
+    "aliases": [
+     "NIST"
+    ]
+   },
+   {
+    "id": "Q37499364",
+    "title": "Q37499364",
+    "pageid": 38873632,
+    "concepturi": "http://www.wikidata.org/entity/Q37499364",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q37499364",
+    "display": {
+     "label": {
+      "value": "Nist",
+      "language": "en"
+     },
+     "description": {
+      "value": "family name",
+      "language": "en"
+     }
+    },
+    "label": "Nist",
+    "description": "family name",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Nist"
+    }
+   },
+   {
+    "id": "Q1406568",
+    "title": "Q1406568",
+    "pageid": 1345517,
+    "concepturi": "http://www.wikidata.org/entity/Q1406568",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q1406568",
+    "display": {
+     "label": {
+      "value": "Nistos",
+      "language": "en"
+     },
+     "description": {
+      "value": "commune in Hautes-Pyr\u00e9n\u00e9es, France",
+      "language": "en"
+     }
+    },
+    "label": "Nistos",
+    "description": "commune in Hautes-Pyr\u00e9n\u00e9es, France",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Nistos"
+    }
+   },
+   {
+    "id": "Q1656319",
+    "title": "Q1656319",
+    "pageid": 1589997,
+    "concepturi": "http://www.wikidata.org/entity/Q1656319",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q1656319",
+    "display": {
+     "label": {
+      "value": "Nistore\u0219ti",
+      "language": "en"
+     },
+     "description": {
+      "value": "commune in Vrancea County, Romania",
+      "language": "en"
+     }
+    },
+    "label": "Nistore\u0219ti",
+    "description": "commune in Vrancea County, Romania",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Nistore\u0219ti"
+    }
+   },
+   {
+    "id": "Q30411653",
+    "title": "Q30411653",
+    "pageid": 32022879,
+    "concepturi": "http://www.wikidata.org/entity/Q30411653",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q30411653",
+    "display": {
+     "label": {
+      "value": "Nistri",
+      "language": "en"
+     },
+     "description": {
+      "value": "family name",
+      "language": "en"
+     }
+    },
+    "label": "Nistri",
+    "description": "family name",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Nistri"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

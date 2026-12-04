@@ -1,0 +1,62 @@
+{
+ "domain": "search:medical city hospital",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Medical City Hospital"
+  },
+  "search": [
+   {
+    "id": "Q137652992",
+    "title": "Q137652992",
+    "pageid": 131317711,
+    "concepturi": "http://www.wikidata.org/entity/Q137652992",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q137652992",
+    "display": {
+     "label": {
+      "value": "Medical City Hospital. Imo State Nigeria",
+      "language": "en"
+     },
+     "description": {
+      "value": "Hospital in Nigeria",
+      "language": "en"
+     }
+    },
+    "label": "Medical City Hospital. Imo State Nigeria",
+    "description": "Hospital in Nigeria",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Medical City Hospital. Imo State Nigeria"
+    }
+   },
+   {
+    "id": "Q139659881",
+    "title": "Q139659881",
+    "pageid": 133116315,
+    "concepturi": "http://www.wikidata.org/entity/Q139659881",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q139659881",
+    "display": {
+     "label": {
+      "value": "Medical City Hospital and Dialysis Center Owerri",
+      "language": "en"
+     },
+     "description": {
+      "value": "health center in Owerri north",
+      "language": "en"
+     }
+    },
+    "label": "Medical City Hospital and Dialysis Center Owerri",
+    "description": "health center in Owerri north",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Medical City Hospital and Dialysis Center Owerri"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

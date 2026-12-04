@@ -1,0 +1,11 @@
+{
+ "domain": "search:usg corp inc",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "USG Corp, Inc"
+  },
+  "search": [],
+  "success": 1
+ }
+}

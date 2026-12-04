@@ -1,0 +1,11 @@
+{
+ "domain": "search:emd serono research and development inst",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "EMD Serono Research and Development Inst"
+  },
+  "search": [],
+  "success": 1
+ }
+}

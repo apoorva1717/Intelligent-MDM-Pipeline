@@ -1,0 +1,77 @@
+{
+ "domain": "entity:q137260723",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q137260723",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "National Institute of Standards and Technology Advanced Radiometer"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "NISTAR"
+    },
+    {
+     "language": "en",
+     "value": "NIST Advanced Radiometer"
+    },
+    {
+     "language": "en",
+     "value": "National Institute of Standards & Technology Advanced Radiometer"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 100349043,
+        "id": "Q100349043"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 850281,
+        "id": "Q850281"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

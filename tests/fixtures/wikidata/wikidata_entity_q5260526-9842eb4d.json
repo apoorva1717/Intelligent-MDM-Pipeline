@@ -1,0 +1,55 @@
+{
+ "domain": "entity:q5260526",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q5260526",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Department of Veterans Affairs Act"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Department of Veterans Affairs Act of 1988"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 476068,
+        "id": "Q476068"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

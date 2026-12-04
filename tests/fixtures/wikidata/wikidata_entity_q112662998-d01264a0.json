@@ -1,0 +1,85 @@
+{
+ "domain": "entity:q112662998",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q112662998",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "University of Texas Rio Grande Valley College of Liberal Arts"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "UTRGV College of Liberal Arts"
+    },
+    {
+     "language": "en",
+     "value": "UTRGVCLA"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 43229,
+        "id": "Q43229"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 180958,
+        "id": "Q180958"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.utrgv.edu/cla/index.htm",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

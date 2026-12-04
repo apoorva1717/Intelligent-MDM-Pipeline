@@ -1,0 +1,32 @@
+{
+ "domain": "entity:q23663359",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q23663359",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Jennifer Doudna: We can now edit our DNA. But let's do it wisely"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 23058950,
+        "id": "Q23058950"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

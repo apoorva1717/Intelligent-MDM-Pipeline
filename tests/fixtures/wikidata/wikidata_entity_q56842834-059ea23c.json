@@ -1,0 +1,32 @@
+{
+ "domain": "entity:q56842834",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q56842834",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Coviacense castrum (Pauly-Wissowa)"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 13433827,
+        "id": "Q13433827"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

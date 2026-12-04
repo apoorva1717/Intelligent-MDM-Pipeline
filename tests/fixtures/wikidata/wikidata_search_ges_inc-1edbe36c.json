@@ -1,0 +1,11 @@
+{
+ "domain": "search:ges inc",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Ges Inc"
+  },
+  "search": [],
+  "success": 1
+ }
+}

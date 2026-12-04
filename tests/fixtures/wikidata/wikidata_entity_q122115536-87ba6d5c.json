@@ -1,0 +1,27 @@
+{
+ "domain": "entity:q122115536",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q122115536",
+  "labels": {},
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 3331189,
+        "id": "Q3331189"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,145 @@
+{
+ "domain": "search:department of veterans affairs",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Department of Veterans Affairs"
+  },
+  "search": [
+   {
+    "id": "Q592576",
+    "title": "Q592576",
+    "pageid": 557631,
+    "concepturi": "http://www.wikidata.org/entity/Q592576",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q592576",
+    "display": {
+     "label": {
+      "value": "United States Department of Veterans Affairs",
+      "language": "en"
+     },
+     "description": {
+      "value": "department of the United States government",
+      "language": "en"
+     }
+    },
+    "label": "United States Department of Veterans Affairs",
+    "description": "department of the United States government",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Department of Veterans Affairs"
+    },
+    "aliases": [
+     "Department of Veterans Affairs"
+    ]
+   },
+   {
+    "id": "Q5260526",
+    "title": "Q5260526",
+    "pageid": 5029881,
+    "concepturi": "http://www.wikidata.org/entity/Q5260526",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q5260526",
+    "display": {
+     "label": {
+      "value": "Department of Veterans Affairs Act",
+      "language": "en"
+     },
+     "description": {
+      "value": "Act of the United States Congress",
+      "language": "en"
+     }
+    },
+    "label": "Department of Veterans Affairs Act",
+    "description": "Act of the United States Congress",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Department of Veterans Affairs Act"
+    }
+   },
+   {
+    "id": "Q105156311",
+    "title": "Q105156311",
+    "pageid": 100541947,
+    "concepturi": "http://www.wikidata.org/entity/Q105156311",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q105156311",
+    "display": {
+     "label": {
+      "value": "Veterans Administration Building",
+      "language": "en"
+     },
+     "description": {
+      "value": "headquarters building of the U.S. Veterans Administration / Department of Veterans Affairs",
+      "language": "en"
+     }
+    },
+    "label": "Veterans Administration Building",
+    "description": "headquarters building of the U.S. Veterans Administration / Department of Veterans Affairs",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Department of Veterans Affairs Building"
+    },
+    "aliases": [
+     "Department of Veterans Affairs Building"
+    ]
+   },
+   {
+    "id": "Q60172390",
+    "title": "Q60172390",
+    "pageid": 60050277,
+    "concepturi": "http://www.wikidata.org/entity/Q60172390",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q60172390",
+    "display": {
+     "label": {
+      "value": "Office of Inspector General, Department of Veterans Affairs",
+      "language": "en"
+     }
+    },
+    "label": "Office of Inspector General, Department of Veterans Affairs",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Department of Veterans Affairs, Office of Inspector General"
+    },
+    "aliases": [
+     "Department of Veterans Affairs, Office of Inspector General"
+    ]
+   },
+   {
+    "id": "Q2495322",
+    "title": "Q2495322",
+    "pageid": 2408888,
+    "concepturi": "http://www.wikidata.org/entity/Q2495322",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q2495322",
+    "display": {
+     "label": {
+      "value": "United States Department of Veterans Affairs Police",
+      "language": "en"
+     },
+     "description": {
+      "value": "The security police of the US Department of Veterans Affairs.",
+      "language": "en"
+     }
+    },
+    "label": "United States Department of Veterans Affairs Police",
+    "description": "The security police of the US Department of Veterans Affairs.",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Department of Veterans Affairs Police"
+    },
+    "aliases": [
+     "Department of Veterans Affairs Police"
+    ]
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

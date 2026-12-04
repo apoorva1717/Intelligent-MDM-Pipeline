@@ -1,0 +1,135 @@
+{
+ "domain": "entity:q1024426",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q1024426",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "University of South Carolina"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "USC"
+    },
+    {
+     "language": "en",
+     "value": "U.S.C."
+    },
+    {
+     "language": "en",
+     "value": "SCar"
+    },
+    {
+     "language": "en",
+     "value": "SC"
+    },
+    {
+     "language": "en",
+     "value": "sc.edu"
+    },
+    {
+     "language": "en",
+     "value": "Univ. of South Carolina"
+    },
+    {
+     "language": "en",
+     "value": "South Carolina College"
+    },
+    {
+     "language": "en",
+     "value": "South Carolina College of Agriculture and Mechanic Arts"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 875538,
+        "id": "Q875538"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 15936437,
+        "id": "Q15936437"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 23002039,
+        "id": "Q23002039"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://sc.edu/",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "02b6qw903",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

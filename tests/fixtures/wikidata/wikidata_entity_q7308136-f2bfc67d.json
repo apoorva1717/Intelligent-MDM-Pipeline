@@ -1,0 +1,171 @@
+{
+ "domain": "entity:q7308136",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q7308136",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "University of California Regents"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Regents of the University of California"
+    },
+    {
+     "language": "en",
+     "value": "UC Regents"
+    },
+    {
+     "language": "en",
+     "value": "University of California Board of Regents"
+    },
+    {
+     "language": "en",
+     "value": "The Regents of the University of California"
+    },
+    {
+     "language": "en",
+     "value": "University of California System Regents"
+    },
+    {
+     "language": "en",
+     "value": "University of California System Board of Regents"
+    },
+    {
+     "language": "en",
+     "value": "THE REGENTS OF THE UNIVERSITY OF CALIFORNIA     (Oakland, CA)"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 188628,
+        "id": "Q188628"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 8303885,
+        "id": "Q8303885"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 2385804,
+        "id": "Q2385804"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 2085381,
+        "id": "Q2085381"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P159": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P159",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 17042,
+        "id": "Q17042"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://regents.universityofcalifornia.edu",
+       "type": "string"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://regents.universityofcalifornia.edu",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P1278": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P1278",
+      "datavalue": {
+       "value": "RRR42I7GG51DB5HDQR14",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

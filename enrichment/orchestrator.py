@@ -153,6 +153,7 @@ from utils.name_identity import (
     UNDECIDABLE as VERDICT_UNDECIDABLE,
     classify_name_change,
     introduces_nothing_new,
+    is_additive_completion,
     is_pure_repair,
 )
 from enrichment.grounded_resolver import (
@@ -1666,6 +1667,101 @@ def _refuse_region_contradicted_registry_match(
         "name_match_tier": line.get("name_match_tier"),
         "dependents": _dependents,
     })
+
+
+#: Refusals that are never promoted: the candidate was judged not to be a
+#: name at all, which no comparison of its words can answer.
+_NEVER_PROMOTED: frozenset[str] = frozenset({"sol_refused_address_like"})
+
+
+def _promote_completed_name(result: Any) -> None:
+    """Write a refused Name 1 that only completes the supplied one.
+
+    The Sol resolver only (`_promote_completed_name` is set by its finalise
+    wrapper from ``ENRICHMENT_SOL_PROMOTE_COMPLETED_NAME``). Most refused
+    Name 1 proposals are the record's own name with its missing words put
+    back, and a reviewer was confirming them one by one. The rule that
+    separates those from the rest is :func:`is_additive_completion`; nothing
+    here judges a name any other way.
+
+    What is written is a model-only name and is treated as one: the record is
+    flagged `unverified-inference` with the supplied value named, the
+    provenance is the model's, and no registry identifier comes with it — a
+    registry match refused on region stays refused, only its spelling of the
+    record's own name is taken.
+
+    Name 1 only, and only while Name 1 still holds what the record supplied:
+    a name a registry or a page wrote is not overruled by a refused one.
+    Department lines are never promoted.
+    """
+    if not result.pop("_promote_completed_name", False):
+        return
+    shipped = str(result.get("name1_enriched") or "").strip()
+    if not shipped:
+        return
+    _log = getattr(result, "provenance", None)
+    if isinstance(_log, list):
+        _log = log_from_dicts(_log)
+    _scalar = derived_scalar(_log, "name1_enriched", result) if _log else None
+    if not _scalar or _scalar.split(":", 1)[0] != "input":
+        return
+
+    def _fold(text: Any) -> str:
+        return "".join(ch for ch in str(text or "").casefold() if ch.isalnum())
+
+    context = (result.get("city"), result.get("region"))
+    for s in sorted(
+        (result.get("_ev_suggestions") or ()),
+        key=lambda s: (s["rank"], s["seq"]),
+    ):
+        if s.get("field") != "name1" or s.get("reason") in _NEVER_PROMOTED:
+            continue
+        value = smart_title_case(s["value"]) or s["value"]
+        # Punctuation and case alone are the output rules' business.
+        if _fold(value) == _fold(shipped):
+            continue
+        if not is_additive_completion(shipped, value, context):
+            continue
+        _write(
+            result, "name1_enriched", value,
+            llm_evidence(
+                ("llm_grounded",),
+                tier=3,
+                prompt_version="suggestion-promoted",
+                deployment=str(s.get("lane") or ""),
+                rule_id="suggestion:completed-name-promoted",
+                extra={
+                    "input_value": shipped,
+                    "lane": s.get("lane"),
+                    "refused_as": s.get("reason"),
+                },
+            ),
+        )
+        # The flag layer reads these, and all of them were settled for the
+        # name this replaces. `undecidable` is the verdict that always
+        # raises `unverified-inference`, which is the standing this has.
+        result["name1_changed"] = True
+        result.setdefault("_ev_name_verdict", {})["name1"] = VERDICT_UNDECIDABLE
+        result.setdefault("_ev_name_was", {})["name1"] = str(
+            result.get("name1_original") or shipped
+        )
+        _repairs = result.get("_ev_pure_repair")
+        if _repairs:
+            _repairs.discard("name1")
+        _unchanged = result.get("_ev_low_conf_unchanged")
+        if _unchanged:
+            _unchanged.discard("name1")
+        if result.get("unchanged_name1_state"):
+            result["unchanged_name1_state"] = None
+        logger.info({
+            "record_id": result.get("record_id"),
+            "step": "suggestion_promoted",
+            "was": shipped,
+            "written": value,
+            "lane": s.get("lane"),
+            "refused_as": s.get("reason"),
+        })
+        return
 
 
 def _note_suggestion(
@@ -3366,6 +3462,12 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # change a domain, so it sees the record's final answer and cannot
     # pre-empt a better one.
     _ship_unverified_domain(result)
+
+    # A refused Name 1 that only completes the supplied one is written after
+    # all (Sol resolver). After the region refusal above, which is the last
+    # thing that can add a suggestion, and before the flag decision, which
+    # has to describe the name the record ships.
+    _promote_completed_name(result)
 
     # THE flag decision, taken once, here. Every name, contact and domain
     # field above has settled and the `*_changed` flags are computed, so the
@@ -7700,6 +7802,9 @@ class Orchestrator:
         result.pop("_sol_cleared", None)
         if ctx is not None and ctx.answer is not None:
             result["resolver_call"] = ctx.answer.status
+        result["_promote_completed_name"] = (
+            self._settings.sol_promote_completed_name
+        )
         result = finalise(result, start)
         self._emit_retry_trace(record, result)
         return EnrichmentResult(**result)

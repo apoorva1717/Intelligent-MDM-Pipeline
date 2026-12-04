@@ -1,0 +1,133 @@
+{
+ "domain": "entity:q12432",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q12432",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Michigan Technological University"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "MTU"
+    },
+    {
+     "language": "en",
+     "value": "Michigan Tech"
+    },
+    {
+     "language": "en",
+     "value": "Michigan Tech University"
+    },
+    {
+     "language": "en",
+     "value": "Mich Tech"
+    },
+    {
+     "language": "en",
+     "value": "Michigan Technological Univ"
+    },
+    {
+     "language": "en",
+     "value": "Michigan Tech Univ"
+    },
+    {
+     "language": "en",
+     "value": "mtu.edu"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 3918,
+        "id": "Q3918"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 23002039,
+        "id": "Q23002039"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P159": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P159",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 12429,
+        "id": "Q12429"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.mtu.edu/",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "0036rpn28",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

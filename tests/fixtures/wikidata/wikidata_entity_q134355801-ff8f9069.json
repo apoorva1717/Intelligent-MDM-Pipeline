@@ -1,0 +1,48 @@
+{
+ "domain": "entity:q134355801",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q134355801",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "General Electric Company Repair Shop Warehouse"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 41176,
+        "id": "Q41176"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

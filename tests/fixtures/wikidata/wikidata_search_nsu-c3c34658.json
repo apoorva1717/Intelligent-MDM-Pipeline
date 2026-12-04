@@ -1,0 +1,150 @@
+{
+ "domain": "search:nsu",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "NSU"
+  },
+  "search": [
+   {
+    "id": "Q1637997",
+    "title": "Q1637997",
+    "pageid": 1572270,
+    "concepturi": "http://www.wikidata.org/entity/Q1637997",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q1637997",
+    "display": {
+     "label": {
+      "value": "Novosibirsk State University",
+      "language": "en"
+     },
+     "description": {
+      "value": "university",
+      "language": "en"
+     }
+    },
+    "label": "Novosibirsk State University",
+    "description": "university",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "NSU"
+    },
+    "aliases": [
+     "NSU"
+    ]
+   },
+   {
+    "id": "Q2001231",
+    "title": "Q2001231",
+    "pageid": 1929697,
+    "concepturi": "http://www.wikidata.org/entity/Q2001231",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q2001231",
+    "display": {
+     "label": {
+      "value": "Northwestern State University",
+      "language": "en"
+     },
+     "description": {
+      "value": "public university in Louisiana, USA",
+      "language": "en"
+     }
+    },
+    "label": "Northwestern State University",
+    "description": "public university in Louisiana, USA",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "NSU"
+    },
+    "aliases": [
+     "NSU"
+    ]
+   },
+   {
+    "id": "Q632506",
+    "title": "Q632506",
+    "pageid": 594944,
+    "concepturi": "http://www.wikidata.org/entity/Q632506",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q632506",
+    "display": {
+     "label": {
+      "value": "Norfolk State University",
+      "language": "en"
+     },
+     "description": {
+      "value": "public historically black university in Norfolk, Virginia, United States",
+      "language": "en"
+     }
+    },
+    "label": "Norfolk State University",
+    "description": "public historically black university in Norfolk, Virginia, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "NSU"
+    },
+    "aliases": [
+     "NSU"
+    ]
+   },
+   {
+    "id": "Q1798499",
+    "title": "Q1798499",
+    "pageid": 1729832,
+    "concepturi": "http://www.wikidata.org/entity/Q1798499",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q1798499",
+    "display": {
+     "label": {
+      "value": "Nova Southeastern University",
+      "language": "en"
+     },
+     "description": {
+      "value": "private university with its main campus in Davie, Florida",
+      "language": "en"
+     }
+    },
+    "label": "Nova Southeastern University",
+    "description": "private university with its main campus in Davie, Florida",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "NSU"
+    },
+    "aliases": [
+     "NSU"
+    ]
+   },
+   {
+    "id": "Q39898",
+    "title": "Q39898",
+    "pageid": 42258,
+    "concepturi": "http://www.wikidata.org/entity/Q39898",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q39898",
+    "display": {
+     "label": {
+      "value": "NSU Motorenwerke",
+      "language": "en"
+     },
+     "description": {
+      "value": "German manufacturer of automobiles, motorcycles and pedal cycles",
+      "language": "en"
+     }
+    },
+    "label": "NSU Motorenwerke",
+    "description": "German manufacturer of automobiles, motorcycles and pedal cycles",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "NSU Motorenwerke"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

@@ -1,0 +1,136 @@
+{
+ "domain": "search:alliance bio",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Alliance Bio"
+  },
+  "search": [
+   {
+    "id": "Q30260467",
+    "title": "Q30260467",
+    "pageid": 31873215,
+    "concepturi": "http://www.wikidata.org/entity/Q30260467",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q30260467",
+    "display": {
+     "label": {
+      "value": "Alliance Bioversity & CIAT Africa Regional Headquarters",
+      "language": "en"
+     },
+     "description": {
+      "value": "organization office in Nairobi, Kenya",
+      "language": "en"
+     }
+    },
+    "label": "Alliance Bioversity & CIAT Africa Regional Headquarters",
+    "description": "organization office in Nairobi, Kenya",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Alliance Bioversity & CIAT Africa Regional Headquarters"
+    }
+   },
+   {
+    "id": "Q122310174",
+    "title": "Q122310174",
+    "pageid": 116640707,
+    "concepturi": "http://www.wikidata.org/entity/Q122310174",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q122310174",
+    "display": {
+     "label": {
+      "value": "Alliance of Bioversity International and CIAT",
+      "language": "en"
+     },
+     "description": {
+      "value": "global agricultural research organization",
+      "language": "en"
+     }
+    },
+    "label": "Alliance of Bioversity International and CIAT",
+    "description": "global agricultural research organization",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Alliance Bioversity & CIAT"
+    },
+    "aliases": [
+     "Alliance Bioversity & CIAT"
+    ]
+   },
+   {
+    "id": "Q131560619",
+    "title": "Q131560619",
+    "pageid": 125471450,
+    "concepturi": "http://www.wikidata.org/entity/Q131560619",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q131560619",
+    "display": {
+     "label": {
+      "value": "Alliance Bioversity & CIAT Asia Regional Headquarters",
+      "language": "en"
+     },
+     "description": {
+      "value": "organization office in Bayan Lepas, Penang, Malaysia",
+      "language": "en"
+     }
+    },
+    "label": "Alliance Bioversity & CIAT Asia Regional Headquarters",
+    "description": "organization office in Bayan Lepas, Penang, Malaysia",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Alliance Bioversity & CIAT Asia Regional Headquarters"
+    }
+   },
+   {
+    "id": "Q50363512",
+    "title": "Q50363512",
+    "pageid": 51339994,
+    "concepturi": "http://www.wikidata.org/entity/Q50363512",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q50363512",
+    "display": {
+     "label": {
+      "value": "Alliance Bioversity & CIAT Americas Regional Headquarters",
+      "language": "en"
+     },
+     "description": {
+      "value": "organization office in Santiago de Cali, Colombia",
+      "language": "en"
+     }
+    },
+    "label": "Alliance Bioversity & CIAT Americas Regional Headquarters",
+    "description": "organization office in Santiago de Cali, Colombia",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Alliance Bioversity & CIAT Americas Regional Headquarters"
+    }
+   },
+   {
+    "id": "Q112204069",
+    "title": "Q112204069",
+    "pageid": 107106489,
+    "concepturi": "http://www.wikidata.org/entity/Q112204069",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q112204069",
+    "display": {
+     "label": {
+      "value": "Alliance Bio",
+      "language": "fr"
+     }
+    },
+    "label": "Alliance Bio",
+    "match": {
+     "type": "label",
+     "language": "fr",
+     "text": "Alliance Bio"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

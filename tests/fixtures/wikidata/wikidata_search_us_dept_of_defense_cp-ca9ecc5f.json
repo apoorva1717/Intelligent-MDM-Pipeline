@@ -1,0 +1,11 @@
+{
+ "domain": "search:us dept of defense cp",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "US Dept of Defense CP"
+  },
+  "search": [],
+  "success": 1
+ }
+}

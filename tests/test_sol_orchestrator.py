@@ -321,6 +321,65 @@ async def test_another_organisation_without_a_page_is_only_a_suggestion(settings
     assert summary.sol_outcomes["org_refused"] == 1
 
 
+def _standards_completed(user, search):
+    return sol_answer(
+        official_name="Northfield Institute of Standards and Metrology",
+        source_url="https://nism.example/about",
+    )
+
+
+@pytest.mark.asyncio
+async def test_refused_name_that_only_completes_the_supplied_one_is_written(settings, options):
+    """The gate refuses an added word; a name that keeps every supplied word
+    and adds no place is the record's own name completed. It is written as a
+    model-only name and flagged, and is no longer a suggestion."""
+    orch, _, _ = build(settings, _standards_completed, pages={})
+    result, _ = await run(
+        orch, options, name1="Northfield Institute of Standards",
+        city="Tampa", state="FL",
+    )
+    assert result.name1_enriched == "Northfield Institute of Standards and Metrology"
+    assert result.flag_for_review is True
+    assert "unverified-inference" in result.flag_codes
+    assert "name1" in result.flagged_fields
+    assert (result.name1_provenance or "").startswith("llm:")
+    assert not result.suggested_name
+    assert not result.ror_id and not result.lei_id
+
+
+@pytest.mark.asyncio
+async def test_refused_name_that_adds_a_place_stays_a_suggestion(settings, options):
+    """An added place narrows the record to one site of the organisation,
+    which the name alone cannot establish."""
+    def respond(user, search):
+        return sol_answer(
+            official_name="Northfield Institute of Standards at Denver",
+            source_url="https://nism.example/about",
+        )
+
+    orch, _, _ = build(settings, respond, pages={})
+    result, _ = await run(
+        orch, options, name1="Northfield Institute of Standards",
+        city="Tampa", state="FL",
+    )
+    assert result.name1_enriched == "Northfield Institute of Standards"
+    assert result.suggested_name == "Northfield Institute of Standards at Denver"
+
+
+@pytest.mark.asyncio
+async def test_completed_names_can_be_kept_as_suggestions(monkeypatch, options):
+    """Setting off: every refused name stays in Suggested Name."""
+    monkeypatch.setenv("ENRICHMENT_RESOLVER", "sol")
+    monkeypatch.setenv("ENRICHMENT_SOL_PROMOTE_COMPLETED_NAME", "false")
+    orch, _, _ = build(Settings(), _standards_completed, pages={})
+    result, _ = await run(
+        orch, options, name1="Northfield Institute of Standards",
+        city="Tampa", state="FL",
+    )
+    assert result.name1_enriched == "Northfield Institute of Standards"
+    assert result.suggested_name == "Northfield Institute of Standards and Metrology"
+
+
 @pytest.mark.asyncio
 async def test_unverified_names_can_be_kept_as_suggestions_only(monkeypatch, options):
     """Setting off: a name no page of ours states is never written."""

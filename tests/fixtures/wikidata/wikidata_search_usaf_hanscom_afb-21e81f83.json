@@ -1,0 +1,11 @@
+{
+ "domain": "search:usaf hanscom afb",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "USAF Hanscom AFB"
+  },
+  "search": [],
+  "success": 1
+ }
+}

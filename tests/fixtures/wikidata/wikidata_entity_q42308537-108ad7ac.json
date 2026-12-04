@@ -1,0 +1,32 @@
+{
+ "domain": "entity:q42308537",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q42308537",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Cal Tech"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 4167410,
+        "id": "Q4167410"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

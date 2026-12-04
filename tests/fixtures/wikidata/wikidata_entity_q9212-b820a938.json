@@ -1,0 +1,137 @@
+{
+ "domain": "entity:q9212",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q9212",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "United States Army"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "U.S. Army"
+    },
+    {
+     "language": "en",
+     "value": "USAR"
+    },
+    {
+     "language": "en",
+     "value": "American Army"
+    },
+    {
+     "language": "en",
+     "value": "Ground forces of the United States Armed Forces"
+    },
+    {
+     "language": "en",
+     "value": "US land forces"
+    },
+    {
+     "language": "en",
+     "value": "US troop"
+    },
+    {
+     "language": "en",
+     "value": "US troops"
+    },
+    {
+     "language": "en",
+     "value": "U. S. Army"
+    },
+    {
+     "language": "en",
+     "value": "USA"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 37726,
+        "id": "Q37726"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P159": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P159",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 11208,
+        "id": "Q11208"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.army.mil",
+       "type": "string"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://goarmy.com",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "00afsp483",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

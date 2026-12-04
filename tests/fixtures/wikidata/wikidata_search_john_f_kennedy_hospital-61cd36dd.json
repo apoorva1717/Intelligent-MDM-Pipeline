@@ -1,0 +1,11 @@
+{
+ "domain": "search:john f kennedy hospital",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "John F. Kennedy Hospital"
+  },
+  "search": [],
+  "success": 1
+ }
+}

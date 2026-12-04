@@ -1,0 +1,62 @@
+{
+ "domain": "search:erc inc",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Erc Inc"
+  },
+  "search": [
+   {
+    "id": "Q56649887",
+    "title": "Q56649887",
+    "pageid": 56590020,
+    "concepturi": "http://www.wikidata.org/entity/Q56649887",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q56649887",
+    "display": {
+     "label": {
+      "value": "ERC Incorporated",
+      "language": "en"
+     },
+     "description": {
+      "value": "space and defense contractor based in Huntsville, Alabama, USA",
+      "language": "en"
+     }
+    },
+    "label": "ERC Incorporated",
+    "description": "space and defense contractor based in Huntsville, Alabama, USA",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "ERC Incorporated"
+    }
+   },
+   {
+    "id": "Q139407476",
+    "title": "Q139407476",
+    "pageid": 132864756,
+    "concepturi": "http://www.wikidata.org/entity/Q139407476",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q139407476",
+    "display": {
+     "label": {
+      "value": "ERC Inc. (Japan)",
+      "language": "en"
+     },
+     "description": {
+      "value": "company in Imizu Shi, Japan",
+      "language": "en"
+     }
+    },
+    "label": "ERC Inc. (Japan)",
+    "description": "company in Imizu Shi, Japan",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "ERC Inc. (Japan)"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

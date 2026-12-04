@@ -1,0 +1,32 @@
+{
+ "domain": "entity:q131747131",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q131747131",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Covia"
+   }
+  },
+  "aliases": {},
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 783794,
+        "id": "Q783794"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

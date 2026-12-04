@@ -1,0 +1,87 @@
+{
+ "domain": "entity:q138891054",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q138891054",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Sacramento County District Attorney's Office"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "County of Sacramento Office of the District Attorney"
+    },
+    {
+     "language": "en",
+     "value": "County of Sacramento District Attorney's Office"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30559504,
+        "id": "Q30559504"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P159": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P159",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 18013,
+        "id": "Q18013"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.sacda.org/",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

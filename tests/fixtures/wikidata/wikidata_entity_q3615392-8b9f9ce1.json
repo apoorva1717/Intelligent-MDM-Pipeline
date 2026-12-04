@@ -1,0 +1,133 @@
+{
+ "domain": "entity:q3615392",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q3615392",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "UCLA Bruins men's basketball"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "UCLA Bruins basketball"
+    },
+    {
+     "language": "en",
+     "value": "Bruins men's basketball"
+    },
+    {
+     "language": "en",
+     "value": "Bruins basketball"
+    },
+    {
+     "language": "en",
+     "value": "UCLA basketball"
+    },
+    {
+     "language": "en",
+     "value": "UCLA men's basketball"
+    },
+    {
+     "language": "en",
+     "value": "University of California Los Angeles men's basketball"
+    },
+    {
+     "language": "en",
+     "value": "UCLA Bruins men's basketball team"
+    },
+    {
+     "language": "en",
+     "value": "UCLA Bruins basketball team"
+    },
+    {
+     "language": "en",
+     "value": "UCLA basketball team"
+    },
+    {
+     "language": "en",
+     "value": "Bruins men's basketball team"
+    },
+    {
+     "language": "en",
+     "value": "Bruins basketball team"
+    },
+    {
+     "language": "en",
+     "value": "UCLA Bruins"
+    },
+    {
+     "language": "en",
+     "value": "UCLA Bruins bball"
+    },
+    {
+     "language": "en",
+     "value": "Bruins Bball"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 13393265,
+        "id": "Q13393265"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 18558301,
+        "id": "Q18558301"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "http://uclabruins.com/index.aspx?path=mbball",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

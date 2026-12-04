@@ -1,0 +1,11 @@
+{
+ "domain": "search:magruder hospital",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "MAGRUDER HOSPITAL"
+  },
+  "search": [],
+  "success": 1
+ }
+}

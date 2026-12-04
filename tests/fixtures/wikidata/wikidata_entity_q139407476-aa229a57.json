@@ -1,0 +1,67 @@
+{
+ "domain": "entity:q139407476",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q139407476",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "ERC Inc. (Japan)"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "ERC Inc."
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 4830453,
+        "id": "Q4830453"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 17,
+        "id": "Q17"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "02hhnp155",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -206,6 +206,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "WIKIDATA_SEARCH_LIMIT": "5",
     "WIKIDATA_FIXTURE_DIR": "tests/fixtures/wikidata",
     "WIKIDATA_FIXTURE_REPLAY_ONLY": "false",
+    "WIKIDATA_RECORD_UNAVAILABLE": "false",
     "WIKIDATA_TRACE": "false",
     "LIVENESS_ENABLED": "true",
     "LIVENESS_ROR_PROBE_ENABLED": "true",
@@ -536,6 +537,16 @@ class Settings:
     sol_accept_unverified_name: bool = field(
         default_factory=lambda: _bool(
             os.getenv("ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME"), default=True,
+        )
+    )
+    #: A Name 1 the checks refused is written after all when it only
+    #: completes the supplied name: every supplied word kept, words added, no
+    #: added place (`utils.name_identity.is_additive_completion`). Written as
+    #: a model-only name and always flagged for review; no registry id comes
+    #: with it. Off: every refused name stays in Suggested Name.
+    sol_promote_completed_name: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("ENRICHMENT_SOL_PROMOTE_COMPLETED_NAME"), default=True,
         )
     )
     #: Act on what the record call says a name line is: a line that repeats
@@ -886,6 +897,16 @@ class Settings:
     wikidata_fixture_replay_only: bool = field(
         default_factory=lambda: _bool(
             os.getenv("WIKIDATA_FIXTURE_REPLAY_ONLY"), default=False,
+        )
+    )
+    # Record a failed lookup (a 403, a timeout, a malformed body) next to the
+    # successful ones, so a frozen re-run replays "could not look" instead of
+    # counting a cache miss. For recording an evaluation baseline only. Off: a
+    # failure is never recorded and a recorded one is asked again, so a
+    # production run is not held to an old outage.
+    wikidata_record_unavailable: bool = field(
+        default_factory=lambda: _bool(
+            os.getenv("WIKIDATA_RECORD_UNAVAILABLE"), default=False,
         )
     )
     # Diagnostic-only per-record trace of the crosswalk lane, mirroring

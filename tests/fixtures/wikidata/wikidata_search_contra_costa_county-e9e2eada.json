@@ -1,0 +1,141 @@
+{
+ "domain": "search:contra costa county",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Contra Costa County"
+  },
+  "search": [
+   {
+    "id": "Q108058",
+    "title": "Q108058",
+    "pageid": 110698,
+    "concepturi": "http://www.wikidata.org/entity/Q108058",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q108058",
+    "display": {
+     "label": {
+      "value": "Contra Costa County",
+      "language": "en"
+     },
+     "description": {
+      "value": "county in California, United States",
+      "language": "en"
+     }
+    },
+    "label": "Contra Costa County",
+    "description": "county in California, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Contra Costa County"
+    }
+   },
+   {
+    "id": "Q5165604",
+    "title": "Q5165604",
+    "pageid": 4936975,
+    "concepturi": "http://www.wikidata.org/entity/Q5165604",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q5165604",
+    "display": {
+     "label": {
+      "value": "Contra Costa County Library",
+      "language": "en"
+     },
+     "description": {
+      "value": "public library system in Contra Costa County, California, United States",
+      "language": "en"
+     }
+    },
+    "label": "Contra Costa County Library",
+    "description": "public library system in Contra Costa County, California, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Contra Costa County Library"
+    }
+   },
+   {
+    "id": "Q5165602",
+    "title": "Q5165602",
+    "pageid": 4936973,
+    "concepturi": "http://www.wikidata.org/entity/Q5165602",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q5165602",
+    "display": {
+     "label": {
+      "value": "Contra Costa County Employees' Retirement Association",
+      "language": "en"
+     },
+     "description": {
+      "value": "Organization",
+      "language": "en"
+     }
+    },
+    "label": "Contra Costa County Employees' Retirement Association",
+    "description": "Organization",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Contra Costa County Employees' Retirement Association"
+    }
+   },
+   {
+    "id": "Q94259388",
+    "title": "Q94259388",
+    "pageid": 93272385,
+    "concepturi": "http://www.wikidata.org/entity/Q94259388",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q94259388",
+    "display": {
+     "label": {
+      "value": "2020 COVID-19 pandemic in Contra Costa County",
+      "language": "en"
+     },
+     "description": {
+      "value": "pandemic in Contra Costa County, California",
+      "language": "en"
+     }
+    },
+    "label": "2020 COVID-19 pandemic in Contra Costa County",
+    "description": "pandemic in Contra Costa County, California",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Contra Costa County COVID-19 pandemic"
+    },
+    "aliases": [
+     "Contra Costa County COVID-19 pandemic"
+    ]
+   },
+   {
+    "id": "Q107704172",
+    "title": "Q107704172",
+    "pageid": 102987176,
+    "concepturi": "http://www.wikidata.org/entity/Q107704172",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q107704172",
+    "display": {
+     "label": {
+      "value": "Contra Costa County Historical Society",
+      "language": "en"
+     },
+     "description": {
+      "value": "historical society for Contra Costa County, California, United States",
+      "language": "en"
+     }
+    },
+    "label": "Contra Costa County Historical Society",
+    "description": "historical society for Contra Costa County, California, United States",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Contra Costa County Historical Society"
+    }
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

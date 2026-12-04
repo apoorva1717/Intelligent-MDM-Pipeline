@@ -1,0 +1,40 @@
+{
+ "domain": "search:michigan tech university",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "Michigan Tech University"
+  },
+  "search": [
+   {
+    "id": "Q12432",
+    "title": "Q12432",
+    "pageid": 14018,
+    "concepturi": "http://www.wikidata.org/entity/Q12432",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q12432",
+    "display": {
+     "label": {
+      "value": "Michigan Technological University",
+      "language": "en"
+     },
+     "description": {
+      "value": "University in Houghton, Michigan",
+      "language": "en"
+     }
+    },
+    "label": "Michigan Technological University",
+    "description": "University in Houghton, Michigan",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Michigan Tech University"
+    },
+    "aliases": [
+     "Michigan Tech University"
+    ]
+   }
+  ],
+  "success": 1
+ }
+}

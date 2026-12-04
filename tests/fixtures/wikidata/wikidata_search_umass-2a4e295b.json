@@ -1,0 +1,150 @@
+{
+ "domain": "search:umass",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "searchinfo": {
+   "search": "UMASS"
+  },
+  "search": [
+   {
+    "id": "Q15142",
+    "title": "Q15142",
+    "pageid": 17447,
+    "concepturi": "http://www.wikidata.org/entity/Q15142",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q15142",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts Amherst",
+      "language": "en"
+     },
+     "description": {
+      "value": "public university in Massachusetts, United States",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts Amherst",
+    "description": "public university in Massachusetts, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "UMass Amherst"
+    },
+    "aliases": [
+     "UMass Amherst"
+    ]
+   },
+   {
+    "id": "Q15143",
+    "title": "Q15143",
+    "pageid": 17448,
+    "concepturi": "http://www.wikidata.org/entity/Q15143",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q15143",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts Lowell",
+      "language": "en"
+     },
+     "description": {
+      "value": "public university in Lowell, Massachusetts, United States",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts Lowell",
+    "description": "public university in Lowell, Massachusetts, United States",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "UMass Lowell"
+    },
+    "aliases": [
+     "UMass Lowell"
+    ]
+   },
+   {
+    "id": "Q15144",
+    "title": "Q15144",
+    "pageid": 17449,
+    "concepturi": "http://www.wikidata.org/entity/Q15144",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q15144",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts Boston",
+      "language": "en"
+     },
+     "description": {
+      "value": "public university in Boston, Massachusetts",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts Boston",
+    "description": "public university in Boston, Massachusetts",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "UMass Boston"
+    },
+    "aliases": [
+     "UMass Boston"
+    ]
+   },
+   {
+    "id": "Q7865166",
+    "title": "Q7865166",
+    "pageid": 7800905,
+    "concepturi": "http://www.wikidata.org/entity/Q7865166",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7865166",
+    "display": {
+     "label": {
+      "value": "UMass Minutemen basketball",
+      "language": "en"
+     },
+     "description": {
+      "value": "basketball team",
+      "language": "en"
+     }
+    },
+    "label": "UMass Minutemen basketball",
+    "description": "basketball team",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "UMass Minutemen basketball"
+    }
+   },
+   {
+    "id": "Q7895715",
+    "title": "Q7895715",
+    "pageid": 7833270,
+    "concepturi": "http://www.wikidata.org/entity/Q7895715",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q7895715",
+    "display": {
+     "label": {
+      "value": "University of Massachusetts Medical School",
+      "language": "en"
+     },
+     "description": {
+      "value": "medical school in Worcester, MA",
+      "language": "en"
+     }
+    },
+    "label": "University of Massachusetts Medical School",
+    "description": "medical school in Worcester, MA",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "UMass Medical School"
+    },
+    "aliases": [
+     "UMass Medical School"
+    ]
+   }
+  ],
+  "search-continue": 5,
+  "success": 1
+ }
+}

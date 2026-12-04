@@ -1,0 +1,67 @@
+{
+ "domain": "entity:q122310174",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q122310174",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "Alliance of Bioversity International and CIAT"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "Alliance Bioversity & CIAT"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 43229,
+        "id": "Q43229"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 38,
+        "id": "Q38"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://alliancebioversityciat.org/",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -487,6 +487,132 @@ def is_pure_repair(original: str | None, proposal: str | None) -> bool:
     return len(derived) == len(p)
 
 
+#: Single words that name a PLACE in an organisation's name. A deny-list for
+#: :func:`is_additive_completion` only: a word from it that a proposal ADDS
+#: narrows the record to one site ("University of Texas" → "... at Dallas"),
+#: which is a different claim from completing the name. Deliberately not a
+#: gazetteer — a place missing here costs one flagged write a reviewer sees,
+#: and a place listed here costs nothing but a suggestion left as it was.
+_SITE_WORDS: frozenset[str] = frozenset("""
+alabama alaska arizona arkansas california colorado connecticut delaware
+florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana
+maine maryland massachusetts michigan minnesota mississippi missouri montana
+nebraska nevada hampshire jersey mexico york carolina dakota ohio oklahoma
+oregon pennsylvania rhode tennessee texas utah vermont virginia washington
+wisconsin wyoming columbia puerto rico
+san santa los las fort saint mount
+albany albuquerque amarillo amherst anaheim anchorage angeles annapolis
+antonio arbor arlington asheville athens atlanta auburn augusta aurora austin
+bakersfield baltimore bangor berkeley bethesda billings birmingham bismarck
+bloomington boise boston boulder bridgeport bronx brooklyn buffalo burlington
+cambridge camden canton charleston charlotte chattanooga cheyenne chicago
+cincinnati clara clearwater cleveland columbus dallas davis dayton denver
+detroit diego dover durham duluth evanston evansville fairbanks fargo
+fayetteville flagstaff flint francisco fresno gainesville galveston
+greensboro greenville hartford honolulu houston huntsville indianapolis
+irvine ithaca jacksonville jose juneau kalamazoo knoxville lafayette lansing
+laredo lexington louis louisville lubbock macon manhattan memphis mesa miami
+milwaukee minneapolis missoula montgomery nashville newark norfolk oakland
+omaha orlando pasadena paso paul pensacola peoria philadelphia phoenix
+pittsburgh plano portland princeton providence raleigh reno richmond
+riverside rochester rockville sacramento savannah scottsdale seattle
+shreveport spokane springfield stanford syracuse tacoma tallahassee tampa
+toledo topeka trenton tucson tulsa tuscaloosa vegas waco wichita wilmington
+worcester
+canada germany france england scotland ireland india china japan korea
+australia europe asia africa america americas london paris berlin munich
+tokyo toronto montreal vancouver
+""".split())
+
+#: Connectors that introduce a site: "X at Dallas", "Mayo Clinic in Florida".
+_SITE_CONNECTORS = {"at", "in"}
+
+
+def is_additive_completion(
+    original: str | None,
+    proposal: str | None,
+    context: Iterable[str | None] = (),
+) -> bool:
+    """True when *proposal* is *original* with words added and none lost.
+
+    The test for promoting a refused name out of the Suggested Name column.
+    The identity gate refuses any proposal that adds a substantive word; most
+    of those refusals are a name the record cut short ("National Institute of
+    Standards" → "... and Technology"), and a smaller part names something
+    else. This keeps the first kind and nothing more:
+
+    * every word of the input survives — by cover, or as an acronym the
+      proposal spells out. A dropped word ("Quest Diagnostics Lee Memorial" →
+      "Quest Diagnostics") is a different value, not a completion;
+    * an added word is not a place. A place narrows the record to one site of
+      the organisation, which the name alone cannot establish — unless it is
+      the record's own city or region (*context*);
+    * the input is enough of a name to anchor the additions: at least two
+      words, and no more words added than it supplied. "Nalco" → "Nalco
+      Energy Services" is mostly proposal.
+
+    A proposal that adds nothing at all (a respelling, an expansion) passes
+    on the first rule alone.
+    """
+    if not (original and original.strip()) or not (proposal and proposal.strip()):
+        return False
+    o, p = _full_tokens(original), _full_tokens(proposal)
+    if not o or not p:
+        return False
+
+    derived: set[int] = set()
+    for token in o:
+        spelled = False
+        for start in range(len(p)):
+            used = _acronym_expansion(token, p, start)
+            if used >= 2:
+                derived.update(range(start, start + used))
+                spelled = True
+                break
+        if spelled:
+            continue
+        hit = [i for i, u in enumerate(p) if _covers(token, u)]
+        if hit:
+            derived.update(hit)
+            continue
+        expansion = _MULTI_TOKEN_EXPANSIONS.get(token)
+        if expansion:
+            idx = [
+                i for i, u in enumerate(p)
+                if any(_covers(w, u) for w in expansion)
+            ]
+            if idx:
+                derived.update(idx)
+                continue
+        return False
+
+    place: list[str] = []
+    for item in context:
+        place.extend(_full_tokens(item))
+    own_place = lambda u: any(len(w) >= 3 and _covers(u, w) for w in place)  # noqa: E731
+
+    # The record's own city or region is not an addition that needs an
+    # anchor: the record states it. "UMASS" in Amherst is "University of
+    # Massachusetts Amherst" on the record's own evidence.
+    novel = [
+        u for i, u in enumerate(p) if i not in derived and not own_place(u)
+    ]
+    if not novel:
+        return True
+    if len(o) < 2 or len(novel) > len(o):
+        return False
+
+    # A word that follows "at"/"in" is a site whatever it is called.
+    raw = [t.lower() for t in _TOKEN_RE.findall(_normalise(proposal))]
+    after_site_connector = {
+        raw[i + 1] for i, t in enumerate(raw[:-1]) if t in _SITE_CONNECTORS
+    }
+    for u in novel:
+        if u.isdigit() or u in _SITE_WORDS or u in after_site_connector:
+            return False
+    return True
+
+
 def introduces_nothing_new(original: str | None, proposal: str | None) -> bool:
     """True when every word of *proposal* is accounted for by *original*.
 

@@ -1,0 +1,155 @@
+{
+ "domain": "entity:q176691",
+ "fetched_at": "2026-12-04",
+ "payload": {
+  "id": "Q176691",
+  "labels": {
+   "en": {
+    "language": "en",
+    "value": "National Institute of Standards and Technology"
+   }
+  },
+  "aliases": {
+   "en": [
+    {
+     "language": "en",
+     "value": "National Bureau of Standards"
+    },
+    {
+     "language": "en",
+     "value": "NBS"
+    },
+    {
+     "language": "en",
+     "value": "National Institute of Standards & Technology"
+    },
+    {
+     "language": "en",
+     "value": "Bureau of Standards"
+    },
+    {
+     "language": "en",
+     "value": "United States Bureau of Standards"
+    },
+    {
+     "language": "en",
+     "value": "U.S. Bureau of Standards"
+    },
+    {
+     "language": "en",
+     "value": "United States National Bureau of Standards"
+    },
+    {
+     "language": "en",
+     "value": "U.S. National Bureau of Standards"
+    },
+    {
+     "language": "en",
+     "value": "The National Institute of Standards and Technology"
+    }
+   ]
+  },
+  "claims": {
+   "P31": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 31855,
+        "id": "Q31855"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 1328899,
+        "id": "Q1328899"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    },
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P31",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 45400320,
+        "id": "Q45400320"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P17": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P17",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 30,
+        "id": "Q30"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P159": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P159",
+      "datavalue": {
+       "value": {
+        "entity-type": "item",
+        "numeric-id": 752719,
+        "id": "Q752719"
+       },
+       "type": "wikibase-entityid"
+      }
+     }
+    }
+   ],
+   "P856": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P856",
+      "datavalue": {
+       "value": "https://www.nist.gov/",
+       "type": "string"
+      }
+     }
+    }
+   ],
+   "P6782": [
+    {
+     "mainsnak": {
+      "snaktype": "value",
+      "property": "P6782",
+      "datavalue": {
+       "value": "05xpvk416",
+       "type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+}
