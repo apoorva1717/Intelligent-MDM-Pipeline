@@ -1,0 +1,34 @@
+[tool.ruff]
+# The oldest Python the code is meant to run on; the baseline was recorded on 3.13.
+target-version = "py311"
+line-length = 100
+extend-exclude = [
+    "tests/fixtures",
+    "tests/golden",
+    "logs",
+    "data",
+    "docs",
+    "_cache_backup_*",
+]
+
+[tool.ruff.format]
+# Formatting only changes layout, never what the code does. Run it as its own
+# commit ("ruff format ."), then scripts/gate.py.
+quote-style = "double"
+line-ending = "auto"
+
+[tool.ruff.lint]
+# Report only: run "ruff check ." to read the findings. Do not use --fix on
+# existing code; an autofix can change behaviour (for example by removing an
+# import that is there for its side effect). Fix a finding by hand, behind the
+# gate.
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # line length is the formatter's job
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests and one-off tools set up sys.path and environment before importing.
+"tests/**" = ["E402"]
+"scripts/**" = ["E402"]
+"tools/**" = ["E402"]
