@@ -55,8 +55,14 @@ from enrichment.preprocess import (  # noqa: F401 — _normalise_dba is used via
 from enrichment.search_terms import has_no_canonical_form
 
 SlotKind = Literal[
-    "none", "logistics", "alias", "overflow", "institution", "institution_split",
-    "contact", "department",
+    "none",
+    "logistics",
+    "alias",
+    "overflow",
+    "institution",
+    "institution_split",
+    "contact",
+    "department",
 ]
 
 #: Delivery, purchasing and back-office desks. Every site has one and none of
@@ -65,9 +71,21 @@ SlotKind = Literal[
 #: because the change request names them explicitly and the two vocabularies
 #: were built for different questions.
 LOGISTICS_TERMS: tuple[str, ...] = (
-    "receiving", "shipping", "warehouse", "distribution", "central supply",
-    "stores", "dock", "purchasing", "procurement", "accounts payable", "a/p",
-    "invoicing", "billing", "mailroom", "materials management",
+    "receiving",
+    "shipping",
+    "warehouse",
+    "distribution",
+    "central supply",
+    "stores",
+    "dock",
+    "purchasing",
+    "procurement",
+    "accounts payable",
+    "a/p",
+    "invoicing",
+    "billing",
+    "mailroom",
+    "materials management",
 )
 
 _LOGISTICS_RE = re.compile(
@@ -90,14 +108,41 @@ _TRAILING_SITE_RE = re.compile(r"\s*(?:[-–—]\s*[^-–—()]+|\([^()]+\))\s*$
 #: Generic organisational nouns that continue a name but cannot start one.
 #: A slot made only of these is Name 1's tail, not a unit: "Institute, Inc" is
 #: the end of "EMD Serono Research & Development", not a department of it.
-_CONTINUATION_NOUNS = frozenset({
-    "institute", "institutes", "center", "centre", "centers", "centres",
-    "laboratory", "laboratories", "labs", "lab", "university", "college",
-    "hospital", "foundation", "association", "society", "trust", "holdings",
-    "industries", "technologies", "systems", "solutions", "group", "company",
-    "corporation", "partners", "ventures", "international", "worldwide",
-    "works", "research",
-})
+_CONTINUATION_NOUNS = frozenset(
+    {
+        "institute",
+        "institutes",
+        "center",
+        "centre",
+        "centers",
+        "centres",
+        "laboratory",
+        "laboratories",
+        "labs",
+        "lab",
+        "university",
+        "college",
+        "hospital",
+        "foundation",
+        "association",
+        "society",
+        "trust",
+        "holdings",
+        "industries",
+        "technologies",
+        "systems",
+        "solutions",
+        "group",
+        "company",
+        "corporation",
+        "partners",
+        "ventures",
+        "international",
+        "worldwide",
+        "works",
+        "research",
+    }
+)
 
 #: Words a truncated Name 1 ends on. "Palo Alto Veterans Institute for" is not
 #: a name that ended; it is a name that was cut off.
@@ -139,6 +184,7 @@ class SlotResult:
 # ---------------------------------------------------------------------------
 # Adapters over the Phase 1 detectors
 # ---------------------------------------------------------------------------
+
 
 def _is_dba(value: str) -> bool:
     """Whether *value* carries a "doing business as" marker in any spelling.
@@ -202,6 +248,7 @@ def _logistics_leftover(value: str) -> str:
 # The classifier
 # ---------------------------------------------------------------------------
 
+
 def _best_jw(value: str, others: Iterable[str]) -> float:
     stripped = strip_legal_suffix(value)
     if not stripped:
@@ -217,9 +264,7 @@ def _best_jw(value: str, others: Iterable[str]) -> float:
 
 
 def _ends_in_legal_suffix(name: str) -> bool:
-    return strip_legal_suffix(name) != " ".join(
-        re.sub(r"[^0-9a-z]+", " ", name.lower()).split()
-    )
+    return strip_legal_suffix(name) != " ".join(re.sub(r"[^0-9a-z]+", " ", name.lower()).split())
 
 
 def _is_continuation(value: str) -> bool:
@@ -251,9 +296,7 @@ def _tokens(value: str) -> set:
     return set(strip_legal_suffix(value).split())
 
 
-def _institution_split(
-    name1: str, name2: str, block_name1s: Sequence[str]
-) -> Optional[str]:
+def _institution_split(name1: str, name2: str, block_name1s: Sequence[str]) -> Optional[str]:
     """The rebuilt institution when Name 2 is part of Name 1's OWN name.
 
     Distinct from overflow, which completes a Name 1 that was cut off. Here
@@ -313,11 +356,7 @@ def _institution_split(
             if score >= INSTITUTION_SPLIT_THRESHOLD:
                 offer(score, other.strip())
         target_tokens = set(target.split())
-        if (
-            target_tokens
-            and _tokens(name2) <= target_tokens
-            and _tokens(name1) <= target_tokens
-        ):
+        if target_tokens and _tokens(name2) <= target_tokens and _tokens(name1) <= target_tokens:
             offer(INSTITUTION_SPLIT_THRESHOLD, other.strip())
     return None if best is None else best[2]
 
@@ -337,9 +376,10 @@ def _is_alias(name1: str, name2: str) -> bool:
     without_site = _TRAILING_SITE_RE.sub("", name2).strip()
     if not without_site or without_site == name2.strip():
         return False
-    return JaroWinkler.similarity(
-        strip_legal_suffix(without_site), strip_legal_suffix(name1)
-    ) >= INSTITUTION_THRESHOLD
+    return (
+        JaroWinkler.similarity(strip_legal_suffix(without_site), strip_legal_suffix(name1))
+        >= INSTITUTION_THRESHOLD
+    )
 
 
 def classify_slots(
@@ -384,7 +424,9 @@ def classify_slots(
         # code is worth keeping as an alias — it is how this site refers to
         # itself, and a later record may arrive carrying it again.
         return SlotResult(
-            institution=head, aliases=[name1], kind="institution",
+            institution=head,
+            aliases=[name1],
+            kind="institution",
             hints=[value for value in tail],
         )
 
@@ -415,7 +457,9 @@ def classify_slots(
         return SlotResult(
             institution=f"{name1} {head}".strip(),
             department=_department_of(tail, hints, aliases),
-            aliases=aliases, kind="overflow", hints=hints,
+            aliases=aliases,
+            kind="overflow",
+            hints=hints,
         )
 
     department_parts: List[str] = []
@@ -459,9 +503,7 @@ def _slot_kind(name1: str, value: str) -> SlotKind:
     return "department"
 
 
-def _department_of(
-    values: Sequence[str], hints: List[str], aliases: List[str]
-) -> str:
+def _department_of(values: Sequence[str], hints: List[str], aliases: List[str]) -> str:
     """The department text in *values*, routing the rest to hints / aliases."""
     parts: List[str] = []
     for value in values:

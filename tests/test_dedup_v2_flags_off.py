@@ -77,9 +77,7 @@ async def test_flags_off_reproduces_v1_cluster_and_routing(flags_off, fixture) -
                 f"{row_id}: Cluster ID {result.cluster_id!r} != v1 {expected['Cluster ID']!r}"
             )
         if result.routing != expected["Routing"]:
-            mismatches.append(
-                f"{row_id}: Routing {result.routing!r} != v1 {expected['Routing']!r}"
-            )
+            mismatches.append(f"{row_id}: Routing {result.routing!r} != v1 {expected['Routing']!r}")
 
     assert not mismatches, (
         f"{len(mismatches)} row(s) differ from the recorded v1 output:\n"
@@ -109,9 +107,7 @@ async def test_flags_off_reproduces_the_v1_cluster_membership(flags_off, fixture
         return {cid: frozenset(members) for cid, members in groups.items()}
 
     expected = membership(lambda rid: fixture["v1"][rid]["Cluster ID"])
-    actual = membership(
-        lambda rid: results[rid].cluster_id if rid in results else None
-    )
+    actual = membership(lambda rid: results[rid].cluster_id if rid in results else None)
 
     expected_sets = set(expected.values())
     actual_sets = set(actual.values())
@@ -119,9 +115,16 @@ async def test_flags_off_reproduces_the_v1_cluster_membership(flags_off, fixture
     gained = actual_sets - expected_sets
     report = ""
     for group in sorted(lost, key=sorted):
-        report += "\nLOST v1 cluster " + ", ".join(sorted(group)) + "\n" + describe(results, sorted(group))
+        report += (
+            "\nLOST v1 cluster "
+            + ", ".join(sorted(group))
+            + "\n"
+            + describe(results, sorted(group))
+        )
     for group in sorted(gained, key=sorted):
-        report += "\nNEW cluster " + ", ".join(sorted(group)) + "\n" + describe(results, sorted(group))
+        report += (
+            "\nNEW cluster " + ", ".join(sorted(group)) + "\n" + describe(results, sorted(group))
+        )
     assert not lost and not gained, f"cluster membership changed with the flags off:{report}"
 
 

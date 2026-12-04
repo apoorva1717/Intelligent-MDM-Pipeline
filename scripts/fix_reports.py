@@ -119,12 +119,10 @@ def _flag_counts(results: list[dict]) -> collections.Counter:
 
 def _domain_counts(results: list[dict]) -> dict[str, int]:
     accepted = sum(1 for r in results if r.get("domain"))
-    unverified = sum(
-        1 for r in results
-        if "domain-unverified" in (r.get("flag_codes") or ())
-    )
+    unverified = sum(1 for r in results if "domain-unverified" in (r.get("flag_codes") or ()))
     withdrawn = sum(
-        1 for r in results
+        1
+        for r in results
         for e in (r.get("provenance") or [])
         if e.get("rule_id") == "fix3:page-read-withdraws-domain"
     )
@@ -154,8 +152,7 @@ def main() -> None:
         rows.append((name, result, state))
 
     lines = [
-        "| Input Name 1 | Shipped Name 1 | State | Provenance | Evidence used "
-        "| Flagged |",
+        "| Input Name 1 | Shipped Name 1 | State | Provenance | Evidence used | Flagged |",
         "|---|---|---|---|---|---|",
     ]
     for name, result, state in sorted(rows, key=lambda r: r[0] or ""):
@@ -181,9 +178,7 @@ def main() -> None:
             if line.strip() and '"step": "page_corroboration"' in line
         ]
         print(f"\npage reads attempted: {len(traces)}")
-        for outcome, n in collections.Counter(
-            t["outcome"] for t in traces
-        ).most_common():
+        for outcome, n in collections.Counter(t["outcome"] for t in traces).most_common():
             print(f"  {outcome:20s} {n}")
 
         plines = [
@@ -191,11 +186,9 @@ def main() -> None:
             "| Name score | Location |",
             "|---|---|---|---|---|---|---|",
         ]
-        for t in sorted(traces, key=lambda t: (t.get("name1") or "")):
+        for t in sorted(traces, key=lambda t: t.get("name1") or ""):
             score = t.get("name_score")
-            where = ", ".join(
-                p for p in (t.get("stated_city"), t.get("stated_region")) if p
-            ) or "-"
+            where = ", ".join(p for p in (t.get("stated_city"), t.get("stated_region")) if p) or "-"
             plines.append(
                 f"| {t.get('name1')} | {t.get('domain')} | `{t['outcome']}` "
                 f"| {t.get('stated_org_name') or '-'} | {where} "
@@ -203,7 +196,8 @@ def main() -> None:
                 f"| {t.get('location')} |"
             )
         (out_dir / "page_rows.md").write_text(
-            "\n".join(plines) + "\n", encoding="utf-8",
+            "\n".join(plines) + "\n",
+            encoding="utf-8",
         )
 
     # ── Combined delta ────────────────────────────────────────────────────
@@ -216,34 +210,50 @@ def main() -> None:
         print(f"{label:38s} {x:>8} {y:>8}")
 
     row("records", len(b), len(a))
-    row("ror_id present", sum(1 for r in b if r.get("ror_id")),
-        sum(1 for r in a if r.get("ror_id")))
-    row("lei_id present", sum(1 for r in b if r.get("lei_id")),
-        sum(1 for r in a if r.get("lei_id")))
-    row("registry id (either)",
+    row(
+        "ror_id present", sum(1 for r in b if r.get("ror_id")), sum(1 for r in a if r.get("ror_id"))
+    )
+    row(
+        "lei_id present", sum(1 for r in b if r.get("lei_id")), sum(1 for r in a if r.get("lei_id"))
+    )
+    row(
+        "registry id (either)",
         sum(1 for r in b if r.get("ror_id") or r.get("lei_id")),
-        sum(1 for r in a if r.get("ror_id") or r.get("lei_id")))
-    row("records flagged",
+        sum(1 for r in a if r.get("ror_id") or r.get("lei_id")),
+    )
+    row(
+        "records flagged",
         sum(1 for r in b if r.get("flag_for_review")),
-        sum(1 for r in a if r.get("flag_for_review")))
+        sum(1 for r in a if r.get("flag_for_review")),
+    )
     fb, fa = _flag_counts(b), _flag_counts(a)
     for code in sorted(set(fb) | set(fa)):
         row(f"  flag: {code}", fb.get(code, 0), fa.get(code, 0))
     db, da = _domain_counts(b), _domain_counts(a)
     for key in ("accepted", "unverified", "withdrawn"):
         row(f"  domain: {key}", db[key], da[key])
-    row("operating_name written",
+    row(
+        "operating_name written",
         sum(1 for r in b if r.get("operating_name")),
-        sum(1 for r in a if r.get("operating_name")))
+        sum(1 for r in a if r.get("operating_name")),
+    )
     for key in ("unchanged_verified", "unchanged_confirmed", "unchanged_unresolved"):
         row(key, bs.get(key, 0), as_.get(key, 0))
     for key in ("enriched", "verified", "unresolved", "failed"):
         row(f"status: {key}", bs.get(key, 0), as_.get(key, 0))
     for key in (
-        "tier1_retry_attempts", "tier1_retry_hits_ror", "tier1_retry_hits_lei",
-        "page_reads_attempted", "page_corroborated", "page_contradicted",
-        "page_name_mismatch", "page_fetch_unavailable", "page_no_identity",
-        "page_parked", "page_domains_withdrawn", "page_flags_cleared",
+        "tier1_retry_attempts",
+        "tier1_retry_hits_ror",
+        "tier1_retry_hits_lei",
+        "page_reads_attempted",
+        "page_corroborated",
+        "page_contradicted",
+        "page_name_mismatch",
+        "page_fetch_unavailable",
+        "page_no_identity",
+        "page_parked",
+        "page_domains_withdrawn",
+        "page_flags_cleared",
     ):
         row(key, bs.get(key, 0), as_.get(key, 0))
 

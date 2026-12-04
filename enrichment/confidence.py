@@ -93,8 +93,12 @@ WITNESS_DOMAIN = "domain"
 WITNESS_DBA = "dba"
 
 WITNESSES: tuple[str, ...] = (
-    WITNESS_WEB, WITNESS_WIKIDATA, WITNESS_LLM,
-    WITNESS_REGISTRY, WITNESS_DOMAIN, WITNESS_DBA,
+    WITNESS_WEB,
+    WITNESS_WIKIDATA,
+    WITNESS_LLM,
+    WITNESS_REGISTRY,
+    WITNESS_DOMAIN,
+    WITNESS_DBA,
 )
 
 #: A witness that can never carry a value to ``verified`` (hard rule 1). Kept
@@ -127,6 +131,7 @@ class ProvenanceGrammarError(ValueError):
 
 
 # ── The evidence situation ────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True)
 class EvidenceSituation:
@@ -183,6 +188,7 @@ class EvidenceSituation:
 
 
 # ── The one confidence decision ───────────────────────────────────────────────
+
 
 def compute_confidence(evidence: EvidenceSituation) -> tuple[str, str | None]:
     """``(confidence, witness | None)`` for one evidence situation.
@@ -247,6 +253,7 @@ def compute_confidence(evidence: EvidenceSituation) -> tuple[str, str | None]:
 
 # ── Rendering and parsing ─────────────────────────────────────────────────────
 
+
 def web_source(domain: str) -> str:
     """``web:{domain}`` — the source token for a value read off a page.
 
@@ -300,13 +307,11 @@ def validate(provenance: str) -> None:
     if confidence == VERIFIED:
         if source == SOURCE_LLM:
             raise ProvenanceGrammarError(
-                f"{provenance!r}: `llm` as source can never be `verified` "
-                "(hard rule 1)",
+                f"{provenance!r}: `llm` as source can never be `verified` (hard rule 1)",
             )
         if witness in NON_CORROBORATING_WITNESSES:
             raise ProvenanceGrammarError(
-                f"{provenance!r}: `+{witness}` can never carry a value to "
-                "`verified` (hard rule 1)",
+                f"{provenance!r}: `+{witness}` can never carry a value to `verified` (hard rule 1)",
             )
 
     # Hard rule 2 — a witness-less `verified` is legal only for a registry.

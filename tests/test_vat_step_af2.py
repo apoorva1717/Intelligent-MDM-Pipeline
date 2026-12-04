@@ -13,7 +13,17 @@ from openpyxl import Workbook
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
-from tests.test_vat_hybrid import BOSCH, IMPRESSUM, NOTHING, Model, _engine, _settings, found, read, run
+from tests.test_vat_hybrid import (
+    BOSCH,
+    IMPRESSUM,
+    NOTHING,
+    Model,
+    _engine,
+    _settings,
+    found,
+    read,
+    run,
+)
 from utils.cache import EvidenceCache
 from vat.lookup import (
     AUTO_ACCEPT,
@@ -51,8 +61,13 @@ def _counted(tmp_path, model, pages, stub=None, **settings):
     s = _settings(**settings)
     stub = stub or ViesStub(vies_mock.echo_valid_undisclosed)
     vies = VIESClient(s, cache=cache, transport=stub.transport)
-    engine = WebSearchLookup(s, vies, llm=VatLLM(cache.namespace("vat_llm"), search=model),
-                             fetcher=FakeWeb(pages), peppol=PeppolDirectory(cache, enabled=False))
+    engine = WebSearchLookup(
+        s,
+        vies,
+        llm=VatLLM(cache.namespace("vat_llm"), search=model),
+        fetcher=FakeWeb(pages),
+        peppol=PeppolDirectory(cache, enabled=False),
+    )
     return engine, vies, stub
 
 
@@ -74,27 +89,51 @@ class TestViesOutOfTheLookup:
 
     @pytest.mark.asyncio
     async def test_inline_vies_on_request(self, tmp_path):
-        engine, _, stub = _counted(tmp_path, _model(), {IMPRESSUM: page(IMPRESSUM, BODY)},
-                                   vat_vies_in_lookup=True)
+        engine, _, stub = _counted(
+            tmp_path, _model(), {IMPRESSUM: page(IMPRESSUM, BODY)}, vat_vies_in_lookup=True
+        )
         r = await engine.lookup(BOSCH)
-        assert len(stub.requests) == 1 and (r.status, r.validation_status) == (FOUND_VERIFIED, "VALID")
+        assert len(stub.requests) == 1 and (r.status, r.validation_status) == (
+            FOUND_VERIFIED,
+            "VALID",
+        )
         assert sap_update_eligible(r.decision, r.validation_status)
 
     def test_a_reconciled_candidate_with_no_vies_status_is_queued(self):
         # Göttingen: a gate stopped it before VIES (NOT_CHECKED), the name
         # reconcile made it AUTO.
-        r = FoundResult("llm_web", FOUND_UNVERIFIED, VAT, source_url=IMPRESSUM, name_match="EXACT",
-                        address_match="EXACT", source_type="COMPANY_IMPRESSUM", validation_status="NOT_CHECKED")
+        r = FoundResult(
+            "llm_web",
+            FOUND_UNVERIFIED,
+            VAT,
+            source_url=IMPRESSUM,
+            name_match="EXACT",
+            address_match="EXACT",
+            source_type="COMPANY_IMPRESSUM",
+            validation_status="NOT_CHECKED",
+        )
         assert r.decision == AUTO_ACCEPT
         p = vies_pending(r)
-        assert (p.status, p.validation_status, p.decision) == (FOUND_UNVERIFIED, VALIDATION_PENDING, AUTO_ACCEPT)
+        assert (p.status, p.validation_status, p.decision) == (
+            FOUND_UNVERIFIED,
+            VALIDATION_PENDING,
+            AUTO_ACCEPT,
+        )
         assert "VIES_PENDING" in p.all_issues
 
     def test_vies_answers_and_conflicts_are_left_alone(self):
-        valid = FoundResult("llm_web", FOUND_VERIFIED, VAT, source_url=IMPRESSUM, validation_status="VALID")
+        valid = FoundResult(
+            "llm_web", FOUND_VERIFIED, VAT, source_url=IMPRESSUM, validation_status="VALID"
+        )
         assert vies_pending(valid) is valid
-        conflict = FoundResult("llm_web", FOUND_UNVERIFIED, VAT, source_url=IMPRESSUM,
-                               flags=("CONFLICTING_SOURCES:DE1,DE2",), validation_status="NOT_CHECKED")
+        conflict = FoundResult(
+            "llm_web",
+            FOUND_UNVERIFIED,
+            VAT,
+            source_url=IMPRESSUM,
+            flags=("CONFLICTING_SOURCES:DE1,DE2",),
+            validation_status="NOT_CHECKED",
+        )
         assert conflict.decision == CONFLICT and vies_pending(conflict) is conflict
 
     @pytest.mark.asyncio
@@ -112,10 +151,18 @@ class TestQueue:
     T0 = datetime(2026, 11, 5, tzinfo=timezone.utc)
 
     def _row(self, decision=AUTO_ACCEPT, confidence=CONF_VERIFIED, issues="VIES_PENDING"):
-        return {"VAT_Found_Value": VAT, "VAT_Found_Status": FOUND_PENDING, "VAT_Found_Decision": decision,
-                "VAT_Found_Confidence": confidence, "VAT_Found_Validation_Status": VALIDATION_PENDING,
-                "VAT_Found_Issues": issues, "VAT_Found_Name_Match": "EXACT", "VAT_Found_Address_Match": "EXACT",
-                "VAT_Found_Source_Class": "A", "VAT_Found_Evidence": "USt-IdNr. DE811128135"}
+        return {
+            "VAT_Found_Value": VAT,
+            "VAT_Found_Status": FOUND_PENDING,
+            "VAT_Found_Decision": decision,
+            "VAT_Found_Confidence": confidence,
+            "VAT_Found_Validation_Status": VALIDATION_PENDING,
+            "VAT_Found_Issues": issues,
+            "VAT_Found_Name_Match": "EXACT",
+            "VAT_Found_Address_Match": "EXACT",
+            "VAT_Found_Source_Class": "A",
+            "VAT_Found_Evidence": "USt-IdNr. DE811128135",
+        }
 
     async def _answers(self, tmp_path, reply):
         cache = EvidenceCache(tmp_path)
@@ -127,7 +174,11 @@ class TestQueue:
         return queue, asked, stub
 
     def test_pending_results_are_queued_and_due_at_once(self):
-        r = vies_pending(FoundResult("llm_web", FOUND_UNVERIFIED + ":VIES_NOT_CHECKED", VAT, source_url=IMPRESSUM))
+        r = vies_pending(
+            FoundResult(
+                "llm_web", FOUND_UNVERIFIED + ":VIES_NOT_CHECKED", VAT, source_url=IMPRESSUM
+            )
+        )
         queue = ViesRetryQueue(None)
         assert enqueue(queue, [r], self.T0) == 1 and queue.due(self.T0) == [VAT]
 
@@ -137,8 +188,11 @@ class TestQueue:
         assert asked == {VAT: "VALID"} and len(stub.requests) == 1
         row = self._row()
         assert apply_answers([row], queue.answers()) == 1
-        assert (row["VAT_Found_Status"], row["VAT_Found_Validation_Status"], row["VAT_Found_Issues"]) == (
-            FOUND_VERIFIED, "VALID", None)
+        assert (
+            row["VAT_Found_Status"],
+            row["VAT_Found_Validation_Status"],
+            row["VAT_Found_Issues"],
+        ) == (FOUND_VERIFIED, "VALID", None)
         assert row["VAT_Found_Validation_Date"]
         assert sap_update_eligible(row["VAT_Found_Decision"], row["VAT_Found_Validation_Status"])
 
@@ -152,18 +206,25 @@ class TestQueue:
     @pytest.mark.asyncio
     async def test_invalid_is_review_low(self, tmp_path):
         queue, _, _ = await self._answers(
-            tmp_path, lambda b: vies_mock.invalid(b["countryCode"], b["vatNumber"]))
+            tmp_path, lambda b: vies_mock.invalid(b["countryCode"], b["vatNumber"])
+        )
         row = self._row()
         apply_answers([row], queue.answers())
-        assert (row["VAT_Found_Decision"], row["VAT_Found_Confidence"], row["VAT_Found_Issues"]) == (
-            MANUAL_REVIEW, CONF_LOW, "VIES_INVALID")
+        assert (
+            row["VAT_Found_Decision"],
+            row["VAT_Found_Confidence"],
+            row["VAT_Found_Issues"],
+        ) == (MANUAL_REVIEW, CONF_LOW, "VIES_INVALID")
 
     @pytest.mark.asyncio
     async def test_unavailable_stays_pending_and_is_retried(self, tmp_path):
         queue, asked, _ = await self._answers(tmp_path, vies_mock.error("MS_UNAVAILABLE"))
         assert asked[VAT] != "VALID" and queue.answers() == {}
         row = self._row()
-        assert apply_answers([row], queue.answers()) == 0 and row["VAT_Found_Validation_Status"] == VALIDATION_PENDING
+        assert (
+            apply_answers([row], queue.answers()) == 0
+            and row["VAT_Found_Validation_Status"] == VALIDATION_PENDING
+        )
         assert queue.due(self.T0 + timedelta(hours=1)) == [VAT]
 
     @pytest.mark.asyncio
@@ -173,12 +234,17 @@ class TestQueue:
         queue = ViesRetryQueue(None)
         for v in (VAT, "DE129274235", "DE143589180"):
             queue.add(v, self.T0)
-        assert set((await queue.process(client, self.T0)).values()) == {"VALID"} and len(stub.requests) == 3
+        assert (
+            set((await queue.process(client, self.T0)).values()) == {"VALID"}
+            and len(stub.requests) == 3
+        )
 
     @pytest.mark.asyncio
     async def test_a_frozen_run_never_drains(self, tmp_path):
         stub = ViesStub(vies_mock.echo_valid_undisclosed)
-        client = VIESClient(_settings(), cache=EvidenceCache(tmp_path, frozen=True), transport=stub.transport)
+        client = VIESClient(
+            _settings(), cache=EvidenceCache(tmp_path, frozen=True), transport=stub.transport
+        )
         queue = ViesRetryQueue(None)
         queue.add(VAT, self.T0)
         _, asked = await drain(client, queue)
@@ -193,45 +259,79 @@ class TestQueue:
         ws.append(list(row.values()))
         assert apply_to_workbook(wb, {VAT: ("VALID", "2026-11-05")}) == 1
         values = dict(zip([c.value for c in ws[1]], [c.value for c in ws[2]]))
-        assert values["VAT_Found_Validation_Status"] == "VALID" and values["VAT_Found_Issues"] is None
+        assert (
+            values["VAT_Found_Validation_Status"] == "VALID" and values["VAT_Found_Issues"] is None
+        )
 
 
 class TestReviewTiers:
     """Item 2."""
 
-    @pytest.mark.parametrize("name, address, cls, issues, evidence, tier", [
-        ("EXACT", "EXACT", "A", [], "q", CONF_HIGH),
-        ("EXACT", "SAME_TOWN", "B", ["ADDRESS_DIFFERS", "BRANCH"], "q", CONF_HIGH),
-        ("EXACT", "EXACT", "A", ["ADDRESS_NOT_EXACT"], "q", CONF_HIGH),  # ABBREVIATED, SAME_TOWN only
-        ("EXACT", "EXACT", "C", ["SECONDARY_SOURCE"], "q", CONF_MEDIUM),
-        ("EXACT", "EXACT", "A", ["LEGAL_FORM_DIFFERS:gmbh/ag"], "q", CONF_MEDIUM),
-        ("EXACT", "EXACT", "A", ["PARENT_ENTITY_CANDIDATE"], "q", CONF_MEDIUM),
-        ("PARTIAL", "EXACT", "C", ["NAME_PARTIAL", "SUCCESSOR_CANDIDATE", "SECONDARY_SOURCE"], "q", CONF_LOW),  # LG
-        ("PARTIAL", "EXACT", "A", ["NAME_PARTIAL", "SUCCESSOR_CANDIDATE"], "q", CONF_MEDIUM),
-        ("EXACT", "NO_ADDRESS", "A", ["ADDRESS_NOT_ON_PAGE"], "q", CONF_MEDIUM),
-        ("EXACT", "EXACT", "A", ["VIES_PENDING"], "q", CONF_MEDIUM),
-        ("EXACT", "EXACT", "A", ["VIES_UNAVAILABLE"], "q", CONF_MEDIUM),
-        ("PARTIAL", "DIFFERENT_TOWN", "A", ["ADDRESS_MISMATCH", "NAME_PARTIAL"], "q", CONF_LOW),
-        ("PARTIAL", "EXACT", "C", ["NAME_PARTIAL", "SECONDARY_SOURCE"], "q", CONF_LOW),
-        ("PARTIAL", "EXACT", "A", ["NAME_PARTIAL", "OTHER_VAT_IDS_ON_PAGE"], "q", CONF_LOW),
-        ("EXACT", "EXACT", "A", ["EXTRACTED_BY_PATTERN"], None, CONF_LOW),
-        ("EXACT", "EXACT", "A", ["EXTRACTED_BY_PATTERN"], "USt-IdNr. DE811128135", CONF_HIGH),
-        ("EXACT", "EXACT", "A", ["VIES_INVALID"], "q", CONF_LOW),
-        # An unchecked number is LOW; neither list (another town alone, a
-        # partial name alone) is MEDIUM, never above a row with more issues.
-        ("EXACT", "EXACT", None, ["EVIDENCE_NOT_VERIFIED"], "q", CONF_LOW),
-        ("EXACT", "EXACT", "C", ["SECONDARY_SOURCE", "EVIDENCE_NOT_VERIFIED"], "q", CONF_LOW),
-        ("EXACT", "DIFFERENT_TOWN", "A", ["ADDRESS_MISMATCH"], "q", CONF_MEDIUM),
-        ("EXACT", "DIFFERENT_TOWN", "A", ["ADDRESS_MISMATCH", "LEGAL_FORM_DIFFERS:ag/gmbh"], "q", CONF_MEDIUM),
-        ("PARTIAL", "EXACT", "A", ["NAME_PARTIAL"], "q", CONF_MEDIUM),
-    ])
+    @pytest.mark.parametrize(
+        "name, address, cls, issues, evidence, tier",
+        [
+            ("EXACT", "EXACT", "A", [], "q", CONF_HIGH),
+            ("EXACT", "SAME_TOWN", "B", ["ADDRESS_DIFFERS", "BRANCH"], "q", CONF_HIGH),
+            (
+                "EXACT",
+                "EXACT",
+                "A",
+                ["ADDRESS_NOT_EXACT"],
+                "q",
+                CONF_HIGH,
+            ),  # ABBREVIATED, SAME_TOWN only
+            ("EXACT", "EXACT", "C", ["SECONDARY_SOURCE"], "q", CONF_MEDIUM),
+            ("EXACT", "EXACT", "A", ["LEGAL_FORM_DIFFERS:gmbh/ag"], "q", CONF_MEDIUM),
+            ("EXACT", "EXACT", "A", ["PARENT_ENTITY_CANDIDATE"], "q", CONF_MEDIUM),
+            (
+                "PARTIAL",
+                "EXACT",
+                "C",
+                ["NAME_PARTIAL", "SUCCESSOR_CANDIDATE", "SECONDARY_SOURCE"],
+                "q",
+                CONF_LOW,
+            ),  # LG
+            ("PARTIAL", "EXACT", "A", ["NAME_PARTIAL", "SUCCESSOR_CANDIDATE"], "q", CONF_MEDIUM),
+            ("EXACT", "NO_ADDRESS", "A", ["ADDRESS_NOT_ON_PAGE"], "q", CONF_MEDIUM),
+            ("EXACT", "EXACT", "A", ["VIES_PENDING"], "q", CONF_MEDIUM),
+            ("EXACT", "EXACT", "A", ["VIES_UNAVAILABLE"], "q", CONF_MEDIUM),
+            ("PARTIAL", "DIFFERENT_TOWN", "A", ["ADDRESS_MISMATCH", "NAME_PARTIAL"], "q", CONF_LOW),
+            ("PARTIAL", "EXACT", "C", ["NAME_PARTIAL", "SECONDARY_SOURCE"], "q", CONF_LOW),
+            ("PARTIAL", "EXACT", "A", ["NAME_PARTIAL", "OTHER_VAT_IDS_ON_PAGE"], "q", CONF_LOW),
+            ("EXACT", "EXACT", "A", ["EXTRACTED_BY_PATTERN"], None, CONF_LOW),
+            ("EXACT", "EXACT", "A", ["EXTRACTED_BY_PATTERN"], "USt-IdNr. DE811128135", CONF_HIGH),
+            ("EXACT", "EXACT", "A", ["VIES_INVALID"], "q", CONF_LOW),
+            # An unchecked number is LOW; neither list (another town alone, a
+            # partial name alone) is MEDIUM, never above a row with more issues.
+            ("EXACT", "EXACT", None, ["EVIDENCE_NOT_VERIFIED"], "q", CONF_LOW),
+            ("EXACT", "EXACT", "C", ["SECONDARY_SOURCE", "EVIDENCE_NOT_VERIFIED"], "q", CONF_LOW),
+            ("EXACT", "DIFFERENT_TOWN", "A", ["ADDRESS_MISMATCH"], "q", CONF_MEDIUM),
+            (
+                "EXACT",
+                "DIFFERENT_TOWN",
+                "A",
+                ["ADDRESS_MISMATCH", "LEGAL_FORM_DIFFERS:ag/gmbh"],
+                "q",
+                CONF_MEDIUM,
+            ),
+            ("PARTIAL", "EXACT", "A", ["NAME_PARTIAL"], "q", CONF_MEDIUM),
+        ],
+    )
     def test_tier(self, name, address, cls, issues, evidence, tier):
         assert review_tier(name, address, cls, issues, evidence) == tier
 
     def test_a_review_result_carries_its_tier(self):
-        r = FoundResult("llm_web", FOUND_VERIFIED, VAT, source_url=IMPRESSUM, name_match="PARTIAL",
-                        address_match="EXACT", source_type="COMPANY_IMPRESSUM", validation_status="VALID",
-                        issues=("NAME_PARTIAL", "OTHER_VAT_IDS_ON_PAGE"))
+        r = FoundResult(
+            "llm_web",
+            FOUND_VERIFIED,
+            VAT,
+            source_url=IMPRESSUM,
+            name_match="PARTIAL",
+            address_match="EXACT",
+            source_type="COMPANY_IMPRESSUM",
+            validation_status="VALID",
+            issues=("NAME_PARTIAL", "OTHER_VAT_IDS_ON_PAGE"),
+        )
         assert (r.decision, r.confidence) == (MANUAL_REVIEW, CONF_LOW)
 
 
@@ -260,7 +360,11 @@ class TestFetchBudget:
     @pytest.mark.asyncio
     async def test_follows_and_probe_unchanged(self, tmp_path):
         r = await self._lookup(tmp_path, 3)
-        assert r.usage["max_fetches"] == 6 and r.usage["follows"] == 0 and r.usage.get("probes", 0) <= 1
+        assert (
+            r.usage["max_fetches"] == 6
+            and r.usage["follows"] == 0
+            and r.usage.get("probes", 0) <= 1
+        )
 
     def test_ranking_prompt_prefers_legal_notice_pages(self):
         text = LLM_WEB_RANK_USER_PROMPT_TEMPLATE

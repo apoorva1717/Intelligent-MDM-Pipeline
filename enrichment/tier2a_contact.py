@@ -48,6 +48,7 @@ def _clean_llm_string(value: object) -> str | None:
 @dataclass
 class Tier2AResult:
     """Outcome of a Tier 2A contact lookup."""
+
     success: bool = False
     name2_enriched: str | None = None
     name3_enriched: str | None = None
@@ -114,7 +115,9 @@ async def run_tier2a(
     verified = _filter_candidates_by_name(candidates, contact)
     logger.info(
         "[%s] Tier 2A: name-verified %d of %d candidates",
-        record_id, len(verified), len(candidates),
+        record_id,
+        len(verified),
+        len(candidates),
     )
     if not verified:
         return result
@@ -140,6 +143,7 @@ async def run_tier2a(
         # host to the LLM so it can use it when the body doesn't
         # explicitly name the department.
         from urllib.parse import urlparse as _up
+
         parsed_url = _up(candidate.url)
         page_blob = (
             f"URL host: {parsed_url.netloc}\n"
@@ -153,7 +157,9 @@ async def run_tier2a(
         # Step 4 — LLM extraction
         try:
             extraction = await _extract_affiliation(
-                llm_client, contact, institution,
+                llm_client,
+                contact,
+                institution,
                 (name2, name3, *extra_departments),
                 page_blob,
             )
@@ -185,28 +191,39 @@ async def run_tier2a(
             # read once more for the DEPARTMENT. Only an answer written on
             # the page counts; otherwise the next candidate page is tried.
             if (
-                official_dept and is_granular_unit(official_dept)
+                official_dept
+                and is_granular_unit(official_dept)
                 and settings.contact_dept_second_read
             ):
                 department = await _department_from_page(
-                    llm_client, contact, institution, official_dept, page_blob,
+                    llm_client,
+                    contact,
+                    institution,
+                    official_dept,
+                    page_blob,
                 )
-                logger.info({
-                    "record_id": record_id,
-                    "step": "tier_contact_department_second_read",
-                    "first_answer": official_dept,
-                    "department": department,
-                    "url": candidate.url,
-                })
+                logger.info(
+                    {
+                        "record_id": record_id,
+                        "step": "tier_contact_department_second_read",
+                        "first_answer": official_dept,
+                        "department": department,
+                        "url": candidate.url,
+                    }
+                )
                 if department is None:
                     if granular_fallback is None:
                         granular_fallback = _apply_mode_a(
                             Tier2AResult(
-                                mode=mode, source_url=candidate.url,
+                                mode=mode,
+                                source_url=candidate.url,
                                 source_title=candidate.title,
-                                confidence=llm_confidence, title=result.title,
+                                confidence=llm_confidence,
+                                title=result.title,
                             ),
-                            official_dept, official_group, llm_confidence,
+                            official_dept,
+                            official_group,
+                            llm_confidence,
                         )
                     continue
                 official_dept = department
@@ -215,8 +232,12 @@ async def run_tier2a(
         else:
             # MODE B: verify/correct existing name2
             result = _apply_mode_b(
-                result, name2, official_dept, official_group,
-                extraction, settings.fuzzy_match_threshold,
+                result,
+                name2,
+                official_dept,
+                official_group,
+                extraction,
+                settings.fuzzy_match_threshold,
                 llm_confidence,
             )
 
@@ -258,7 +279,9 @@ async def _department_from_page(
         answer = await llm_client.extract_json(
             TIER2A_SYSTEM_PROMPT,
             TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE.format(
-                contact=contact, institution=institution, unit=unit,
+                contact=contact,
+                institution=institution,
+                unit=unit,
                 page_text=page_text,
             ),
         )
@@ -277,11 +300,35 @@ async def _department_from_page(
 
 
 _HONORIFICS = {
-    "dr", "dr.", "prof", "prof.", "professor",
-    "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "mx", "mx.",
+    "dr",
+    "dr.",
+    "prof",
+    "prof.",
+    "professor",
+    "mr",
+    "mr.",
+    "mrs",
+    "mrs.",
+    "ms",
+    "ms.",
+    "mx",
+    "mx.",
 }
-_NAME_SUFFIXES = {"md", "md.", "phd", "phd.", "msc", "msc.",
-                  "jr", "jr.", "sr", "sr.", "ii", "iii", "iv"}
+_NAME_SUFFIXES = {
+    "md",
+    "md.",
+    "phd",
+    "phd.",
+    "msc",
+    "msc.",
+    "jr",
+    "jr.",
+    "sr",
+    "sr.",
+    "ii",
+    "iii",
+    "iv",
+}
 
 
 def _extract_first_and_last(contact: str) -> tuple[str, str] | None:
@@ -310,6 +357,7 @@ def _name_appears_in_text(first: str, last: str, text: str) -> bool:
     if not first or not last or not text:
         return False
     import re
+
     normalised = re.sub(r"[._\-/]+", " ", text.lower())
     first_l = first.lower()
     last_l = last.lower()
@@ -432,12 +480,10 @@ async def _search_and_rank(
             # beat all other signals so we fetch the real profile
             # before any list/roster pages.
             import re as _re
-            path_norm = _re.sub(
-                r"[._\-/]+", " ", (sr.url or "").lower()
-            )
-            if (
-                _re.search(rf"\b{_re.escape(first.lower())}\b", path_norm)
-                and _re.search(rf"\b{_re.escape(last.lower())}\b", path_norm)
+
+            path_norm = _re.sub(r"[._\-/]+", " ", (sr.url or "").lower())
+            if _re.search(rf"\b{_re.escape(first.lower())}\b", path_norm) and _re.search(
+                rf"\b{_re.escape(last.lower())}\b", path_norm
             ):
                 score += 100
             # Title starts with the full name — likely a profile page.
@@ -453,7 +499,8 @@ async def _search_and_rank(
     # in a different sequence, a different one was fetched first, and the
     # contact lane read a different page.
     return [
-        r for _, _, r in sorted(
+        r
+        for _, _, r in sorted(
             ((-_rank(r), (r.url or ""), r) for r in all_results),
             key=lambda t: (t[0], t[1]),
         )[:3]
@@ -482,6 +529,7 @@ async def _extract_affiliation(
         for slot, value in zip(DEPT_SLOTS[2:], departments[2:])
         if value and value.strip()
     )
+
     def _shown(value: str | None) -> str:
         return value.strip() if value and value.strip() else "not recorded"
 
@@ -511,8 +559,12 @@ def _apply_mode_a(
 
     result.success = True
     # FIX(Bug 5): never assign empty string to enriched fields
-    result.name2_enriched = official_dept.strip() if official_dept and official_dept.strip() else None
-    result.name3_enriched = official_group.strip() if official_group and official_group.strip() else None
+    result.name2_enriched = (
+        official_dept.strip() if official_dept and official_dept.strip() else None
+    )
+    result.name3_enriched = (
+        official_group.strip() if official_group and official_group.strip() else None
+    )
     result.source = "contact_lookup_found"
     result.name2_match = "not_applicable"  # No pre-existing name2 to compare
 
@@ -577,7 +629,9 @@ def _apply_mode_b(
 
     if effective_score >= fuzzy_threshold:
         # FIX(Bug 5): guard against empty string
-        result.name2_enriched = official_dept.strip() if official_dept and official_dept.strip() else None
+        result.name2_enriched = (
+            official_dept.strip() if official_dept and official_dept.strip() else None
+        )
         result.name2_match_score = effective_score
 
         if effective_score >= 95:
@@ -598,7 +652,9 @@ def _apply_mode_b(
             # The extraction is solid, so treat the record as wrong and
             # replace it with the page version.
             # FIX(Bug 5): guard against empty string
-            result.name2_enriched = official_dept.strip() if official_dept and official_dept.strip() else None
+            result.name2_enriched = (
+                official_dept.strip() if official_dept and official_dept.strip() else None
+            )
             result.enrichment_status = "enriched"
             result.source = "contact_lookup_corrected"
         else:
@@ -612,5 +668,7 @@ def _apply_mode_b(
             result.source = "contact_lookup_found"
 
     # FIX(Bug 5): guard against empty string for name3
-    result.name3_enriched = official_group.strip() if official_group and official_group.strip() else None
+    result.name3_enriched = (
+        official_group.strip() if official_group and official_group.strip() else None
+    )
     return result

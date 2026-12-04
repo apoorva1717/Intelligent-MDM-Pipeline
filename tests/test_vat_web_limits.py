@@ -32,22 +32,46 @@ from vat.prompts import LLM_WEB_ANSWER_SCHEMA
 from vat.vies_client import VIESClient
 
 BOSCH = LookupInput(
-    customer="99000003", names=("Robert Bosch GmbH", None, None, None),
-    street="Robert-Bosch-Platz", house_number="1", postal_code="70839",
-    city="Gerlingen-Schillerhoehe", country="DE",
+    customer="99000003",
+    names=("Robert Bosch GmbH", None, None, None),
+    street="Robert-Bosch-Platz",
+    house_number="1",
+    postal_code="70839",
+    city="Gerlingen-Schillerhoehe",
+    country="DE",
 )
 IMPRESSUM = "https://www.bosch.example/impressum"
 QUOTE = "Umsatzsteuer-Identifikationsnummer: DE 811 128 135"
 BODY = "Impressum Robert Bosch GmbH Robert-Bosch-Platz 1 70839 Gerlingen-Schillerhöhe " + QUOTE
-ANSWER = {"vat_id": "DE811128135", "source_url": IMPRESSUM, "evidence_quote": QUOTE,
-          "attributed_to": "Robert Bosch GmbH", "published_address": None}
-USAGE = {"input_tokens": 9000, "cached_tokens": 4000, "cache_write_tokens": 0, "output_tokens": 500,
-         "tool_calls": 2, "search_calls": 2, "other_tool_calls": 0, "status": "completed"}
+ANSWER = {
+    "vat_id": "DE811128135",
+    "source_url": IMPRESSUM,
+    "evidence_quote": QUOTE,
+    "attributed_to": "Robert Bosch GmbH",
+    "published_address": None,
+}
+USAGE = {
+    "input_tokens": 9000,
+    "cached_tokens": 4000,
+    "cache_write_tokens": 0,
+    "output_tokens": 500,
+    "tool_calls": 2,
+    "search_calls": 2,
+    "other_tool_calls": 0,
+    "status": "completed",
+}
 
 
 def _settings(**kw):
-    base = replace(get_settings(), vat_web_query_mode="model", vies_backoff_seconds=0.0, vies_min_interval_ms=0,
-                   vies_requester_vat="", cache_frozen=False, vat_web_retry_backoff_seconds=0.0)
+    base = replace(
+        get_settings(),
+        vat_web_query_mode="model",
+        vies_backoff_seconds=0.0,
+        vies_min_interval_ms=0,
+        vies_requester_vat="",
+        cache_frozen=False,
+        vat_web_retry_backoff_seconds=0.0,
+    )
     return replace(base, **kw)
 
 
@@ -68,10 +92,17 @@ class Script:
 def _engine(tmp_path, search, *, body=BODY, **settings):
     cache = EvidenceCache(tmp_path)
     s = _settings(**settings)
-    vies = VIESClient(s, cache=cache, transport=ViesStub(vies_mock.echo_valid_undisclosed).transport)
+    vies = VIESClient(
+        s, cache=cache, transport=ViesStub(vies_mock.echo_valid_undisclosed).transport
+    )
     llm = VatLLM(cache.namespace("vat_llm"), search=search)
-    return WebSearchLookup(s, vies, llm=llm, fetcher=FakeWeb({IMPRESSUM: page(IMPRESSUM, body)}),
-                           peppol=PeppolDirectory(cache, enabled=False))
+    return WebSearchLookup(
+        s,
+        vies,
+        llm=llm,
+        fetcher=FakeWeb({IMPRESSUM: page(IMPRESSUM, body)}),
+        peppol=PeppolDirectory(cache, enabled=False),
+    )
 
 
 class _HTTPError(Exception):
@@ -83,15 +114,23 @@ class _HTTPError(Exception):
 class TestDefaults:
     def test_config(self):
         s = get_settings()
-        assert (s.vat_web_max_searches, s.vat_web_max_fetches, s.vat_web_page_chars,
-                s.vat_web_reasoning_effort, s.vat_web_max_output_tokens) == (2, 4, 8000, "medium", 1500)
+        assert (
+            s.vat_web_max_searches,
+            s.vat_web_max_fetches,
+            s.vat_web_page_chars,
+            s.vat_web_reasoning_effort,
+            s.vat_web_max_output_tokens,
+        ) == (2, 4, 8000, "medium", 1500)
 
     def test_prompt_static_prefix_customer_last(self):
         a = WebSearchLookup.prompt(BOSCH, 2)
         b = WebSearchLookup.prompt(replace(BOSCH, names=("Other GmbH", None, None, None)), 2)
         head = a.split("Organisation (from our customer master data):")[0]
         assert b.startswith(head) and len(head) > 2000
-        assert "at most 2 web searches, and at most 3 pages opened" in head and "opening a page is not a search" in head
+        assert (
+            "at most 2 web searches, and at most 3 pages opened" in head
+            and "opening a page is not a search" in head
+        )
         assert a.rstrip().endswith("Record status: active")
 
 
@@ -105,7 +144,14 @@ class TestApiCall:
                 sent.update(kw)
 
                 class R:
-                    output_text, output, status, usage, incomplete_details = "{}", [], "completed", None, None
+                    output_text, output, status, usage, incomplete_details = (
+                        "{}",
+                        [],
+                        "completed",
+                        None,
+                        None,
+                    )
+
                 return R()
 
         class Client:
@@ -134,7 +180,14 @@ class TestApiCall:
                 sent.update(kw)
 
                 class R:
-                    output_text, output, status, usage, incomplete_details = "{}", [], "completed", None, None
+                    output_text, output, status, usage, incomplete_details = (
+                        "{}",
+                        [],
+                        "completed",
+                        None,
+                        None,
+                    )
+
                 return R()
 
         class Client:
@@ -145,7 +198,9 @@ class TestApiCall:
 
         llm = VatLLM(EvidenceCache(tmp_path).namespace("vat_llm"))
         llm._client = Client()
-        await llm._default_search("sys", "user", "medium", SearchLimits(max_searches=2, max_opens=3))
+        await llm._default_search(
+            "sys", "user", "medium", SearchLimits(max_searches=2, max_opens=3)
+        )
         assert sent["max_tool_calls"] == 5 and sent["tools"] == [{"type": "web_search"}]
         sent.clear()
         await llm._default_search("sys", "user", "medium", SearchLimits(max_searches=0))
@@ -154,8 +209,9 @@ class TestApiCall:
     @pytest.mark.asyncio
     async def test_opens_do_not_count_as_searches(self, tmp_path):
         one_search_three_opens = dict(USAGE, tool_calls=4, search_calls=1, other_tool_calls=3)
-        r = await _engine(tmp_path, Script((json.dumps(ANSWER), [IMPRESSUM], one_search_three_opens))
-                          ).lookup(BOSCH)
+        r = await _engine(
+            tmp_path, Script((json.dumps(ANSWER), [IMPRESSUM], one_search_three_opens))
+        ).lookup(BOSCH)
         assert SEARCH_LIMIT_REACHED not in r.flags and "OPEN_LIMIT_REACHED" in r.flags
 
     @pytest.mark.asyncio
@@ -191,7 +247,9 @@ class TestRetries:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("status", [429, 500, 503])
     async def test_retried_on_429_or_5xx(self, tmp_path, status):
-        search = Script(_HTTPError(status), _HTTPError(status), (json.dumps(ANSWER), [IMPRESSUM], USAGE))
+        search = Script(
+            _HTTPError(status), _HTTPError(status), (json.dumps(ANSWER), [IMPRESSUM], USAGE)
+        )
         r = await _engine(tmp_path, search).lookup(BOSCH)
         assert (r.value, search.calls, r.usage["http_retries"]) == ("DE811128135", 3, 2)
 
@@ -216,14 +274,17 @@ def _prices(tmp_path, *, web_search=0.01, input_=2.0, cached=0.2, output=10.0):
         "deployments:\n"
         f"  test-dep: {{input_per_1m: {input_}, cached_input_per_1m: {cached}, output_per_1m: {output}}}\n"
         f"tools: {{web_search_per_call: {web_search}, page_open_per_call: {web_search}, serpapi_per_query: 0.01}}\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
     return {"vat_prices_file": str(path), "vat_price_deployment": "test-dep"}
 
 
 class TestUsageAndBudget:
     @pytest.mark.asyncio
     async def test_usage_cost_and_limit_flag(self, tmp_path):
-        engine = _engine(tmp_path, Script((json.dumps(ANSWER), [IMPRESSUM], USAGE)), **_prices(tmp_path))
+        engine = _engine(
+            tmp_path, Script((json.dumps(ANSWER), [IMPRESSUM], USAGE)), **_prices(tmp_path)
+        )
         r = await engine.lookup(BOSCH)
         expected = (5000 * 2.0 + 4000 * 0.2 + 500 * 10.0) / 1e6 + 2 * 0.01
         assert r.usage["cost_usd"] == pytest.approx(expected, abs=1e-5)
@@ -236,21 +297,40 @@ class TestUsageAndBudget:
     async def test_budget_stops_further_calls(self, tmp_path):
         # The stop limit counts the search calls, not only the tokens.
         search = Script((json.dumps(ANSWER), [IMPRESSUM], USAGE))
-        engine = _engine(tmp_path, search, **_prices(tmp_path, web_search=1.0, input_=0, cached=0, output=0),
-                         vat_web_budget_usd=1.5)
+        engine = _engine(
+            tmp_path,
+            search,
+            **_prices(tmp_path, web_search=1.0, input_=0, cached=0, output=0),
+            vat_web_budget_usd=1.5,
+        )
         await engine.lookup(BOSCH)
         r = await engine.lookup(replace(BOSCH, names=("Other GmbH", None, None, None)))
         assert (r.status, search.calls) == (LOOKUP_INCOMPLETE, 1) and BUDGET_EXCEEDED in r.flags
 
     def test_cost_meter_prices_cache_writes_as_input(self):
         from vat.costs import PriceTable
-        table = PriceTable.from_dict({"deployments": {"d": {"input_per_1m": 2, "cached_input_per_1m": 0.2,
-                                                            "output_per_1m": 10}},
-                                      "tools": {"web_search_per_call": 0, "page_open_per_call": 0,
-                                                "serpapi_per_query": 0}})
+
+        table = PriceTable.from_dict(
+            {
+                "deployments": {
+                    "d": {"input_per_1m": 2, "cached_input_per_1m": 0.2, "output_per_1m": 10}
+                },
+                "tools": {
+                    "web_search_per_call": 0,
+                    "page_open_per_call": 0,
+                    "serpapi_per_query": 0,
+                },
+            }
+        )
         m = CostMeter(table, deployment="d")
-        cost = m.cost({"input_tokens": 8163, "cached_tokens": 0, "cache_write_tokens": 4054,
-                       "output_tokens": 107})
+        cost = m.cost(
+            {
+                "input_tokens": 8163,
+                "cached_tokens": 0,
+                "cache_write_tokens": 4054,
+                "output_tokens": 107,
+            }
+        )
         assert cost == pytest.approx((8163 * 2 + 107 * 10) / 1e6)
 
 
@@ -266,7 +346,9 @@ class TestPageCut:
     @pytest.mark.asyncio
     async def test_engine_reads_the_cut_page(self, tmp_path):
         body = "Menü " * 4000 + BODY
-        r = await _engine(tmp_path, Script((json.dumps(ANSWER), [IMPRESSUM], USAGE)), body=body).lookup(BOSCH)
+        r = await _engine(
+            tmp_path, Script((json.dumps(ANSWER), [IMPRESSUM], USAGE)), body=body
+        ).lookup(BOSCH)
         assert r.value == "DE811128135" and r.decision == "AUTO_ACCEPT"
 
 
@@ -274,42 +356,70 @@ class TestPageCut:
 
 from vat.lookup_web import CODE_FETCH, own_domain_pages  # noqa: E402
 
-MUELLER = LookupInput("1", ("Müller Maschinenbau GmbH", None, None, None), "Hauptstraße", "5",
-                      "70839", "Gerlingen", "DE")
+MUELLER = LookupInput(
+    "1",
+    ("Müller Maschinenbau GmbH", None, None, None),
+    "Hauptstraße",
+    "5",
+    "70839",
+    "Gerlingen",
+    "DE",
+)
 M_SITE = "https://www.mueller-maschinenbau.example"
-M_BODY = "Impressum Müller Maschinenbau GmbH Hauptstraße 5 70839 Gerlingen USt-IdNr.: DE 811 128 135"
+M_BODY = (
+    "Impressum Müller Maschinenbau GmbH Hauptstraße 5 70839 Gerlingen USt-IdNr.: DE 811 128 135"
+)
 NULL = json.dumps(dict.fromkeys(ANSWER))
 
 
 def _code_engine(tmp_path, visited, pages, **settings):
     cache = EvidenceCache(tmp_path)
     s = _settings(**settings)
-    vies = VIESClient(s, cache=cache, transport=ViesStub(vies_mock.echo_valid_undisclosed).transport)
+    vies = VIESClient(
+        s, cache=cache, transport=ViesStub(vies_mock.echo_valid_undisclosed).transport
+    )
     search = Script((NULL, visited, USAGE))
     web = FakeWeb(pages)
-    engine = WebSearchLookup(s, vies, llm=VatLLM(cache.namespace("vat_llm"), search=search),
-                             fetcher=web, peppol=PeppolDirectory(cache, enabled=False))
+    engine = WebSearchLookup(
+        s,
+        vies,
+        llm=VatLLM(cache.namespace("vat_llm"), search=search),
+        fetcher=web,
+        peppol=PeppolDirectory(cache, enabled=False),
+    )
     return engine, search, web
 
 
 class TestCodeFetch:
     def test_page_order_and_third_parties(self):
-        visited = ["https://www.northdata.de/Mueller+Maschinenbau", f"{M_SITE}/kontakt",
-                   f"{M_SITE}/de/einkauf", f"{M_SITE}/impressum", "https://other.example/impressum"]
+        visited = [
+            "https://www.northdata.de/Mueller+Maschinenbau",
+            f"{M_SITE}/kontakt",
+            f"{M_SITE}/de/einkauf",
+            f"{M_SITE}/impressum",
+            "https://other.example/impressum",
+        ]
         assert own_domain_pages(visited, MUELLER) == [f"{M_SITE}/impressum", f"{M_SITE}/de/einkauf"]
 
     def test_probe_when_no_imprint_in_results(self):
         assert own_domain_pages([f"{M_SITE}/kontakt"], MUELLER) == [
             "https://www.mueller-maschinenbau.example/impressum",
-            "https://www.mueller-maschinenbau.example/imprint"]
+            "https://www.mueller-maschinenbau.example/imprint",
+        ]
 
     @pytest.mark.asyncio
     async def test_reads_the_imprint_from_the_results(self, tmp_path):
         url = f"{M_SITE}/impressum"
-        engine, search, web = _code_engine(tmp_path, ["https://www.northdata.de/x", url],
-                                           {url: page(url, M_BODY)})
+        engine, search, web = _code_engine(
+            tmp_path, ["https://www.northdata.de/x", url], {url: page(url, M_BODY)}
+        )
         r = await engine.lookup(MUELLER)
-        assert (r.value, r.decision, r.source_url, search.calls) == ("DE811128135", "AUTO_ACCEPT", url, 1)
+        assert (r.value, r.decision, r.source_url, search.calls) == (
+            "DE811128135",
+            "AUTO_ACCEPT",
+            url,
+            1,
+        )
         assert CODE_FETCH in r.flags and "https://www.northdata.de/x" not in web.fetched
 
     @pytest.mark.asyncio
@@ -336,8 +446,13 @@ class TestCodeFetch:
 
     @pytest.mark.asyncio
     async def test_fetch_limit_holds(self, tmp_path):
-        visited = [f"{M_SITE}/impressum", f"{M_SITE}/de/impressum", f"{M_SITE}/en/imprint",
-                   f"{M_SITE}/legal", f"{M_SITE}/einkauf"]
+        visited = [
+            f"{M_SITE}/impressum",
+            f"{M_SITE}/de/impressum",
+            f"{M_SITE}/en/imprint",
+            f"{M_SITE}/legal",
+            f"{M_SITE}/einkauf",
+        ]
         engine, _, web = _code_engine(tmp_path, visited, {}, vat_web_max_fetches=3)
         r = await engine.lookup(MUELLER)
         assert r.status == NOT_FOUND and len(web.fetched) == 3 and r.usage["fetches"] == 3
@@ -347,11 +462,15 @@ class TestCodeFetchAttribution:
     @pytest.mark.asyncio
     async def test_brand_mention_on_another_entitys_imprint_is_not_accepted(self, tmp_path):
         # k-labor GmbH: dekra.k-labor.de/impressum is DEKRA's legal notice.
-        inp = LookupInput("1", ("k-labor GmbH", None, None, None), "Unidekstr", "1", "75015", "Bretten", "DE")
+        inp = LookupInput(
+            "1", ("k-labor GmbH", None, None, None), "Unidekstr", "1", "75015", "Bretten", "DE"
+        )
         url = "https://dekra.k-labor.de/impressum/"
-        body = ("Impressum k-labor Labor für Kunststoffe Unidekstr 1 75015 Bretten. Anbieter: DEKRA "
-                "Automobil GmbH, Amtsgericht Stuttgart, HRB-Nr. 21039 "
-                "Umsatzsteuer-Identifikationsnummer: DE 811 297 970")
+        body = (
+            "Impressum k-labor Labor für Kunststoffe Unidekstr 1 75015 Bretten. Anbieter: DEKRA "
+            "Automobil GmbH, Amtsgericht Stuttgart, HRB-Nr. 21039 "
+            "Umsatzsteuer-Identifikationsnummer: DE 811 297 970"
+        )
         engine, _, _ = _code_engine(tmp_path, [url], {url: page(url, body)})
         r = await engine.lookup(inp)
         assert r.decision != "AUTO_ACCEPT"

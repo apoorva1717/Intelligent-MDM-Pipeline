@@ -52,27 +52,44 @@ from dedup.signatures import normalize_key
 #: "Dr Truck 2". Canonicalised to one spelling so "TPK", "Tpke" and "Turnpike"
 #: compare equal.
 STREET_TYPES: dict[str, str] = {
-    "rd": "road", "road": "road",
-    "st": "street", "street": "street",
-    "dr": "drive", "drive": "drive",
-    "ave": "avenue", "avenue": "avenue",
-    "fwy": "freeway", "freeway": "freeway",
-    "tpk": "turnpike", "tpke": "turnpike", "turnpike": "turnpike",
-    "pkwy": "parkway", "parkway": "parkway",
-    "ln": "lane", "lane": "lane",
-    "blvd": "boulevard", "boulevard": "boulevard",
-    "ct": "court", "court": "court",
-    "hwy": "highway", "highway": "highway",
+    "rd": "road",
+    "road": "road",
+    "st": "street",
+    "street": "street",
+    "dr": "drive",
+    "drive": "drive",
+    "ave": "avenue",
+    "avenue": "avenue",
+    "fwy": "freeway",
+    "freeway": "freeway",
+    "tpk": "turnpike",
+    "tpke": "turnpike",
+    "turnpike": "turnpike",
+    "pkwy": "parkway",
+    "parkway": "parkway",
+    "ln": "lane",
+    "lane": "lane",
+    "blvd": "boulevard",
+    "boulevard": "boulevard",
+    "ct": "court",
+    "court": "court",
+    "hwy": "highway",
+    "highway": "highway",
 }
 
 #: Compass words. Canonicalised like the street types, but they never END the
 #: street core: "Charles E Young Dr So" must keep "Young", and terminating on
 #: the leading "E" of "E 11 Mile Rd" would leave nothing at all.
 DIRECTIONALS: dict[str, str] = {
-    "n": "north", "north": "north",
-    "s": "south", "south": "south", "so": "south",
-    "e": "east", "east": "east",
-    "w": "west", "west": "west",
+    "n": "north",
+    "north": "north",
+    "s": "south",
+    "south": "south",
+    "so": "south",
+    "e": "east",
+    "east": "east",
+    "w": "west",
+    "west": "west",
 }
 
 STREET_SUFFIXES: dict[str, str] = {**STREET_TYPES, **DIRECTIONALS}
@@ -202,6 +219,7 @@ def parse_address(row: DedupRow) -> ParsedAddress:
 # Block keys
 # ---------------------------------------------------------------------------
 
+
 def block_keys(parsed: ParsedAddress) -> List[str]:
     """Every block key this address belongs to, in a stable order.
 
@@ -225,6 +243,7 @@ def block_keys(parsed: ParsedAddress) -> List[str]:
 # ---------------------------------------------------------------------------
 # Pairwise comparison
 # ---------------------------------------------------------------------------
+
 
 def _numeric_tokens(core: str) -> set[str]:
     return {t for t in core.split() if _PURE_NUMBER.match(t)}
@@ -265,10 +284,7 @@ def streets_compatible(left: str, right: str) -> bool:
     matched = sum(
         1
         for token in shorter
-        if any(
-            JaroWinkler.similarity(token, other) >= STREET_NAME_THRESHOLD
-            for other in longer
-        )
+        if any(JaroWinkler.similarity(token, other) >= STREET_NAME_THRESHOLD for other in longer)
     )
     return matched >= needed
 
@@ -321,9 +337,7 @@ def street_match(a: ParsedAddress, b: ParsedAddress) -> StreetLabel:
     return "fuzzy" if streets_compatible(a.street_core, b.street_core) else "differs"
 
 
-def any_compatible(
-    left: Iterable[ParsedAddress], right: Iterable[ParsedAddress]
-) -> bool:
+def any_compatible(left: Iterable[ParsedAddress], right: Iterable[ParsedAddress]) -> bool:
     """True unless EVERY cross pair is incompatible.
 
     Used to gate whole entities, which can hold several rows. One comparable
@@ -333,6 +347,4 @@ def any_compatible(
     left, right = list(left), list(right)
     if not left or not right:
         return True
-    return any(
-        address_compatible(a, b) != "incompatible" for a in left for b in right
-    )
+    return any(address_compatible(a, b) != "incompatible" for a in left for b in right)

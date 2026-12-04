@@ -108,16 +108,29 @@ ENRICHED_WORKBOOK = ROOT / "PresentationTestData_enriched_checked_v1.xlsx"
 
 # SAP column name for each EnrichmentRecord field the locators report on.
 COLUMN = {
-    "name_1": "Name 1", "name_2": "Name 2", "name_3": "Name 3", "name_4": "Name 4",
+    "name_1": "Name 1",
+    "name_2": "Name 2",
+    "name_3": "Name 3",
+    "name_4": "Name 4",
     "name_5": "Name 5",
-    "street_1": "Street 1", "street_2": "Street 2", "street_3": "Street 3",
-    "street_4": "Street 4", "street_5": "Street 5",
-    "house_number": "House Number", "po_box": "PO Box",
-    "postal_code": "Postal Code", "region": "Region", "city": "City",
-    "country_region_key": "Country/Region Key", "language_key": "Language Key",
+    "street_1": "Street 1",
+    "street_2": "Street 2",
+    "street_3": "Street 3",
+    "street_4": "Street 4",
+    "street_5": "Street 5",
+    "house_number": "House Number",
+    "po_box": "PO Box",
+    "postal_code": "Postal Code",
+    "region": "Region",
+    "city": "City",
+    "country_region_key": "Country/Region Key",
+    "language_key": "Language Key",
     "tax_jurisdiction": "Tax Jurisdiction",
-    "search_term_1": "Search Term 1", "search_term_2": "Search Term 2",
-    "contact": "Contact", "care_of": "Care Of", "email": "Email",
+    "search_term_1": "Search Term 1",
+    "search_term_2": "Search Term 2",
+    "contact": "Contact",
+    "care_of": "Care Of",
+    "email": "Email",
 }
 NAME_FIELDS = list(RECORD_NAME_FIELDS)
 DEPT_FIELDS = NAME_FIELDS[1:]
@@ -153,7 +166,9 @@ def locate(record: EnrichmentRecord, present: set[str] | None) -> dict[str, set[
         v = _val(record, f)
         if not v:
             continue
-        if _ORG_IN_STREET_RE.search(_UNIVERSITY_CENTRE_RE.sub(" ", v)) and not _STREET_TYPE_WORD_RE.search(v):
+        if _ORG_IN_STREET_RE.search(
+            _UNIVERSITY_CENTRE_RE.sub(" ", v)
+        ) and not _STREET_TYPE_WORD_RE.search(v):
             add("G1-CROSS-002", f)
             break
     # G1-CROSS-003 (:247-262) — name/street sweep first, person-name fallback second
@@ -162,7 +177,12 @@ def locate(record: EnrichmentRecord, present: set[str] | None) -> dict[str, set[
         v = _val(record, f)
         if not v:
             continue
-        if _EMAIL_RE.search(v) or _PHONE_RE.search(v) or _URL_RE.search(v) or _CO_ATTN_PREFIX_RE.search(v):
+        if (
+            _EMAIL_RE.search(v)
+            or _PHONE_RE.search(v)
+            or _URL_RE.search(v)
+            or _CO_ATTN_PREFIX_RE.search(v)
+        ):
             add("G1-CROSS-003", f)
             matched = True
             break
@@ -206,7 +226,7 @@ def locate(record: EnrichmentRecord, present: set[str] | None) -> dict[str, set[
     # Name 1 is a missing organisation name (G2-VAL-001), not a gap.
     populated = [not is_blank(_val(record, f)) for f in NAME_FIELDS]
     for idx in range(1, len(NAME_FIELDS) - 1):
-        if not populated[idx] and any(populated[:idx]) and any(populated[idx + 1:]):
+        if not populated[idx] and any(populated[:idx]) and any(populated[idx + 1 :]):
             add("G1-NAME-004", NAME_FIELDS[idx])
             break
     # G1-NAME-013 (:312-315)
@@ -238,10 +258,7 @@ def locate(record: EnrichmentRecord, present: set[str] | None) -> dict[str, set[
         if not is_granular_unit(value):
             continue
         others = [v for j, v in enumerate(dept_values) if j != i]
-        if not any(
-            is_specific_unit_construction(x) or is_unit_construction(x)
-            for x in others
-        ):
+        if not any(is_specific_unit_construction(x) or is_unit_construction(x) for x in others):
             add("G2-NAME-009", *DEPT_FIELDS)
             break
     # G2-CONTACT-008 / -009 are withdrawn in Catalogue v2 and no longer
@@ -262,7 +279,11 @@ def locate(record: EnrichmentRecord, present: set[str] | None) -> dict[str, set[
             add("G3-NAME-005", upper, lower)
             break
     # PO-box count (:393-397)
-    po_fields = [f for f in STREET_FIELDS if (_val(record, f) or "") and _PO_BOX_RE.search(_val(record, f) or "")]
+    po_fields = [
+        f
+        for f in STREET_FIELDS
+        if (_val(record, f) or "") and _PO_BOX_RE.search(_val(record, f) or "")
+    ]
     po_box_count = len(po_fields)
     if not is_blank(record.po_box):
         po_box_count += 1
@@ -376,7 +397,9 @@ def measure_issues(path: Path) -> None:
     print("--- 3.1 Totals ---")
     print(f"total records read from the data          : {total}")
     print(f"records with >= 1 issue                   : {with_issues}  ({with_issues / total:.1%})")
-    print(f"records with 0 issues                     : {total - with_issues}  ({(total - with_issues) / total:.1%})")
+    print(
+        f"records with 0 issues                     : {total - with_issues}  ({(total - with_issues) / total:.1%})"
+    )
     print(f"total issue instances (code x record)     : {instances}")
     print(f"mean issue codes per record (all records) : {instances / total:.2f}")
     print(f"mean issue codes per affected record      : {instances / with_issues:.2f}")
@@ -392,7 +415,9 @@ def measure_issues(path: Path) -> None:
     ex_inst = sum(len(codes) for codes in ex)
     print(f"--- 3.1b Same totals excluding {UNIVERSAL} ({issue_name(UNIVERSAL)}) ---")
     print(f"records with >= 1 other issue             : {ex_with}  ({ex_with / total:.1%})")
-    print(f"records with no other issue               : {total - ex_with}  ({(total - ex_with) / total:.1%})")
+    print(
+        f"records with no other issue               : {total - ex_with}  ({(total - ex_with) / total:.1%})"
+    )
     print(f"issue instances excluding {UNIVERSAL}     : {ex_inst}")
     print(f"mean per record (all)                     : {ex_inst / total:.2f}")
     print(f"mean per affected record                  : {ex_inst / ex_with:.2f}")
@@ -401,8 +426,11 @@ def measure_issues(path: Path) -> None:
     print(f"{'codes on record':>16} | {'records':>8} | {'% of 500':>9}")
     print(f"{'-' * 16}-+-{'-' * 8}-+-{'-' * 9}")
     for label, cnt in (
-        ("0", ex_dist.get(0, 0)), ("1", ex_dist.get(1, 0)), ("2", ex_dist.get(2, 0)),
-        ("3", ex_dist.get(3, 0)), ("4+", ex_four),
+        ("0", ex_dist.get(0, 0)),
+        ("1", ex_dist.get(1, 0)),
+        ("2", ex_dist.get(2, 0)),
+        ("3", ex_dist.get(3, 0)),
+        ("4+", ex_four),
     ):
         print(f"{label:>16} | {cnt:>8} | {cnt / total:>8.1%}")
     print()
@@ -416,7 +444,10 @@ def measure_issues(path: Path) -> None:
     four_plus = sum(c for n, c in dist.items() if n >= 4)
     print(f"{'-' * 16}-+-{'-' * 8}-+-{'-' * 9}")
     for label, cnt in (
-        ("1", dist.get(1, 0)), ("2", dist.get(2, 0)), ("3", dist.get(3, 0)), ("4+", four_plus),
+        ("1", dist.get(1, 0)),
+        ("2", dist.get(2, 0)),
+        ("3", dist.get(3, 0)),
+        ("4+", four_plus),
     ):
         print(f"{label:>16} | {cnt:>8} | {cnt / total:>8.1%}")
     print()
@@ -428,7 +459,9 @@ def measure_issues(path: Path) -> None:
     print(f"{'rank':>4} | {'code':<15} | {'grp':<3} | {'records':>7} | {'% of 500':>9} | name")
     print(f"{'-' * 4}-+-{'-' * 15}-+-{'-' * 3}-+-{'-' * 7}-+-{'-' * 9}-+-{'-' * 44}")
     for rank, (code, n) in enumerate(sorted(freq.items(), key=lambda kv: (-kv[1], kv[0])), start=1):
-        print(f"{rank:>4} | {code:<15} | {code.split('-')[0]:<3} | {n:>7} | {n / total:>8.1%} | {issue_name(code)}")
+        print(
+            f"{rank:>4} | {code:<15} | {code.split('-')[0]:<3} | {n:>7} | {n / total:>8.1%} | {issue_name(code)}"
+        )
     silent = [c for c in ISSUE_CATALOGUE if c not in freq]
     print()
     print(f"codes observed in this dataset : {len(freq)} of {len(ISSUE_CATALOGUE)} declared")
@@ -444,8 +477,10 @@ def measure_issues(path: Path) -> None:
         if set(codes) != set(loc):
             mismatch += 1
             if mismatch <= 5:
-                print(f"  !! locator/detector divergence on record {rec.record_id!r}: "
-                      f"detector={sorted(set(codes) - set(loc))} locator={sorted(set(loc) - set(codes))}")
+                print(
+                    f"  !! locator/detector divergence on record {rec.record_id!r}: "
+                    f"detector={sorted(set(codes) - set(loc))} locator={sorted(set(loc) - set(codes))}"
+                )
     print(f"locator fidelity self-check: {total - mismatch}/{total} rows agree with detect_issues")
     if mismatch:
         print("  ABORT: locator does not mirror the detector; field counts are not reportable.")
@@ -454,7 +489,9 @@ def measure_issues(path: Path) -> None:
     fields_per = [len({c for cols in loc.values() for c in cols}) for loc in located]
     affected = [n for n in fields_per if n]
     print(f"mean distinct columns implicated, all records      : {sum(fields_per) / total:.2f}")
-    print(f"mean distinct columns implicated, affected records : {sum(affected) / len(affected):.2f}")
+    print(
+        f"mean distinct columns implicated, affected records : {sum(affected) / len(affected):.2f}"
+    )
     print(f"max distinct columns implicated on one record      : {max(fields_per)}")
     col_dist = Counter(fields_per)
     print(f"{'columns':>8} | {'records':>8}")
@@ -483,6 +520,7 @@ def measure_field_population(path: Path) -> None:
     print(f"{'-' * 26}-+-{'-' * 24}-+-{'-' * 9}-+-{'-' * 6}")
     a2f = {}
     from api.routes import _input_alias_to_field, _norm_header
+
     a2f = _input_alias_to_field()
     seen: set[str] = set()
     for header in headers:
@@ -531,10 +569,18 @@ def measure_oracle_delta(path: Path) -> None:
     print(f"{'-' * 32}-+-{'-' * 8}-+-{'-' * 9}")
     print(f"{'Total records':<32} | {str(summary.get('Total records')):>8} | {len(records):>9}")
     with_issues = sum(1 for r in records if detect_issues(r, present))
-    print(f"{'Records with >=1 issue':<32} | {str(summary.get('Records with >=1 issue')):>8} | {with_issues:>9}")
-    print(f"{'Clean records':<32} | {str(summary.get('Clean records')):>8} | {len(records) - with_issues:>9}")
-    print(f"{'Total issue instances':<32} | {str(summary.get('Total issue instances')):>8} | {sum(measured.values()):>9}")
-    print(f"{'Distinct issue codes covered':<32} | {str(summary.get('Distinct issue codes covered')):>8} | {f'{len(measured)}/{len(ISSUE_CATALOGUE)}':>9}")
+    print(
+        f"{'Records with >=1 issue':<32} | {str(summary.get('Records with >=1 issue')):>8} | {with_issues:>9}"
+    )
+    print(
+        f"{'Clean records':<32} | {str(summary.get('Clean records')):>8} | {len(records) - with_issues:>9}"
+    )
+    print(
+        f"{'Total issue instances':<32} | {str(summary.get('Total issue instances')):>8} | {sum(measured.values()):>9}"
+    )
+    print(
+        f"{'Distinct issue codes covered':<32} | {str(summary.get('Distinct issue codes covered')):>8} | {f'{len(measured)}/{len(ISSUE_CATALOGUE)}':>9}"
+    )
     print()
     print("--- 3.5b Per-code: oracle count vs measured count ---")
     print(f"{'code':<15} | {'oracle':>7} | {'measured':>9} | {'delta':>7} | note")
@@ -555,7 +601,9 @@ def measure_oracle_delta(path: Path) -> None:
     print()
     print(f"codes in the declared catalogue      : {len(ISSUE_CATALOGUE)}")
     print(f"codes listed in the oracle sheet     : {len(oracle)}")
-    print(f"declared codes absent from the oracle: {[c for c in ISSUE_CATALOGUE if c not in oracle]}")
+    print(
+        f"declared codes absent from the oracle: {[c for c in ISSUE_CATALOGUE if c not in oracle]}"
+    )
     print(f"oracle codes not in the catalogue    : {only_oracle}")
     print(f"codes where oracle == measured       : {agree} of {len(ISSUE_CATALOGUE)}")
     print()
@@ -567,10 +615,16 @@ def measure_duplicates(path: Path) -> None:
         DedupRow(
             row_id=r.record_id or f"row-{i}",
             block_id=None,
-            name1=r.name_1, name2=r.name_2,
-            name3=r.name_3, name4=r.name_4, name5=r.name_5,
-            street=r.street_1, house_no=r.house_number,
-            postal_code=r.postal_code, city=r.city, country=r.country_region_key,
+            name1=r.name_1,
+            name2=r.name_2,
+            name3=r.name_3,
+            name4=r.name_4,
+            name5=r.name_5,
+            street=r.street_1,
+            house_no=r.house_number,
+            postal_code=r.postal_code,
+            city=r.city,
+            country=r.country_region_key,
         )
         for i, r in enumerate(records, start=1)
     ]
@@ -578,14 +632,18 @@ def measure_duplicates(path: Path) -> None:
     print("method  : STEP A only - deterministic block + exact-signature collapse")
     print("          (dedup/signatures.py). No LLM adjudication was run.")
     print("blocking: fallback derive_block_id over normalised")
-    print("          (country, postal_code, street, house_no) - the file carries no Block ID column.")
+    print(
+        "          (country, postal_code, street, house_no) - the file carries no Block ID column."
+    )
     print()
 
     blocks = group_rows_by_block(rows)
     block_sizes = Counter(len(v) for v in blocks.values())
     print("--- 5.1 Address blocks ---")
     print(f"distinct derived blocks          : {len(blocks)}")
-    print(f"rows in a block of size 1        : {sum(n for s, n in ((s, s * c) for s, c in block_sizes.items()) if s == 1)}")
+    print(
+        f"rows in a block of size 1        : {sum(n for s, n in ((s, s * c) for s, c in block_sizes.items()) if s == 1)}"
+    )
     multi_rows = sum(s * c for s, c in block_sizes.items() if s > 1)
     print(f"rows in a block of size > 1      : {multi_rows}  ({multi_rows / len(rows):.1%})")
     print(f"largest block                    : {max(block_sizes)} rows")
@@ -612,7 +670,9 @@ def measure_duplicates(path: Path) -> None:
     total_sigs = sum(sig_sizes.values())
     print(f"distinct signatures across all blocks       : {total_sigs}")
     print(f"signatures covering > 1 row (exact dupes)   : {collapsed_groups}")
-    print(f"rows inside such a signature                : {rows_in_collapse}  ({rows_in_collapse / len(rows):.1%})")
+    print(
+        f"rows inside such a signature                : {rows_in_collapse}  ({rows_in_collapse / len(rows):.1%})"
+    )
     print(f"blocks holding >1 distinct signature        : {multi_sig_blocks}")
     print("  (these are the blocks an LLM adjudication would be asked to decide;")
     print("   whether their signatures merge is NOT determined by this run.)")
@@ -636,20 +696,22 @@ def measure_registry_ids(raw: Path, enriched: Path) -> None:
     ror = sum(1 for r in enr_rows if (r.get("ROR ID") or "").strip())
     lei = sum(1 for r in enr_rows if (r.get("LEI ID") or "").strip())
     either = sum(
-        1 for r in enr_rows
-        if (r.get("ROR ID") or "").strip() or (r.get("LEI ID") or "").strip()
+        1 for r in enr_rows if (r.get("ROR ID") or "").strip() or (r.get("LEI ID") or "").strip()
     )
     both = sum(
-        1 for r in enr_rows
-        if (r.get("ROR ID") or "").strip() and (r.get("LEI ID") or "").strip()
+        1 for r in enr_rows if (r.get("ROR ID") or "").strip() and (r.get("LEI ID") or "").strip()
     )
     print(f"rows in the enriched workbook            : {n}")
     print(f"rows with a non-empty ROR ID             : {ror}  ({ror / n:.1%})")
     print(f"rows with a non-empty LEI ID             : {lei}  ({lei / n:.1%})")
     print(f"rows with either identifier              : {either}  ({either / n:.1%})")
     print(f"rows with both identifiers               : {both}  ({both / n:.1%})")
-    print(f"distinct ROR ID values                   : {len({(r.get('ROR ID') or '').strip() for r in enr_rows if (r.get('ROR ID') or '').strip()})}")
-    print(f"distinct LEI ID values                   : {len({(r.get('LEI ID') or '').strip() for r in enr_rows if (r.get('LEI ID') or '').strip()})}")
+    print(
+        f"distinct ROR ID values                   : {len({(r.get('ROR ID') or '').strip() for r in enr_rows if (r.get('ROR ID') or '').strip()})}"
+    )
+    print(
+        f"distinct LEI ID values                   : {len({(r.get('LEI ID') or '').strip() for r in enr_rows if (r.get('LEI ID') or '').strip()})}"
+    )
     print()
     print("--- 6.1 Registry ids shared by more than one row (the dedup hint) ---")
     shared = Counter()

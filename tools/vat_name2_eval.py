@@ -33,16 +33,32 @@ def records(path: Path) -> list[dict]:
     ws = load_workbook(path, read_only=True)["Data"]
     rows = ws.iter_rows(values_only=True)
     header = next(rows)
-    ix = {k: header.index(k) for k in ("Customer", "Name", "Name 2", "Name 3", "Name 4", "City",
-                                       "Country/Region Key", "VAT Registration No.")}
+    ix = {
+        k: header.index(k)
+        for k in (
+            "Customer",
+            "Name",
+            "Name 2",
+            "Name 3",
+            "Name 4",
+            "City",
+            "Country/Region Key",
+            "VAT Registration No.",
+        )
+    }
     out = []
     for r in rows:
         name_1, name_2 = (r[ix["Name"]] or "").strip(), (r[ix["Name 2"]] or "").strip()
         if r[ix["Country/Region Key"]] != "DE" or r[ix["VAT Registration No."]]:
             continue
         if len(name_1) >= 34 and name_2:
-            out.append({"customer": str(r[ix["Customer"]]), "names": tuple(r[ix[k]] for k in (
-                "Name", "Name 2", "Name 3", "Name 4")), "city": r[ix["City"]]})
+            out.append(
+                {
+                    "customer": str(r[ix["Customer"]]),
+                    "names": tuple(r[ix[k]] for k in ("Name", "Name 2", "Name 3", "Name 4")),
+                    "city": r[ix["City"]],
+                }
+            )
     return out
 
 
@@ -65,11 +81,18 @@ async def classify_all(recs: list[dict], settings) -> tuple[list[dict], list[dic
     async def ask(system: str, user: str):
         async with sem:
             try:
-                a = await llm.search(system, user, reasoning_effort=name2_classifier.EFFORT, limits=limits)
+                a = await llm.search(
+                    system, user, reasoning_effort=name2_classifier.EFFORT, limits=limits
+                )
             except Exception as e:  # noqa: BLE001 - one record's failure is reported, not fatal
                 return None, f"{type(e).__name__}: {e}"[:200]
-            calls.append(costs.raw_counts({**a.usage, "deployment": settings.vat_helper_model}, label="name2",
-                                          cache_hit=a.from_cache))
+            calls.append(
+                costs.raw_counts(
+                    {**a.usage, "deployment": settings.vat_helper_model},
+                    label="name2",
+                    cache_hit=a.from_cache,
+                )
+            )
             return a.response, None
 
     rows = []
@@ -82,8 +105,11 @@ async def classify_all(recs: list[dict], settings) -> tuple[list[dict], list[dic
     for row in rows:
         answer, error = await answers[row["user"]]
         verdict = name2_classifier.verdict_of(answer)
-        applied = name2_classifier.apply(row["plan"], verdict) if name2_classifier.eligible(
-            row["plan"], row["names"]) else row["plan"]
+        applied = (
+            name2_classifier.apply(row["plan"], verdict)
+            if name2_classifier.eligible(row["plan"], row["names"])
+            else row["plan"]
+        )
         row.update(verdict=verdict, error=error, applied=applied)
     return rows, calls
 
@@ -93,16 +119,42 @@ def write(rows: list[dict], calls: list[dict], table, out: Path) -> dict:
 
     from vat import costs
 
-    head = ["Customer", "Name 1", "Name 2", "Name 3", "Name 4", "City", "Rule class", "Rule entity",
-            "Model class", "Confidence", "legal_name", "Reason", "Agree (family)", "Search name used",
-            "Classifier applies", "Error"]
+    head = [
+        "Customer",
+        "Name 1",
+        "Name 2",
+        "Name 3",
+        "Name 4",
+        "City",
+        "Rule class",
+        "Rule entity",
+        "Model class",
+        "Confidence",
+        "legal_name",
+        "Reason",
+        "Agree (family)",
+        "Search name used",
+        "Classifier applies",
+        "Error",
+    ]
 
     def line(r):
         v = r["verdict"] or {}
-        return [r["customer"], *r["names"], r["city"], r["plan"].cls, r["plan"].entity, v.get("class"),
-                v.get("confidence"), v.get("legal_name"), v.get("reason"),
-                (rule_family(r["plan"].cls) == v.get("class")) if v else None, r["applied"].search_name,
-                r["plan"].cls in ("OTHER", "CONTINUATION_TRUNCATED"), r["error"]]
+        return [
+            r["customer"],
+            *r["names"],
+            r["city"],
+            r["plan"].cls,
+            r["plan"].entity,
+            v.get("class"),
+            v.get("confidence"),
+            v.get("legal_name"),
+            v.get("reason"),
+            (rule_family(r["plan"].cls) == v.get("class")) if v else None,
+            r["applied"].search_name,
+            r["plan"].cls in ("OTHER", "CONTINUATION_TRUNCATED"),
+            r["error"],
+        ]
 
     wb = Workbook()
     ws = wb.active
@@ -126,8 +178,21 @@ def write(rows: list[dict], calls: list[dict], table, out: Path) -> dict:
         ws.append(line(r))
     agreement = {}
     ws = wb.create_sheet("Agreement")
-    ws.append(["Rule class", "Records", "Model CONTINUATION", "Model DEPARTMENT", "Model SUB_ENTITY", "Model OTHER",
-               "No answer", "Agree (family)", "Agree %", "Classifier applies", "Search name changed"])
+    ws.append(
+        [
+            "Rule class",
+            "Records",
+            "Model CONTINUATION",
+            "Model DEPARTMENT",
+            "Model SUB_ENTITY",
+            "Model OTHER",
+            "No answer",
+            "Agree (family)",
+            "Agree %",
+            "Classifier applies",
+            "Search name changed",
+        ]
+    )
     by_rule = defaultdict(list)
     for r in rows:
         by_rule[r["plan"].cls].append(r)
@@ -135,23 +200,51 @@ def write(rows: list[dict], calls: list[dict], table, out: Path) -> dict:
         c = Counter((r["verdict"] or {}).get("class") for r in rs)
         agree = sum(1 for r in rs if r["verdict"] and rule_family(cls) == r["verdict"]["class"])
         changed = sum(1 for r in rs if r["applied"].search_name != r["plan"].search_name)
-        agreement[cls] = {"records": len(rs), "agree": agree, "model": dict(c), "search_name_changed": changed}
-        ws.append([cls, len(rs), c.get("CONTINUATION", 0), c.get("DEPARTMENT", 0), c.get("SUB_ENTITY", 0),
-                   c.get("OTHER", 0), c.get(None, 0), agree, round(100 * agree / len(rs), 1),
-                   cls in ("OTHER", "CONTINUATION_TRUNCATED"), changed])
+        agreement[cls] = {
+            "records": len(rs),
+            "agree": agree,
+            "model": dict(c),
+            "search_name_changed": changed,
+        }
+        ws.append(
+            [
+                cls,
+                len(rs),
+                c.get("CONTINUATION", 0),
+                c.get("DEPARTMENT", 0),
+                c.get("SUB_ENTITY", 0),
+                c.get("OTHER", 0),
+                c.get(None, 0),
+                agree,
+                round(100 * agree / len(rs), 1),
+                cls in ("OTHER", "CONTINUATION_TRUNCATED"),
+                changed,
+            ]
+        )
     run = {"entities": len(rows), **costs.sum_lines(calls, table), **table.stamp}
     ws = wb.create_sheet("Cost")
-    for k in (*costs.LINES, "calls", "cache_hits", "input_tokens", "output_tokens", "reasoning_tokens"):
+    for k in (
+        *costs.LINES,
+        "calls",
+        "cache_hits",
+        "input_tokens",
+        "output_tokens",
+        "reasoning_tokens",
+    ):
         ws.append([k, run[k]])
     wb.save(out)
     return {"agreement": agreement, "run": run, "sample": len(sample)}
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("input")
     ap.add_argument("--out", default=str(_ROOT / "logs" / "name2_eval.xlsx"))
-    ap.add_argument("--dry-run", action="store_true", help="Count the scope and the rule classes; no calls.")
+    ap.add_argument(
+        "--dry-run", action="store_true", help="Count the scope and the rule classes; no calls."
+    )
     args = ap.parse_args()
 
     from config import get_settings
@@ -172,12 +265,22 @@ def main() -> int:
     run = out["run"]
     print(f"Wrote {args.out}: sample {out['sample']} rows")
     for cls, a in out["agreement"].items():
-        print(f"  {cls:24} {a['records']:4}  agree {a['agree']:4}  model {a['model']}  "
-              f"search name changed {a['search_name_changed']}")
-    print("  cost: " + " ".join(f"{k}={run[k]:.4f}" for k in costs.LINES) + f" calls={run['calls']} "
-          f"hits={run['cache_hits']} reasoning_tokens={run['reasoning_tokens']}")
-    row = costs.ledger_row(run, run_id=f"{started:%Y%m%dT%H%M%S}_name2_eval", timestamp=started.isoformat(
-        timespec="seconds"), step="AF name2 evaluation", input_file=Path(args.input).name, engine="name2_classifier")
+        print(
+            f"  {cls:24} {a['records']:4}  agree {a['agree']:4}  model {a['model']}  "
+            f"search name changed {a['search_name_changed']}"
+        )
+    print(
+        "  cost: " + " ".join(f"{k}={run[k]:.4f}" for k in costs.LINES) + f" calls={run['calls']} "
+        f"hits={run['cache_hits']} reasoning_tokens={run['reasoning_tokens']}"
+    )
+    row = costs.ledger_row(
+        run,
+        run_id=f"{started:%Y%m%dT%H%M%S}_name2_eval",
+        timestamp=started.isoformat(timespec="seconds"),
+        step="AF name2 evaluation",
+        input_file=Path(args.input).name,
+        engine="name2_classifier",
+    )
     costs.append_ledger(row)
     print(f"  ledger: {costs.ledger_total():.4f} USD spent to date")
     return 0

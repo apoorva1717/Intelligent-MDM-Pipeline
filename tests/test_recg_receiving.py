@@ -40,8 +40,16 @@ RECEIVING = "Receiving"
 
 def _pp(**kw):
     fields = dict(
-        name1=None, name2=None, name3=None, name4=None, name5=None,
-        contact=None, email=None, street1=None, street2=None, street3=None,
+        name1=None,
+        name2=None,
+        name3=None,
+        name4=None,
+        name5=None,
+        contact=None,
+        email=None,
+        street1=None,
+        street2=None,
+        street3=None,
     )
     fields.update(kw)
     return preprocess_record(**fields)
@@ -67,15 +75,15 @@ class TestNameSlot:
 
     def test_lower_slot_normalises_too(self):
         r = _pp(name1="Acme Corp", name2="Oncology Research Unit", name3="RECG")
-        assert _names(r) == ["Acme Corp", "Oncology Research Unit", RECEIVING,
-                             None, None]
+        assert _names(r) == ["Acme Corp", "Oncology Research Unit", RECEIVING, None, None]
 
 
 class TestStreetSlot:
     """The desk sits in a street slot — it is not an address, so it moves."""
 
-    @pytest.mark.parametrize("value", ["RECG", "Receiving", "Attn: RECG",
-                                       "Attn: Receiving", "c/o RECG"])
+    @pytest.mark.parametrize(
+        "value", ["RECG", "Receiving", "Attn: RECG", "Attn: Receiving", "c/o RECG"]
+    )
     def test_moves_to_the_first_empty_name_slot(self, value):
         r = _pp(name1="Acme Corp", street1=value)
         assert _names(r) == ["Acme Corp", RECEIVING, None, None, None]
@@ -84,16 +92,14 @@ class TestStreetSlot:
 
     def test_skips_an_occupied_slot(self):
         r = _pp(name1="Acme Corp", name2="Beta Holdings Inc", street2="RECG")
-        assert _names(r) == ["Acme Corp", "Beta Holdings Inc", RECEIVING,
-                             None, None]
+        assert _names(r) == ["Acme Corp", "Beta Holdings Inc", RECEIVING, None, None]
         assert _streets(r) == [None, None, None]
 
     def test_a_department_does_not_make_the_desk_redundant(self):
         # The desk is where deliveries go, not the record's department, so it
         # takes the next slot instead of being dropped.
         r = _pp(name1="Acme Corp", name2="Oncology Research Unit", street1="RECG")
-        assert _names(r) == ["Acme Corp", "Oncology Research Unit",
-                             RECEIVING, None, None]
+        assert _names(r) == ["Acme Corp", "Oncology Research Unit", RECEIVING, None, None]
         assert _streets(r) == [None, None, None]
 
     def test_a_desk_already_in_the_name_block_is_not_repeated(self):
@@ -105,26 +111,41 @@ class TestStreetSlot:
         # Nowhere to put the desk. Better an unmoved street than a dropped
         # one — the same call the AP router makes. It is still spelled out.
         r = _pp(
-            name1="Acme Corp", name2="Beta Holdings Inc",
-            name3="Gamma Trading Ltd", name4="Delta Partners LLC",
-            name5="Epsilon Ventures Inc", street1="RECG",
+            name1="Acme Corp",
+            name2="Beta Holdings Inc",
+            name3="Gamma Trading Ltd",
+            name4="Delta Partners LLC",
+            name5="Epsilon Ventures Inc",
+            street1="RECG",
         )
-        assert _names(r) == ["Acme Corp", "Beta Holdings Inc",
-                             "Gamma Trading Ltd", "Delta Partners LLC",
-                             "Epsilon Ventures Inc"]
+        assert _names(r) == [
+            "Acme Corp",
+            "Beta Holdings Inc",
+            "Gamma Trading Ltd",
+            "Delta Partners LLC",
+            "Epsilon Ventures Inc",
+        ]
         assert r.street1 == RECEIVING
 
 
 class TestAttnIsNeverAContact:
-    """"Attn: RECG" addresses a desk. No person is named, so no contact is."""
+    """ "Attn: RECG" addresses a desk. No person is named, so no contact is."""
 
-    @pytest.mark.parametrize("value", [
-        "Attn: RECG", "ATTN: RECG", "Attn RECG", "Attn: Receiving",
-        "c/o RECG",
-        # Row 13342226 / 13342227: a reference label with no value in front
-        # of the attention line. The label names nothing once the desk is out.
-        "REF# , Attn: RECG", "REF#, RECG", "REF# , Attn: Receiving",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Attn: RECG",
+            "ATTN: RECG",
+            "Attn RECG",
+            "Attn: Receiving",
+            "c/o RECG",
+            # Row 13342226 / 13342227: a reference label with no value in front
+            # of the attention line. The label names nothing once the desk is out.
+            "REF# , Attn: RECG",
+            "REF#, RECG",
+            "REF# , Attn: Receiving",
+        ],
+    )
     def test_attn_payload_lands_in_a_name_slot(self, value):
         r = _pp(name1="Acme Corp", name2=value)
         assert r.name2 == RECEIVING
@@ -144,11 +165,14 @@ class TestAttnIsNeverAContact:
 class TestCodeInsideAValue:
     """The code is a word and is spelled out wherever it stands."""
 
-    @pytest.mark.parametrize("value, expected", [
-        ("RECG Warehouse", "Receiving Warehouse"),
-        ("RECG Dock 3", "Receiving Dock 3"),
-        ("Acme Corp RECG", "Acme Corp Receiving"),
-    ])
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            ("RECG Warehouse", "Receiving Warehouse"),
+            ("RECG Dock 3", "Receiving Dock 3"),
+            ("Acme Corp RECG", "Acme Corp Receiving"),
+        ],
+    )
     def test_name_slot_word_is_spelled_out(self, value, expected):
         r = _pp(name1="Acme Corp", name2=value)
         assert r.name2 == expected

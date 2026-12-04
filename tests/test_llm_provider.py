@@ -16,10 +16,20 @@ from openai import AsyncAzureOpenAI, AsyncOpenAI
 import config
 from llm import openai_client as oc
 
-_ALL = ("AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_DEPLOYMENT",
-        "AZURE_OPENAI_API_VERSION", "AOAI_DEPLOYMENT_DEDUP", "OPENAI_API_KEY", "OPENAI_MODEL",
-        "OPENAI_MODEL_DEDUP", "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
-        "ANTHROPIC_MODEL_DEDUP")
+_ALL = (
+    "AZURE_OPENAI_API_KEY",
+    "AZURE_OPENAI_ENDPOINT",
+    "AZURE_OPENAI_DEPLOYMENT",
+    "AZURE_OPENAI_API_VERSION",
+    "AOAI_DEPLOYMENT_DEDUP",
+    "OPENAI_API_KEY",
+    "OPENAI_MODEL",
+    "OPENAI_MODEL_DEDUP",
+    "OPENAI_BASE_URL",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_MODEL_DEDUP",
+)
 
 
 @pytest.fixture
@@ -34,8 +44,11 @@ def env(monkeypatch):
     return set_
 
 
-AZURE = dict(AZURE_OPENAI_API_KEY="az-key", AZURE_OPENAI_ENDPOINT="https://example.openai.azure.com/",
-             AZURE_OPENAI_DEPLOYMENT="MDM-test-deployment")
+AZURE = dict(
+    AZURE_OPENAI_API_KEY="az-key",
+    AZURE_OPENAI_ENDPOINT="https://example.openai.azure.com/",
+    AZURE_OPENAI_DEPLOYMENT="MDM-test-deployment",
+)
 OPENAI = dict(OPENAI_API_KEY="sk-test", OPENAI_MODEL="gpt-test-model")
 
 
@@ -98,6 +111,7 @@ class TestDedupModel:
 
     def test_dedup_client_uses_it(self, env):
         from dedup.llm import DedupLLM
+
         env(**OPENAI)
         assert DedupLLM().model == "gpt-test-model"
 
@@ -113,7 +127,9 @@ class TestCacheKeysAndRequests:
         env(**OPENAI)
         assert oc.llm_cache_api_version() == oc.OPENAI_CACHE_API_VERSION
 
-    @pytest.mark.parametrize("values, model", [(AZURE, "MDM-test-deployment"), (OPENAI, "gpt-test-model")])
+    @pytest.mark.parametrize(
+        "values, model", [(AZURE, "MDM-test-deployment"), (OPENAI, "gpt-test-model")]
+    )
     def test_call_openai_sends_the_providers_model(self, env, values, model):
         env(**values)
         sent = {}
@@ -123,7 +139,10 @@ class TestCacheKeysAndRequests:
                 sent.update(kwargs)
 
                 class _R:
-                    choices = [type("C", (), {"message": type("M", (), {"content": '{"ok": true}'})()})()]
+                    choices = [
+                        type("C", (), {"message": type("M", (), {"content": '{"ok": true}'})()})()
+                    ]
+
                 return _R()
 
         class _Client:
@@ -151,9 +170,12 @@ ANTHROPIC = dict(ANTHROPIC_API_KEY="sk-ant-test", ANTHROPIC_MODEL="claude-opus-5
 
 def _message(text, stop_reason="end_turn", content=None):
     from types import SimpleNamespace as NS
+
     return NS(
         content=content if content is not None else [NS(type="text", text=text)],
-        stop_reason=stop_reason, stop_details=None, model="claude-opus-5-5",
+        stop_reason=stop_reason,
+        stop_details=None,
+        model="claude-opus-5-5",
         usage=NS(input_tokens=11, output_tokens=7),
     )
 
@@ -197,6 +219,7 @@ class _AnthropicStub:
 class TestAnthropic:
     def test_used_only_when_azure_and_openai_are_missing(self, env):
         from anthropic import AsyncAnthropic
+
         env(**ANTHROPIC)
         assert config.llm_provider() == "anthropic"
         assert isinstance(_client(), AsyncAnthropic)
@@ -222,8 +245,10 @@ class TestAnthropic:
         assert raw == '{"ok": true}'
         (sent,) = client.sent
         assert sent["model"] == "claude-opus-5-5"
-        assert sent["max_tokens"] >= 16_000          # thinking counts against it
-        assert sent["fallbacks"] == "default" and sent["betas"] == ["server-side-fallback-2026-07-01"]
+        assert sent["max_tokens"] >= 16_000  # thinking counts against it
+        assert sent["fallbacks"] == "default" and sent["betas"] == [
+            "server-side-fallback-2026-07-01"
+        ]
         assert not {"temperature", "top_p", "seed"} & set(sent)
         assert sent["system"].startswith("sys") and "JSON object" in sent["system"]
 
@@ -242,6 +267,7 @@ class TestAnthropic:
 
     def test_dedup_adjudicates_on_claude(self, env, monkeypatch):
         from dedup.llm import DedupLLM
+
         env(**ANTHROPIC, ANTHROPIC_MODEL_DEDUP="claude-sonnet-5-5")
         llm = DedupLLM()
         llm._client = _AnthropicStub(_message('{"verdict": "same"}'))
@@ -253,14 +279,19 @@ class TestAnthropic:
     def test_web_search_continues_a_paused_turn_and_reports_visited_urls(self, env):
         from types import SimpleNamespace as NS
         from llm import anthropic_client
+
         env(**ANTHROPIC)
-        search = NS(type="web_search_tool_result",
-                    content=[NS(url="https://a.example/"), NS(url="https://b.example/impressum")])
+        search = NS(
+            type="web_search_tool_result",
+            content=[NS(url="https://a.example/"), NS(url="https://b.example/impressum")],
+        )
         fetch = NS(type="web_fetch_tool_result", content=NS(url="https://b.example/impressum"))
         failed = NS(type="web_search_tool_result", content=NS(error_code="max_uses_exceeded"))
         client = _AnthropicStub(
             _message("", stop_reason="pause_turn", content=[search]),
-            _message("", content=[fetch, failed, NS(type="text", text='{"vat_id": "DE811128135"}')]),
+            _message(
+                "", content=[fetch, failed, NS(type="text", text='{"vat_id": "DE811128135"}')]
+            ),
         )
         text, visited = asyncio.run(anthropic_client.web_search(client, "sys", "user", "high"))
         assert text == '{"vat_id": "DE811128135"}'

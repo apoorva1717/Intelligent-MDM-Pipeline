@@ -114,11 +114,15 @@ class ViesRetryQueue:
 
     def due(self, now: datetime | None = None) -> list[str]:
         now = now or datetime.now(timezone.utc)
-        return sorted(v for v, e in self.entries.items()
-                      if e.state == PENDING and e.next_at and _parse(e.next_at) <= now)
+        return sorted(
+            v
+            for v, e in self.entries.items()
+            if e.state == PENDING and e.next_at and _parse(e.next_at) <= now
+        )
 
-    def record(self, vat: str, status: str, now: datetime | None = None,
-               request_date: str | None = None) -> None:
+    def record(
+        self, vat: str, status: str, now: datetime | None = None, request_date: str | None = None
+    ) -> None:
         """VIES's answer for *vat*: VALID / INVALID end its schedule; anything
         else moves it to the next slot, or expires it."""
         now = now or datetime.now(timezone.utc)
@@ -134,24 +138,33 @@ class ViesRetryQueue:
 
     def answers(self) -> dict[str, tuple[str, str | None]]:
         """``vat → (VALID | INVALID, request date)`` for every answered entry."""
-        return {v: (e.state, e.request_date) for v, e in self.entries.items()
-                if e.state in (VALID, INVALID)}
+        return {
+            v: (e.state, e.request_date)
+            for v, e in self.entries.items()
+            if e.state in (VALID, INVALID)
+        }
 
     def save(self) -> None:
         if self.path is None:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({k: asdict(v) for k, v in self.entries.items()},
-                                        indent=1, sort_keys=True), encoding="utf-8")
+        self.path.write_text(
+            json.dumps({k: asdict(v) for k, v in self.entries.items()}, indent=1, sort_keys=True),
+            encoding="utf-8",
+        )
 
-    async def process(self, client: VIESClient, now: datetime | None = None,
-                      *, everything: bool = False) -> dict[str, str]:
+    async def process(
+        self, client: VIESClient, now: datetime | None = None, *, everything: bool = False
+    ) -> dict[str, str]:
         """Ask VIES for every due number (every pending one with
         *everything*), in one batch. Returns ``vat → status`` for the numbers
         asked; nothing when VIES is switched off."""
         now = now or datetime.now(timezone.utc)
-        vats = sorted(v for v, e in self.entries.items() if e.state == PENDING) if everything \
+        vats = (
+            sorted(v for v, e in self.entries.items() if e.state == PENDING)
+            if everything
             else self.due(now)
+        )
         if not vats or not client.enabled:
             return {}
         formats = {vat: assess_format(vat, "DE") for vat in vats}
@@ -192,8 +205,11 @@ def apply_answers(rows: list[dict[str, Any]], answers: dict[str, tuple[str, str 
             if canon not in answers:
                 continue
             status, date = answers[canon]
-            issues = [i for i in (row.get(f"{p}Issues") or "").split("; ")
-                      if i and i not in (VIES_UNAVAILABLE, VIES_PENDING)]
+            issues = [
+                i
+                for i in (row.get(f"{p}Issues") or "").split("; ")
+                if i and i not in (VIES_UNAVAILABLE, VIES_PENDING)
+            ]
             row[f"{p}Validation_Status"] = status
             row[f"{p}Validation_Date"] = date
             if status == VALID:
@@ -201,8 +217,12 @@ def apply_answers(rows: list[dict[str, Any]], answers: dict[str, tuple[str, str 
                     row[f"{p}Status"] = FOUND_VERIFIED
                 if row.get(f"{p}Decision") == MANUAL_REVIEW:
                     row[f"{p}Confidence"] = review_tier(
-                        row.get(f"{p}Name_Match"), row.get(f"{p}Address_Match"),
-                        row.get(f"{p}Source_Class"), issues, row.get(f"{p}Evidence"))
+                        row.get(f"{p}Name_Match"),
+                        row.get(f"{p}Address_Match"),
+                        row.get(f"{p}Source_Class"),
+                        issues,
+                        row.get(f"{p}Evidence"),
+                    )
             else:
                 issues.append(VIES_INVALID)
                 row[f"{p}Status"] = f"{FOUND_UNVERIFIED}:VIES_{INVALID}"
@@ -235,9 +255,14 @@ def apply_to_workbook(wb: Any, answers: dict[str, tuple[str, str | None]]) -> in
         before = dict(row)
         # The technical columns (VAT_OUTPUT_COLUMNS=full) and the reviewer's (both modes).
         raw = apply_answers([row], answers)
-        sap_name = " ".join(str(row[cols[f"name_{n}"]]) for n in range(1, 5)
-                            if cols.get(f"name_{n}") and row.get(cols[f"name_{n}"]))
-        review = apply_vies(row, answers, sap_name or None, row.get(lcols["city"]) if lcols.get("city") else None)
+        sap_name = " ".join(
+            str(row[cols[f"name_{n}"]])
+            for n in range(1, 5)
+            if cols.get(f"name_{n}") and row.get(cols[f"name_{n}"])
+        )
+        review = apply_vies(
+            row, answers, sap_name or None, row.get(lcols["city"]) if lcols.get("city") else None
+        )
         if raw or review:
             changed += 1
             for h, c in zip(headers, cells):
@@ -246,8 +271,13 @@ def apply_to_workbook(wb: Any, answers: dict[str, tuple[str, str | None]]) -> in
     return changed
 
 
-async def drain(client: VIESClient, queue: ViesRetryQueue | None = None, *,
-                everything: bool = False, now: datetime | None = None) -> tuple[ViesRetryQueue, dict[str, str]]:
+async def drain(
+    client: VIESClient,
+    queue: ViesRetryQueue | None = None,
+    *,
+    everything: bool = False,
+    now: datetime | None = None,
+) -> tuple[ViesRetryQueue, dict[str, str]]:
     """Ask VIES for the queue's due numbers and save it. Nothing on a frozen
     run or with VIES off. Returns the queue and ``vat → status`` asked."""
     queue = queue or ViesRetryQueue.for_client(client)
@@ -259,6 +289,8 @@ async def drain(client: VIESClient, queue: ViesRetryQueue | None = None, *,
 
 
 def summary_line(asked: dict[str, str]) -> str:
-    return (f"{len(asked)} number(s) asked: {sum(s == VALID for s in asked.values())} VALID, "
-            f"{sum(s == INVALID for s in asked.values())} INVALID, "
-            f"{sum(s not in (VALID, INVALID) for s in asked.values())} still PENDING")
+    return (
+        f"{len(asked)} number(s) asked: {sum(s == VALID for s in asked.values())} VALID, "
+        f"{sum(s == INVALID for s in asked.values())} INVALID, "
+        f"{sum(s not in (VALID, INVALID) for s in asked.values())} still PENDING"
+    )

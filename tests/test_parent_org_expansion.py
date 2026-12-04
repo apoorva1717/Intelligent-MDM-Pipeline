@@ -47,59 +47,89 @@ from utils.text_utils import PARENT_ORG_ACRONYMS, smart_title_case
 
 def _pp(name1, **kw):
     fields = dict(
-        name2=None, name3=None, name4=None, name5=None,
-        contact=None, email=None, street1=None, street2=None, street3=None,
+        name2=None,
+        name3=None,
+        name4=None,
+        name5=None,
+        contact=None,
+        email=None,
+        street1=None,
+        street2=None,
+        street3=None,
     )
     fields.update(kw)
     return preprocess_record(name1=name1, **fields)
 
 
 class TestParentSplit:
-    @pytest.mark.parametrize("value, parent, unit", [
-        # The two rows that prompted this.
-        ("USDA - KERRVILLE MLRA OFFICE",
-         "United States Department of Agriculture", "KERRVILLE MLRA OFFICE"),
-        ("NASA AMES RESEARCH CENTER",
-         "National Aeronautics and Space Administration",
-         "AMES RESEARCH CENTER"),
-        # Mixed case, adjacent and dashed, and a dotted acronym.
-        ("NASA Jet Propulsion Laboratory",
-         "National Aeronautics and Space Administration",
-         "Jet Propulsion Laboratory"),
-        ("USDA Agricultural Research Service",
-         "United States Department of Agriculture",
-         "Agricultural Research Service"),
-        ("NOAA - National Marine Fisheries Service",
-         "National Oceanic and Atmospheric Administration",
-         "National Marine Fisheries Service"),
-        ("U.S.D.A. Forest Service",
-         "United States Department of Agriculture", "Forest Service"),
-    ])
+    @pytest.mark.parametrize(
+        "value, parent, unit",
+        [
+            # The two rows that prompted this.
+            (
+                "USDA - KERRVILLE MLRA OFFICE",
+                "United States Department of Agriculture",
+                "KERRVILLE MLRA OFFICE",
+            ),
+            (
+                "NASA AMES RESEARCH CENTER",
+                "National Aeronautics and Space Administration",
+                "AMES RESEARCH CENTER",
+            ),
+            # Mixed case, adjacent and dashed, and a dotted acronym.
+            (
+                "NASA Jet Propulsion Laboratory",
+                "National Aeronautics and Space Administration",
+                "Jet Propulsion Laboratory",
+            ),
+            (
+                "USDA Agricultural Research Service",
+                "United States Department of Agriculture",
+                "Agricultural Research Service",
+            ),
+            (
+                "NOAA - National Marine Fisheries Service",
+                "National Oceanic and Atmospheric Administration",
+                "National Marine Fisheries Service",
+            ),
+            (
+                "U.S.D.A. Forest Service",
+                "United States Department of Agriculture",
+                "Forest Service",
+            ),
+        ],
+    )
     def test_parent_and_unit_are_separated(self, value, parent, unit):
         assert _parent_org_split(value) == (parent, unit)
 
-    @pytest.mark.parametrize("value", [
-        "NASA",                      # the organisation alone — no unit
-        "USDA",
-        "University of Florida",     # no acronym at all
-        "UC Berkeley",               # acronym, but not a known parent
-        "3M Company",
-        "Dana-Farber Cancer Institute",
-        "EMSL Analytical, Inc.",     # deliberately not in the map
-        "CERN",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "NASA",  # the organisation alone — no unit
+            "USDA",
+            "University of Florida",  # no acronym at all
+            "UC Berkeley",  # acronym, but not a known parent
+            "3M Company",
+            "Dana-Farber Cancer Institute",
+            "EMSL Analytical, Inc.",  # deliberately not in the map
+            "CERN",
+        ],
+    )
     def test_leaves_everything_else_alone(self, value):
         assert _parent_org_split(value) is None
 
-    @pytest.mark.parametrize("value", [
-        # The acronym and the phrase beside it are ONE entity written twice.
-        # That is the dedupe's job, not a parent split — otherwise the
-        # expansion would be duplicated across Name 1 and Name 2.
-        "FDA - Food & Drug Administration",
-        "FDA Food and Drug Administration",
-        "USDA - United States Department of Agriculture",
-        "NIST - National Institute of Standards and Technology",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            # The acronym and the phrase beside it are ONE entity written twice.
+            # That is the dedupe's job, not a parent split — otherwise the
+            # expansion would be duplicated across Name 1 and Name 2.
+            "FDA - Food & Drug Administration",
+            "FDA Food and Drug Administration",
+            "USDA - United States Department of Agriculture",
+            "NIST - National Institute of Standards and Technology",
+        ],
+    )
     def test_same_entity_written_twice_is_not_a_parent_split(self, value):
         assert _parent_org_split(value) is None
 
@@ -130,14 +160,19 @@ class TestPreprocessRoutesParentAndUnit:
         # rather than silent.
         r = _pp(
             "NASA Ames Research Center",
-            name2="Dept A", name3="Dept B", name4="Dept C", name5="Dept D",
+            name2="Dept A",
+            name3="Dept B",
+            name4="Dept C",
+            name5="Dept D",
         )
         assert r.name1 == "National Aeronautics and Space Administration"
         assert (r.name2, r.name3, r.name4, r.name5) == (
-            "Ames Research Center", "Dept A", "Dept B", "Dept C",
+            "Ames Research Center",
+            "Dept A",
+            "Dept B",
+            "Dept C",
         )
-        assert any("name-block-overflow" in f and "Dept D" in f
-                   for f in r.flags)
+        assert any("name-block-overflow" in f and "Dept D" in f for f in r.flags)
 
     def test_no_ambiguity_flag_is_raised(self):
         # The old path flagged "acronym-ambiguous" and dropped the acronym.
@@ -150,13 +185,14 @@ class TestPreprocessRoutesParentAndUnit:
 class TestDedupeStillResolvesOneEntityWrittenTwice:
     """The parent split must not weaken the rule it runs ahead of."""
 
-    @pytest.mark.parametrize("value, expected", [
-        ("FDA - Food & Drug Administration", "Food and Drug Administration"),
-        ("MIT Massachusetts Institute of Technology",
-         "Massachusetts Institute of Technology"),
-        ("Njit - New Jersey Institute of Technology",
-         "New Jersey Institute of Technology"),
-    ])
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            ("FDA - Food & Drug Administration", "Food and Drug Administration"),
+            ("MIT Massachusetts Institute of Technology", "Massachusetts Institute of Technology"),
+            ("Njit - New Jersey Institute of Technology", "New Jersey Institute of Technology"),
+        ],
+    )
     def test_full_form_still_wins(self, value, expected):
         assert _strip_redundant_acronym(value).lower() == expected.lower()
 
@@ -171,52 +207,62 @@ class TestDedupeStillResolvesOneEntityWrittenTwice:
 
 
 class TestAcronymCasingSurvivesAnAllCapsField:
-    @pytest.mark.parametrize("value, expected", [
-        # The programme acronym that started this: 4 letters, carries a vowel,
-        # on no allowlist — and unsayable, which is what now keeps it.
-        ("KERRVILLE MLRA OFFICE", "Kerrville MLRA Office"),
-        ("NRLF STORAGE FACILITY", "NRLF Storage Facility"),
-        # Unchanged: the allowlist and the length/vowel rules still do their
-        # own work, and ordinary words are still cased.
-        ("NASA AMES RESEARCH CENTER", "NASA Ames Research Center"),
-        ("MRI DEPARTMENT", "MRI Department"),
-        ("SOUTH BAY HOSPITAL", "South Bay Hospital"),
-        ("LAKELAND REGIONAL HEALTH", "Lakeland Regional Health"),
-        ("SECRETARY OF STATE", "Secretary of State"),
-    ])
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            # The programme acronym that started this: 4 letters, carries a vowel,
+            # on no allowlist — and unsayable, which is what now keeps it.
+            ("KERRVILLE MLRA OFFICE", "Kerrville MLRA Office"),
+            ("NRLF STORAGE FACILITY", "NRLF Storage Facility"),
+            # Unchanged: the allowlist and the length/vowel rules still do their
+            # own work, and ordinary words are still cased.
+            ("NASA AMES RESEARCH CENTER", "NASA Ames Research Center"),
+            ("MRI DEPARTMENT", "MRI Department"),
+            ("SOUTH BAY HOSPITAL", "South Bay Hospital"),
+            ("LAKELAND REGIONAL HEALTH", "Lakeland Regional Health"),
+            ("SECRETARY OF STATE", "Secretary of State"),
+        ],
+    )
     def test_casing(self, value, expected):
         assert smart_title_case(value) == expected
 
-    @pytest.mark.parametrize("value, expected", [
-        # A borrowed proper noun opens with a two-consonant run, which the
-        # rule deliberately does not touch — three or more is where it starts.
-        ("DVORAK LABORATORIES", "Dvorak Laboratories"),
-        ("SVEN NILSSON AB", "Sven Nilsson AB"),
-        ("KLEIN INSTRUMENTS", "Klein Instruments"),
-        ("STRAUB DESIGN", "Straub Design"),
-        ("SCHNEIDER ELECTRIC", "Schneider Electric"),
-        # Three-consonant onsets that ARE names. German "SCH" and Gaelic "MC"
-        # are carved out by prefix; the rest are out of the length band.
-        ("SCHMIDT INSTRUMENTS", "Schmidt Instruments"),
-        ("MCKAY LABS", "McKay Labs"),
-        ("MCDONALD RESEARCH", "McDonald Research"),
-    ])
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            # A borrowed proper noun opens with a two-consonant run, which the
+            # rule deliberately does not touch — three or more is where it starts.
+            ("DVORAK LABORATORIES", "Dvorak Laboratories"),
+            ("SVEN NILSSON AB", "Sven Nilsson AB"),
+            ("KLEIN INSTRUMENTS", "Klein Instruments"),
+            ("STRAUB DESIGN", "Straub Design"),
+            ("SCHNEIDER ELECTRIC", "Schneider Electric"),
+            # Three-consonant onsets that ARE names. German "SCH" and Gaelic "MC"
+            # are carved out by prefix; the rest are out of the length band.
+            ("SCHMIDT INSTRUMENTS", "Schmidt Instruments"),
+            ("MCKAY LABS", "McKay Labs"),
+            ("MCDONALD RESEARCH", "McDonald Research"),
+        ],
+    )
     def test_words_with_consonant_clusters_are_still_cased(self, value, expected):
         assert smart_title_case(value) == expected
 
-    @pytest.mark.parametrize("value, mode, expected", [
-        # The token-level path, which is what actually cases the department
-        # slots. It carries its own copy of the heuristics, so the rule has to
-        # be in both places or a value is cased differently depending on which
-        # path reached it.
-        ("KERRVILLE MLRA OFFICE", "name", "Kerrville MLRA Office"),
-        ("KERRVILLE MLRA OFFICE", "text", "Kerrville MLRA Office"),
-        ("500 TECH DR MS-4", "text", "500 Tech Dr MS-4"),
-        ("SOUTH BAY HOSPITAL", "name", "South Bay Hospital"),
-        ("DVORAK LABORATORIES", "name", "Dvorak Laboratories"),
-    ])
+    @pytest.mark.parametrize(
+        "value, mode, expected",
+        [
+            # The token-level path, which is what actually cases the department
+            # slots. It carries its own copy of the heuristics, so the rule has to
+            # be in both places or a value is cased differently depending on which
+            # path reached it.
+            ("KERRVILLE MLRA OFFICE", "name", "Kerrville MLRA Office"),
+            ("KERRVILLE MLRA OFFICE", "text", "Kerrville MLRA Office"),
+            ("500 TECH DR MS-4", "text", "500 Tech Dr MS-4"),
+            ("SOUTH BAY HOSPITAL", "name", "South Bay Hospital"),
+            ("DVORAK LABORATORIES", "name", "Dvorak Laboratories"),
+        ],
+    )
     def test_token_level_casing_agrees(self, value, mode, expected):
         from utils.text_utils import normalise_case
+
         assert normalise_case(value, mode=mode) == expected
 
     def test_mixed_case_input_is_untouched(self):

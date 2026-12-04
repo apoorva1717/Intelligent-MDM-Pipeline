@@ -49,8 +49,7 @@ def sol_answer(
             "confidence": confidence if institution else "low",
         },
         "lines": [
-            {"slot": slot, "kind": kind, "confidence": conf}
-            for slot, kind, conf in (lines or [])
+            {"slot": slot, "kind": kind, "confidence": conf} for slot, kind, conf in (lines or [])
         ],
         "reasoning": "test double",
     }
@@ -76,25 +75,35 @@ class FakeSolLLM:
         return [c for c in self.calls if not c["search"]]
 
     async def search(
-        self, system: str, user: str, *, reasoning_effort: str, limits: Any = None,
+        self,
+        system: str,
+        user: str,
+        *,
+        reasoning_effort: str,
+        limits: Any = None,
     ) -> SearchAnswer:
         searching = bool(limits is not None and limits.max_searches)
         # Yield, as a real network call does, so records enriched at the same
         # time really do interleave here.
         await asyncio.sleep(0)
-        self.calls.append({
-            "system": system, "user": user, "search": searching, "limits": limits,
-            "effort": reasoning_effort,
-        })
+        self.calls.append(
+            {
+                "system": system,
+                "user": user,
+                "search": searching,
+                "limits": limits,
+                "effort": reasoning_effort,
+            }
+        )
         out = self._respond(user, searching)
         if isinstance(out, BaseException):
             raise out
         out = dict(out)
         visited = list(out.pop("_visited", []) or [])
         return SearchAnswer(
-            out, visited,
-            {"input_tokens": 100, "output_tokens": 50,
-             "search_calls": 2 if searching else 0},
+            out,
+            visited,
+            {"input_tokens": 100, "output_tokens": 50, "search_calls": 2 if searching else 0},
         )
 
 
@@ -107,16 +116,22 @@ def make_sol(respond: Callable[[str, bool], Any], **kwargs: Any) -> SolResolver:
 
 def page(url: str, text: str, *, title: str = "") -> PageContent:
     return PageContent(
-        url=url, url_path=urlparse(url).path or "/", page_title=title or text[:80],
-        h1=title or "", breadcrumb="", body_text=text,
+        url=url,
+        url_path=urlparse(url).path or "/",
+        page_title=title or text[:80],
+        h1=title or "",
+        breadcrumb="",
+        body_text=text,
     )
 
 
 def cited_pages(pages: dict[str, str]) -> Callable[[str], Any]:
     """``async (url) -> PageContent | None`` over ``{url: page text}``."""
+
     async def fetch(url: str) -> PageContent | None:
         text = pages.get(url) or pages.get(url.rstrip("/"))
         return page(url, text) if text else None
+
     return fetch
 
 
@@ -128,18 +143,31 @@ class TableROR(MockRORClient):
         self.table = {k.lower(): v for k, v in (table or {}).items()}
         self.queries: list[str] = []
 
-    async def call(self, name: str, country_code: str | None = None, country: str | None = None,
-                   city: str | None = None, state: str | None = None, *,
-                   record_domain: str | None = None) -> dict[str, Any]:
+    async def call(
+        self,
+        name: str,
+        country_code: str | None = None,
+        country: str | None = None,
+        city: str | None = None,
+        state: str | None = None,
+        *,
+        record_domain: str | None = None,
+    ) -> dict[str, Any]:
         self.queries.append(name)
         hit = self.table.get((name or "").strip().lower())
         if hit is None:
             return {"matched": False, "score": 0.0}
         return {
-            "matched": True, "score": 1.0, "org_types": ["education"],
-            "is_research_institution": True, "children": [], "parents": [],
-            "country": "United States", "name_match_tier": "exact",
-            "query_used": name, "country_filter": country_code,
+            "matched": True,
+            "score": 1.0,
+            "org_types": ["education"],
+            "is_research_institution": True,
+            "children": [],
+            "parents": [],
+            "country": "United States",
+            "name_match_tier": "exact",
+            "query_used": name,
+            "country_filter": country_code,
             **hit,
         }
 
@@ -152,15 +180,28 @@ class TableLEI(MockLEIClient):
         self.table = {k.lower(): v for k, v in (table or {}).items()}
         self.queries: list[str] = []
 
-    async def call(self, name: str, country_code: str | None = None, *, city: str | None = None,
-                   state: str | None = None, record_domain: str | None = None) -> dict[str, Any]:
+    async def call(
+        self,
+        name: str,
+        country_code: str | None = None,
+        *,
+        city: str | None = None,
+        state: str | None = None,
+        record_domain: str | None = None,
+    ) -> dict[str, Any]:
         self.queries.append(name)
         hit = self.table.get((name or "").strip().lower())
         if hit is None:
             return {"matched": False, "strategy": "fuzzy", "score": 0.0}
         return {
-            "matched": True, "strategy": "exact", "confidence": "high", "score": 100.0,
-            "country": "US", "status": "ACTIVE", "name_match_tier": "exact", **hit,
+            "matched": True,
+            "strategy": "exact",
+            "confidence": "high",
+            "score": 100.0,
+            "country": "US",
+            "status": "ACTIVE",
+            "name_match_tier": "exact",
+            **hit,
         }
 
 
@@ -172,11 +213,16 @@ class RecordingSearch(SearchClient):
         self.table = table or {}
         self.queries: list[str] = []
 
-    async def search(self, query: str, num_results: int = 5, *,
-                     country: str | None = None) -> list[SearchResult]:
+    async def search(
+        self, query: str, num_results: int = 5, *, country: str | None = None
+    ) -> list[SearchResult]:
         self.queries.append(query)
         for fragment, results in self.table.items():
             if fragment.lower() in query.lower():
-                return [SearchResult(title=r.get("title", ""), url=r["url"],
-                                     snippet=r.get("snippet", "")) for r in results]
+                return [
+                    SearchResult(
+                        title=r.get("title", ""), url=r["url"], snippet=r.get("snippet", "")
+                    )
+                    for r in results
+                ]
         return []

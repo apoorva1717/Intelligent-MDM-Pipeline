@@ -32,25 +32,35 @@ class _CountryAwareROR(MockRORClient):
     """Simulate ROR's country filter: an org only matches in its own country."""
 
     _DB = {
-        "massachusetts institute of technology": ("US", {
-            "score": 0.97, "ror_id": "https://ror.org/042nb2s44",
-            "official_name": "Massachusetts Institute of Technology",
-            "domain": "mit.edu", "website": "https://web.mit.edu",
-            "org_types": ["education"], "is_research_institution": True,
-            "country": "United States",
-        }),
-        "university of galway": ("IE", {
-            "score": 0.95, "ror_id": "https://ror.org/03bea9k73",
-            "official_name": "University of Galway",
-            "domain": "universityofgalway.ie",
-            "website": "https://www.universityofgalway.ie",
-            "org_types": ["education"], "is_research_institution": True,
-            "country": "Ireland",
-        }),
+        "massachusetts institute of technology": (
+            "US",
+            {
+                "score": 0.97,
+                "ror_id": "https://ror.org/042nb2s44",
+                "official_name": "Massachusetts Institute of Technology",
+                "domain": "mit.edu",
+                "website": "https://web.mit.edu",
+                "org_types": ["education"],
+                "is_research_institution": True,
+                "country": "United States",
+            },
+        ),
+        "university of galway": (
+            "IE",
+            {
+                "score": 0.95,
+                "ror_id": "https://ror.org/03bea9k73",
+                "official_name": "University of Galway",
+                "domain": "universityofgalway.ie",
+                "website": "https://www.universityofgalway.ie",
+                "org_types": ["education"],
+                "is_research_institution": True,
+                "country": "Ireland",
+            },
+        ),
     }
 
-    async def call(self, name, country_code=None, country=None, city=None,
-                   state=None, **_ctx):
+    async def call(self, name, country_code=None, country=None, city=None, state=None, **_ctx):
         key = name.strip().lower()
         for k, (cc, data) in self._DB.items():
             if k in key or key in k:
@@ -85,35 +95,45 @@ class _RoutingLLM:
 
 def _orch(affiliation, hits):
     settings = Settings()
-    return Orchestrator(settings, mock_clients={
-        "ror": _CountryAwareROR(settings),
-        "lei": MockLEIClient(settings),
-        "search": _FakeSearch(hits),
-        "page_fetcher": MockPageFetcher(),
-        "llm": _RoutingLLM(affiliation),
-    })
+    return Orchestrator(
+        settings,
+        mock_clients={
+            "ror": _CountryAwareROR(settings),
+            "lei": MockLEIClient(settings),
+            "search": _FakeSearch(hits),
+            "page_fetcher": MockPageFetcher(),
+            "llm": _RoutingLLM(affiliation),
+        },
+    )
 
 
 class TestAffiliationConfirmed:
     @pytest.mark.asyncio
     async def test_confirmed_sets_ror_name_and_domain(self):
-        hits = [SearchResult(
-            title="Dr. Jane Smith — MIT",
-            url="https://mit.edu/chemistry/jane-smith",
-            snippet="Jane Smith is a professor at the Massachusetts Institute "
-                    "of Technology, Department of Chemistry.",
-        )]
+        hits = [
+            SearchResult(
+                title="Dr. Jane Smith — MIT",
+                url="https://mit.edu/chemistry/jane-smith",
+                snippet="Jane Smith is a professor at the Massachusetts Institute "
+                "of Technology, Department of Chemistry.",
+            )
+        ]
         affil = {
             "institution": "Massachusetts Institute of Technology",
             "department": "Department of Chemistry",
             "confidence": "high",
         }
         rec = EnrichmentRecord(
-            record_id="A1", name1="Dr. Jane Smith", name2=None,
-            city="Cambridge", state="MA", country="US",
+            record_id="A1",
+            name1="Dr. Jane Smith",
+            name2=None,
+            city="Cambridge",
+            state="MA",
+            country="US",
         )
-        r = (await _orch(affil, hits).enrich_batch(
-            [rec], EnrichmentOptions(max_concurrency=1))).results[0]
+        r = (
+            await _orch(affil, hits).enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
+        ).results[0]
 
         assert r.contact_enriched == "Dr. Jane Smith"
         # Name 1 = ROR's official name, ROR's domain — never a guessed one.
@@ -130,25 +150,31 @@ class TestAffiliationWrongCountry:
     @pytest.mark.asyncio
     async def test_wrong_country_rejected_not_fabricated(self):
         # Person in Belfast, GB; the web proposes an Irish university.
-        hits = [SearchResult(
-            title="Madhurima Chaudhuri — University of Galway",
-            url="https://universityofgalway.ie/people/mchaudhuri",
-            snippet="Madhurima Chaudhuri, University of Galway.",
-        )]
+        hits = [
+            SearchResult(
+                title="Madhurima Chaudhuri — University of Galway",
+                url="https://universityofgalway.ie/people/mchaudhuri",
+                snippet="Madhurima Chaudhuri, University of Galway.",
+            )
+        ]
         affil = {
             "institution": "University of Galway",
             "department": None,
             "confidence": "high",
         }
         rec = EnrichmentRecord(
-            record_id="B1", name1="Dr. Madhurima Chaudhuri", name2=None,
-            city="Belfast", country="GB",
+            record_id="B1",
+            name1="Dr. Madhurima Chaudhuri",
+            name2=None,
+            city="Belfast",
+            country="GB",
         )
-        r = (await _orch(affil, hits).enrich_batch(
-            [rec], EnrichmentOptions(max_concurrency=1))).results[0]
+        r = (
+            await _orch(affil, hits).enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
+        ).results[0]
 
         assert r.contact_enriched == "Dr. Madhurima Chaudhuri"
-        assert r.name1_enriched is None       # not accepted, not fabricated
+        assert r.name1_enriched is None  # not accepted, not fabricated
         assert r.name2_enriched is None
         assert r.flag_codes == ["person-unresolved"]
         assert r.flagged_fields == ["name1"]
@@ -159,11 +185,15 @@ class TestAffiliationNotFound:
     async def test_no_results_flags_manual_lookup(self):
         affil = {"institution": None, "confidence": "low"}
         rec = EnrichmentRecord(
-            record_id="C1", name1="Dr. Nobody Atall", name2=None,
-            city="Nowhere", country="US",
+            record_id="C1",
+            name1="Dr. Nobody Atall",
+            name2=None,
+            city="Nowhere",
+            country="US",
         )
-        r = (await _orch(affil, []).enrich_batch(
-            [rec], EnrichmentOptions(max_concurrency=1))).results[0]
+        r = (
+            await _orch(affil, []).enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
+        ).results[0]
 
         assert r.contact_enriched == "Dr. Nobody Atall"
         assert r.name1_enriched is None
@@ -183,12 +213,16 @@ class TestPreprocessingFindingsSurviveTheShortCircuit:
     async def test_a_second_email_is_still_reported(self):
         affil = {"institution": None, "confidence": "low"}
         rec = EnrichmentRecord(
-            record_id="D1", name1="Dr. Nobody Atall", name2=None,
+            record_id="D1",
+            name1="Dr. Nobody Atall",
+            name2=None,
             email="ap@acme.com; ap2@acme.com",
-            city="Nowhere", country="US",
+            city="Nowhere",
+            country="US",
         )
-        r = (await _orch(affil, []).enrich_batch(
-            [rec], EnrichmentOptions(max_concurrency=1))).results[0]
+        r = (
+            await _orch(affil, []).enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
+        ).results[0]
 
         assert r.name1_enriched is None
         assert "person-unresolved" in r.flag_codes
@@ -199,12 +233,16 @@ class TestPreprocessingFindingsSurviveTheShortCircuit:
     async def test_two_people_in_contact_are_still_reported(self):
         affil = {"institution": None, "confidence": "low"}
         rec = EnrichmentRecord(
-            record_id="D2", name1="Dr. Nobody Atall", name2=None,
+            record_id="D2",
+            name1="Dr. Nobody Atall",
+            name2=None,
             contact="Jane Smith and John Doe",
-            city="Nowhere", country="US",
+            city="Nowhere",
+            country="US",
         )
-        r = (await _orch(affil, []).enrich_batch(
-            [rec], EnrichmentOptions(max_concurrency=1))).results[0]
+        r = (
+            await _orch(affil, []).enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
+        ).results[0]
 
         assert "person-unresolved" in r.flag_codes
         assert "multiple-contacts" in r.flag_codes

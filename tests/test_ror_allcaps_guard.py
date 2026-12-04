@@ -110,7 +110,10 @@ async def test_row35_hits_ror_on_the_first_pass(offline_ror) -> None:
     """End-to-end through call_ror, exactly as the orchestrator invokes it."""
     res = await call_ror(
         "BRIGHAM & WOMENS HOSP",
-        country_code="US", country="US", city="BOSTON", state="MA",
+        country_code="US",
+        country="US",
+        city="BOSTON",
+        state="MA",
     )
     assert res["matched"] is True
     assert res["ror_id"] == BWH
@@ -123,7 +126,10 @@ async def test_row35_hits_ror_on_the_first_pass(offline_ror) -> None:
 async def test_row35_is_classified_research_institution(offline_ror) -> None:
     res = await call_ror(
         "BRIGHAM & WOMENS HOSP",
-        country_code="US", country="US", city="BOSTON", state="MA",
+        country_code="US",
+        country="US",
+        city="BOSTON",
+        state="MA",
     )
     assert res["is_research_institution"] is True
     assert "healthcare" in res["org_types"]
@@ -134,7 +140,10 @@ async def test_row35_yields_a_trusted_institution_domain(offline_ror) -> None:
     """Tier 2B needs this domain to build its `site:` department query."""
     res = await call_ror(
         "BRIGHAM & WOMENS HOSP",
-        country_code="US", country="US", city="BOSTON", state="MA",
+        country_code="US",
+        country="US",
+        city="BOSTON",
+        state="MA",
     )
     assert res["domain"] == "brighamandwomens.org"
 
@@ -167,7 +176,10 @@ def test_hft_stuttgart_still_blocked_from_same_city_orgs(org_name: str) -> None:
 async def test_hft_stuttgart_still_resolves_to_the_right_org(offline_ror) -> None:
     """Row 9 keeps resolving — and to the Hochschule, not a same-city org."""
     res = await call_ror(
-        "HFT Stuttgart", country_code="DE", country="DE", city="STUTTGART",
+        "HFT Stuttgart",
+        country_code="DE",
+        country="DE",
+        city="STUTTGART",
     )
     assert res["matched"] is True
     assert "stuttgart" in (res["domain"] or "")
@@ -198,14 +210,20 @@ async def test_country_guard_still_rejects_wrong_country_for_allcaps(
     pins that the country guard is not the one, in exactly the input shape
     that now takes the new path.
     """
+
     def _org(ror_id: str, name: str, cc: str) -> dict:
         return {
             "id": ror_id,
             "names": [{"value": name, "types": ["ror_display"]}],
             "types": ["company"],
-            "locations": [{"geonames_details": {
-                "country_code": cc, "country_name": cc,
-            }}],
+            "locations": [
+                {
+                    "geonames_details": {
+                        "country_code": cc,
+                        "country_name": cc,
+                    }
+                }
+            ],
             "relationships": [],
             "links": [],
         }
@@ -214,10 +232,14 @@ async def test_country_guard_still_rejects_wrong_country_for_allcaps(
 
     def handler(request: httpx.Request) -> httpx.Response:
         if "affiliation" in request.url.params:
-            return httpx.Response(200, json={"items": [
-                {"chosen": True, "score": 1.0,
-                 "organization": _org(us_basf, "BASF", "US")},
-            ]})
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {"chosen": True, "score": 1.0, "organization": _org(us_basf, "BASF", "US")},
+                    ]
+                },
+            )
         return httpx.Response(200, json={"items": [_org(us_basf, "BASF", "US")]})
 
     real_client = httpx.AsyncClient
@@ -225,13 +247,17 @@ async def test_country_guard_still_rejects_wrong_country_for_allcaps(
     def factory(*args, **kwargs):
         kwargs.pop("verify", None)
         return real_client(
-            transport=httpx.MockTransport(handler), timeout=kwargs.get("timeout"),
+            transport=httpx.MockTransport(handler),
+            timeout=kwargs.get("timeout"),
         )
 
     monkeypatch.setattr(tier1_ror.httpx, "AsyncClient", factory)
 
     res = await call_ror(
-        "BASF SE", country_code="DE", country="Germany", city="LUDWIGSHAFEN",
+        "BASF SE",
+        country_code="DE",
+        country="Germany",
+        city="LUDWIGSHAFEN",
     )
     assert res["matched"] is False
     assert res.get("ror_id") is None
@@ -274,7 +300,10 @@ def test_fla_state_univ_still_not_matched_to_kent_state() -> None:
 async def test_fla_state_univ_still_resolves_to_florida_state(offline_ror) -> None:
     res = await call_ror(
         "FL STATE UNIV.",
-        country_code="US", country="US", city="TALLAHASSEE", state="FL",
+        country_code="US",
+        country="US",
+        city="TALLAHASSEE",
+        state="FL",
     )
     assert res["matched"] is True
     assert res["ror_id"] == FSU
@@ -293,10 +322,12 @@ def test_initialism_extraction_is_not_gated_on_case_contrast() -> None:
     """
     assert _extract_identifier_tokens("BRIGHAM & WOMENS HOSP") == {"hosp"}
 
-    jah = [{
-        "value": "James A. Haley Veterans' Hospital",
-        "types": ["ror_display", "label"],
-    }]
+    jah = [
+        {
+            "value": "James A. Haley Veterans' Hospital",
+            "types": ["ror_display", "label"],
+        }
+    ]
     assert _compute_name_score("JAH VA HOSPITAL", jah, set()) == 1.0
 
 
@@ -304,7 +335,7 @@ def test_initialism_extraction_is_not_gated_on_case_contrast() -> None:
 
 
 def test_a_digit_leading_mark_is_extracted_as_an_identifier() -> None:
-    """"3M" must survive tokenisation whole.
+    """ "3M" must survive tokenisation whole.
 
     The extractor used `_WORD_RE`, which requires a leading LETTER, so "3M"
     yielded "M" — one character, below the 2-char acronym floor — and the
@@ -316,9 +347,13 @@ def test_a_digit_leading_mark_is_extracted_as_an_identifier() -> None:
     assert _extract_identifier_tokens("Building 2020") == set()
 
 
-@pytest.mark.parametrize("candidate", [
-    "Corporate Executive Board", "Corporate Communications Group",
-])
+@pytest.mark.parametrize(
+    "candidate",
+    [
+        "Corporate Executive Board",
+        "Corporate Communications Group",
+    ],
+)
 def test_a_generic_shared_token_cannot_carry_the_match(candidate) -> None:
     """Without the guard, "3M Corporate" subset-matches on "corporate" alone.
 
@@ -355,8 +390,12 @@ def test_diagnosis_agrees_with_the_production_scorer() -> None:
     for fx in load_fixtures():
         for item in fx["response"].get("items", []):
             org = item.get("organization", item)
-            for query in ("BRIGHAM & WOMENS HOSP", "Brigham & Womens Hosp",
-                          "HFT Stuttgart", "Florida STATE University"):
+            for query in (
+                "BRIGHAM & WOMENS HOSP",
+                "Brigham & Womens Hosp",
+                "HFT Stuttgart",
+                "Florida STATE University",
+            ):
                 d = diagnose_score(query, org.get("names") or [], {"boston"})
                 assert d["agrees"], (
                     f"diagnosis {d['score']} != production {d['actual_score']} "

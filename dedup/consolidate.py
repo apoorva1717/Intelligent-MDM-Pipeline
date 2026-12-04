@@ -58,16 +58,20 @@ COMPANY_CODE_CONSOLIDATED_HEADER = "Company_Code_Consolidated"
 SALES_ORG_CONSOLIDATED_HEADER = "Sales_Org_Consolidated"
 
 INPUT_HEADERS: Tuple[str, ...] = (
-    CUSTOMER_HEADER, COMPANY_CODE_HEADER, SALES_ORG_HEADER,
+    CUSTOMER_HEADER,
+    COMPANY_CODE_HEADER,
+    SALES_ORG_HEADER,
 )
 OUTPUT_HEADERS: Tuple[str, ...] = (
-    COMPANY_CODE_CONSOLIDATED_HEADER, SALES_ORG_CONSOLIDATED_HEADER,
+    COMPANY_CODE_CONSOLIDATED_HEADER,
+    SALES_ORG_CONSOLIDATED_HEADER,
 )
 
 
 # ---------------------------------------------------------------------------
 # Cell / key normalisation
 # ---------------------------------------------------------------------------
+
 
 def cell_text(value: object) -> str:
     """A cell as trimmed text; "" for anything blank.
@@ -122,6 +126,7 @@ def consolidate_values(values: Iterable[object]) -> str:
 # Summary
 # ---------------------------------------------------------------------------
 
+
 class ConsolidationSummary(BaseModel):
     """Aggregate statistics for one consolidation run.
 
@@ -131,9 +136,7 @@ class ConsolidationSummary(BaseModel):
     passed through unchanged with both consolidated columns empty.
     """
 
-    rows_in: int = Field(
-        default=0, description="Rows received. Equals rows_out, always."
-    )
+    rows_in: int = Field(default=0, description="Rows received. Equals rows_out, always.")
     rows_out: int = Field(
         default=0,
         description=(
@@ -190,6 +193,7 @@ class ConsolidationSummary(BaseModel):
 # ---------------------------------------------------------------------------
 # The transform
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class _Group:
@@ -261,16 +265,12 @@ class Consolidation:
             rows_in=self.rows_in,
             rows_out=rows_out,
             customers=len(self._groups),
-            customers_with_no_company_code=sum(
-                1 for g in groups if not g.company_codes
-            ),
+            customers_with_no_company_code=sum(1 for g in groups if not g.company_codes),
             customers_with_multiple_company_codes=sum(
                 1 for g in groups if len(g.company_codes) > 1
             ),
             customers_with_no_sales_org=sum(1 for g in groups if not g.sales_orgs),
-            customers_with_multiple_sales_orgs=sum(
-                1 for g in groups if len(g.sales_orgs) > 1
-            ),
+            customers_with_multiple_sales_orgs=sum(1 for g in groups if len(g.sales_orgs) > 1),
             max_rows_per_customer=max((g.rows for g in groups), default=0),
             errors=self.errors,
             warnings=list(warnings),
@@ -286,9 +286,7 @@ def blank_customer_warning(errors: int) -> List[str]:
     ]
 
 
-def missing_column_warnings(
-    *, has_company_code: bool, has_sales_org: bool
-) -> List[str]:
+def missing_column_warnings(*, has_company_code: bool, has_sales_org: bool) -> List[str]:
     """A missing INPUT column is a warning, not an error: the corresponding
     consolidated column is written empty for every row."""
     warnings: List[str] = []
@@ -325,6 +323,7 @@ def batch_boundary_warning(first_key: str, last_key: str) -> List[str]:
 # ---------------------------------------------------------------------------
 # JSON transport
 # ---------------------------------------------------------------------------
+
 
 def _row_lookup(row: dict) -> Dict[str, str]:
     """Normalised key → the row's own spelling of it (first occurrence wins).
@@ -379,11 +378,13 @@ def consolidate_rows(
     state = Consolidation()
     keys: List[str] = []
     for row, lookup in zip(rows, lookups):
-        keys.append(state.observe(
-            _read(row, lookup, CUSTOMER_HEADER),
-            _read(row, lookup, COMPANY_CODE_HEADER),
-            _read(row, lookup, SALES_ORG_HEADER),
-        ))
+        keys.append(
+            state.observe(
+                _read(row, lookup, CUSTOMER_HEADER),
+                _read(row, lookup, COMPANY_CODE_HEADER),
+                _read(row, lookup, SALES_ORG_HEADER),
+            )
+        )
 
     out_rows: List[dict] = []
     for row, lookup, key in zip(rows, lookups, keys):
@@ -393,9 +394,11 @@ def consolidate_rows(
         _write(out, lookup, SALES_ORG_CONSOLIDATED_HEADER, sales_orgs)
         out_rows.append(out)
 
-    warnings = missing_column_warnings(
-        has_company_code=has_company_code, has_sales_org=has_sales_org
-    ) if rows else []
+    warnings = (
+        missing_column_warnings(has_company_code=has_company_code, has_sales_org=has_sales_org)
+        if rows
+        else []
+    )
     warnings += blank_customer_warning(state.errors)
     if warn_batch_boundary and keys:
         warnings += batch_boundary_warning(keys[0], keys[-1])
@@ -454,8 +457,7 @@ EXAMPLE_SUMMARY = {
     "max_rows_per_customer": 3,
     "errors": 0,
     "warnings": [
-        "Batch-boundary risk: customer(s) 13119338 sit at the first/last row "
-        "of this request, ..."
+        "Batch-boundary risk: customer(s) 13119338 sit at the first/last row of this request, ..."
     ],
 }
 
@@ -473,9 +475,7 @@ class ConsolidateRequest(BaseModel):
     a zeroed summary.
     """
 
-    model_config = ConfigDict(
-        json_schema_extra={"examples": [EXAMPLE_REQUEST]}
-    )
+    model_config = ConfigDict(json_schema_extra={"examples": [EXAMPLE_REQUEST]})
 
     rows: List[dict] = Field(
         default_factory=list,
@@ -496,11 +496,7 @@ class ConsolidateRequest(BaseModel):
 class ConsolidateResponse(BaseModel):
     """The same rows, in the same order, plus the two columns and a summary."""
 
-    model_config = ConfigDict(
-        json_schema_extra={
-            "examples": [EXAMPLE_RESPONSE]
-        }
-    )
+    model_config = ConfigDict(json_schema_extra={"examples": [EXAMPLE_RESPONSE]})
 
     rows: List[dict] = Field(
         default_factory=list,

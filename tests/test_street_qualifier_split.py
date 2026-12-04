@@ -14,39 +14,57 @@ import pytest
 from enrichment.address_processing import process_address, _split_location_qualifier
 
 
-@pytest.mark.parametrize("value, street, qual", [
-    ("300 TECH PARK Dr NEAR LOADING DOCK B", "300 TECH PARK Dr", "NEAR LOADING DOCK B"),
-    ("1100 COMMERCE WAY BEHIND WAREHOUSE 4", "1100 COMMERCE WAY", "BEHIND WAREHOUSE 4"),
-    ("750 INDUSTRIAL Pkwy GATE C EAST ENTRANCE", "750 INDUSTRIAL Pkwy", "GATE C EAST ENTRANCE"),
-])
+@pytest.mark.parametrize(
+    "value, street, qual",
+    [
+        ("300 TECH PARK Dr NEAR LOADING DOCK B", "300 TECH PARK Dr", "NEAR LOADING DOCK B"),
+        ("1100 COMMERCE WAY BEHIND WAREHOUSE 4", "1100 COMMERCE WAY", "BEHIND WAREHOUSE 4"),
+        ("750 INDUSTRIAL Pkwy GATE C EAST ENTRANCE", "750 INDUSTRIAL Pkwy", "GATE C EAST ENTRANCE"),
+    ],
+)
 def test_split_detector(value, street, qual):
     assert _split_location_qualifier(value) == (street, qual)
 
 
-@pytest.mark.parametrize("value", [
-    "100 Loading Dock Rd",   # "Loading Dock" is part of the street name
-    "300 Main St Suite 5",   # suite, not a location qualifier
-    "LOADING DOCK B",        # no street → handled by unloading_point
-    "300 Tech Park Dr",      # plain street
-])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "100 Loading Dock Rd",  # "Loading Dock" is part of the street name
+        "300 Main St Suite 5",  # suite, not a location qualifier
+        "LOADING DOCK B",  # no street → handled by unloading_point
+        "300 Tech Park Dr",  # plain street
+    ],
+)
 def test_no_false_split(value):
     assert _split_location_qualifier(value) is None
 
 
 def _run(s1, s2=None):
-    return asyncio.run(process_address(
-        record_id="X", name1="Acme", name2=None, name3=None,
-        street=s1, street_2=s2, street_3=None,
-        city=None, state=None, zip_code=None, country=None,
-        po_box=None, care_of_enriched=None, llm_client=None,
-    ))
+    return asyncio.run(
+        process_address(
+            record_id="X",
+            name1="Acme",
+            name2=None,
+            name3=None,
+            street=s1,
+            street_2=s2,
+            street_3=None,
+            city=None,
+            state=None,
+            zip_code=None,
+            country=None,
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
+        )
+    )
 
 
 def test_qualifier_goes_to_next_empty_street_slot():
     r = _run("300 TECH PARK Dr NEAR LOADING DOCK B")
     assert r.street_cleaned == "300 TECH PARK Dr"
     assert r.street_2_cleaned == "NEAR LOADING DOCK B"
-    assert r.unloading_point is None   # kept as a street line, not unloading
+    assert r.unloading_point is None  # kept as a street line, not unloading
 
 
 def test_qualifier_skips_occupied_slot():
@@ -70,13 +88,26 @@ def test_distribution_centre_classified_as_unloading_point():
 
 # ── Street fields left-pack (no gaps) ────────────────────────────────────────
 
+
 def _addr(street=None, street_2=None, street_3=None):
-    return asyncio.run(process_address(
-        record_id="X", name1="Acme", name2=None, name3=None,
-        street=street, street_2=street_2, street_3=street_3,
-        city=None, state=None, zip_code=None, country=None,
-        po_box=None, care_of_enriched=None, llm_client=None,
-    ))
+    return asyncio.run(
+        process_address(
+            record_id="X",
+            name1="Acme",
+            name2=None,
+            name3=None,
+            street=street,
+            street_2=street_2,
+            street_3=street_3,
+            city=None,
+            state=None,
+            zip_code=None,
+            country=None,
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
+        )
+    )
 
 
 def test_empty_street1_pulls_street2_up():

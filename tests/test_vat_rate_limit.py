@@ -144,10 +144,13 @@ class TestSearch:
         clock = Clock()
         limiter = RateLimiter(share=1.0, clock=clock, sleep=clock.sleep)
         monkeypatch.setitem(rate_limit._LIMITERS, "dep", limiter)
-        search = Script(_HTTPError(429, {"retry-after-ms": "2500"}), (json.dumps(ANSWER), [], USAGE))
+        search = Script(
+            _HTTPError(429, {"retry-after-ms": "2500"}), (json.dumps(ANSWER), [], USAGE)
+        )
         llm = VatLLM(EvidenceCache(tmp_path).namespace("vat_llm"), search=search)
-        answer = await llm.search("s", "u", reasoning_effort="low",
-                                  limits=SearchLimits(retry_backoff=0.0, model="dep"))
+        answer = await llm.search(
+            "s", "u", reasoning_effort="low", limits=SearchLimits(retry_backoff=0.0, model="dep")
+        )
         assert answer.response == ANSWER and search.calls == 2
         assert clock.slept == [2.5] and limiter.pauses == 1
         assert answer.usage["http_retries"] == 1 and answer.usage["rate_limit_wait_s"] == 2.5
@@ -157,7 +160,12 @@ class TestSearch:
         search = Script(_HTTPError(503))
         llm = VatLLM(EvidenceCache(tmp_path).namespace("vat_llm"), search=search)
         with pytest.raises(RuntimeError):
-            await llm.search("s", "u", reasoning_effort="low", limits=SearchLimits(retry_backoff=0.0, max_retries=3))
+            await llm.search(
+                "s",
+                "u",
+                reasoning_effort="low",
+                limits=SearchLimits(retry_backoff=0.0, max_retries=3),
+            )
         assert search.calls == 4
 
     @pytest.mark.asyncio
@@ -165,7 +173,9 @@ class TestSearch:
         search = Script(_HTTPError(400))
         llm = VatLLM(EvidenceCache(tmp_path).namespace("vat_llm"), search=search)
         with pytest.raises(RuntimeError):
-            await llm.search("s", "u", reasoning_effort="low", limits=SearchLimits(retry_backoff=0.0))
+            await llm.search(
+                "s", "u", reasoning_effort="low", limits=SearchLimits(retry_backoff=0.0)
+            )
         assert search.calls == 1
 
     @pytest.mark.asyncio
@@ -181,7 +191,9 @@ class TestSearch:
         cache = EvidenceCache(tmp_path).namespace("vat_llm")
         limits = SearchLimits(retry_backoff=0.0, model="dep")
         await VatLLM(cache, search=Script((json.dumps(ANSWER), [], USAGE))).search(
-            "s", "u", reasoning_effort="low", limits=limits)
+            "s", "u", reasoning_effort="low", limits=limits
+        )
         replay = await VatLLM(cache, search=Script(_HTTPError(500))).search(
-            "s", "u", reasoning_effort="low", limits=limits)
+            "s", "u", reasoning_effort="low", limits=limits
+        )
         assert replay.from_cache and replay.response == ANSWER and len(asked) == 1

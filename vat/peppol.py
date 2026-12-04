@@ -79,10 +79,10 @@ _CODE_SUFFIX_RE = re.compile(r"\s*\(\d+\)\s*$")
 
 @dataclass(frozen=True)
 class PeppolEntry:
-    vat_id: str           # DE + 9 digits
+    vat_id: str  # DE + 9 digits
     name: str
-    geo: str | None       # geoInfo: free text, often absent
-    participant: str      # 9930:de811128135
+    geo: str | None  # geoInfo: free text, often absent
+    participant: str  # 9930:de811128135
 
 
 def parse_matches(body: Any) -> list[PeppolEntry]:
@@ -113,8 +113,9 @@ def parse_matches(body: Any) -> list[PeppolEntry]:
             if (vat, name) in seen:
                 continue
             seen.add((vat, name))
-            out.append(PeppolEntry(vat, name, (entity.get("geoInfo") or None),
-                                   f"{scheme}:{value.lower()}"))
+            out.append(
+                PeppolEntry(vat, name, (entity.get("geoInfo") or None), f"{scheme}:{value.lower()}")
+            )
     return out
 
 
@@ -122,8 +123,12 @@ def search_name(name_1: str) -> str:
     """Name 1 as the search term, without a fragment SAP's 35-character cut
     left behind ("… Deutschland Gm")."""
     words = name_1.split()
-    if len(name_1.strip()) >= SAP_NAME_LIMIT - 2 and len(words) > 1 and len(words[-1]) <= 3 \
-            and parse_name(name_1, sap=True).core != parse_name(name_1).core:
+    if (
+        len(name_1.strip()) >= SAP_NAME_LIMIT - 2
+        and len(words) > 1
+        and len(words[-1]) <= 3
+        and parse_name(name_1, sap=True).core != parse_name(name_1).core
+    ):
         words = words[:-1]
     return " ".join(words)
 
@@ -132,7 +137,11 @@ class PeppolDirectory:
     """The Peppol Directory search API, through the evidence cache."""
 
     def __init__(
-        self, cache, *, enabled: bool = True, transport: httpx.AsyncBaseTransport | None = None,
+        self,
+        cache,
+        *,
+        enabled: bool = True,
+        transport: httpx.AsyncBaseTransport | None = None,
         write_failures: Any = None,
     ) -> None:
         self._store = cache.namespace(NAMESPACE)
@@ -154,10 +163,17 @@ class PeppolDirectory:
             return None
         self.network_calls += 1
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS) as client:
-                resp = await client.get(PEPPOL_SEARCH_URL, params={
-                    "name": name, "country": "DE", "rpc": MAX_RESULTS,
-                })
+            async with httpx.AsyncClient(
+                transport=self._transport, timeout=TIMEOUT_SECONDS
+            ) as client:
+                resp = await client.get(
+                    PEPPOL_SEARCH_URL,
+                    params={
+                        "name": name,
+                        "country": "DE",
+                        "rpc": MAX_RESULTS,
+                    },
+                )
             if resp.status_code != 200:
                 logger.warning("Peppol Directory answered %s for %r", resp.status_code, name)
                 return None
@@ -173,7 +189,10 @@ class PeppolDirectory:
 
 
 async def peppol_result(
-    directory: PeppolDirectory, vies: VIESClient | None, inp: LookupInput, mode: str,
+    directory: PeppolDirectory,
+    vies: VIESClient | None,
+    inp: LookupInput,
+    mode: str,
 ) -> FoundResult | None:
     """The record's entity in the Peppol Directory, judged like a page: the
     entry's name must be the record's exact entity; its geoInfo is the
@@ -188,13 +207,15 @@ async def peppol_result(
         verdict = name_match(entry.name, inp.names)
         if verdict.match != NAME_EXACT:
             continue
-        level, parts = address_match(entry.geo or "", inp.street, inp.house_number,
-                                     inp.postal_code, inp.city)
+        level, parts = address_match(
+            entry.geo or "", inp.street, inp.house_number, inp.postal_code, inp.city
+        )
         judged.append((entry, verdict, level, parts))
     if not judged:
         return None
     entry, verdict, level, parts = min(
-        judged, key=lambda j: (ADDRESS_LEVELS.index(j[2]), len(j[1].issues)))
+        judged, key=lambda j: (ADDRESS_LEVELS.index(j[2]), len(j[1].issues))
+    )
     flags = [PEPPOL_FLAG, f"PEPPOL_PARTICIPANT:{entry.participant}"]
     if entry.participant.startswith(LEITWEG_SCHEME + ":"):
         flags.append(LEITWEG_FLAG)
@@ -204,8 +225,9 @@ async def peppol_result(
         flags.append(f"{CONFLICTING_SOURCES}:{','.join(values)}")
     issues = list(verdict.issues)
     if LEGAL_FORM_MISSING_IN_SAP in issues and any(
-            parse_name(e.name).core == verdict.core and parse_name(e.name).form != verdict.page_form
-            for e in entries):
+        parse_name(e.name).core == verdict.core and parse_name(e.name).form != verdict.page_form
+        for e in entries
+    ):
         issues.append(SISTER_ENTITY_ON_PAGE)
 
     fmt = assess_format(entry.vat_id, "DE")
@@ -217,19 +239,31 @@ async def peppol_result(
         answer = await vies.check(fmt)
         if answer.error_code:
             flags.append(f"VIES:{answer.error_code}")
-        status = FOUND_VERIFIED if answer.status == VALID else f"{FOUND_UNVERIFIED}:VIES_{answer.status}"
+        status = (
+            FOUND_VERIFIED if answer.status == VALID else f"{FOUND_UNVERIFIED}:VIES_{answer.status}"
+        )
         validation = answer.status if answer.status in (VALID, INVALID) else VALIDATION_UNAVAILABLE
         date = answer.request_date
     evidence = f"Peppol participant {entry.participant}: {entry.name}"
     if entry.geo:
         evidence += f" ({entry.geo})"
     return FoundResult(
-        mode, status, value=fmt.normalized or entry.vat_id,
+        mode,
+        status,
+        value=fmt.normalized or entry.vat_id,
         source_url=PEPPOL_PARTICIPANT_URL.format(pid=entry.participant),
-        attributed_to=entry.name, evidence=evidence, date=today(), flags=tuple(flags),
-        source_type=SOURCE_PEPPOL_DIRECTORY, page_title="Peppol Directory",
-        published_address=entry.geo, name_match=verdict.match, address_match=level,
+        attributed_to=entry.name,
+        evidence=evidence,
+        date=today(),
+        flags=tuple(flags),
+        source_type=SOURCE_PEPPOL_DIRECTORY,
+        page_title="Peppol Directory",
+        published_address=entry.geo,
+        name_match=verdict.match,
+        address_match=level,
         match_score=match_score(verdict.match, {**parts, "domain": None, "register": None}),
-        validation_status=validation, validation_date=date, issues=tuple(issues),
+        validation_status=validation,
+        validation_date=date,
+        issues=tuple(issues),
         address_text=entry.geo,
     )

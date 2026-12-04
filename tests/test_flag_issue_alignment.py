@@ -56,6 +56,7 @@ from tests.conftest import seed
 # Harness
 # ---------------------------------------------------------------------------
 
+
 def _issues(record: Any) -> list[str]:
     """The Issue-Catalogue codes an audit of *record*'s output row produces.
 
@@ -67,7 +68,8 @@ def _issues(record: Any) -> list[str]:
     from one half to the other in memory.
     """
     read = (
-        record.get if callable(getattr(record, "get", None))
+        record.get
+        if callable(getattr(record, "get", None))
         else (lambda field, default=None: getattr(record, field, default))
     )
     headers = list(RESPONSE_COLUMNS.values())
@@ -88,15 +90,20 @@ def _input_retained(name1: str, **fields: Any) -> dict:
     ``input:low`` the way a live one does and the flag follows from the
     provenance rather than from anything this fixture states.
     """
-    result = _init_result(EnrichmentRecord(
-        record_id="R1", country="US", name1=name1,
-        **{k: v for k, v in fields.items() if not k.startswith("_")},
-    ))
+    result = _init_result(
+        EnrichmentRecord(
+            record_id="R1",
+            country="US",
+            name1=name1,
+            **{k: v for k, v in fields.items() if not k.startswith("_")},
+        )
+    )
     seed(
         result,
         deterministic_evidence(
             "tier2:company-canonical-failed-passthrough",
-            producer="input", tier=1,
+            producer="input",
+            tier=1,
         ),
         name1_enriched=name1,
     )
@@ -110,6 +117,7 @@ def _input_retained(name1: str, **fields: Any) -> dict:
 # ---------------------------------------------------------------------------
 # G8 — the derived low
 # ---------------------------------------------------------------------------
+
 
 class TestTheDerivedLowReachesTheCatalogue:
     """`low-confidence-unchanged` -> `G7-UNCHANGED-001`, through `Flag Codes`.
@@ -152,20 +160,26 @@ class TestTheDerivedLowReachesTheCatalogue:
         # one company two ways, so the group converges on the modal spelling
         # and the odd one out is rewritten.
         tampa = {
-            "street_cleaned": "500 Bayshore Blvd", "postal_code": "33602",
-            "city": "Tampa", "country_region_key": "US",
+            "street_cleaned": "500 Bayshore Blvd",
+            "postal_code": "33602",
+            "city": "Tampa",
+            "country_region_key": "US",
         }
         rows = [
             EnrichmentResult(
-                record_id="r15", name1_enriched="Coastal Diagnostics, Inc.",
+                record_id="r15",
+                name1_enriched="Coastal Diagnostics, Inc.",
                 **tampa,
             ),
             EnrichmentResult(
-                record_id="r16", name1_enriched="Coastal Diagnostics",
-                **tampa, **flags.render({}, low_confidence=["name1"]),
+                record_id="r16",
+                name1_enriched="Coastal Diagnostics",
+                **tampa,
+                **flags.render({}, low_confidence=["name1"]),
             ),
             EnrichmentResult(
-                record_id="r17", name1_enriched="Coastal Diagnostics, Inc.",
+                record_id="r17",
+                name1_enriched="Coastal Diagnostics, Inc.",
                 **tampa,
             ),
         ]
@@ -185,23 +199,29 @@ class TestTheDerivedLowReachesTheCatalogue:
         """Name 1 settled by GLEIF, Name 2 supplied and left alone — so the
         department slot is the only thing on the record that could carry a
         doubt."""
-        result = _init_result(EnrichmentRecord(
-            record_id="R1", country="US", name1="Chemspeed Technologies Inc",
-            name2=name2,
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="R1",
+                country="US",
+                name1="Chemspeed Technologies Inc",
+                name2=name2,
+            )
+        )
         seed(
-            result, registry_evidence("gleif", "529900ESWZRHXOW27Z37"),
+            result,
+            registry_evidence("gleif", "529900ESWZRHXOW27Z37"),
             name1_enriched="Chemspeed Technologies Inc",
             lei_id="529900ESWZRHXOW27Z37",
         )
         seed(
-            result, deterministic_evidence("passthrough"),
+            result,
+            deterministic_evidence("passthrough"),
             name2_enriched=name2,
         )
         return finalise(result, time.monotonic())
 
     def test_an_admin_desk_left_as_supplied_carries_neither(self):
-        """"Accounts Payable" has no canonical form to establish, so the
+        """ "Accounts Payable" has no canonical form to establish, so the
         derived low declines it — and the code and the issue decline with it.
         The exemption is `name2_needs_no_verification`, which is the same
         predicate the search-term derivation and the department-domain probe
@@ -233,6 +253,7 @@ class TestTheDerivedLowReachesTheCatalogue:
 # G7 — a value the pipeline wrote
 # ---------------------------------------------------------------------------
 
+
 class TestTheContactDerivedDepartment:
     """`dept-via-contact` -> `G6-CONFIRM-001`, saying the same sentence.
 
@@ -244,17 +265,23 @@ class TestTheContactDerivedDepartment:
 
     @staticmethod
     def _via_contact():
-        result = _init_result(EnrichmentRecord(
-            record_id="R1", country="US", name1="Stanford University",
-            contact="Dr Paul Gaurav Nalam",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="R1",
+                country="US",
+                name1="Stanford University",
+                contact="Dr Paul Gaurav Nalam",
+            )
+        )
         seed(
-            result, registry_evidence("ror", "https://ror.org/00f54p054"),
+            result,
+            registry_evidence("ror", "https://ror.org/00f54p054"),
             name1_enriched="Stanford University",
             ror_id="https://ror.org/00f54p054",
         )
         seed(
-            result, deterministic_evidence("tier2a"),
+            result,
+            deterministic_evidence("tier2a"),
             name2_enriched="Department of Neurosurgery",
         )
         seed(result, _ev_dept_via_person=True, contact_used=True)
@@ -281,9 +308,7 @@ class TestTheContactDerivedDepartment:
     def test_the_lab_path_keeps_its_own_prose(self):
         """The other half of the split: `dept-via-lab` is now lab-only and
         says what it always said about a parent inferred from a lab's page."""
-        assert flags.render({flags.DEPT_VIA_LAB: {"name2", "name3"}})[
-            "flag_reason"
-        ] == (
+        assert flags.render({flags.DEPT_VIA_LAB: {"name2", "name3"}})["flag_reason"] == (
             "Name 2 and Name 3: parent department was inferred from the lab's "
             "own page, not read from a stated department — confirm the "
             "department is the right parent for this lab"
@@ -303,17 +328,23 @@ class TestTheTwoCodesThatWereMappedToNothing:
         """Preprocessing MOVED the value into the slot it ships in. That is a
         write nothing vouched for, which is what `G6-CONFIRM-001` is: confirm
         a value the pipeline wrote."""
-        result = _init_result(EnrichmentRecord(
-            record_id="R1", country="US", name1="Harbor-UCLA Medical Center",
-            street2="Supply Chain Oper. Warehouse",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="R1",
+                country="US",
+                name1="Harbor-UCLA Medical Center",
+                street2="Supply Chain Oper. Warehouse",
+            )
+        )
         seed(
-            result, registry_evidence("ror", "https://ror.org/05h4zj272"),
+            result,
+            registry_evidence("ror", "https://ror.org/05h4zj272"),
             name1_enriched="Harbor-UCLA Medical Center",
             ror_id="https://ror.org/05h4zj272",
         )
         seed(
-            result, deterministic_evidence("passthrough"),
+            result,
+            deterministic_evidence("passthrough"),
             name2_enriched="Supply Chain Oper. Warehouse",
         )
         seed(result, _slot_origin={"name2": "preprocess:street"})
@@ -328,21 +359,29 @@ class TestTheTwoCodesThatWereMappedToNothing:
         location the record is FOR — one is a site someone typed into a name
         column, the other is where the mail goes — which is exactly the
         `G3-NAME-006` case."""
-        result = _init_result(EnrichmentRecord(
-            record_id="13348125", country="US", name1="Veracyte Inc",
-            city="Pine Brook", region="NJ",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="13348125",
+                country="US",
+                name1="Veracyte Inc",
+                city="Pine Brook",
+                region="NJ",
+            )
+        )
         # The real row carried an LEI: the entity is settled, and the only
         # question left is which of the two places the record is for.
         seed(
-            result, registry_evidence("gleif", "529900ESWZRHXOW27Z37"),
+            result,
+            registry_evidence("gleif", "529900ESWZRHXOW27Z37"),
             name1_enriched="Veracyte, Inc.",
             lei_id="529900ESWZRHXOW27Z37",
         )
-        seed(result, _ev_name_site_conflict=(
-            "Name 2 states South San Francisco, CA; "
-            "record says Pine Brook, NJ"
-        ))
+        seed(
+            result,
+            _ev_name_site_conflict=(
+                "Name 2 states South San Francisco, CA; record says Pine Brook, NJ"
+            ),
+        )
         out = finalise(result, time.monotonic())
 
         assert flags.NAME_STATES_ANOTHER_SITE in out["flag_codes"]
@@ -353,6 +392,7 @@ class TestTheTwoCodesThatWereMappedToNothing:
 # ---------------------------------------------------------------------------
 # The join itself
 # ---------------------------------------------------------------------------
+
 
 class TestEveryFlagCodeIsAccountedFor:
     """A code is either mapped to a catalogue code or declared unmapped.
@@ -397,6 +437,11 @@ class TestEveryFlagCodeIsAccountedFor:
         joined them on 2026-09-07. Four of the seven have a content detector
         as well; `G3-NAME-006` is reachable only from here."""
         assert set(FLAG_CODE_ISSUES.values()) == {
-            "G1-NAME-013", "G3-CONTACT-007", "G3-CONTACT-010", "G3-NAME-006",
-            "G4-NAME-015", "G6-CONFIRM-001", "G7-UNCHANGED-001",
+            "G1-NAME-013",
+            "G3-CONTACT-007",
+            "G3-CONTACT-010",
+            "G3-NAME-006",
+            "G4-NAME-015",
+            "G6-CONFIRM-001",
+            "G7-UNCHANGED-001",
         }

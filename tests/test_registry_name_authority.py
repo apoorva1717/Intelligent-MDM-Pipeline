@@ -61,6 +61,7 @@ from utils.text_utils import _ABBREV_MAP, expand_abbreviations
 # Harness
 # ---------------------------------------------------------------------------
 
+
 class _NoSearch:
     async def search(self, q, num_results=5, *, country=None):
         return []
@@ -87,8 +88,9 @@ class _StubROR:
         self.matches = matches
         self.queries: list[str] = []
 
-    async def call(self, name, country_code=None, country=None,
-                   city=None, state=None, **_ctx) -> dict[str, Any]:
+    async def call(
+        self, name, country_code=None, country=None, city=None, state=None, **_ctx
+    ) -> dict[str, Any]:
         self.queries.append(name)
         hit = self.matches.get(name.strip().lower())
         if hit is None:
@@ -113,13 +115,16 @@ def _ror_org(**kw: Any) -> dict[str, Any]:
 
 def _orch(ror_client, lei_client=None):
     st = Settings()
-    return Orchestrator(st, mock_clients={
-        "ror": ror_client,
-        "lei": lei_client if lei_client is not None else MockLEIClient(st),
-        "search": _NoSearch(),
-        "page_fetcher": MockPageFetcher(),
-        "llm": _EmptyLLM(),
-    })
+    return Orchestrator(
+        st,
+        mock_clients={
+            "ror": ror_client,
+            "lei": lei_client if lei_client is not None else MockLEIClient(st),
+            "search": _NoSearch(),
+            "page_fetcher": MockPageFetcher(),
+            "llm": _EmptyLLM(),
+        },
+    )
 
 
 async def _run(orch, **record_kw):
@@ -132,6 +137,7 @@ async def _run(orch, **record_kw):
 # Defect A — the verified match must write the official name
 # ---------------------------------------------------------------------------
 
+
 class TestVerifiedMatchWritesOfficialName:
     @pytest.mark.asyncio
     async def test_row_27_mayo_clinic_fla(self):
@@ -139,8 +145,7 @@ class TestVerifiedMatchWritesOfficialName:
         FLA". "FLA" reads as a distinctive token that ROR's "Mayo Clinic in
         Florida" drops, which is what the removed gate keyed on."""
         ror = _StubROR({"mayo clinic fla": _ror_org()})
-        r = await _run(_orch(ror), name1="Mayo Clinic FLA",
-                       city="Jacksonville", state="Florida")
+        r = await _run(_orch(ror), name1="Mayo Clinic FLA", city="Jacksonville", state="Florida")
         assert r.ror_id == "https://ror.org/03zzw1w08"
         assert r.name1_enriched == "Mayo Clinic in Florida"
 
@@ -151,9 +156,13 @@ class TestVerifiedMatchWritesOfficialName:
             ("Mayo Clinic FLA", "Mayo Clinic in Florida", True),
             ("Mayo Clinic in Florida", "Mayo Clinic in Florida", False),
         ]:
-            result = _init_result(EnrichmentRecord(
-                record_id="t", name1=original, country="US",
-            ))
+            result = _init_result(
+                EnrichmentRecord(
+                    record_id="t",
+                    name1=original,
+                    country="US",
+                )
+            )
             seed(result, name1_enriched=official)
             result["_registry_name_fields"] = {"name1"}
             out = finalise(result, time.monotonic())
@@ -188,13 +197,19 @@ class TestVerifiedMatchWritesOfficialName:
         ``test_parent_acronym_is_expanded_not_dropped`` below: a qualifier is
         the registry's to overwrite, an owning organisation is not.
         """
-        ror = _StubROR({"mayo clinic jacksonville": _ror_org(
-            ror_id="https://ror.org/02d2m2044",
-            official_name="Mayo Clinic in Florida",
-            domain="mayoclinic.org", website="https://www.mayoclinic.org",
-        )})
-        r = await _run(_orch(ror), name1="Mayo Clinic Jacksonville",
-                       city="Jacksonville", state="Florida")
+        ror = _StubROR(
+            {
+                "mayo clinic jacksonville": _ror_org(
+                    ror_id="https://ror.org/02d2m2044",
+                    official_name="Mayo Clinic in Florida",
+                    domain="mayoclinic.org",
+                    website="https://www.mayoclinic.org",
+                )
+            }
+        )
+        r = await _run(
+            _orch(ror), name1="Mayo Clinic Jacksonville", city="Jacksonville", state="Florida"
+        )
         assert r.ror_id == "https://ror.org/02d2m2044"
         assert r.name1_enriched == "Mayo Clinic in Florida"
 
@@ -211,13 +226,22 @@ class TestVerifiedMatchWritesOfficialName:
         slots precisely so both can ship. Preprocessing performs the split, so
         ROR is queried with the organisation and never sees the compound.
         """
-        ror = _StubROR({"united states department of agriculture": _ror_org(
-            ror_id="https://ror.org/01na82s61",
-            official_name="United States Department of Agriculture",
-            domain="usda.gov", website="https://www.usda.gov",
-        )})
-        r = await _run(_orch(ror), name1="USDA Agricultural Research Service",
-                       city="Beltsville", state="Maryland")
+        ror = _StubROR(
+            {
+                "united states department of agriculture": _ror_org(
+                    ror_id="https://ror.org/01na82s61",
+                    official_name="United States Department of Agriculture",
+                    domain="usda.gov",
+                    website="https://www.usda.gov",
+                )
+            }
+        )
+        r = await _run(
+            _orch(ror),
+            name1="USDA Agricultural Research Service",
+            city="Beltsville",
+            state="Maryland",
+        )
         assert r.ror_id == "https://ror.org/01na82s61"
         assert r.name1_enriched == "United States Department of Agriculture"
         assert r.name2_enriched == "Agricultural Research Service"
@@ -228,18 +252,33 @@ class TestVerifiedMatchWritesOfficialName:
         on the name1 path."""
         cases = [
             ("Mayo Clinic FLA", _ror_org()),
-            ("FL State Univ", _ror_org(
-                ror_id="https://ror.org/05g3dte14",
-                official_name="Florida State University",
-                domain="fsu.edu", website="https://www.fsu.edu")),
-            ("GA Tech", _ror_org(
-                ror_id="https://ror.org/01zkghx44",
-                official_name="Georgia Institute of Technology",
-                domain="gatech.edu", website="https://www.gatech.edu")),
-            ("Universitat Stuttgart", _ror_org(
-                ror_id="https://ror.org/04vnq7t77",
-                official_name="University of Stuttgart",
-                domain="uni-stuttgart.de", website="https://www.uni-stuttgart.de")),
+            (
+                "FL State Univ",
+                _ror_org(
+                    ror_id="https://ror.org/05g3dte14",
+                    official_name="Florida State University",
+                    domain="fsu.edu",
+                    website="https://www.fsu.edu",
+                ),
+            ),
+            (
+                "GA Tech",
+                _ror_org(
+                    ror_id="https://ror.org/01zkghx44",
+                    official_name="Georgia Institute of Technology",
+                    domain="gatech.edu",
+                    website="https://www.gatech.edu",
+                ),
+            ),
+            (
+                "Universitat Stuttgart",
+                _ror_org(
+                    ror_id="https://ror.org/04vnq7t77",
+                    official_name="University of Stuttgart",
+                    domain="uni-stuttgart.de",
+                    website="https://www.uni-stuttgart.de",
+                ),
+            ),
         ]
         for name1, org in cases:
             r = await _run(_orch(_StubROR({name1.lower(): org})), name1=name1)
@@ -251,22 +290,31 @@ class TestVerifiedMatchWritesOfficialName:
         """Defect A's second form. ROR misses the SAP spelling, a later tier
         produces the corrected name, and the Fix 2 retry resolves it — the
         retry must attach the name as well as the identifier."""
-        ror = _StubROR({"massachusetts institute of technology": _ror_org(
-            ror_id="https://ror.org/042nb2s44",
-            official_name="Massachusetts Institute of Technology",
-            domain="mit.edu", website="https://web.mit.edu",
-        )})
-        result = _init_result(EnrichmentRecord(
-            record_id="t", name1="MASSACHUSETTS INSITUTE OF TECHNOLOGY",
-            country="US",
-        ))
+        ror = _StubROR(
+            {
+                "massachusetts institute of technology": _ror_org(
+                    ror_id="https://ror.org/042nb2s44",
+                    official_name="Massachusetts Institute of Technology",
+                    domain="mit.edu",
+                    website="https://web.mit.edu",
+                )
+            }
+        )
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="t",
+                name1="MASSACHUSETTS INSITUTE OF TECHNOLOGY",
+                country="US",
+            )
+        )
         # State the pipeline reaches after a ROR miss + LLM canonicalisation.
         result["_tier1_query_name"] = "MASSACHUSETTS INSITUTE OF TECHNOLOGY"
         result["_tier1_country_code"] = "US"
         seed(result, name1_enriched="Massachusetts Institute of Technology")
         orch = _orch(ror)
         await orch._retry_tier1_after_canonicalisation(
-            EnrichmentRecord(record_id="t", country="US"), result,
+            EnrichmentRecord(record_id="t", country="US"),
+            result,
         )
         assert result["ror_id"] == "https://ror.org/042nb2s44"
         assert result["name1_enriched"] == "Massachusetts Institute of Technology"
@@ -285,16 +333,22 @@ class TestRegistryNamesOnEveryWritePath:
         is a "<Unit> of X" construction, registry-sourced or not; that rule
         predates this fix and is unchanged. "Grp" is a granular unit, which UC
         5 leaves verbatim, so this probe isolates the expansion pass.)"""
-        ror = _StubROR({"massachusetts institute of technology": _ror_org(
-            ror_id="https://ror.org/042nb2s44",
-            official_name="Massachusetts Institute of Technology",
-            domain="mit.edu", website="https://web.mit.edu",
-            children=[{"name": "Kavli Nanoscience Grp",
-                       "id": "https://ror.org/fakekavli"}],
-        )})
+        ror = _StubROR(
+            {
+                "massachusetts institute of technology": _ror_org(
+                    ror_id="https://ror.org/042nb2s44",
+                    official_name="Massachusetts Institute of Technology",
+                    domain="mit.edu",
+                    website="https://web.mit.edu",
+                    children=[{"name": "Kavli Nanoscience Grp", "id": "https://ror.org/fakekavli"}],
+                )
+            }
+        )
         r = await _run(
-            _orch(ror), name1="Massachusetts Institute of Technology",
-            name2="Kavli Nanoscience Grp", city="Cambridge",
+            _orch(ror),
+            name1="Massachusetts Institute of Technology",
+            name2="Kavli Nanoscience Grp",
+            city="Cambridge",
         )
         assert r.name2_enriched == "Kavli Nanoscience Grp"
 
@@ -319,22 +373,29 @@ class TestRegistryNamesOnEveryWritePath:
         assert out["name1_enriched"] == "Cardinal Research Group"
 
 
-
 # ---------------------------------------------------------------------------
 # Defect B — abbreviations in output names
 # ---------------------------------------------------------------------------
 
+
 class TestOutputNameExpansion:
-    @pytest.mark.parametrize("original,expected", [
-        # Rows 40 and 46: organisations with no registry entry. No registry
-        # will ever supply these names, so expansion is the only mechanism.
-        ("Cardinal Research GRP", "Cardinal Research Group"),
-        ("Coastal Analytical Svcs", "Coastal Analytical Services"),
-    ])
+    @pytest.mark.parametrize(
+        "original,expected",
+        [
+            # Rows 40 and 46: organisations with no registry entry. No registry
+            # will ever supply these names, so expansion is the only mechanism.
+            ("Cardinal Research GRP", "Cardinal Research Group"),
+            ("Coastal Analytical Svcs", "Coastal Analytical Services"),
+        ],
+    )
     def test_unregistered_org_names_are_expanded(self, original, expected):
-        result = _init_result(EnrichmentRecord(
-            record_id="t", name1=original, country="US",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="t",
+                name1=original,
+                country="US",
+            )
+        )
         seed(result, name1_enriched=original)
         out = finalise(result, time.monotonic())
         assert out["name1_enriched"] == expected
@@ -380,11 +441,16 @@ class TestOutputNameExpansion:
         """End-to-end: the registry marker travels from the write to
         finalisation, so an official name containing an expandable token
         ships verbatim."""
-        ror = _StubROR({"inst pasteur": _ror_org(
-            ror_id="https://ror.org/0495fxg12",
-            official_name="Inst Pasteur",
-            domain="pasteur.fr", website="https://www.pasteur.fr",
-        )})
+        ror = _StubROR(
+            {
+                "inst pasteur": _ror_org(
+                    ror_id="https://ror.org/0495fxg12",
+                    official_name="Inst Pasteur",
+                    domain="pasteur.fr",
+                    website="https://www.pasteur.fr",
+                )
+            }
+        )
         r = await _run(_orch(ror), name1="Inst Pasteur")
         assert r.name1_enriched == "Inst Pasteur"
 
@@ -392,6 +458,7 @@ class TestOutputNameExpansion:
 # ---------------------------------------------------------------------------
 # Separation of the two layers
 # ---------------------------------------------------------------------------
+
 
 class TestRORLocalMapsStayRORLocal:
     @pytest.mark.parametrize("key", sorted(_INSTITUTION_ACRONYMS))
@@ -423,48 +490,59 @@ class TestRORLocalMapsStayRORLocal:
     async def test_hft_stuttgart_outputs_rors_name_not_the_local_expansion(self):
         """The acronym map got the record to resolve; it must not appear in
         the output. What ships is ROR's official name."""
-        ror = _StubROR({"hft stuttgart": _ror_org(
-            ror_id="https://ror.org/00hnhm792",
-            official_name="Hochschule für Technik Stuttgart",
-            domain="hft-stuttgart.de", website="https://www.hft-stuttgart.de",
-            country="Germany",
-        )})
+        ror = _StubROR(
+            {
+                "hft stuttgart": _ror_org(
+                    ror_id="https://ror.org/00hnhm792",
+                    official_name="Hochschule für Technik Stuttgart",
+                    domain="hft-stuttgart.de",
+                    website="https://www.hft-stuttgart.de",
+                    country="Germany",
+                )
+            }
+        )
         r = await _run(_orch(ror), name1="HFT Stuttgart", city="Stuttgart")
         assert r.name1_enriched == "Hochschule für Technik Stuttgart"
 
 
 class TestBoundedTwoLetterPostalExpansion:
-    @pytest.mark.parametrize("query,expected", [
-        ("FL State Univ", "Florida State Univ"),
-        ("FL State University", "Florida State University"),
-        ("IN State Univ", "Indiana State Univ"),
-        ("OR State Univ", "Oregon State Univ"),
-        ("TX Tech", "Texas Tech"),
-        ("VA Tech", "Virginia Tech"),
-        ("NJ Institute of Technology", "New Jersey Institute of Technology"),
-    ])
+    @pytest.mark.parametrize(
+        "query,expected",
+        [
+            ("FL State Univ", "Florida State Univ"),
+            ("FL State University", "Florida State University"),
+            ("IN State Univ", "Indiana State Univ"),
+            ("OR State Univ", "Oregon State Univ"),
+            ("TX Tech", "Texas Tech"),
+            ("VA Tech", "Virginia Tech"),
+            ("NJ Institute of Technology", "New Jersey Institute of Technology"),
+        ],
+    )
     def test_fires_inside_the_bounded_contexts(self, query, expected):
         assert _expand_state_abbrevs(query) == expected
 
-    @pytest.mark.parametrize("query", [
-        # The README collision the general exclusion exists for.
-        "IN Laboratories",
-        "OR Diagnostics",
-        "DE Instruments",
-        "ME Analytical Services",
-        "CA Biosciences",
-        "FL Holdings",
-        # Bare code, no following context at all.
-        "OR",
-        # Right words, wrong order — the code must immediately precede them.
-        "State Univ of IN",
-    ])
+    @pytest.mark.parametrize(
+        "query",
+        [
+            # The README collision the general exclusion exists for.
+            "IN Laboratories",
+            "OR Diagnostics",
+            "DE Instruments",
+            "ME Analytical Services",
+            "CA Biosciences",
+            "FL Holdings",
+            # Bare code, no following context at all.
+            "OR",
+            # Right words, wrong order — the code must immediately precede them.
+            "State Univ of IN",
+        ],
+    )
     def test_does_not_fire_outside_them(self, query):
         assert _expand_state_abbrevs(query) == query
 
     @pytest.mark.parametrize("query", ["Hi Tech Solutions", "In Tech Partners"])
     def test_wordlike_codes_are_held_back_from_the_tech_contexts(self, query):
-        """"HI"/"IN" are real postal codes AND ordinary words. "Hi Tech" is a
+        """ "HI"/"IN" are real postal codes AND ordinary words. "Hi Tech" is a
         company name, so the Tech contexts exclude them — while "Hi State
         University", which names nothing, stays permitted."""
         assert _expand_state_abbrevs(query) == query
@@ -476,12 +554,10 @@ class TestBoundedTwoLetterPostalExpansion:
         owned by _INSTITUTION_ACRONYMS, which expands it to the exact official
         name on the affiliation retry."""
         assert _expand_state_abbrevs("GA Tech") == "GA Tech"
-        assert _expand_institution_acronyms("GA Tech") == (
-            "Georgia Institute of Technology"
-        )
+        assert _expand_institution_acronyms("GA Tech") == ("Georgia Institute of Technology")
 
     def test_fla_resolves_row_27s_query(self):
-        """"FLA" is already a key of the three-to-five letter map, so row 27's
+        """ "FLA" is already a key of the three-to-five letter map, so row 27's
         ROR query carried the distinctive geographic token all along — the
         failure was on the write, not the lookup."""
         assert _expand_state_abbrevs("Mayo Clinic FLA") == "Mayo Clinic Florida"

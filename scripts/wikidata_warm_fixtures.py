@@ -35,8 +35,9 @@ sys.path.insert(0, str(_ROOT))
 async def _main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("input", help="Input XLSX (SAP columns).")
-    ap.add_argument("--pause", type=float, default=2.0,
-                    help="Seconds between live requests (default 2).")
+    ap.add_argument(
+        "--pause", type=float, default=2.0, help="Seconds between live requests (default 2)."
+    )
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
 
@@ -65,15 +66,24 @@ async def _main() -> None:
             continue
         # The same cleanup Tier 1 applies before it queries, so the fixture is
         # keyed on the string the lane will actually ask for.
-        query = strip_address_fragments(
-            name, street=record.street, city=record.city,
-            state=record.state, zip_code=record.zip,
-        ) or name
+        query = (
+            strip_address_fragments(
+                name,
+                street=record.street,
+                city=record.city,
+                state=record.state,
+                zip_code=record.zip,
+            )
+            or name
+        )
         before = client.calls
         try:
             outcome = await resolve(
-                record_id=record.record_id or "-", name=query,
-                city=record.city, region=record.state, client=client,
+                record_id=record.record_id or "-",
+                name=query,
+                city=record.city,
+                region=record.state,
+                client=client,
                 threshold=settings.lei_name_match_threshold,
             )
         except Exception as exc:  # noqa: BLE001 — warming must not abort
@@ -86,8 +96,7 @@ async def _main() -> None:
             print(f"  {query[:50]:50s} {outcome.outcome:12s} ({spent} calls)")
             time.sleep(args.pause)
 
-    print(f"\n{warmed} queries warmed, {live} needed the network, "
-          f"{client.calls} live calls total")
+    print(f"\n{warmed} queries warmed, {live} needed the network, {client.calls} live calls total")
 
 
 if __name__ == "__main__":

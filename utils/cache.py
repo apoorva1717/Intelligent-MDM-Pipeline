@@ -115,7 +115,8 @@ FROZEN_MISS = "evidence-unavailable-frozen"
 #: the alternative is a ``record_id`` argument on every cache read in the
 #: codebase for the sake of one diagnostic line.
 current_record_id: ContextVar[Optional[str]] = ContextVar(
-    "current_record_id", default=None,
+    "current_record_id",
+    default=None,
 )
 
 # Key type shared by the ROR and LEI namespaces. Spelled with typing.Tuple
@@ -210,17 +211,25 @@ def llm_disk_key(
     That identifies the TEMPLATE; this has to identify the rendered prompt,
     because two records put different values through the same template.
     """
-    material = "␟".join([
-        deployment, api_version, f"{temperature!r}", f"{top_p!r}",
-        "none" if seed is None else str(seed), str(max_tokens),
-        system_prompt, user_prompt,
-    ])
+    material = "␟".join(
+        [
+            deployment,
+            api_version,
+            f"{temperature!r}",
+            f"{top_p!r}",
+            "none" if seed is None else str(seed),
+            str(max_tokens),
+            system_prompt,
+            user_prompt,
+        ]
+    )
     return "llm:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
 # ---------------------------------------------------------------------------
 # The disk store
 # ---------------------------------------------------------------------------
+
 
 def _today() -> str:
     return datetime.now(timezone.utc).date().isoformat()
@@ -443,6 +452,7 @@ PageCache = DiskCache
 # The store registry — one directory, one frozen switch
 # ---------------------------------------------------------------------------
 
+
 class EvidenceCache:
     """Every namespace's :class:`DiskCache`, under one root and one switch.
 
@@ -624,11 +634,11 @@ def build_evidence_cache(settings: Any) -> EvidenceCache:
 # SERP
 # ---------------------------------------------------------------------------
 
+
 def _serp_to_json(results: Any) -> Any:
     """SERP results → JSON. ``SearchResult`` is a plain dataclass."""
     return [
-        {"title": r.title, "url": r.url, "snippet": r.snippet}
-        if not isinstance(r, dict) else r
+        {"title": r.title, "url": r.url, "snippet": r.snippet} if not isinstance(r, dict) else r
         for r in (results or ())
     ]
 
@@ -697,6 +707,7 @@ def _serp_geo_enabled() -> bool:
     """
     try:
         from config import get_settings  # local — utils must not import config
+
         return bool(get_settings().serp_country_localisation_enabled)
     except Exception:  # noqa: BLE001
         return True

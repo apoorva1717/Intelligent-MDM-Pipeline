@@ -117,7 +117,8 @@ def _agrees(a: str, b: str, threshold: float) -> bool:
 
 
 def apply_cross_source_gate(
-    result: Any, threshold: float,
+    result: Any,
+    threshold: float,
 ) -> dict[str, Any] | None:
     """Reconcile the identities on *result*. Returns the action taken, or None.
 
@@ -138,10 +139,7 @@ def apply_cross_source_gate(
     if len(present) < 2:
         return None
 
-    registry_conflict = (
-        ror_name and gleif_name
-        and not _agrees(ror_name, gleif_name, threshold)
-    )
+    registry_conflict = ror_name and gleif_name and not _agrees(ror_name, gleif_name, threshold)
 
     if ror_name and gleif_name and not registry_conflict:
         # Fix 3 — the OTHER outcome of the same comparison, and the one this
@@ -161,36 +159,52 @@ def apply_cross_source_gate(
         # branch it is the register of legal entities, and ROR is a research
         # registry that happens to also carry companies.
         ror_fit = _name_match_score(record_name, ror_name) if record_name else 0.0
-        gleif_fit = (
-            _name_match_score(record_name, gleif_name) if record_name else 0.0
-        )
+        gleif_fit = _name_match_score(record_name, gleif_name) if record_name else 0.0
         if ror_fit > gleif_fit:
             return _resolve(
-                result, keep="ROR", kept_name=ror_name,
-                dropped="GLEIF", dropped_name=gleif_name,
+                result,
+                keep="ROR",
+                kept_name=ror_name,
+                dropped="GLEIF",
+                dropped_name=gleif_name,
                 dropped_fields=_GLEIF_FIELDS,
-                kept_fit=ror_fit, dropped_fit=gleif_fit,
+                kept_fit=ror_fit,
+                dropped_fit=gleif_fit,
                 record_name=record_name,
             )
         return _resolve(
-            result, keep="GLEIF", kept_name=gleif_name,
-            dropped="ROR", dropped_name=ror_name,
+            result,
+            keep="GLEIF",
+            kept_name=gleif_name,
+            dropped="ROR",
+            dropped_name=ror_name,
             dropped_fields=_ROR_FIELDS + _ror_web_fields(result),
-            kept_fit=gleif_fit, dropped_fit=ror_fit,
+            kept_fit=gleif_fit,
+            dropped_fit=ror_fit,
             record_name=record_name,
         )
 
     # A registry against the web. The registry wins by rank, not by score.
     registry_name = gleif_name or ror_name
     registry_label = "GLEIF" if gleif_name else "ROR"
-    if registry_name and web_name and not _agrees(
-        registry_name, web_name, threshold,
+    if (
+        registry_name
+        and web_name
+        and not _agrees(
+            registry_name,
+            web_name,
+            threshold,
+        )
     ):
         return _resolve(
-            result, keep=registry_label, kept_name=registry_name,
-            dropped="web", dropped_name=web_name,
+            result,
+            keep=registry_label,
+            kept_name=registry_name,
+            dropped="web",
+            dropped_name=web_name,
             dropped_fields=_WEB_FIELDS,
-            kept_fit=None, dropped_fit=None,
+            kept_fit=None,
+            dropped_fit=None,
             record_name=record_name,
         )
     return None
@@ -209,7 +223,10 @@ def registry_agreement_count() -> int:
 
 
 def _record_agreement(
-    result: Any, ror_name: str, gleif_name: str, record_name: str,
+    result: Any,
+    ror_name: str,
+    gleif_name: str,
+    record_name: str,
 ) -> None:
     """Note a two-registry agreement. Changes no field; writes one trace line."""
     global _registry_agreements
@@ -268,7 +285,8 @@ def _resolve(
         nulled.append(field)
         if field in SCOPED_FIELDS:
             result.write(
-                field, None,
+                field,
+                None,
                 deterministic_evidence(
                     "fixD:cross-source-conflict",
                     producer="consistency_gate",

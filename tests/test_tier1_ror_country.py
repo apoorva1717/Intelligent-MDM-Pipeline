@@ -22,7 +22,10 @@ from enrichment.tier1_ror import call_ror, clear_ror_cache
 
 
 def _org(
-    ror_id: str, name: str, country_code: str, country_name: str,
+    ror_id: str,
+    name: str,
+    country_code: str,
+    country_name: str,
     city: str | None = None,
 ) -> dict:
     """Minimal ROR v2 organisation dict.
@@ -71,12 +74,21 @@ def _patch_ror(monkeypatch, handler) -> None:
 async def test_affiliation_wrong_country_rejected(monkeypatch):
     """Affiliation returns a confident US org for a DE request → rejected;
     query has no DE org → clean miss (no wrong-country ror_id)."""
+
     def handler(request: httpx.Request) -> httpx.Response:
         if "affiliation" in request.url.params:
-            return httpx.Response(200, json={"items": [
-                {"chosen": True, "score": 1.0,
-                 "organization": _org(US_BASF, "BASF", "US", "United States")},
-            ]})
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "chosen": True,
+                            "score": 1.0,
+                            "organization": _org(US_BASF, "BASF", "US", "United States"),
+                        },
+                    ]
+                },
+            )
         # query endpoint — only the US org exists
         return httpx.Response(200, json={"items": [_org(US_BASF, "BASF", "US", "United States")]})
 
@@ -89,19 +101,35 @@ async def test_affiliation_wrong_country_rejected(monkeypatch):
 @pytest.mark.asyncio
 async def test_affiliation_right_country_accepted(monkeypatch):
     """Affiliation returns the DE org for a DE request → accepted."""
+
     def handler(request: httpx.Request) -> httpx.Response:
         if "affiliation" in request.url.params:
-            return httpx.Response(200, json={"items": [
-                {"chosen": True, "score": 1.0,
-                 "organization": _org(
-                     DE_BASF, "BASF", "DE", "Germany", city="Ludwigshafen",
-                 )},
-            ]})
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "chosen": True,
+                            "score": 1.0,
+                            "organization": _org(
+                                DE_BASF,
+                                "BASF",
+                                "DE",
+                                "Germany",
+                                city="Ludwigshafen",
+                            ),
+                        },
+                    ]
+                },
+            )
         return httpx.Response(200, json={"items": []})
 
     _patch_ror(monkeypatch, handler)
     res = await call_ror(
-        "BASF", country_code="DE", country="Germany", city="Ludwigshafen",
+        "BASF",
+        country_code="DE",
+        country="Germany",
+        city="Ludwigshafen",
     )
     assert res["matched"] is True
     assert res["ror_id"] == DE_BASF
@@ -121,7 +149,7 @@ async def test_query_no_filter_retry_wrong_country_rejected(monkeypatch):
         # query endpoint
         calls["query"] += 1
         if "filter" in params:
-            return httpx.Response(200, json={"items": []})       # DE-filtered: empty
+            return httpx.Response(200, json={"items": []})  # DE-filtered: empty
         return httpx.Response(200, json={"items": [_org(US_BASF, "BASF", "US", "United States")]})
 
     _patch_ror(monkeypatch, handler)
@@ -133,15 +161,27 @@ async def test_query_no_filter_retry_wrong_country_rejected(monkeypatch):
 @pytest.mark.asyncio
 async def test_no_country_code_keeps_match(monkeypatch):
     """With no country requested, the guard does not filter (backwards-compatible)."""
+
     def handler(request: httpx.Request) -> httpx.Response:
         if "affiliation" in request.url.params:
-            return httpx.Response(200, json={"items": [
-                {"chosen": True, "score": 1.0,
-                 "organization": _org(
-                     US_BASF, "BASF", "US", "United States",
-                     city="Florham Park",
-                 )},
-            ]})
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "chosen": True,
+                            "score": 1.0,
+                            "organization": _org(
+                                US_BASF,
+                                "BASF",
+                                "US",
+                                "United States",
+                                city="Florham Park",
+                            ),
+                        },
+                    ]
+                },
+            )
         return httpx.Response(200, json={"items": []})
 
     _patch_ror(monkeypatch, handler)

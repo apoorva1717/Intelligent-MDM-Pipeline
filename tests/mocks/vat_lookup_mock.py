@@ -29,10 +29,19 @@ class FakeSearch:
 
 
 def page(url: str, body: str, *, title: str = "Impressum", footer: str = "") -> PageFetchResult:
-    return PageFetchResult(url=url, status=200, content=PageContent(
-        url=url, url_path=re.sub(r"^https?://[^/]+", "", url) or "/", page_title=title,
-        h1=title, breadcrumb="", body_text=body, footer_text=footer,
-    ))
+    return PageFetchResult(
+        url=url,
+        status=200,
+        content=PageContent(
+            url=url,
+            url_path=re.sub(r"^https?://[^/]+", "", url) or "/",
+            page_title=title,
+            h1=title,
+            breadcrumb="",
+            body_text=body,
+            footer_text=footer,
+        ),
+    )
 
 
 class FakeWeb:
@@ -73,10 +82,17 @@ class FakeReader:
         return json.dumps(answer)
 
 
-def reading(vat_id: str | None, attributed_to: str | None = None,
-            quote: str | None = None, others: list[str] | None = None,
-            address: str | None = None) -> dict[str, Any]:
-    return {"vat_id": vat_id, "attributed_to": attributed_to,
-            "evidence_quote": quote, "other_vat_ids_on_page": others or [],
-            "published_address": address}
-
+def reading(
+    vat_id: str | None,
+    attributed_to: str | None = None,
+    quote: str | None = None,
+    others: list[str] | None = None,
+    address: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "vat_id": vat_id,
+        "attributed_to": attributed_to,
+        "evidence_quote": quote,
+        "other_vat_ids_on_page": others or [],
+        "published_address": address,
+    }

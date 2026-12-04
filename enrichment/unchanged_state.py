@@ -132,10 +132,7 @@ def _serp_label_relates(result: Any) -> bool:
     name1 = (result.get("name1_enriched") or "").strip()
     if not label or not name1:
         return False
-    return (
-        fuzz.token_set_ratio(name1.lower(), label.lower())
-        >= SERP_LABEL_RELATION_MIN
-    )
+    return fuzz.token_set_ratio(name1.lower(), label.lower()) >= SERP_LABEL_RELATION_MIN
 
 
 @dataclass(frozen=True)
@@ -241,7 +238,8 @@ def resolve(result: Any) -> UnchangedOutcome | None:
     page = result.get("_page_corroboration")
     if page and page.get("corroborated"):
         return UnchangedOutcome(
-            UNCHANGED_VERIFIED, f"page:{page.get('domain')}",
+            UNCHANGED_VERIFIED,
+            f"page:{page.get('domain')}",
             page.get("source_url") or page.get("domain"),
         )
 
@@ -270,7 +268,9 @@ def resolve(result: Any) -> UnchangedOutcome | None:
         and not _page_contradicts_the_name(result, result["domain"])
     ):
         return UnchangedOutcome(
-            UNCHANGED_VERIFIED, f"domain:{verified_by}", result["domain"],
+            UNCHANGED_VERIFIED,
+            f"domain:{verified_by}",
+            result["domain"],
         )
 
     # The Wikidata crosswalk lane matched an item — through the type, country,
@@ -289,7 +289,8 @@ def resolve(result: Any) -> UnchangedOutcome | None:
     if wikidata and wikidata.get("corroborated"):
         qid = wikidata.get("qid")
         return UnchangedOutcome(
-            UNCHANGED_VERIFIED, f"wikidata:{qid}",
+            UNCHANGED_VERIFIED,
+            f"wikidata:{qid}",
             f"https://www.wikidata.org/wiki/{qid}" if qid else None,
         )
 
@@ -297,7 +298,9 @@ def resolve(result: Any) -> UnchangedOutcome | None:
     proposal = (result.get("_canonical_proposal") or "").strip()
     if proposal and normalize_key(proposal) == normalize_key(name1):
         return UnchangedOutcome(
-            UNCHANGED_CONFIRMED, "canonical_proposal", proposal,
+            UNCHANGED_CONFIRMED,
+            "canonical_proposal",
+            proposal,
         )
 
     return UnchangedOutcome(UNCHANGED_UNRESOLVED, "none", None)

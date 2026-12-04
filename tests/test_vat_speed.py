@@ -18,12 +18,23 @@ from utils.cache import EvidenceCache
 from vat.lookup import FoundResult, LookupInput, run_lookups
 from vat.lookup_grounded import MAX_FETCHES, GroundedLookup
 from vat.normalize import assess_format
-from vat.vies_client import MS_UNAVAILABLE_STATUS, SERVICE_UNAVAILABLE, STATUS_TTL_SECONDS, VALID, VIESClient
+from vat.vies_client import (
+    MS_UNAVAILABLE_STATUS,
+    SERVICE_UNAVAILABLE,
+    STATUS_TTL_SECONDS,
+    VALID,
+    VIESClient,
+)
 
 
 def _settings(**kw):
-    base = dict(vies_backoff_seconds=0.0, vies_min_interval_ms=0, vies_max_concurrency=1,
-                vies_requester_vat="", cache_frozen=False)
+    base = dict(
+        vies_backoff_seconds=0.0,
+        vies_min_interval_ms=0,
+        vies_max_concurrency=1,
+        vies_requester_vat="",
+        cache_frozen=False,
+    )
     return replace(get_settings(), **{**base, **kw})
 
 
@@ -36,8 +47,12 @@ class _Clock:
 
 
 def _client(tmp_path, stub, *, frozen=False, clock=None, **kw):
-    return VIESClient(_settings(**kw), cache=EvidenceCache(tmp_path, frozen=frozen),
-                      transport=stub.transport, clock=clock or _Clock())
+    return VIESClient(
+        _settings(**kw),
+        cache=EvidenceCache(tmp_path, frozen=frozen),
+        transport=stub.transport,
+        clock=clock or _Clock(),
+    )
 
 
 DE1, DE2 = assess_format("DE136695976", "DE"), assess_format("DE811128135", "DE")
@@ -56,7 +71,7 @@ class TestStatusPrecheck:
         assert results["DE136695976"].attempts == 0
         assert results["FR40303265045"].status == VALID
         assert [r["countryCode"] for r in stub.requests] == ["FR"]  # no DE call at all
-        assert stub.status_requests == 1                            # asked once for all three
+        assert stub.status_requests == 1  # asked once for all three
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("availability", ["Available", "Monitoring Disabled"])
@@ -75,8 +90,12 @@ class TestStatusPrecheck:
                 return httpx.Response(503, text="down")
             return stub(request)
 
-        client = VIESClient(_settings(), cache=EvidenceCache(tmp_path),
-                            transport=httpx.MockTransport(handler), clock=_Clock())
+        client = VIESClient(
+            _settings(),
+            cache=EvidenceCache(tmp_path),
+            transport=httpx.MockTransport(handler),
+            clock=_Clock(),
+        )
         assert (await client.check(DE1)).status == VALID
 
     @pytest.mark.asyncio
@@ -93,7 +112,7 @@ class TestStatusPrecheck:
         clock = _Clock()
         client = _client(tmp_path, stub, clock=clock)
         assert (await client.check(DE1)).error_code == MS_UNAVAILABLE_STATUS
-        stub.status = {"DE": "Available"}          # 05:00: Germany comes back
+        stub.status = {"DE": "Available"}  # 05:00: Germany comes back
         clock.now += STATUS_TTL_SECONDS + 1
         assert (await client.check(DE2)).status == VALID
         assert stub.status_requests == 2
@@ -122,10 +141,16 @@ class TestViesConcurrencyAcrossCalls:
             await asyncio.sleep(0.01)
             in_flight -= 1
             body = json.loads(request.content)
-            return httpx.Response(200, json=vies_mock.valid_undisclosed(body["countryCode"], body["vatNumber"]))
+            return httpx.Response(
+                200, json=vies_mock.valid_undisclosed(body["countryCode"], body["vatNumber"])
+            )
 
-        client = VIESClient(_settings(vies_max_concurrency=1), cache=EvidenceCache(tmp_path),
-                            transport=httpx.MockTransport(handler), clock=_Clock())
+        client = VIESClient(
+            _settings(vies_max_concurrency=1),
+            cache=EvidenceCache(tmp_path),
+            transport=httpx.MockTransport(handler),
+            clock=_Clock(),
+        )
         formats = [assess_format(v, "DE") for v in ("DE136695976", "DE811128135", "DE149145247")]
         results = await asyncio.gather(*(client.check(f) for f in formats))
         assert all(r.status == VALID for r in results)
@@ -155,15 +180,22 @@ class _SlowEngine:
 
 
 def _inp(customer):
-    return LookupInput(customer=customer, names=(f"Firma {customer} GmbH", None, None, None),
-                       street=None, house_number=None, postal_code=None, city="Berlin", country="DE")
+    return LookupInput(
+        customer=customer,
+        names=(f"Firma {customer} GmbH", None, None, None),
+        street=None,
+        house_number=None,
+        postal_code=None,
+        city="Berlin",
+        country="DE",
+    )
 
 
 class TestParallelLookups:
     @pytest.mark.asyncio
     async def test_order_once_per_customer_and_the_limit(self):
         engine = _SlowEngine()
-        inputs = [_inp(str(i % 8)) for i in range(16)] + [None]   # 8 customers, each twice
+        inputs = [_inp(str(i % 8)) for i in range(16)] + [None]  # 8 customers, each twice
         out = await run_lookups(engine, inputs, concurrency=3)
         assert [r.value if r else None for r in out] == [str(i % 8) for i in range(16)] + [None]
         assert sorted(engine.calls) == sorted(str(i) for i in range(8))  # once each
@@ -174,10 +206,13 @@ class TestParallelLookups:
         hosts = {c: [f"https://site{c}{i}.example/" for i in range(3)] for c in ("A", "B")}
         web = FakeWeb({u: page(u, "x", title="Home") for us in hosts.values() for u in us})
         search = FakeSearch({f"Firma {c}": us for c, us in hosts.items()})
-        vies = VIESClient(_settings(), cache=EvidenceCache(tmp_path),
-                          transport=ViesStub().transport, clock=_Clock())
-        engine = GroundedLookup(_settings(), vies, search_client=search, fetcher=web,
-                                llm=None)
+        vies = VIESClient(
+            _settings(),
+            cache=EvidenceCache(tmp_path),
+            transport=ViesStub().transport,
+            clock=_Clock(),
+        )
+        engine = GroundedLookup(_settings(), vies, search_client=search, fetcher=web, llm=None)
         out = await run_lookups(engine, [_inp("A"), _inp("B")], concurrency=2)
         assert [r.status for r in out] == ["NOT_FOUND", "NOT_FOUND"]
-        assert engine.stats()["page_attempts"] == 2 * MAX_FETCHES   # 6 each, not 6 shared
+        assert engine.stats()["page_attempts"] == 2 * MAX_FETCHES  # 6 each, not 6 shared

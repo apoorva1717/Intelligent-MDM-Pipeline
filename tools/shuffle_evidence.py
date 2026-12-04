@@ -101,7 +101,8 @@ def main() -> int:
                 touched = touched or changed
             raw["payload"] = payload
             (out_dir / entry.name).write_text(
-                json.dumps(raw, indent=1), encoding="utf-8",
+                json.dumps(raw, indent=1),
+                encoding="utf-8",
             )
             reversed_files += touched
             copied += 1

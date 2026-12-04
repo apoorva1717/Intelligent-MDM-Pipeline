@@ -28,12 +28,44 @@ from rapidfuzz.distance import JaroWinkler
 # Multi-token / punctuated forms (G.m.b.H., & Co., S.p.A.) are normalised the
 # same way as names before matching, so they match as trailing token runs.
 LEGAL_SUFFIXES: Tuple[str, ...] = (
-    "AG", "Aktiengesellschaft", "GmbH", "G.m.b.H.", "mbH",
-    "Inc", "Inc.", "Incorporated", "Corp", "Corp.", "Corporation",
-    "Ltd", "Ltd.", "Limited", "LLC", "PLC",
-    "BV", "B.V.", "NV", "N.V.", "SA", "S.A.", "SE", "SAS", "SARL",
-    "S.r.l.", "SpA", "S.p.A.", "Oy", "AB", "A/S",
-    "KG", "KGaA", "OHG", "e.V.", "Co", "Co.", "& Co.",
+    "AG",
+    "Aktiengesellschaft",
+    "GmbH",
+    "G.m.b.H.",
+    "mbH",
+    "Inc",
+    "Inc.",
+    "Incorporated",
+    "Corp",
+    "Corp.",
+    "Corporation",
+    "Ltd",
+    "Ltd.",
+    "Limited",
+    "LLC",
+    "PLC",
+    "BV",
+    "B.V.",
+    "NV",
+    "N.V.",
+    "SA",
+    "S.A.",
+    "SE",
+    "SAS",
+    "SARL",
+    "S.r.l.",
+    "SpA",
+    "S.p.A.",
+    "Oy",
+    "AB",
+    "A/S",
+    "KG",
+    "KGaA",
+    "OHG",
+    "e.V.",
+    "Co",
+    "Co.",
+    "& Co.",
 )
 
 
@@ -51,10 +83,12 @@ def _normalize_tokens(text: Optional[str]) -> List[str]:
 
 # Suffix token-tuples, longest first so greedy stripping removes the longest
 # trailing match (e.g. "Aktiengesellschaft" before a bare token).
-_SUFFIX_TUPLES: Tuple[Tuple[str, ...], ...] = tuple(sorted(
-    {tuple(toks) for s in LEGAL_SUFFIXES if (toks := _normalize_tokens(s))},
-    key=lambda t: (-len(t), t),
-))
+_SUFFIX_TUPLES: Tuple[Tuple[str, ...], ...] = tuple(
+    sorted(
+        {tuple(toks) for s in LEGAL_SUFFIXES if (toks := _normalize_tokens(s))},
+        key=lambda t: (-len(t), t),
+    )
+)
 
 
 def strip_legal_suffix(name: Optional[str]) -> str:
@@ -91,6 +125,7 @@ def _jaccard(a: Sequence[str], b: Sequence[str]) -> float:
 # Candidate units + nomination
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class CandidateUnit:
     """A block-local unit (an entity after Mode A/B) that can be nominated."""
@@ -119,7 +154,7 @@ class Candidate:
 
     a: int
     b: int
-    rule: str   # "id" | "name" | "token"
+    rule: str  # "id" | "name" | "token"
     score: float
 
     @property
@@ -130,16 +165,17 @@ class Candidate:
         # then token overlap. The v1 rules keep their relative order, so a
         # block that nominates none of the v2 rules sorts exactly as before.
         rank = {
-            "id": 0, "name": 1, "acronym": 2, "cross_slot": 3, "token": 4,
+            "id": 0,
+            "name": 1,
+            "acronym": 2,
+            "cross_slot": 3,
+            "token": 4,
         }[self.rule]
         return (rank, -self.score, self.a, self.b)
 
 
 def _ids_converge(x: Any, y: Any) -> bool:
-    return bool(
-        (x.lei_id and x.lei_id == y.lei_id)
-        or (x.ror_id and x.ror_id == y.ror_id)
-    )
+    return bool((x.lei_id and x.lei_id == y.lei_id) or (x.ror_id and x.ror_id == y.ror_id))
 
 
 #: Words dropped before taking initials: "University of Texas" initialises to
@@ -161,7 +197,7 @@ CROSS_SLOT_THRESHOLD = 0.85
 
 
 def _initials(name: str) -> str:
-    """"University of Texas" → "ut"."""
+    """ "University of Texas" → "ut"."""
     return "".join(
         token[0]
         for token in strip_legal_suffix(name).split()
@@ -265,10 +301,26 @@ def nominate(
 #: Words that say what KIND of legal thing an organisation is, not which one.
 #: A difference confined to these is a difference in company structure, never
 #: in identity — "Covia Corp" and "Covia Holdings LLC" are one company.
-CORPORATE_STRUCTURE_WORDS = frozenset({
-    "company", "holdings", "holding", "group", "corporation", "corp", "inc",
-    "co", "llc", "ltd", "limited", "incorporated", "plc", "gmbh", "ag", "sa",
-})
+CORPORATE_STRUCTURE_WORDS = frozenset(
+    {
+        "company",
+        "holdings",
+        "holding",
+        "group",
+        "corporation",
+        "corp",
+        "inc",
+        "co",
+        "llc",
+        "ltd",
+        "limited",
+        "incorporated",
+        "plc",
+        "gmbh",
+        "ag",
+        "sa",
+    }
+)
 
 #: At most this many extra tokens on the longer side for a token-containment
 #: match to still be one name. One extra word is a variant ("St Elizabeth
@@ -329,7 +381,8 @@ def pair_evidence(x: Any, y: Any) -> Tuple[str, ...]:
         fired.append("acronym")
 
     stripped_x, stripped_y = (
-        _strip_corporate_structure(name_x), _strip_corporate_structure(name_y),
+        _strip_corporate_structure(name_x),
+        _strip_corporate_structure(name_y),
     )
     if stripped_x and stripped_x == stripped_y and name_x.strip() != name_y.strip():
         fired.append("suffix_only")
@@ -391,7 +444,10 @@ def generate_candidate_pairs(
             if not _eligible(x, y, address_gate):
                 continue
             cand = nominate(
-                x, y, name_threshold=name_threshold, token_threshold=token_threshold,
+                x,
+                y,
+                name_threshold=name_threshold,
+                token_threshold=token_threshold,
                 extra_rules=extra_rules,
             )
             if cand is not None:

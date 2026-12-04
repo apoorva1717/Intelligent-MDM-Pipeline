@@ -82,6 +82,7 @@ from utils.cache import (
 # Harness
 # ---------------------------------------------------------------------------
 
+
 class _NoSearch:
     async def search(self, q, num_results=5, *, country=None):
         return []
@@ -107,13 +108,18 @@ class _RecordingClient:
             async def create(**kwargs):
                 self.calls.append(kwargs)
                 if self.fail_on and self.fail_on in kwargs:
-                    raise RuntimeError(
-                        f"Unrecognized request argument supplied: {self.fail_on}"
-                    )
-                return type("R", (), {"choices": [
-                    type("C", (), {"message": type("M", (), {
-                        "content": '{"ok": true}'})()})()
-                ]})()
+                    raise RuntimeError(f"Unrecognized request argument supplied: {self.fail_on}")
+                return type(
+                    "R",
+                    (),
+                    {
+                        "choices": [
+                            type(
+                                "C", (), {"message": type("M", (), {"content": '{"ok": true}'})()}
+                            )()
+                        ]
+                    },
+                )()
 
         self.chat = type("Chat", (), {"completions": _Completions()})()
 
@@ -167,6 +173,7 @@ def _clear_registry_caches():
 # ---------------------------------------------------------------------------
 # Fix A — deterministic LLM calls
 # ---------------------------------------------------------------------------
+
 
 class TestEveryLLMCallIsPinned:
     """Every call that gates a decision carries the same three parameters.
@@ -243,15 +250,24 @@ class TestComponentsAreByteIdenticalAcrossRuns:
 
         async def _call():
             return await run_tier3(
-                record_id="t", name1="Chemspeed Technologies", name2=None,
-                name3=None, contact=None, street="123 Main St", city="Boston",
-                state="MA", zip_code="02108", country="US", llm_client=llm,
+                record_id="t",
+                name1="Chemspeed Technologies",
+                name2=None,
+                name3=None,
+                contact=None,
+                street="123 Main St",
+                city="Boston",
+                state="MA",
+                zip_code="02108",
+                country="US",
+                llm_client=llm,
             )
 
         first, second = await _call(), await _call()
         assert first.confidence == second.confidence
         assert json.dumps(first.__dict__, sort_keys=True) == json.dumps(
-            second.__dict__, sort_keys=True,
+            second.__dict__,
+            sort_keys=True,
         )
 
     @pytest.mark.asyncio
@@ -260,23 +276,31 @@ class TestComponentsAreByteIdenticalAcrossRuns:
 
         async def _call():
             return await run_company_canonical(
-                record_id="t", name1="Pfizer Inc", llm_client=llm,
-                city="New York", state="NY", country="US",
+                record_id="t",
+                name1="Pfizer Inc",
+                llm_client=llm,
+                city="New York",
+                state="NY",
+                country="US",
             )
 
         first, second = await _call(), await _call()
         assert json.dumps(first.__dict__, sort_keys=True) == json.dumps(
-            second.__dict__, sort_keys=True,
+            second.__dict__,
+            sort_keys=True,
         )
 
     @pytest.mark.asyncio
     async def test_the_whole_pipeline_for_one_record(self):
         """Two orchestrators, same fixtures, byte-identical output rows."""
+
         async def _once():
             result = await _run(
                 _orch(llm=MockOpenAIClient()),
                 name1="Chemspeed Technologies Inc",
-                city="Boston", state="MA", zip="02108",
+                city="Boston",
+                state="MA",
+                zip="02108",
             )
             payload = result.model_dump(by_alias=True)
             # `duration_ms` measures wall clock and is deliberately excluded:
@@ -321,9 +345,14 @@ class TestPromptsCarryNothingNondeterministic:
 
         for order in (hits, list(reversed(hits)), [hits[1], hits[2], hits[0]]):
             await run_person_affiliation(
-                contact="Jane Smith", city="Boston", region="MA",
-                country="US", email=None, search_client=_Search(order),
-                llm_client=_Capture(), settings=Settings(),
+                contact="Jane Smith",
+                city="Boston",
+                region="MA",
+                country="US",
+                email=None,
+                search_client=_Search(order),
+                llm_client=_Capture(),
+                settings=Settings(),
             )
 
         assert len(set(prompts)) == 1, "the injected evidence order leaked"
@@ -333,8 +362,7 @@ class TestPromptsCarryNothingNondeterministic:
         would make every call unique and every cache useless."""
         import llm.prompts as prompts
 
-        banned = ("{now", "{today", "{timestamp", "{run_id", "{record_id",
-                  "{uuid", "{date}")
+        banned = ("{now", "{today", "{timestamp", "{run_id", "{record_id", "{uuid", "{date}")
         for attr in dir(prompts):
             if not (attr.endswith("_PROMPT") or attr.endswith("_TEMPLATE")):
                 continue
@@ -349,14 +377,18 @@ class TestPromptsCarryNothingNondeterministic:
 # Fix B — the shared, persistent, freezable evidence cache
 # ---------------------------------------------------------------------------
 
+
 class TestCacheKeysArePureFunctionsOfTheRequest:
     def test_a_key_is_the_same_on_every_call(self):
         for _ in range(3):
             assert lookup_key("Coastal Diagnostics, Inc.", "US") == (
-                "coastal diagnostics inc", "US",
+                "coastal diagnostics inc",
+                "US",
             )
             assert serp_key('"Acme" official website', "US") == (
-                "acme official website", True, "US",
+                "acme official website",
+                True,
+                "US",
             )
 
     def test_a_key_is_built_only_from_the_request(self):
@@ -377,9 +409,14 @@ class TestCacheKeysArePureFunctionsOfTheRequest:
                     {"query": "Univ of Florida", "filter": "cc:US"},
                 ),
                 llm_disk_key(
-                    deployment="gpt-5.4", api_version="2024-08-01-preview",
-                    temperature=0.0, top_p=1.0, seed=LLM_SEED,
-                    max_tokens=1024, system_prompt="sys", user_prompt="usr",
+                    deployment="gpt-5.4",
+                    api_version="2024-08-01-preview",
+                    temperature=0.0,
+                    top_p=1.0,
+                    seed=LLM_SEED,
+                    max_tokens=1024,
+                    system_prompt="sys",
+                    user_prompt="usr",
                 ),
                 DiskCache._key("Acme.com."),
             ]
@@ -393,9 +430,7 @@ class TestCacheKeysArePureFunctionsOfTheRequest:
 
         assert first == second
         # And nothing that looks like a year got in on either pass.
-        assert not any(
-            str(y) in k for k in first for y in range(2020, 2036)
-        )
+        assert not any(str(y) in k for k in first for y in range(2020, 2036))
 
     def test_the_llm_key_changes_when_anything_that_could_change_the_answer_does(self):
         """The other half: an entry must never be served to a request that is
@@ -403,15 +438,24 @@ class TestCacheKeysArePureFunctionsOfTheRequest:
         used it, which is correct — the recorded answer answered a different
         question."""
         base = dict(
-            deployment="gpt-5.4", api_version="2024-08-01-preview",
-            temperature=0.0, top_p=1.0, seed=LLM_SEED, max_tokens=1024,
-            system_prompt="sys", user_prompt="usr",
+            deployment="gpt-5.4",
+            api_version="2024-08-01-preview",
+            temperature=0.0,
+            top_p=1.0,
+            seed=LLM_SEED,
+            max_tokens=1024,
+            system_prompt="sys",
+            user_prompt="usr",
         )
         keys = {llm_disk_key(**base)}
         for field, value in (
-            ("deployment", "gpt-4o"), ("api_version", "2025-04-01-preview"),
-            ("temperature", 0.7), ("top_p", 0.9), ("seed", None),
-            ("max_tokens", 512), ("system_prompt", "sys "),
+            ("deployment", "gpt-4o"),
+            ("api_version", "2025-04-01-preview"),
+            ("temperature", 0.7),
+            ("top_p", 0.9),
+            ("seed", None),
+            ("max_tokens", 512),
+            ("system_prompt", "sys "),
             ("user_prompt", "usr "),
         ):
             keys.add(llm_disk_key(**{**base, field: value}))
@@ -454,23 +498,27 @@ class TestEntriesAreImmutableAndDated(object):
         line quotes; and the string no longer varies with it at all.
         """
         path = tmp_path / "page_acme.com.json"
-        path.write_text(json.dumps({
-            "domain": "acme.com",
-            "fetched_at": "2026-01-15",
-            "payload": {"text": "x"},
-        }), encoding="utf-8")
+        path.write_text(
+            json.dumps(
+                {
+                    "domain": "acme.com",
+                    "fetched_at": "2026-01-15",
+                    "payload": {"text": "x"},
+                }
+            ),
+            encoding="utf-8",
+        )
 
         cache = DiskCache(tmp_path, prefix="page")
         # The date still comes off the entry — the trace needs it.
         assert cache.fetched_at("acme.com") == "2026-01-15"
         # And the exported column no longer carries it, so no run date and no
         # entry date can move it.
-        assert operating_name_provenance("acme.com") == (
-            "web:acme.com:provisional"
-        )
+        assert operating_name_provenance("acme.com") == ("web:acme.com:provisional")
 
     def test_a_legacy_entry_without_a_date_falls_back_to_the_file_date(
-        self, tmp_path,
+        self,
+        tmp_path,
     ):
         """Entries recorded before Fix B carry no `fetched_at`. The file's own
         modification date is still the day the fetch happened, and is still the
@@ -479,16 +527,25 @@ class TestEntriesAreImmutableAndDated(object):
         from datetime import date
 
         path = tmp_path / "page_old.example.json"
-        path.write_text(json.dumps({
-            "domain": "old.example", "payload": {"text": "x"},
-        }), encoding="utf-8")
+        path.write_text(
+            json.dumps(
+                {
+                    "domain": "old.example",
+                    "payload": {"text": "x"},
+                }
+            ),
+            encoding="utf-8",
+        )
         stamp = 1_700_000_000  # 2023-11-14 UTC
         os.utime(path, (stamp, stamp))
 
         cache = DiskCache(tmp_path, prefix="page")
-        assert cache.fetched_at("old.example") == date.fromtimestamp(
-            stamp,
-        ).isoformat()
+        assert (
+            cache.fetched_at("old.example")
+            == date.fromtimestamp(
+                stamp,
+            ).isoformat()
+        )
 
 
 class TestTheCacheIsSharedAndSurvivesTheProcess:
@@ -522,7 +579,9 @@ class TestTheCacheIsSharedAndSurvivesTheProcess:
 class TestTheCacheHoldsEvidenceNotConclusions:
     @pytest.mark.asyncio
     async def test_a_registry_response_is_recorded_and_re_decided(
-        self, monkeypatch, tmp_path,
+        self,
+        monkeypatch,
+        tmp_path,
     ):
         """A frozen cache must fix the EVIDENCE, not the code's conclusion.
 
@@ -564,7 +623,9 @@ class TestTheCacheHoldsEvidenceNotConclusions:
             # not, and the same recorded body must now be refused.
             clear_lei_cache()
             third = await call_lei(
-                "North Star Labs Inc", country_code="US", threshold=101.0,
+                "North Star Labs Inc",
+                country_code="US",
+                threshold=101.0,
             )
             assert calls["/api/v1/lei-records"] == exact_calls, (
                 "re-deciding must not re-fetch the recorded response"
@@ -577,8 +638,7 @@ class TestTheCacheHoldsEvidenceNotConclusions:
 class TestCacheFrozenIsAnEvaluationControl:
     @pytest.mark.asyncio
     async def test_a_frozen_miss_makes_no_call_and_is_recorded(self, tmp_path, caplog):
-        store = DiskCache(tmp_path, prefix="serp", namespace="serp",
-                          replay_only=True)
+        store = DiskCache(tmp_path, prefix="serp", namespace="serp", replay_only=True)
         batch = BatchCache(shared_serp=SerpCache(disk=store))
 
         class _Boom:
@@ -591,8 +651,7 @@ class TestCacheFrozenIsAnEvaluationControl:
         assert results == []
         assert store.frozen_misses == 1
         assert any(
-            isinstance(r.msg, dict) and r.msg.get("step") ==
-            "evidence-unavailable-frozen"
+            isinstance(r.msg, dict) and r.msg.get("step") == "evidence-unavailable-frozen"
             for r in caplog.records
         )
 
@@ -603,8 +662,7 @@ class TestCacheFrozenIsAnEvaluationControl:
         warm = DiskCache(tmp_path, prefix="serp", namespace="serp")
         SerpCache(disk=warm).set("acme labs", [SearchResult("T", "u", "s")])
 
-        frozen = DiskCache(tmp_path, prefix="serp", namespace="serp",
-                           replay_only=True)
+        frozen = DiskCache(tmp_path, prefix="serp", namespace="serp", replay_only=True)
         batch = BatchCache(shared_serp=SerpCache(disk=frozen))
 
         class _Boom:
@@ -625,11 +683,19 @@ class TestCacheFrozenIsAnEvaluationControl:
 # Fix C — deterministic candidate selection
 # ---------------------------------------------------------------------------
 
-def _ror_item(ror_id: str, name: str, *, city: str | None = None,
-              region: str | None = None,
-              country_code: str = "US", country: str = "United States") -> dict:
+
+def _ror_item(
+    ror_id: str,
+    name: str,
+    *,
+    city: str | None = None,
+    region: str | None = None,
+    country_code: str = "US",
+    country: str = "United States",
+) -> dict:
     geo: dict[str, Any] = {
-        "country_code": country_code, "country_name": country,
+        "country_code": country_code,
+        "country_name": country,
     }
     if city:
         geo["name"] = city
@@ -645,11 +711,18 @@ def _ror_item(ror_id: str, name: str, *, city: str | None = None,
     }
 
 
-def _lei_record(lei: str, name: str, *, country: str = "US",
-                city: str | None = None, region: str | None = None,
-                hq_city: str | None = None, hq_region: str | None = None,
-                hq_country: str | None = None,
-                status: str = "ACTIVE") -> dict:
+def _lei_record(
+    lei: str,
+    name: str,
+    *,
+    country: str = "US",
+    city: str | None = None,
+    region: str | None = None,
+    hq_city: str | None = None,
+    hq_region: str | None = None,
+    hq_country: str | None = None,
+    status: str = "ACTIVE",
+) -> dict:
     """A GLEIF lei-record. *hq_* fills ``headquartersAddress``.
 
     GLEIF publishes two addresses and the comparator reads both, so a builder
@@ -680,17 +753,18 @@ class TestSelectionDoesNotDependOnResponseOrder:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("seed", [0, 1, 2, 3, 4])
     async def test_ror_picks_the_same_org_from_a_shuffled_list(
-        self, monkeypatch, seed,
+        self,
+        monkeypatch,
+        seed,
     ):
         """The chemspeed defect, reproduced: ROR returns the same candidates in
         a different order and the pipeline picks a different one."""
         items = [
-            _ror_item("https://ror.org/00000001", "Advanced Composites Group",
-                      city="Salt Lake City"),
-            _ror_item("https://ror.org/00000002", "Advanced Composites Inc",
-                      city="Salt Lake City"),
-            _ror_item("https://ror.org/00000003", "Advanced Composites",
-                      city="Salt Lake City"),
+            _ror_item(
+                "https://ror.org/00000001", "Advanced Composites Group", city="Salt Lake City"
+            ),
+            _ror_item("https://ror.org/00000002", "Advanced Composites Inc", city="Salt Lake City"),
+            _ror_item("https://ror.org/00000003", "Advanced Composites", city="Salt Lake City"),
         ]
         shuffled = list(items)
         random.Random(seed).shuffle(shuffled)
@@ -703,8 +777,10 @@ class TestSelectionDoesNotDependOnResponseOrder:
         _patch_registry(monkeypatch, tier1_ror, handler)
         clear_ror_cache()
         res = await call_ror(
-            "Advanced Composites Inc", country_code="US",
-            country="United States", city="Salt Lake City",
+            "Advanced Composites Inc",
+            country_code="US",
+            country="United States",
+            city="Salt Lake City",
         )
         # Whatever the order, the same answer — and it is an answer, not a
         # refusal, because the exact display-name match separates it from the
@@ -715,7 +791,9 @@ class TestSelectionDoesNotDependOnResponseOrder:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("seed", [0, 1, 2, 3, 4])
     async def test_gleif_picks_the_same_entity_from_a_shuffled_list(
-        self, monkeypatch, seed,
+        self,
+        monkeypatch,
+        seed,
     ):
         records = [
             _lei_record("LEI0000000000000001", "APPLIED CATALYSTS LLC"),
@@ -774,15 +852,14 @@ class TestTruncationIsNotAHidingPlace:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("order", ["forward", "reversed"])
     async def test_gleif_resolves_the_same_five_completions_either_way(
-        self, monkeypatch, order,
+        self,
+        monkeypatch,
+        order,
     ):
         # Eight completions: more than the resolve budget, so the truncation
         # has to choose — and its choice must not be the API's ordering.
         leis = [f"LEI00000000000000{i:04d}" for i in range(8)]
-        completions = [
-            {"relationships": {"lei-records": {"data": {"id": lei}}}}
-            for lei in leis
-        ]
+        completions = [{"relationships": {"lei-records": {"data": {"id": lei}}}} for lei in leis]
         if order == "reversed":
             completions = list(reversed(completions))
         resolved: list[str] = []
@@ -795,9 +872,12 @@ class TestTruncationIsNotAHidingPlace:
                 return httpx.Response(200, json={"data": []})  # exact: miss
             lei = path.rsplit("/", 1)[-1]
             resolved.append(lei)
-            return httpx.Response(200, json={
-                "data": _lei_record(lei, "SOMETHING ELSE ENTIRELY LLC"),
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "data": _lei_record(lei, "SOMETHING ELSE ENTIRELY LLC"),
+                },
+            )
 
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
@@ -811,7 +891,8 @@ class TestANearTieIsANoMatch:
 
     @pytest.mark.asyncio
     async def test_gleif_refuses_two_candidates_within_the_margin(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         records = [
             _lei_record("LEI0000000000000001", "NORTH STAR LABS INC"),
@@ -828,10 +909,7 @@ class TestANearTieIsANoMatch:
         res = await call_lei("North Star Labs Inc", country_code="US")
         assert res["matched"] is False
         assert res["refused_by"] == "ambiguous"
-        assert any(
-            r["guard"] == "registry_ambiguity"
-            for r in res.get("guard_rejections") or ()
-        )
+        assert any(r["guard"] == "registry_ambiguity" for r in res.get("guard_rejections") or ())
 
     @pytest.mark.asyncio
     async def test_a_clear_winner_is_still_accepted(self, monkeypatch):
@@ -855,15 +933,18 @@ class TestANearTieIsANoMatch:
 
 
 class TestTheShortNameGuard:
-    @pytest.mark.parametrize("name,expected", [
-        ("BHS", True),
-        ("BIC Corp", True),
-        ("3M", True),
-        ("NABCO", True),
-        ("LARGO MEDICAL CTR", False),
-        ("Pfizer Inc", False),
-        ("Massachusetts Institute of Technology", False),
-    ])
+    @pytest.mark.parametrize(
+        "name,expected",
+        [
+            ("BHS", True),
+            ("BIC Corp", True),
+            ("3M", True),
+            ("NABCO", True),
+            ("LARGO MEDICAL CTR", False),
+            ("Pfizer Inc", False),
+            ("Massachusetts Institute of Technology", False),
+        ],
+    )
     def test_which_names_are_collision_prone(self, name, expected):
         assert is_collision_prone(name) is expected
 
@@ -873,10 +954,8 @@ class TestTheShortNameGuard:
         city, and the batch matched a different one on each run. It must
         resolve to NEITHER — not to the first, and not to the higher score."""
         items = [
-            _ror_item("https://ror.org/0bhs00001", "Berkshire Health Systems",
-                      city="Pittsfield"),
-            _ror_item("https://ror.org/0bhs00002", "Behavioral Health Systems",
-                      city="Birmingham"),
+            _ror_item("https://ror.org/0bhs00001", "Berkshire Health Systems", city="Pittsfield"),
+            _ror_item("https://ror.org/0bhs00002", "Behavioral Health Systems", city="Birmingham"),
         ]
 
         def handler(request):
@@ -887,15 +966,19 @@ class TestTheShortNameGuard:
         _patch_registry(monkeypatch, tier1_ror, handler)
         clear_ror_cache()
         res = await call_ror(
-            "BHS", country_code="US", country="United States",
-            city="Nampa", state="ID",
+            "BHS",
+            country_code="US",
+            country="United States",
+            city="Nampa",
+            state="ID",
         )
         assert res["matched"] is False
         assert res.get("ror_id") is None
 
     @pytest.mark.asyncio
     async def test_a_short_name_IS_accepted_when_the_city_agrees(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The guard asks for a second signal; it does not ban short names.
         With the locality agreeing, the match stands."""
@@ -909,20 +992,26 @@ class TestTheShortNameGuard:
         _patch_registry(monkeypatch, tier1_ror, handler)
         clear_ror_cache()
         res = await call_ror(
-            "BHS", country_code="US", country="United States",
-            city="Nampa", state="ID",
+            "BHS",
+            country_code="US",
+            country="United States",
+            city="Nampa",
+            state="ID",
         )
         assert res["matched"] is True
         assert res["corroborated_by"] == "location"
 
     @pytest.mark.asyncio
     async def test_a_short_name_is_accepted_when_the_domain_agrees(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
-        items = [{
-            **_ror_item("https://ror.org/0bic00001", "BIC"),
-            "links": [{"type": "website", "value": "https://www.bic.com/"}],
-        }]
+        items = [
+            {
+                **_ror_item("https://ror.org/0bic00001", "BIC"),
+                "links": [{"type": "website", "value": "https://www.bic.com/"}],
+            }
+        ]
 
         def handler(request):
             if "affiliation" in request.url.params:
@@ -932,7 +1021,9 @@ class TestTheShortNameGuard:
         _patch_registry(monkeypatch, tier1_ror, handler)
         clear_ror_cache()
         res = await call_ror(
-            "BIC", country_code="US", country="United States",
+            "BIC",
+            country_code="US",
+            country="United States",
             record_domain="bic.com",
         )
         assert res["matched"] is True
@@ -943,12 +1034,12 @@ class TestTheShortNameGuard:
 # Fix D — cross-source consistency
 # ---------------------------------------------------------------------------
 
+
 class _StubROR:
     def __init__(self, payload: dict[str, Any] | None) -> None:
         self.payload = payload
 
-    async def call(self, name, country_code=None, country=None, city=None,
-                   state=None, **_ctx):
+    async def call(self, name, country_code=None, country=None, city=None, state=None, **_ctx):
         if self.payload is None:
             return {"matched": False, "score": 0.0}
         return {"matched": True, "score": 1.0, **self.payload}
@@ -961,8 +1052,13 @@ class _StubLEI:
     async def call(self, name, country_code=None, **_ctx):
         if self.payload is None:
             return {"matched": False, "strategy": "fuzzy", "score": 0.0}
-        return {"matched": True, "strategy": "exact", "confidence": "high",
-                "score": 96.0, **self.payload}
+        return {
+            "matched": True,
+            "strategy": "exact",
+            "confidence": "high",
+            "score": 96.0,
+            **self.payload,
+        }
 
     async def call_by_id(self, lei, query_name, country_code=None, **_ctx):
         return {"matched": False, "strategy": "by_id", "score": 0.0}
@@ -1014,35 +1110,50 @@ class TestATITradingRejectsTheWrongOwnerDomain:
 
         settings = Settings()
         object.__setattr__(settings, "page_fixture_dir", "")
-        orch = Orchestrator(settings, mock_clients={
-            "ror": _StubROR(None), "lei": _StubLEI(None),
-            "search": _NoSearch(), "llm": _EmptyLLM(),
-        })
+        orch = Orchestrator(
+            settings,
+            mock_clients={
+                "ror": _StubROR(None),
+                "lei": _StubLEI(None),
+                "search": _NoSearch(),
+                "llm": _EmptyLLM(),
+            },
+        )
         record = EnrichmentRecord(
-            record_id="ATI", name1="ATI Trading", country="US",
-            city="Elizabeth", state="NJ",
+            record_id="ATI",
+            name1="ATI Trading",
+            country="US",
+            city="Elizabeth",
+            state="NJ",
         )
         result = _init_result(record)
         result.write(
-            "name1_enriched", "ATI Trading",
+            "name1_enriched",
+            "ATI Trading",
             deterministic_evidence("test", producer="input", tier=1),
         )
         result.write(
-            "domain", "american-trading.com",
+            "domain",
+            "american-trading.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         result["domain_verified_by"] = "name"
-        orch._page_fetcher = _Fetcher({
-            "https://american-trading.com/": _page(
-                "https://american-trading.com/",
-                text="American Trading International " * 30,
-            ),
-        })
-        orch._llm_client = _Reader({
-            "stated_org_name": "American Trading International, Inc.",
-            "stated_city": "Torrance", "stated_region": "CA",
-            "legal_form_present": True,
-        })
+        orch._page_fetcher = _Fetcher(
+            {
+                "https://american-trading.com/": _page(
+                    "https://american-trading.com/",
+                    text="American Trading International " * 30,
+                ),
+            }
+        )
+        orch._llm_client = _Reader(
+            {
+                "stated_org_name": "American Trading International, Inc.",
+                "stated_city": "Torrance",
+                "stated_region": "CA",
+                "legal_form_present": True,
+            }
+        )
         return orch, result, record
 
     @pytest.mark.asyncio
@@ -1097,7 +1208,9 @@ class TestNoRecordShipsTwoIdentities:
         """Fix D's acceptance criterion, on the named record."""
         result = await _run(
             _orch(ror=_StubROR(_BIC_ROR), lei=_StubLEI(_BIC_GLEIF)),
-            name1="BIC Corp", city="Milford", state="CT",
+            name1="BIC Corp",
+            city="Milford",
+            state="CT",
         )
         assert result.lei_id == "LEI00BIC0000000000001"
         # GLEIF's "BIC CORPORATION", after UC 17's legal-suffix collapse and
@@ -1121,7 +1234,9 @@ class TestNoRecordShipsTwoIdentities:
         has nothing to do with."""
         result = await _run(
             _orch(ror=_StubROR(_BIC_ROR), lei=_StubLEI(_BIC_GLEIF)),
-            name1="BIC Corp", city="Milford", state="CT",
+            name1="BIC Corp",
+            city="Milford",
+            state="CT",
         )
         assert result.search_term_1 is not None
         assert "CENTENE" not in result.search_term_1
@@ -1131,11 +1246,14 @@ class TestNoRecordShipsTwoIdentities:
     async def test_two_agreeing_sources_are_left_alone(self):
         """The gate acts on disagreement only. A record whose registries agree
         keeps both identifiers and carries no flag from this rule."""
-        ror = dict(_BIC_ROR, official_name="BIC Corporation",
-                   domain="bic.com", website="https://bic.com")
+        ror = dict(
+            _BIC_ROR, official_name="BIC Corporation", domain="bic.com", website="https://bic.com"
+        )
         result = await _run(
             _orch(ror=_StubROR(ror), lei=_StubLEI(_BIC_GLEIF)),
-            name1="BIC Corp", city="Milford", state="CT",
+            name1="BIC Corp",
+            city="Milford",
+            state="CT",
         )
         assert result.ror_id == "https://ror.org/0centene1"
         assert result.lei_id == "LEI00BIC0000000000001"
@@ -1145,13 +1263,18 @@ class TestNoRecordShipsTwoIdentities:
 class TestTheLocalityComparatorDoesNotInventDisagreements:
     """Silence is neutral, and so is the same place written two ways."""
 
-    @pytest.mark.parametrize("stated,record", [
-        ("United States", "US"),
-        ("USA", "United States"),
-        ("us", "United States"),
-    ])
+    @pytest.mark.parametrize(
+        "stated,record",
+        [
+            ("United States", "US"),
+            ("USA", "United States"),
+            ("us", "United States"),
+        ],
+    )
     def test_two_spellings_of_one_country_are_not_a_contradiction(
-        self, stated, record,
+        self,
+        stated,
+        record,
     ):
         """Measured: six ROR matches were reported as contradicting their own
         record, because ROR states `country_name` ("United States") and the
@@ -1159,7 +1282,8 @@ class TestTheLocalityComparatorDoesNotInventDisagreements:
         from enrichment.locality import NEUTRAL, compare_locality
 
         verdict, _, _ = compare_locality(
-            stated_country=stated, country=record,
+            stated_country=stated,
+            country=record,
         )
         assert verdict == NEUTRAL
 
@@ -1167,12 +1291,13 @@ class TestTheLocalityComparatorDoesNotInventDisagreements:
         from enrichment.locality import CONTRADICTED, compare_locality
 
         verdict, _, scope = compare_locality(
-            stated_country="Germany", country="US",
+            stated_country="Germany",
+            country="US",
         )
         assert (verdict, scope) == (CONTRADICTED, "country")
 
     def test_a_us_state_code_is_expanded_in_the_reason(self):
-        """"DE" on a US batch is Delaware far more often than Germany, and a
+        """ "DE" on a US batch is Delaware far more often than Germany, and a
         reviewer should not have to work that out from the flag."""
         from enrichment.locality import compare_locality
 
@@ -1193,7 +1318,9 @@ class TestTheRegistryLocationCheck:
         )
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(lei)),
-            name1="Bicorporate Products Inc", city="Milford", state="CT",
+            name1="Bicorporate Products Inc",
+            city="Milford",
+            state="CT",
         )
         assert result.lei_id == "LEI00BIC0000000000001"
         assert REGISTRY_LOCATION_MISMATCH in result.flag_codes
@@ -1205,7 +1332,9 @@ class TestTheRegistryLocationCheck:
         """Absence is not a signal — the rule the whole comparator rests on."""
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(_BIC_GLEIF)),
-            name1="Bicorporate Products Inc", city="Milford", state="CT",
+            name1="Bicorporate Products Inc",
+            city="Milford",
+            state="CT",
         )
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
 
@@ -1224,12 +1353,20 @@ class TestTheFlagVocabularyIsClosed:
         from enrichment.flags import ALL_CODES
 
         assert set(ALL_CODES) == {
-            "no-match", "dept-via-lab",
-            "person-unresolved", "overflow", "opaque-code",
-            "domain-unverified", "email-conflict", "name3-not-demoted",
-            "multiple-contacts", "unverified-inference", "entity-superseded",
+            "no-match",
+            "dept-via-lab",
+            "person-unresolved",
+            "overflow",
+            "opaque-code",
+            "domain-unverified",
+            "email-conflict",
+            "name3-not-demoted",
+            "multiple-contacts",
+            "unverified-inference",
+            "entity-superseded",
             # The two Fix D authorised.
-            "source-conflict", "registry-location-mismatch",
+            "source-conflict",
+            "registry-location-mismatch",
             # Preprocessing MOVED content into a name slot — out of a street
             # line, out of Name 1, or out of another slot — and nothing has
             # vouched for the placement. Authorised because neither doubt
@@ -1290,14 +1427,17 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     def test_gleif_extracts_both_the_legal_and_the_headquarters_address(self):
         from enrichment.tier1_lei import _record_fields
 
-        fields = _record_fields(_lei_record(
-            "LEI0000000000000001", "ADVANSIX INC.",
-            city="Wilmington", region="US-DE",
-            hq_city="Parsippany", hq_region="US-NJ",
-        ))
-        assert [
-            (a["kind"], a["city"], a["region"]) for a in fields["addresses"]
-        ] == [
+        fields = _record_fields(
+            _lei_record(
+                "LEI0000000000000001",
+                "ADVANSIX INC.",
+                city="Wilmington",
+                region="US-DE",
+                hq_city="Parsippany",
+                hq_region="US-NJ",
+            )
+        )
+        assert [(a["kind"], a["city"], a["region"]) for a in fields["addresses"]] == [
             ("legal", "Wilmington", "DE"),
             ("headquarters", "Parsippany", "NJ"),
         ]
@@ -1310,11 +1450,16 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         statement are not two pieces of evidence."""
         from enrichment.tier1_lei import _record_fields
 
-        fields = _record_fields(_lei_record(
-            "LEI0000000000000001", "ARKEMA INC.",
-            city="King of Prussia", region="US-PA",
-            hq_city="King of Prussia", hq_region="US-PA",
-        ))
+        fields = _record_fields(
+            _lei_record(
+                "LEI0000000000000001",
+                "ARKEMA INC.",
+                city="King of Prussia",
+                region="US-PA",
+                hq_city="King of Prussia",
+                hq_region="US-PA",
+            )
+        )
         assert len(fields["addresses"]) == 1
 
     def test_agreement_with_either_address_is_agreement(self):
@@ -1328,12 +1473,12 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
         verdict, detail, scope, notes = compare_registry_addresses(
             [
-                {"kind": "legal", "city": "Wilmington", "region": "DE",
-                 "country": "US"},
-                {"kind": "headquarters", "city": "Houston", "region": "TX",
-                 "country": "US"},
+                {"kind": "legal", "city": "Wilmington", "region": "DE", "country": "US"},
+                {"kind": "headquarters", "city": "Houston", "region": "TX", "country": "US"},
             ],
-            city="Houston", region="TX", country="US",
+            city="Houston",
+            region="TX",
+            country="US",
         )
         assert verdict == CONSISTENT
         assert scope in ("city", "region")
@@ -1342,14 +1487,20 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_a_de_legal_tx_hq_entity_is_not_flagged_on_a_tx_record(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """(a), end to end: the row ships the LEI and no address advisory."""
-        records = [_lei_record(
-            "LEI0000000000000001", "GULF COAST POLYMERS INCORPORATED",
-            city="Wilmington", region="US-DE",
-            hq_city="Houston", hq_region="US-TX",
-        )]
+        records = [
+            _lei_record(
+                "LEI0000000000000001",
+                "GULF COAST POLYMERS INCORPORATED",
+                city="Wilmington",
+                region="US-DE",
+                hq_city="Houston",
+                hq_region="US-TX",
+            )
+        ]
 
         def handler(request):
             if request.url.path.endswith("/lei-records"):
@@ -1359,8 +1510,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Gulf Coast Polymers Incorporated", country_code="US",
-            city="Houston", state="TX",
+            "Gulf Coast Polymers Incorporated",
+            country_code="US",
+            city="Houston",
+            state="TX",
         )
         assert res["matched"] is True
         assert res["location_verdict"] == "consistent"
@@ -1368,7 +1521,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(res)),
             name1="Gulf Coast Polymers Incorporated",
-            city="Houston", state="TX",
+            city="Houston",
+            state="TX",
         )
         assert result.lei_id == "LEI0000000000000001"
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
@@ -1376,7 +1530,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     # ── region as a selection input ──────────────────────────────────────
     @pytest.mark.asyncio
     async def test_region_picks_between_two_candidates_the_name_cannot(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """Two entities, one name, two states — the record's region decides.
 
@@ -1387,10 +1542,12 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         region was left to complain about the result.
         """
         records = [
-            _lei_record("LEI000000000000000A", "CARGILL INCORPORATED",
-                        city="Minneapolis", region="US-MN"),
-            _lei_record("LEI000000000000000B", "CARGILL INCORPORATED",
-                        city="Dayton", region="US-OH"),
+            _lei_record(
+                "LEI000000000000000A", "CARGILL INCORPORATED", city="Minneapolis", region="US-MN"
+            ),
+            _lei_record(
+                "LEI000000000000000B", "CARGILL INCORPORATED", city="Dayton", region="US-OH"
+            ),
         ]
 
         def handler(request):
@@ -1401,8 +1558,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Cargill Incorporated", country_code="US",
-            city="Dayton", state="OH",
+            "Cargill Incorporated",
+            country_code="US",
+            city="Dayton",
+            state="OH",
         )
         assert res["matched"] is True
         assert res["lei_id"] == "LEI000000000000000B"
@@ -1410,7 +1569,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_the_headquarters_region_can_be_what_agrees(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """Both addresses count in selection, exactly as in the verdict.
 
@@ -1420,11 +1580,17 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         and fall through to the LEI tiebreak.
         """
         records = [
-            _lei_record("LEI000000000000000A", "ACME POLYMERS INCORPORATED",
-                        city="Albany", region="US-NY"),
-            _lei_record("LEI000000000000000Z", "ACME POLYMERS INCORPORATED",
-                        city="Wilmington", region="US-DE",
-                        hq_city="Houston", hq_region="US-TX"),
+            _lei_record(
+                "LEI000000000000000A", "ACME POLYMERS INCORPORATED", city="Albany", region="US-NY"
+            ),
+            _lei_record(
+                "LEI000000000000000Z",
+                "ACME POLYMERS INCORPORATED",
+                city="Wilmington",
+                region="US-DE",
+                hq_city="Houston",
+                hq_region="US-TX",
+            ),
         ]
 
         def handler(request):
@@ -1435,24 +1601,29 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Acme Polymers Incorporated", country_code="US",
-            city="Houston", state="TX",
+            "Acme Polymers Incorporated",
+            country_code="US",
+            city="Houston",
+            state="TX",
         )
         # Z sorts last on the LEI tiebreak and wins anyway, on its headquarters.
         assert res["lei_id"] == "LEI000000000000000Z"
 
     @pytest.mark.asyncio
     async def test_a_record_without_a_region_ranks_exactly_as_before(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """Silence is not agreement. A record stating no region must leave the
         order it had, or this becomes a behaviour change on every row that
         happens to have an empty Region cell."""
         records = [
-            _lei_record("LEI000000000000000A", "ACME POLYMERS INCORPORATED",
-                        city="Albany", region="US-NY"),
-            _lei_record("LEI000000000000000B", "ACME POLYMERS INCORPORATED",
-                        city="Houston", region="US-TX"),
+            _lei_record(
+                "LEI000000000000000A", "ACME POLYMERS INCORPORATED", city="Albany", region="US-NY"
+            ),
+            _lei_record(
+                "LEI000000000000000B", "ACME POLYMERS INCORPORATED", city="Houston", region="US-TX"
+            ),
         ]
 
         def handler(request):
@@ -1463,8 +1634,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Acme Polymers Incorporated", country_code="US",
-            city=None, state=None,
+            "Acme Polymers Incorporated",
+            country_code="US",
+            city=None,
+            state=None,
         )
         # Two identical names at one score, and no region to tell them apart:
         # the ambiguity rule refuses both, exactly as it did before region
@@ -1474,16 +1647,23 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_the_country_guard_accepts_a_headquarters_in_country(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The guard reads both addresses for the same reason the verdict
         does. An entity incorporated abroad and headquartered in the record's
         country IS in that country."""
-        records = [_lei_record(
-            "LEI000000000000000C", "NORDIC POLYMERS INCORPORATED",
-            country="NL", city="Amsterdam",
-            hq_country="US", hq_city="Houston", hq_region="US-TX",
-        )]
+        records = [
+            _lei_record(
+                "LEI000000000000000C",
+                "NORDIC POLYMERS INCORPORATED",
+                country="NL",
+                city="Amsterdam",
+                hq_country="US",
+                hq_city="Houston",
+                hq_region="US-TX",
+            )
+        ]
 
         def handler(request):
             if request.url.path.endswith("/lei-records"):
@@ -1493,15 +1673,17 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Nordic Polymers Incorporated", country_code="US",
-            city="Houston", state="TX",
+            "Nordic Polymers Incorporated",
+            country_code="US",
+            city="Houston",
+            state="TX",
         )
         assert res["matched"] is True
         assert res["lei_id"] == "LEI000000000000000C"
 
     # ── region normalisation ─────────────────────────────────────────────
     def test_an_iso_subdivision_code_is_the_same_region_as_the_bare_code(self):
-        """"US-TX" is how GLEIF writes the region an SAP record calls "TX"."""
+        """ "US-TX" is how GLEIF writes the region an SAP record calls "TX"."""
         from enrichment.locality import normalise_region
 
         assert normalise_region("US-TX") == normalise_region("TX")
@@ -1522,17 +1704,19 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
         # Registry prefixed, record bare.
         verdict, _, _, _ = compare_registry_addresses(
-            [{"kind": "registered", "city": "Houston", "region": "US-TX",
-              "country": "US"}],
-            city="Houston", region="TX", country="US",
+            [{"kind": "registered", "city": "Houston", "region": "US-TX", "country": "US"}],
+            city="Houston",
+            region="TX",
+            country="US",
         )
         assert verdict == CONSISTENT
 
         # Record prefixed, registry bare.
         verdict, _, _, _ = compare_registry_addresses(
-            [{"kind": "registered", "city": "Houston", "region": "TX",
-              "country": "US"}],
-            city="Houston", region="US-TX", country="US",
+            [{"kind": "registered", "city": "Houston", "region": "TX", "country": "US"}],
+            city="Houston",
+            region="US-TX",
+            country="US",
         )
         assert verdict == CONSISTENT
 
@@ -1571,9 +1755,12 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     @classmethod
     def _huntsman(cls):
         return _lei_record(
-            cls._HUNTSMAN_LEI, "HUNTSMAN INTERNATIONAL LLC",
-            city="WILMINGTON", region="US-DE",
-            hq_city="Houston", hq_region="US-TX",
+            cls._HUNTSMAN_LEI,
+            "HUNTSMAN INTERNATIONAL LLC",
+            city="WILMINGTON",
+            region="US-DE",
+            hq_city="Houston",
+            hq_region="US-TX",
         )
 
     @classmethod
@@ -1590,7 +1777,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_the_reported_lei_corroborates_a_texas_record(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The reported defect: a TX record on this LEI flagged
         "GLEIF states region DE".
@@ -1602,22 +1790,27 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         """
         self._huntsman_handler(monkeypatch)
         res = await tier1_lei.call_lei(
-            "Huntsman International LLC", country_code="US",
-            city="Houston", state="TX",
+            "Huntsman International LLC",
+            country_code="US",
+            city="Houston",
+            state="TX",
         )
         assert res["matched"] is True
         assert res["location_verdict"] == "consistent"
 
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(res)),
-            name1="Huntsman International LLC", city="Houston", state="TX",
+            name1="Huntsman International LLC",
+            city="Houston",
+            state="TX",
         )
         assert result.lei_id == self._HUNTSMAN_LEI
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
 
     @pytest.mark.asyncio
     async def test_the_reported_lei_on_an_ohio_record_is_traced_not_flagged(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The same entity against a record in a third state. Neither
         registered address is Ohio, so the locality IS contradicted — but the
@@ -1630,8 +1823,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
         self._huntsman_handler(monkeypatch)
         res = await tier1_lei.call_lei(
-            "Huntsman International LLC", country_code="US",
-            city="Toledo", state="OH",
+            "Huntsman International LLC",
+            country_code="US",
+            city="Toledo",
+            state="OH",
         )
         assert res["matched"] is True
         assert res["location_verdict"] == "contradicted"
@@ -1640,7 +1835,9 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         reset_consistency_counters()
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(res)),
-            name1="Huntsman International LLC", city="Toledo", state="OH",
+            name1="Huntsman International LLC",
+            city="Toledo",
+            state="OH",
         )
         assert result.lei_id == self._HUNTSMAN_LEI
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
@@ -1653,9 +1850,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         from enrichment.locality import CONSISTENT, compare_registry_addresses
 
         verdict, _, scope, notes = compare_registry_addresses(
-            [{"kind": "legal", "city": "SUFFOLK", "region": "VA",
-              "country": "US"}],
-            city="Richmond", region="VA", country="US",
+            [{"kind": "legal", "city": "SUFFOLK", "region": "VA", "country": "US"}],
+            city="Richmond",
+            region="VA",
+            country="US",
         )
         assert (verdict, scope) == (CONSISTENT, "region")
         assert notes and "SUFFOLK" in notes[0]
@@ -1665,16 +1863,18 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         from enrichment.locality import CONTRADICTED, compare_registry_addresses
 
         verdict, _, scope, _ = compare_registry_addresses(
-            [{"kind": "legal", "city": "Wilmington", "region": "DE",
-              "country": "US"}],
-            city="Richmond", region="VA", country="US",
+            [{"kind": "legal", "city": "Wilmington", "region": "DE", "country": "US"}],
+            city="Richmond",
+            region="VA",
+            country="US",
         )
         assert (verdict, scope) == (CONTRADICTED, "region")
 
     # ── (b) exact name, every address contradicting ──────────────────────
     @pytest.mark.asyncio
     async def test_an_exact_name_match_that_contradicts_both_is_unflagged(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """(b). A multi-state company: the record names the site, the
         registry names the incorporation and the head office, and neither is
@@ -1686,11 +1886,16 @@ class TestTheRegistryLocationTriggerIsAConjunction:
             reset_consistency_counters,
         )
 
-        records = [_lei_record(
-            "LEI0000000000000002", "ARKEMA INC.",
-            city="Wilmington", region="US-DE",
-            hq_city="King of Prussia", hq_region="US-PA",
-        )]
+        records = [
+            _lei_record(
+                "LEI0000000000000002",
+                "ARKEMA INC.",
+                city="Wilmington",
+                region="US-DE",
+                hq_city="King of Prussia",
+                hq_region="US-PA",
+            )
+        ]
 
         def handler(request):
             if request.url.path.endswith("/lei-records"):
@@ -1700,8 +1905,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Arkema Inc.", country_code="US",
-            city="Charlotte", state="NC",
+            "Arkema Inc.",
+            country_code="US",
+            city="Charlotte",
+            state="NC",
         )
         assert res["matched"] is True
         assert res["location_verdict"] == "contradicted"
@@ -1712,21 +1919,23 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         reset_consistency_counters()
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(res)),
-            name1="Arkema Inc.", city="Charlotte", state="NC",
+            name1="Arkema Inc.",
+            city="Charlotte",
+            state="NC",
         )
         assert result.lei_id == "LEI0000000000000002"
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
         assert registry_location_unconfirmed_count() == 1
 
     def test_a_legal_form_the_record_omits_is_still_exact(self):
-        """"Arkema" against "ARKEMA INC." is one name written twice. The
+        """ "Arkema" against "ARKEMA INC." is one name written twice. The
         legal form is the register's suffix, not a distinguishing token."""
         from enrichment.registry_match import EXACT_TIER, name_match_tier
 
         assert name_match_tier(["Arkema"], ["ARKEMA INC."]) == EXACT_TIER
 
     def test_an_abbreviated_legal_form_is_still_exact(self):
-        """"Huntsman Corp" against "HUNTSMAN CORPORATION" is one name.
+        """ "Huntsman Corp" against "HUNTSMAN CORPORATION" is one name.
 
         The rule already forgave a legal form a record OMITS, so "Huntsman"
         alone scored exact against "HUNTSMAN CORPORATION" while "Huntsman
@@ -1737,13 +1946,21 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         """
         from enrichment.registry_match import EXACT_TIER, name_match_tier
 
-        assert name_match_tier(
-            ["Huntsman Corp"], ["HUNTSMAN CORPORATION"],
-        ) == EXACT_TIER
+        assert (
+            name_match_tier(
+                ["Huntsman Corp"],
+                ["HUNTSMAN CORPORATION"],
+            )
+            == EXACT_TIER
+        )
         assert name_match_tier(["Widget Co"], ["WIDGET COMPANY"]) == EXACT_TIER
-        assert name_match_tier(
-            ["Vestas Inc"], ["VESTAS INCORPORATED"],
-        ) == EXACT_TIER
+        assert (
+            name_match_tier(
+                ["Vestas Inc"],
+                ["VESTAS INCORPORATED"],
+            )
+            == EXACT_TIER
+        )
 
     def test_the_abbreviation_fold_never_crosses_two_forms(self):
         """Corp and Inc both name corporations and are still two forms.
@@ -1758,7 +1975,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_record_13017466_keeps_its_lei_without_the_advisory(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The reported row, end to end.
 
@@ -1773,11 +1991,16 @@ class TestTheRegistryLocationTriggerIsAConjunction:
             reset_consistency_counters,
         )
 
-        records = [_lei_record(
-            "5299000V56320A7RIQ67", "HUNTSMAN CORPORATION",
-            city="WILMINGTON", region="US-DE",
-            hq_city="WILMINGTON", hq_region="US-DE",
-        )]
+        records = [
+            _lei_record(
+                "5299000V56320A7RIQ67",
+                "HUNTSMAN CORPORATION",
+                city="WILMINGTON",
+                region="US-DE",
+                hq_city="WILMINGTON",
+                hq_region="US-DE",
+            )
+        ]
 
         def handler(request):
             if request.url.path.endswith("/lei-records"):
@@ -1787,8 +2010,10 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         _patch_registry(monkeypatch, tier1_lei, handler)
         clear_lei_cache()
         res = await tier1_lei.call_lei(
-            "Huntsman Corp", country_code="US",
-            city="Longview", state="TX",
+            "Huntsman Corp",
+            country_code="US",
+            city="Longview",
+            state="TX",
         )
         assert res["matched"] is True
         # Both blocks name one place, so the set holds one address.
@@ -1798,7 +2023,9 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         reset_consistency_counters()
         result = await _run(
             _orch(ror=_StubROR(None), lei=_StubLEI(res)),
-            name1="Huntsman Corp", city="Longview", state="TX",
+            name1="Huntsman Corp",
+            city="Longview",
+            state="TX",
         )
         assert result.lei_id == "5299000V56320A7RIQ67"
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
@@ -1817,12 +2044,17 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         address check must stay armed on that lane."""
         from enrichment.registry_match import CROSSWALK_TIER, name_match_tier
 
-        assert name_match_tier(
-            ["Aurora University"], ["Aurora University"], crosswalk=True,
-        ) == CROSSWALK_TIER
+        assert (
+            name_match_tier(
+                ["Aurora University"],
+                ["Aurora University"],
+                crosswalk=True,
+            )
+            == CROSSWALK_TIER
+        )
 
     def test_a_collision_prone_name_is_never_exact_tier(self):
-        """"BHS" equals "BHS" verbatim and identifies nothing — the premise
+        """ "BHS" equals "BHS" verbatim and identifies nothing — the premise
         Fix C(3) already rests on."""
         from enrichment.registry_match import SHORT_NAME_TIER, name_match_tier
 
@@ -1838,10 +2070,14 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         that identified the organisation also appears in the record's own
         city, so it carries less than it looks like it does.
         """
-        items = [_ror_item(
-            "https://ror.org/0aurora01", official_name,
-            city="Aurora", region="Illinois",
-        )]
+        items = [
+            _ror_item(
+                "https://ror.org/0aurora01",
+                official_name,
+                city="Aurora",
+                region="Illinois",
+            )
+        ]
 
         def handler(request):
             # Affiliation returns nothing, so selection runs on the query
@@ -1855,7 +2091,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_the_aurora_university_fuzzy_cross_state_match_is_flagged(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """(c). ROR returns "Aurora University Foundation" in Illinois for a
         record that says Aurora, Colorado. The name is not what the record
@@ -1863,8 +2100,11 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         conjunction, and this is the case the flag exists for."""
         self._aurora_ror(monkeypatch, "Aurora University Foundation")
         res = await tier1_ror.call_ror(
-            "Aurora University", country_code="US",
-            country="United States", city="Aurora", state="CO",
+            "Aurora University",
+            country_code="US",
+            country="United States",
+            city="Aurora",
+            state="CO",
         )
         assert res["matched"] is True
         assert res["location_verdict"] == "contradicted"
@@ -1872,7 +2112,9 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
         result = await _run(
             _orch(ror=_StubROR(res), lei=_StubLEI(None)),
-            name1="Aurora University", city="Aurora", state="CO",
+            name1="Aurora University",
+            city="Aurora",
+            state="CO",
         )
         # POLICY CHANGE (Adam/Ada). Both halves of the conjunction hold, and
         # two disagreements are no longer an advisory kept alongside the
@@ -1892,7 +2134,8 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     @pytest.mark.asyncio
     async def test_the_same_contradiction_under_the_exact_name_is_not_flagged(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The twin of the case above with ONE thing changed: ROR returns the
         name the record states. Same registry, same city, same contradicted
@@ -1906,8 +2149,11 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
         self._aurora_ror(monkeypatch, "Aurora University")
         res = await tier1_ror.call_ror(
-            "Aurora University", country_code="US",
-            country="United States", city="Aurora", state="CO",
+            "Aurora University",
+            country_code="US",
+            country="United States",
+            city="Aurora",
+            state="CO",
         )
         assert res["location_verdict"] == "contradicted"
         assert res["name_match_tier"] == "exact"
@@ -1915,7 +2161,9 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         reset_consistency_counters()
         result = await _run(
             _orch(ror=_StubROR(res), lei=_StubLEI(None)),
-            name1="Aurora University", city="Aurora", state="CO",
+            name1="Aurora University",
+            city="Aurora",
+            state="CO",
         )
         assert REGISTRY_LOCATION_MISMATCH not in result.flag_codes
         assert registry_location_unconfirmed_count() == 1
@@ -1927,13 +2175,20 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         flagging side. Silence about the strength of a match is not a claim
         that the match was strong."""
         result = await _run(
-            _orch(ror=_StubROR(None), lei=_StubLEI(dict(
-                _BIC_GLEIF,
-                location_verdict="contradicted",
-                location_detail="states region NY (New York); record says CT",
-                location_scope="region",
-            ))),
-            name1="Bicorporate Products Inc", city="Milford", state="CT",
+            _orch(
+                ror=_StubROR(None),
+                lei=_StubLEI(
+                    dict(
+                        _BIC_GLEIF,
+                        location_verdict="contradicted",
+                        location_detail="states region NY (New York); record says CT",
+                        location_scope="region",
+                    )
+                ),
+            ),
+            name1="Bicorporate Products Inc",
+            city="Milford",
+            state="CT",
         )
         # Silence about the strength of a match is not a claim that the match
         # was strong — and under the Adam/Ada rule it now falls to the

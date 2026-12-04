@@ -112,12 +112,14 @@ def _keyed_rows(raw: dict[str, Any]) -> list[dict[str, Any]]:
         return results
     merged: list[dict[str, Any]] = []
     for row, src in zip(results, inputs):
-        merged.append({
-            **row,
-            "name1_original": src.get("name1"),
-            "city": src.get("city", row.get("city")),
-            "record_id": src.get("record_id") or row.get("record_id"),
-        })
+        merged.append(
+            {
+                **row,
+                "name1_original": src.get("name1"),
+                "city": src.get("city", row.get("city")),
+                "record_id": src.get("record_id") or row.get("record_id"),
+            }
+        )
     return merged
 
 
@@ -157,10 +159,7 @@ def load_run(path: Path) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     # stable across runs, and it is used only where the primary key cannot
     # separate the rows on its own.
     counts: Counter[str] = Counter(record_key(r) for r in results)
-    with_id = Counter(
-        f"{record_key(r)}#{_norm_key_part(r.get('record_id'))}"
-        for r in results
-    )
+    with_id = Counter(f"{record_key(r)}#{_norm_key_part(r.get('record_id'))}" for r in results)
     rows: dict[str, dict[str, Any]] = {}
     by_id = by_position = 0
     for index, row in enumerate(results):
@@ -192,6 +191,7 @@ def load_run(path: Path) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
 # ---------------------------------------------------------------------------
 # Provenance grammar
 # ---------------------------------------------------------------------------
+
 
 def provenance_grammar(rows: Iterable[dict[str, Any]]) -> str:
     """``"B"`` | ``"A"`` | ``"empty"`` | ``"mixed"`` for one run's artefact.
@@ -229,7 +229,8 @@ def provenance_grammar(rows: Iterable[dict[str, Any]]) -> str:
 
 
 def diff_runs(
-    left: dict[str, dict[str, Any]], right: dict[str, dict[str, Any]],
+    left: dict[str, dict[str, Any]],
+    right: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
     """Compare two keyed runs over the whole output schema."""
     only_left = sorted(set(left) - set(right))
@@ -326,10 +327,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("run1", help="First run's --json artefact.")
     ap.add_argument("run2", help="Second run's --json artefact.")
-    ap.add_argument("--json", dest="json_out", default=None,
-                    help="Write the full report as JSON here.")
-    ap.add_argument("--quiet", action="store_true",
-                    help="Counts only; omit the per-row detail.")
+    ap.add_argument(
+        "--json", dest="json_out", default=None, help="Write the full report as JSON here."
+    )
+    ap.add_argument("--quiet", action="store_true", help="Counts only; omit the per-row detail.")
     args = ap.parse_args()
 
     left, summary1 = load_run(Path(args.run1))
@@ -385,7 +386,8 @@ def main() -> int:
         path = Path(args.json_out)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            json.dumps(report, indent=1, default=str), encoding="utf-8",
+            json.dumps(report, indent=1, default=str),
+            encoding="utf-8",
         )
         print(f"report -> {path}")
 

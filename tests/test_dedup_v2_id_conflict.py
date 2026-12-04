@@ -64,20 +64,36 @@ def fixture() -> dict:
 
 
 def _conflicting_entity(
-    left_provenance: str | None = None, right_provenance: str | None = None,
+    left_provenance: str | None = None,
+    right_provenance: str | None = None,
 ) -> list[Entity]:
     def sig(sid, name, ror, provenance):
         return Signature(
-            signature_id=sid, norm_name1=name.lower(), norm_name2="",
-            name1=name, name2="", ror_id=ror, row_ids=[sid],
-            institution=name, ror_provenance=provenance,
+            signature_id=sid,
+            norm_name1=name.lower(),
+            norm_name2="",
+            name1=name,
+            name2="",
+            ror_id=ror,
+            row_ids=[sid],
+            institution=name,
+            ror_provenance=provenance,
         )
 
-    return [Entity(entity_id="e1", signatures=[
-        sig("r1", "Scripps", "https://ror.org/04v7hvq31", left_provenance),
-        sig("r2", "Scripps Research Institute", "https://ror.org/02dxx6824",
-            right_provenance),
-    ])]
+    return [
+        Entity(
+            entity_id="e1",
+            signatures=[
+                sig("r1", "Scripps", "https://ror.org/04v7hvq31", left_provenance),
+                sig(
+                    "r2",
+                    "Scripps Research Institute",
+                    "https://ror.org/02dxx6824",
+                    right_provenance,
+                ),
+            ],
+        )
+    ]
 
 
 def test_the_entity_survives_the_conflict(id_conflict_only) -> None:
@@ -92,8 +108,7 @@ def test_every_member_routes_to_review_with_both_ids_named(id_conflict_only) -> 
     signatures = entities[0].signatures
     assert all(sig.uncertain for sig in signatures)
     assert all(
-        sig.merge_reasoning == "id conflict: ROR 04v7hvq31 vs 02dxx6824"
-        for sig in signatures
+        sig.merge_reasoning == "id conflict: ROR 04v7hvq31 vs 02dxx6824" for sig in signatures
     )
 
 
@@ -108,9 +123,7 @@ def test_the_ids_are_named_in_block_order_not_response_order(id_conflict_only) -
     entities = _conflicting_entity()
     entities[0].signatures.reverse()
     result, _index, _fired = _enforce_identity_split(entities, 2)
-    assert result[0].signatures[0].merge_reasoning == (
-        "id conflict: ROR 04v7hvq31 vs 02dxx6824"
-    )
+    assert result[0].signatures[0].merge_reasoning == ("id conflict: ROR 04v7hvq31 vs 02dxx6824")
 
 
 def test_an_inferred_id_from_a_short_name_is_called_out(id_conflict_only) -> None:
@@ -119,7 +132,8 @@ def test_an_inferred_id_from_a_short_name_is_called_out(id_conflict_only) -> Non
     the id was not registry-verified, the conflict has a likely cause and the
     reviewer is told it."""
     entities, _index, _fired = _enforce_identity_split(
-        _conflicting_entity(left_provenance="llm:provisional"), 2,
+        _conflicting_entity(left_provenance="llm:provisional"),
+        2,
     )
     reason = entities[0].signatures[0].merge_reasoning
     assert reason.startswith("id conflict: ROR 04v7hvq31 vs 02dxx6824 — ")
@@ -129,11 +143,10 @@ def test_an_inferred_id_from_a_short_name_is_called_out(id_conflict_only) -> Non
 def test_a_verified_id_is_not_called_out(id_conflict_only) -> None:
     """Silence is the honest answer when the column says the id was verified."""
     entities, _index, _fired = _enforce_identity_split(
-        _conflicting_entity(left_provenance="ror:verified"), 2,
+        _conflicting_entity(left_provenance="ror:verified"),
+        2,
     )
-    assert entities[0].signatures[0].merge_reasoning == (
-        "id conflict: ROR 04v7hvq31 vs 02dxx6824"
-    )
+    assert entities[0].signatures[0].merge_reasoning == ("id conflict: ROR 04v7hvq31 vs 02dxx6824")
 
 
 def test_a_missing_provenance_is_not_called_out(id_conflict_only) -> None:
@@ -149,8 +162,7 @@ def test_the_flag_off_path_still_explodes_the_entity(flags_off) -> None:
     assert len(entities) == 2, "v1 splits into singletons"
     assert all(len(ent.signatures) == 1 for ent in entities)
     assert all(
-        (ent.signatures[0].merge_reasoning or "").startswith("Split: different")
-        for ent in entities
+        (ent.signatures[0].merge_reasoning or "").startswith("Split: different") for ent in entities
     )
 
 
@@ -178,10 +190,24 @@ def test_the_contradiction_guard_is_untouched(flags_on) -> None:
     entity = Entity(
         entity_id="e1",
         signatures=[
-            Signature(signature_id="s1", norm_name1="a", norm_name2="", name1="A",
-                      name2="", ror_id=None, row_ids=["r1"]),
-            Signature(signature_id="s2", norm_name1="b", norm_name2="", name1="B",
-                      name2="", ror_id=None, row_ids=["r2"]),
+            Signature(
+                signature_id="s1",
+                norm_name1="a",
+                norm_name2="",
+                name1="A",
+                name2="",
+                ror_id=None,
+                row_ids=["r1"],
+            ),
+            Signature(
+                signature_id="s2",
+                norm_name1="b",
+                norm_name2="",
+                name1="B",
+                name2="",
+                ror_id=None,
+                row_ids=["r2"],
+            ),
         ],
         reasoning="These should not be merged.",
     )

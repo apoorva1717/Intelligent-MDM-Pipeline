@@ -43,53 +43,66 @@ def _run(block, origins=None, result=None):
 
 # ── same_unit ────────────────────────────────────────────────────────────────
 
+
 class TestSameUnit:
-    @pytest.mark.parametrize("a,b", [
-        ("Department of Chemistry", "Chemistry Department"),
-        ("Department of Main Receiving", "Main Receiving Dept"),
-        ("Department of Main Receiving", "Department of Main Receivingt"),
-        ("Dept of Biologica", "Dept of Biological Sciences"),
-    ])
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            ("Department of Chemistry", "Chemistry Department"),
+            ("Department of Main Receiving", "Main Receiving Dept"),
+            ("Department of Main Receiving", "Department of Main Receivingt"),
+            ("Dept of Biologica", "Dept of Biological Sciences"),
+        ],
+    )
     def test_one_unit_written_two_ways(self, a, b):
         assert same_unit(a, b) is True
         assert same_unit(b, a) is True
 
-    @pytest.mark.parametrize("a,b", [
-        ("Physics", "Physiology"),
-        ("Department of Materials Science and", "Engineering"),
-        ("Greenberg Lab", "Department of Biological Sciences"),
-    ])
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            ("Physics", "Physiology"),
+            ("Department of Materials Science and", "Engineering"),
+            ("Greenberg Lab", "Department of Biological Sciences"),
+        ],
+    )
     def test_two_units(self, a, b):
         assert same_unit(a, b) is False
         assert same_unit(b, a) is False
 
-    @pytest.mark.parametrize("a,b", [
-        # The SAP columns are fixed width, so a unit that does not fit arrives
-        # chopped mid-word. That is the case the ratio cannot see.
-        ("Dept of Biologica", "Dept of Biological Sciences"),
-        ("Ward", "Ward North"),
-        ("Accounts Payable", "Accounts Payable Dept"),
-    ])
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            # The SAP columns are fixed width, so a unit that does not fit arrives
+            # chopped mid-word. That is the case the ratio cannot see.
+            ("Dept of Biologica", "Dept of Biological Sciences"),
+            ("Ward", "Ward North"),
+            ("Accounts Payable", "Accounts Payable Dept"),
+        ],
+    )
     def test_a_truncation_is_the_same_unit(self, a, b):
         assert same_unit(a, b) is True
         assert same_unit(b, a) is True
 
-    @pytest.mark.parametrize("a,b", [
-        # A DESIGNATOR is not a truncation. These differ at a position where
-        # neither token is a prefix of the other, and they are two units.
-        # `introduces_nothing_new` merged the first five: it drops "A" as an
-        # English article, so "Dept A" reduced to ["department"] and read as a
-        # fragment of "Dept B".
-        ("Dept A", "Dept B"),
-        ("Building A", "Building B"),
-        ("Ward A", "Ward B"),
-        ("Lab A", "Lab B"),
-        ("Line A", "Line B"),
-        ("Building 1", "Building 2"),
-        ("Ward North", "Ward South"),
-        ("Physics", "Physiology"),
-        ("Department of Materials Science and", "Engineering"),
-    ])
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            # A DESIGNATOR is not a truncation. These differ at a position where
+            # neither token is a prefix of the other, and they are two units.
+            # `introduces_nothing_new` merged the first five: it drops "A" as an
+            # English article, so "Dept A" reduced to ["department"] and read as a
+            # fragment of "Dept B".
+            ("Dept A", "Dept B"),
+            ("Building A", "Building B"),
+            ("Ward A", "Ward B"),
+            ("Lab A", "Lab B"),
+            ("Line A", "Line B"),
+            ("Building 1", "Building 2"),
+            ("Ward North", "Ward South"),
+            ("Physics", "Physiology"),
+            ("Department of Materials Science and", "Engineering"),
+        ],
+    )
     def test_a_designator_is_not_a_truncation(self, a, b):
         assert same_unit(a, b) is False
         assert same_unit(b, a) is False
@@ -101,34 +114,37 @@ class TestSameUnit:
 
 # ── classify ─────────────────────────────────────────────────────────────────
 
+
 class TestClassify:
-    @pytest.mark.parametrize("value,expected", [
-        ("", "empty"),
-        ("   ", "empty"),
-        ("Accounts Payable", "admin"),
-        ("Accounts Payable Dept", "admin"),
-        ("Central Warehouse", "identifies_nothing"),
-        ("Greenberg Lab", "granular"),
-        ("Cancer Research Center", "granular"),
-        ("Department of Chemistry", "unit"),
-        ("Division of Animal Health", "unit"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("", "empty"),
+            ("   ", "empty"),
+            ("Accounts Payable", "admin"),
+            ("Accounts Payable Dept", "admin"),
+            ("Central Warehouse", "identifies_nothing"),
+            ("Greenberg Lab", "granular"),
+            ("Cancer Research Center", "granular"),
+            ("Department of Chemistry", "unit"),
+            ("Division of Animal Health", "unit"),
+        ],
+    )
     def test_what_the_value_names(self, value, expected):
         assert classify(value) == expected
 
 
 # ── normalise ────────────────────────────────────────────────────────────────
 
+
 class TestTruncatedDuplicates:
     """The Biologica shape, both ways round."""
 
     def test_the_wayne_state_block(self):
         block, origins, log = _run(
-            ["Dept of Biological Sciences", "Greenberg Lab",
-             "Dept of Biologica", None],
+            ["Dept of Biological Sciences", "Greenberg Lab", "Dept of Biologica", None],
         )
-        assert block == ["Dept of Biological Sciences", "Greenberg Lab",
-                         None, None]
+        assert block == ["Dept of Biological Sciences", "Greenberg Lab", None, None]
         assert origins[:2] == [ORIGIN_INPUT, ORIGIN_INPUT]
         dropped = [e for e in log if e["step"] == "drop"]
         assert len(dropped) == 1
@@ -217,11 +233,14 @@ class TestUnitOrdering:
         # Only the ranked constructions take part. The lab is not one, so it
         # keeps the slot packing gave it while the two around it swap.
         block, _origins, _log = _run(
-            ["Department of Agriculture", "Greenberg Lab",
-             "Division of Animal Health", None],
+            ["Department of Agriculture", "Greenberg Lab", "Division of Animal Health", None],
         )
-        assert block == ["Division of Animal Health", "Greenberg Lab",
-                         "Department of Agriculture", None]
+        assert block == [
+            "Division of Animal Health",
+            "Greenberg Lab",
+            "Department of Agriculture",
+            None,
+        ]
 
     def test_equal_ranks_keep_the_order_they_arrived_in(self):
         block, _origins, log = _run(
@@ -250,21 +269,26 @@ class TestIdempotence:
     call it again at exit, without the second call undoing the first.
     """
 
-    @pytest.mark.parametrize("block", [
-        ["Dept of Biological Sciences", "Greenberg Lab", "Dept of Biologica", None],
-        ["Dept of Biologica", "Dept of Biological Sciences"],
-        ["Accounts Payable", "Accounts Payable Dept"],
-        ["Physics", "Physiology"],
-        ["Department of Materials Science and", "Engineering"],
-        ["Department of Agriculture", "Division of Animal Health"],
-        ["Department of Agriculture", "Greenberg Lab", "Division of Animal Health", None],
-        ["Department of Chemistry", "   ", "", None],
-        [None, None, None, None],
-    ])
+    @pytest.mark.parametrize(
+        "block",
+        [
+            ["Dept of Biological Sciences", "Greenberg Lab", "Dept of Biologica", None],
+            ["Dept of Biologica", "Dept of Biological Sciences"],
+            ["Accounts Payable", "Accounts Payable Dept"],
+            ["Physics", "Physiology"],
+            ["Department of Materials Science and", "Engineering"],
+            ["Department of Agriculture", "Division of Animal Health"],
+            ["Department of Agriculture", "Greenberg Lab", "Division of Animal Health", None],
+            ["Department of Chemistry", "   ", "", None],
+            [None, None, None, None],
+        ],
+    )
     def test_twice_is_once(self, block):
         once, once_origins, _log = _run(block)
         twice, twice_origins, twice_log = normalise(
-            list(once), list(once_origins), None,
+            list(once),
+            list(once_origins),
+            None,
         )
         assert twice == once
         assert twice_origins == once_origins
@@ -287,8 +311,7 @@ class TestTheContract:
 # ── Parity with the passes this module is meant to replace ──────────────────
 
 BASELINE_DIR = Path(
-    os.environ.get("DEPT_BLOCK_BASELINE_DIR")
-    or Path(__file__).resolve().parent.parent / "baseline"
+    os.environ.get("DEPT_BLOCK_BASELINE_DIR") or Path(__file__).resolve().parent.parent / "baseline"
 )
 
 
@@ -357,7 +380,8 @@ def no_hole_above_a_value(block: list) -> bool:
 
 @pytest.mark.skipif(not _baseline_workbooks(), reason="no baseline/ workbooks")
 @pytest.mark.parametrize(
-    "workbook", _baseline_workbooks() or [None],
+    "workbook",
+    _baseline_workbooks() or [None],
     ids=lambda p: getattr(p, "name", "none"),
 )
 def test_normalise_agrees_with_the_passes_it_replaces(workbook):
@@ -370,7 +394,9 @@ def test_normalise_agrees_with_the_passes_it_replaces(workbook):
     unexpected = []
     for record_id, block in _dept_blocks(workbook):
         after, _origins, log = normalise(
-            list(block), [ORIGIN_INPUT] * len(block), None,
+            list(block),
+            [ORIGIN_INPUT] * len(block),
+            None,
         )
         if after == list(block):
             continue
@@ -379,14 +405,14 @@ def test_normalise_agrees_with_the_passes_it_replaces(workbook):
             continue
         unexpected.append((record_id, block, after, log))
     assert not unexpected, "\n".join(
-        f"{rid}: {before} -> {after}\n    {log}"
-        for rid, before, after, log in unexpected
+        f"{rid}: {before} -> {after}\n    {log}" for rid, before, after, log in unexpected
     )
 
 
 @pytest.mark.skipif(not _baseline_workbooks(), reason="no baseline/ workbooks")
 @pytest.mark.parametrize(
-    "workbook", _baseline_workbooks() or [None],
+    "workbook",
+    _baseline_workbooks() or [None],
     ids=lambda p: getattr(p, "name", "none"),
 )
 def test_the_block_invariant_holds_on_everything_the_authority_returns(workbook):
@@ -394,36 +420,42 @@ def test_the_block_invariant_holds_on_everything_the_authority_returns(workbook)
     broken = []
     for record_id, block in _dept_blocks(workbook):
         after, _origins, _log = normalise(
-            list(block), [ORIGIN_INPUT] * len(block), None,
+            list(block),
+            [ORIGIN_INPUT] * len(block),
+            None,
         )
         if not no_hole_above_a_value(after):
             broken.append((record_id, block, after))
-    assert not broken, "\n".join(
-        f"{rid}: {before} -> {after}" for rid, before, after in broken
-    )
+    assert not broken, "\n".join(f"{rid}: {before} -> {after}" for rid, before, after in broken)
 
 
 class TestTheBlockInvariant:
     """`no_hole_above_a_value`, stated on its own before it is used in bulk."""
 
-    @pytest.mark.parametrize("block,holds", [
-        (["Department of Chemistry", "Greenberg Lab", None, None], True),
-        ([None, None, None, None], True),
-        (["Department of Chemistry", None, None, None], True),
-        # The shape the two allow-listed records ship.
-        ([None, "Department of Chemistry", None, None], False),
-        (["Department of Chemistry", None, "Greenberg Lab", None], False),
-        (["   ", "Department of Chemistry", None, None], False),
-    ])
+    @pytest.mark.parametrize(
+        "block,holds",
+        [
+            (["Department of Chemistry", "Greenberg Lab", None, None], True),
+            ([None, None, None, None], True),
+            (["Department of Chemistry", None, None, None], True),
+            # The shape the two allow-listed records ship.
+            ([None, "Department of Chemistry", None, None], False),
+            (["Department of Chemistry", None, "Greenberg Lab", None], False),
+            (["   ", "Department of Chemistry", None, None], False),
+        ],
+    )
     def test_what_the_invariant_says(self, block, holds):
         assert no_hole_above_a_value(block) is holds
 
-    @pytest.mark.parametrize("block", [
-        [None, "Department of Chemistry", None, None],
-        ["Department of Chemistry", None, "Greenberg Lab", None],
-        ["   ", "Department of Chemistry", None, None],
-        ["Dept of Biological Sciences", None, "Dept of Biologica", None],
-    ])
+    @pytest.mark.parametrize(
+        "block",
+        [
+            [None, "Department of Chemistry", None, None],
+            ["Department of Chemistry", None, "Greenberg Lab", None],
+            ["   ", "Department of Chemistry", None, None],
+            ["Dept of Biological Sciences", None, "Dept of Biologica", None],
+        ],
+    )
     def test_normalise_always_returns_a_block_that_holds_it(self, block):
         after, _origins, _log = _run(block)
         assert no_hole_above_a_value(after)
@@ -437,25 +469,33 @@ class TestIsTruncationOf:
     stopword removal, which is what let a trailing "A" disappear.
     """
 
-    @pytest.mark.parametrize("short,long", [
-        ("Dept of Biologica", "Dept of Biological Sciences"),
-        ("Ward", "Ward North"),
-        ("Accounts Payable", "Accounts Payable Dept"),
-        ("Cent", "Center"),
-        ("Department of Materials Science and",
-         "Department of Materials Science and Engineering"),
-    ])
+    @pytest.mark.parametrize(
+        "short,long",
+        [
+            ("Dept of Biologica", "Dept of Biological Sciences"),
+            ("Ward", "Ward North"),
+            ("Accounts Payable", "Accounts Payable Dept"),
+            ("Cent", "Center"),
+            (
+                "Department of Materials Science and",
+                "Department of Materials Science and Engineering",
+            ),
+        ],
+    )
     def test_the_tail_was_cut_off(self, short, long):
         assert is_truncation_of(short, long) is True
 
-    @pytest.mark.parametrize("short,long", [
-        ("Dept B", "Dept A"),          # neither token is a prefix
-        ("Building 2", "Building 1"),
-        ("Ward South", "Ward North"),
-        ("Physiology", "Physics"),
-        ("Ward North", "Ward"),        # the long side is not longer
-        ("Ward", "Ward"),              # identical is not a truncation
-    ])
+    @pytest.mark.parametrize(
+        "short,long",
+        [
+            ("Dept B", "Dept A"),  # neither token is a prefix
+            ("Building 2", "Building 1"),
+            ("Ward South", "Ward North"),
+            ("Physiology", "Physics"),
+            ("Ward North", "Ward"),  # the long side is not longer
+            ("Ward", "Ward"),  # identical is not a truncation
+        ],
+    )
     def test_not_a_truncation(self, short, long):
         assert is_truncation_of(short, long) is False
 
@@ -471,6 +511,7 @@ class TestIsTruncationOf:
 
 # ── DBA: compare the payload, ship the payload ─────────────────────────────
 
+
 class TestDbaPayload:
     """A "doing business as" line carries two tokens that are not part of any
     name: the marker, which states the KIND of name, and whatever SAP
@@ -479,27 +520,35 @@ class TestDbaPayload:
     content the candidate had failed to account for.
     """
 
-    @pytest.mark.parametrize("marked,payload", [
-        ("DBA Olin E Teague Vet CTR", "Olin E Teague Vet Center"),
-        ("d/b/a Coastal Marine", "Coastal Marine"),
-        ("Doing Business As Acme Labs", "Acme Labs"),
-        # "CO" is a legal form, not an abbreviation `expand_abbreviations`
-        # rewrites — the legal-suffix rules own it.
-        ("D.B.A. Gulf Shipping CO", "Gulf Shipping CO"),
-    ])
+    @pytest.mark.parametrize(
+        "marked,payload",
+        [
+            ("DBA Olin E Teague Vet CTR", "Olin E Teague Vet Center"),
+            ("d/b/a Coastal Marine", "Coastal Marine"),
+            ("Doing Business As Acme Labs", "Acme Labs"),
+            # "CO" is a legal form, not an abbreviation `expand_abbreviations`
+            # rewrites — the legal-suffix rules own it.
+            ("D.B.A. Gulf Shipping CO", "Gulf Shipping CO"),
+        ],
+    )
     def test_the_marker_comes_off_and_abbreviations_expand(self, marked, payload):
         from enrichment.preprocess import dba_payload
+
         assert dba_payload(marked) == payload
 
-    @pytest.mark.parametrize("value", [
-        "Olin E Teague Vet CTR",     # no marker
-        "Coastal Holdings Inc",
-        "DBA",                        # marker with no payload
-        "",
-        None,
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Olin E Teague Vet CTR",  # no marker
+            "Coastal Holdings Inc",
+            "DBA",  # marker with no payload
+            "",
+            None,
+        ],
+    )
     def test_no_marker_means_no_payload(self, value):
         from enrichment.preprocess import dba_payload
+
         assert dba_payload(value) is None
 
     def test_the_comparison_reads_the_payload_not_the_marker(self):
@@ -510,9 +559,13 @@ class TestDbaPayload:
 
         marked = "DBA Coastal Marine"
         assert classify_name_change(marked, "Coastal Marine LLC") == "undecidable"
-        assert classify_name_change(
-            dba_payload(marked), "Coastal Marine LLC",
-        ) == "same"
+        assert (
+            classify_name_change(
+                dba_payload(marked),
+                "Coastal Marine LLC",
+            )
+            == "same"
+        )
 
     def test_a_subject_swap_is_still_refused(self):
         from enrichment.preprocess import dba_payload
@@ -535,16 +588,23 @@ class TestAffiliationChosenIsAFastPath:
 
     @staticmethod
     def _items(*specs):
-        return {"items": [
-            {"chosen": ch, "score": sc, "organization": {
-                "id": f"https://ror.org/{rid}",
-                "names": [{"value": v, "types": ["ror_display", "label"]}
-                          for v in names],
-                "country": {"country_code": "US"}, "types": ["healthcare"],
-                "links": [], "relationships": [],
-            }}
-            for rid, names, sc, ch in specs
-        ]}
+        return {
+            "items": [
+                {
+                    "chosen": ch,
+                    "score": sc,
+                    "organization": {
+                        "id": f"https://ror.org/{rid}",
+                        "names": [{"value": v, "types": ["ror_display", "label"]} for v in names],
+                        "country": {"country_code": "US"},
+                        "types": ["healthcare"],
+                        "links": [],
+                        "relationships": [],
+                    },
+                }
+                for rid, names, sc, ch in specs
+            ]
+        }
 
     def test_a_no_chosen_response_is_still_considered(self):
         # The shape of the real 13334354 response: nothing chosen, a clear
@@ -578,26 +638,32 @@ class TestNoChosenOverrideIsExactOnly:
     def _fold(cls, v):
         return " ".join(v.translate(cls.SEP).split()).lower()
 
-    @pytest.mark.parametrize("query,name", [
-        # The SAP field and the registry spelling one name two ways.
-        ("LAC USC MEDICAL CENTER", "LAC+USC Medical Center"),
-        ("HARBOR UCLA MEDICAL CENTER", "Harbor–UCLA Medical Center"),
-        ("Smith Jones Labs", "Smith-Jones Labs"),
-    ])
+    @pytest.mark.parametrize(
+        "query,name",
+        [
+            # The SAP field and the registry spelling one name two ways.
+            ("LAC USC MEDICAL CENTER", "LAC+USC Medical Center"),
+            ("HARBOR UCLA MEDICAL CENTER", "Harbor–UCLA Medical Center"),
+            ("Smith Jones Labs", "Smith-Jones Labs"),
+        ],
+    )
     def test_a_separator_difference_is_not_a_name_difference(self, query, name):
         assert self._fold(query) == self._fold(name)
 
-    @pytest.mark.parametrize("query,name", [
-        # A WORD apart — the case the rule exists to refuse. 13348274 took a
-        # University of North Texas record as ror:verified with a unt.edu
-        # domain and no flag before this.
-        ("Galveston - University of Texas Medical", "University of North Texas"),
-        ("LAC USC MEDICAL CENTER", "LAC+USC"),
-        # Legal forms stay significant: two entities, one address.
-        ("Delta Analytical Inc", "Delta Analytical LLC"),
-        # Periods and apostrophes stay significant.
-        ("St. Mary's Hospital", "St Marys Hospital"),
-    ])
+    @pytest.mark.parametrize(
+        "query,name",
+        [
+            # A WORD apart — the case the rule exists to refuse. 13348274 took a
+            # University of North Texas record as ror:verified with a unt.edu
+            # domain and no flag before this.
+            ("Galveston - University of Texas Medical", "University of North Texas"),
+            ("LAC USC MEDICAL CENTER", "LAC+USC"),
+            # Legal forms stay significant: two entities, one address.
+            ("Delta Analytical Inc", "Delta Analytical LLC"),
+            # Periods and apostrophes stay significant.
+            ("St. Mary's Hospital", "St Marys Hospital"),
+        ],
+    )
     def test_a_word_difference_still_refuses(self, query, name):
         assert self._fold(query) != self._fold(name)
 
@@ -610,34 +676,42 @@ class TestSiteQualifierHead:
     string misses every registry while a sibling row resolves cleanly.
     """
 
-    @pytest.mark.parametrize("name,head", [
-        ("UCSF Health at Mission Bay", "UCSF Health"),
-        ("Acme Corp - Baytown", "Acme Corp"),
-        ("Cleveland Clinic, Weston", "Cleveland Clinic"),
-        ("University of Texas at Austin", "University of Texas"),
-    ])
+    @pytest.mark.parametrize(
+        "name,head",
+        [
+            ("UCSF Health at Mission Bay", "UCSF Health"),
+            ("Acme Corp - Baytown", "Acme Corp"),
+            ("Cleveland Clinic, Weston", "Cleveland Clinic"),
+            ("University of Texas at Austin", "University of Texas"),
+        ],
+    )
     def test_the_head_is_what_a_registry_indexes(self, name, head):
         from enrichment.orchestrator import _site_qualifier_head
+
         assert _site_qualifier_head(name) == head
 
-    @pytest.mark.parametrize("name", [
-        # A legal form is not a site. Stripping it would re-query the same
-        # organisation under a shorter name the ladder already normalises.
-        "Belharra Therapeutics, Inc.",
-        "Delta Analytical, LLC",
-        # Nothing to strip.
-        "Stanford University",
-        "Harbor/UCLA Medical Center",
-        # A head worth nothing: one token, or only connectors.
-        "Merck, Rahway",
-        "The at Bay",
-        # No tail.
-        "MIT at",
-        None,
-        "",
-    ])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            # A legal form is not a site. Stripping it would re-query the same
+            # organisation under a shorter name the ladder already normalises.
+            "Belharra Therapeutics, Inc.",
+            "Delta Analytical, LLC",
+            # Nothing to strip.
+            "Stanford University",
+            "Harbor/UCLA Medical Center",
+            # A head worth nothing: one token, or only connectors.
+            "Merck, Rahway",
+            "The at Bay",
+            # No tail.
+            "MIT at",
+            None,
+            "",
+        ],
+    )
     def test_what_is_not_a_site_qualifier(self, name):
         from enrichment.orchestrator import _site_qualifier_head
+
         assert _site_qualifier_head(name) is None
 
     def test_ut_austin_is_split_but_must_never_be_retried(self):
@@ -649,9 +723,8 @@ class TestSiteQualifierHead:
         when the record already holds a registry identity.
         """
         from enrichment.orchestrator import _site_qualifier_head
-        assert _site_qualifier_head("University of Texas at Austin") == (
-            "University of Texas"
-        )
+
+        assert _site_qualifier_head("University of Texas at Austin") == ("University of Texas")
 
 
 class TestComparisonIncumbentForRelocatedSlots:
@@ -670,9 +743,15 @@ class TestComparisonIncumbentForRelocatedSlots:
         from api.models import EnrichmentRecord
         from enrichment.orchestrator import _init_result
         from tests.conftest import seed
-        r = _init_result(EnrichmentRecord(
-            record_id="t", country="US", name1=name1, name2=name2,
-        ))
+
+        r = _init_result(
+            EnrichmentRecord(
+                record_id="t",
+                country="US",
+                name1=name1,
+                name2=name2,
+            )
+        )
         if held is not None:
             seed(r, name2_enriched=held)
         if origin is not None:
@@ -681,9 +760,12 @@ class TestComparisonIncumbentForRelocatedSlots:
 
     def test_a_relocated_slot_is_compared_against_what_it_holds(self):
         from enrichment.orchestrator import _comparison_incumbent
+
         r = self._result(
-            name1="ALLEGIANCE HEALTH", name2="ALLEGIANCE HEALTH",
-            held="W A FOOTE MEM HOSPITAL", origin="preprocess:street",
+            name1="ALLEGIANCE HEALTH",
+            name2="ALLEGIANCE HEALTH",
+            held="W A FOOTE MEM HOSPITAL",
+            origin="preprocess:street",
         )
         assert _comparison_incumbent(r, "name2") == "W A FOOTE MEM HOSPITAL"
 
@@ -691,16 +773,21 @@ class TestComparisonIncumbentForRelocatedSlots:
         # The record put this value here itself; a candidate is a rewrite of
         # what the record said, and that is what it must reconcile with.
         from enrichment.orchestrator import _comparison_incumbent
+
         r = self._result(
-            name1="Acme Corp", name2="Chemistry Dept",
-            held="Department of Chemistry", origin="input",
+            name1="Acme Corp",
+            name2="Chemistry Dept",
+            held="Department of Chemistry",
+            origin="input",
         )
         assert _comparison_incumbent(r, "name2") == "Chemistry Dept"
 
     def test_no_origin_recorded_keeps_the_supplied_text(self):
         from enrichment.orchestrator import _comparison_incumbent
+
         r = self._result(
-            name1="Acme Corp", name2="Chemistry Dept",
+            name1="Acme Corp",
+            name2="Chemistry Dept",
             held="Department of Chemistry",
         )
         assert _comparison_incumbent(r, "name2") == "Chemistry Dept"
@@ -714,11 +801,10 @@ class TestComparisonIncumbentForRelocatedSlots:
         """
         from enrichment.tier2_canonical import subject_preserved
         from utils.name_identity import classify_name_change
+
         held = "W A FOOTE MEM HOSPITAL"
         assert subject_preserved(held, "Henry Ford Health System") is False
-        assert classify_name_change(held, "Henry Ford Health System") == (
-            "different"
-        )
+        assert classify_name_change(held, "Henry Ford Health System") == ("different")
 
 
 class TestADBAInAStreetSlotReachesTheDBAMachinery:
@@ -745,9 +831,15 @@ class TestADBAInAStreetSlotReachesTheDBAMachinery:
         from enrichment.preprocess import preprocess_record
 
         base = dict(
-            name1="HEART OF TX CHC", name2=None, name3=None, name4=None,
-            name5=None, contact=None, email=None,
-            street1="MCGREGOR LAB", street2="DBA WACO FAMILY MEDICINE",
+            name1="HEART OF TX CHC",
+            name2=None,
+            name3=None,
+            name4=None,
+            name5=None,
+            contact=None,
+            email=None,
+            street1="MCGREGOR LAB",
+            street2="DBA WACO FAMILY MEDICINE",
             street3="500 JOHNSON DR",
         )
         base.update(over)
@@ -766,7 +858,7 @@ class TestADBAInAStreetSlotReachesTheDBAMachinery:
         assert getattr(r, slot).startswith("DBA ")
 
     def test_the_marker_keeps_its_case(self):
-        """"DBA" is uppercase by definition — it is a marker, not a word. The
+        """ "DBA" is uppercase by definition — it is a marker, not a word. The
         address casing path treats a <=3-letter token as a word ("WAY",
         "OAK"), which shipped "Dba Waco Family Medicine"."""
         from utils.text_utils import smart_title_case
@@ -799,7 +891,10 @@ class TestADBAInAStreetSlotReachesTheDBAMachinery:
 
     def test_a_full_name_block_leaves_the_line_where_it_is(self):
         r = self._pp(
-            name2="Alpha", name3="Beta", name4="Gamma", name5="Delta",
+            name2="Alpha",
+            name3="Beta",
+            name4="Gamma",
+            name5="Delta",
         )
         assert r.street2 == "DBA WACO FAMILY MEDICINE"
         assert not r.dba_fields
@@ -826,9 +921,13 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         from enrichment.orchestrator import _init_result
         from tests.conftest import seed
 
-        result = _init_result(EnrichmentRecord(
-            record_id="O1", country="US", name1="HCA Integrated Regional Labs",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="O1",
+                country="US",
+                name1="HCA Integrated Regional Labs",
+            )
+        )
         seed(result, name2_enriched=value)
         seed(result, _slot_origin={"name2": origin})
         return result
@@ -839,10 +938,13 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
 
         result = self._slot()
         _write(
-            result, "name2_enriched", "JFK Medical Center",
+            result,
+            "name2_enriched",
+            "JFK Medical Center",
             deterministic_evidence(
                 "tier2-canonical:below-threshold-passthrough",
-                producer="input", tier=2,
+                producer="input",
+                tier=2,
             ),
         )
         assert result["_slot_origin"]["name2"] == "preprocess:street"
@@ -853,7 +955,9 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
 
         result = self._slot()
         _write(
-            result, "name2_enriched", "  JFK   MEDICAL center ",
+            result,
+            "name2_enriched",
+            "  JFK   MEDICAL center ",
             deterministic_evidence("x", producer="input", tier=2),
         )
         assert result["_slot_origin"]["name2"] == "preprocess:street"
@@ -866,26 +970,34 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
 
         result = self._slot()
         _write(
-            result, "name2_enriched", "JFK Medical Center North Campus",
+            result,
+            "name2_enriched",
+            "JFK Medical Center North Campus",
             llm_evidence(
-                ("llm_canonical",), tier=2, prompt_version="v1",
-                deployment="test", rule_id="uc5:tier2-canonical",
+                ("llm_canonical",),
+                tier=2,
+                prompt_version="v1",
+                deployment="test",
+                rule_id="uc5:tier2-canonical",
             ),
         )
         assert result["_slot_origin"]["name2"] == "llm"
 
-    @pytest.mark.parametrize("a,b,same", [
-        ("JFK Medical Center", "JFK Medical Center", True),
-        ("JFK Medical Center", "jfk  medical   center", True),
-        # A punctuation edit IS a change — "Emerson Climate Technologies, Inc"
-        # -> "... Inc." is a real one, and the lane that made it owns it.
-        ("Emerson Climate Technologies, Inc", "Emerson Climate Technologies, Inc.", False),
-        # Deliberately NOT `normalize_key`: folding legal forms would read two
-        # different companies at one address as one value.
-        ("Delta Analytical Inc", "Delta Analytical LLC", False),
-        (None, "x", False),
-        (None, None, True),
-    ])
+    @pytest.mark.parametrize(
+        "a,b,same",
+        [
+            ("JFK Medical Center", "JFK Medical Center", True),
+            ("JFK Medical Center", "jfk  medical   center", True),
+            # A punctuation edit IS a change — "Emerson Climate Technologies, Inc"
+            # -> "... Inc." is a real one, and the lane that made it owns it.
+            ("Emerson Climate Technologies, Inc", "Emerson Climate Technologies, Inc.", False),
+            # Deliberately NOT `normalize_key`: folding legal forms would read two
+            # different companies at one address as one value.
+            ("Delta Analytical Inc", "Delta Analytical LLC", False),
+            (None, "x", False),
+            (None, None, True),
+        ],
+    )
     def test_the_fold_is_whitespace_and_case_only(self, a, b, same):
         from enrichment.orchestrator import _same_value_folded
 

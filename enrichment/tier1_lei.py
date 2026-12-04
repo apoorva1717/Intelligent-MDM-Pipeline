@@ -81,10 +81,40 @@ _GLEIF_ACCEPT = "application/vnd.api+json"
 # forms — never descriptive words like "products" / "holdings" / "group",
 # which distinguish a subsidiary from its parent and must NOT be collapsed.
 _LEGAL_FORM_TOKENS = {
-    "ag", "inc", "incorporated", "llc", "ltd", "limited", "corp",
-    "corporation", "co", "company", "gmbh", "sa", "sas", "sarl", "nv",
-    "bv", "plc", "spa", "srl", "ab", "oyj", "oy", "as", "kg", "kgaa",
-    "se", "pty", "llp", "lp", "pllc", "pc", "aps", "kk", "ulc",
+    "ag",
+    "inc",
+    "incorporated",
+    "llc",
+    "ltd",
+    "limited",
+    "corp",
+    "corporation",
+    "co",
+    "company",
+    "gmbh",
+    "sa",
+    "sas",
+    "sarl",
+    "nv",
+    "bv",
+    "plc",
+    "spa",
+    "srl",
+    "ab",
+    "oyj",
+    "oy",
+    "as",
+    "kg",
+    "kgaa",
+    "se",
+    "pty",
+    "llp",
+    "lp",
+    "pllc",
+    "pc",
+    "aps",
+    "kk",
+    "ulc",
 }
 
 _TOKEN_SPLIT_RE = re.compile(r"[a-z0-9]+")
@@ -109,28 +139,26 @@ def _one_word_agrees(name: str, registry_name: str) -> bool:
     forgiven: "Janssen" / "Jansen LLC" and "Alexion" / "Alexin" are
     different companies, and a spelling score cannot tell them from a typo.
     """
+
     def words(s: str) -> list[str]:
         out = ["".join(ch for ch in t.lower() if ch.isalnum()) for t in name_core(s)]
         out = [w for w in out if w]
         return out[1:] if out[:1] == ["the"] else out
+
     query = "".join(words(name))
     other = words(registry_name)
     if not query or not other:
         return False
     joined = "".join(other)
-    return (
-        joined == query
-        or joined.rstrip("s") == query.rstrip("s")
-        or other[0] == query
-    )
+    return joined == query or joined.rstrip("s") == query.rstrip("s") or other[0] == query
 
 
 def _normalise_legal_name(s: str) -> str:
     """Lowercase, tokenise, and drop legal-form suffix tokens."""
     return " ".join(
-        t for t in _TOKEN_SPLIT_RE.findall((s or "").lower())
-        if t not in _LEGAL_FORM_TOKENS
+        t for t in _TOKEN_SPLIT_RE.findall((s or "").lower()) if t not in _LEGAL_FORM_TOKENS
     )
+
 
 # Module-level cache — mirrors the ROR client's per-process cache and, like it,
 # is keyed by ``utils.cache.lookup_key(name, country_code)``: the name
@@ -271,9 +299,7 @@ def _record_fields(record: dict[str, Any]) -> dict[str, Any]:
         # the entity is gone (and, emphatically, which do not) is
         # `enrichment.liveness`'s decision, measured against the whole
         # register rather than read off the spec.
-        "registration_status": (
-            (attrs.get("registration") or {}).get("status")
-        ),
+        "registration_status": ((attrs.get("registration") or {}).get("status")),
         "country": legal_address.get("country"),
         "city": (legal_address.get("city") or "").strip() or None,
         "region": region or None,
@@ -293,7 +319,9 @@ def _record_fields(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def _region_agrees(
-    fields: dict[str, Any], city: str | None, state: str | None,
+    fields: dict[str, Any],
+    city: str | None,
+    state: str | None,
 ) -> bool:
     """True when the record's locality agrees with ANY registered address.
 
@@ -306,7 +334,9 @@ def _region_agrees(
     if not (state or "").strip():
         return False
     verdict, _, _, _ = compare_registry_addresses(
-        fields.get("addresses") or [], city=city, region=state,
+        fields.get("addresses") or [],
+        city=city,
+        region=state,
     )
     return verdict == CONSISTENT
 
@@ -377,53 +407,61 @@ def _best_verified_candidate(
             # the record's country is in that country, and the legal address
             # alone says otherwise. Agreement with either one is agreement.
             cand_countries = {
-                (a.get("country") or "").strip().upper()
-                for a in (fields.get("addresses") or [])
+                (a.get("country") or "").strip().upper() for a in (fields.get("addresses") or [])
             } or {(fields.get("country") or "").strip().upper()}
             cand_country = (fields.get("country") or "").strip().upper()
             if want_country not in cand_countries:
                 logger.info(
                     "GLEIF: rejecting '%s' (LEI=%s) — country %s != requested %s",
-                    fields.get("legal_name"), fields.get("lei_id"),
-                    cand_country or "?", want_country,
+                    fields.get("legal_name"),
+                    fields.get("lei_id"),
+                    cand_country or "?",
+                    want_country,
                 )
                 if rejections is not None:
-                    rejections.append({
-                        "guard": "gleif_country",
-                        "candidate_name": fields.get("legal_name"),
-                        "candidate_id": fields.get("lei_id"),
-                        "score": None,
-                        "threshold": threshold,
-                        "detail": (
-                            "no registered address in the requested country "
-                            f"({'/'.join(sorted(c for c in cand_countries if c)) or '?'} "
-                            f"!= {want_country})"
-                        ),
-                        "query": name,
-                    })
+                    rejections.append(
+                        {
+                            "guard": "gleif_country",
+                            "candidate_name": fields.get("legal_name"),
+                            "candidate_id": fields.get("lei_id"),
+                            "score": None,
+                            "threshold": threshold,
+                            "detail": (
+                                "no registered address in the requested country "
+                                f"({'/'.join(sorted(c for c in cand_countries if c)) or '?'} "
+                                f"!= {want_country})"
+                            ),
+                            "query": name,
+                        }
+                    )
                 continue
         score = _name_match_score(name, fields["legal_name"])
         best_score = max(best_score, score)
-        near_misses.append((
-            score, fields.get("lei_id") or "",
-            fields.get("status") == "ACTIVE",
-            _region_agrees(fields, city, state),
-        ))
+        near_misses.append(
+            (
+                score,
+                fields.get("lei_id") or "",
+                fields.get("status") == "ACTIVE",
+                _region_agrees(fields, city, state),
+            )
+        )
         if score < threshold:
             # The name-verification guard. GLEIF's own search returns confident
             # wrong answers (a substring company at ~21 on this scale), so a
             # candidate the registry offered and this rule refused is exactly
             # the decision worth being able to defend afterwards.
             if rejections is not None:
-                rejections.append({
-                    "guard": "gleif_name_verification",
-                    "candidate_name": fields.get("legal_name"),
-                    "candidate_id": fields.get("lei_id"),
-                    "score": score,
-                    "threshold": threshold,
-                    "detail": "legal-name match score below the guard threshold",
-                    "query": name,
-                })
+                rejections.append(
+                    {
+                        "guard": "gleif_name_verification",
+                        "candidate_name": fields.get("legal_name"),
+                        "candidate_id": fields.get("lei_id"),
+                        "score": score,
+                        "threshold": threshold,
+                        "detail": "legal-name match score below the guard threshold",
+                        "query": name,
+                    }
+                )
             continue
         is_active = 1 if (fields.get("status") == "ACTIVE") else 0
         # The record's region against BOTH registered addresses, as a
@@ -468,9 +506,9 @@ def _best_verified_candidate(
     # winner has no region agreement to stand on, nothing is excluded and the
     # rule is exactly as strict as it was.
     others = [
-        (sc, lei) for sc, lei, active, agrees in near_misses
-        if lei != winner_id and active == winner_active
-        and not (winner_agrees and not agrees)
+        (sc, lei)
+        for sc, lei, active, agrees in near_misses
+        if lei != winner_id and active == winner_active and not (winner_agrees and not agrees)
     ]
     if others and ambiguity_verdict([winner_score, max(others)[0]]):
         first = verified[0][1]
@@ -478,21 +516,26 @@ def _best_verified_candidate(
         logger.info(
             "GLEIF: refusing '%s' — '%s' (%s) and %s score within the "
             "ambiguity margin; the registry has not identified one entity",
-            name[:60], first.get("legal_name"), winner_id, runner_up_id,
+            name[:60],
+            first.get("legal_name"),
+            winner_id,
+            runner_up_id,
         )
         if rejections is not None:
-            rejections.append({
-                "guard": "registry_ambiguity",
-                "candidate_name": first.get("legal_name"),
-                "candidate_id": winner_id,
-                "score": winner_score,
-                "threshold": threshold,
-                "detail": (
-                    f"within the ambiguity margin of {runner_up_id} "
-                    f"({runner_up_score:.1f} vs {winner_score:.1f})"
-                ),
-                "query": name,
-            })
+            rejections.append(
+                {
+                    "guard": "registry_ambiguity",
+                    "candidate_name": first.get("legal_name"),
+                    "candidate_id": winner_id,
+                    "score": winner_score,
+                    "threshold": threshold,
+                    "detail": (
+                        f"within the ambiguity margin of {runner_up_id} "
+                        f"({runner_up_score:.1f} vs {winner_score:.1f})"
+                    ),
+                    "query": name,
+                }
+            )
         return None, best_score, "ambiguous"
 
     fields = dict(verified[0][1])
@@ -504,7 +547,9 @@ def _best_verified_candidate(
     # contradiction.
     verdict, detail, scope, notes = compare_registry_addresses(
         fields.get("addresses") or [],
-        city=city, region=state, postal_code=None,
+        city=city,
+        region=state,
+        postal_code=None,
     )
     fields["location_verdict"] = verdict
     fields["location_detail"] = detail
@@ -514,7 +559,8 @@ def _best_verified_candidate(
     # advisory about a match that might be the wrong organisation, and a
     # verbatim name match is not that match — see `registry_match`.
     fields["name_match_tier"] = name_match_tier(
-        [name], fields.get("entity_names") or [fields.get("legal_name")],
+        [name],
+        fields.get("entity_names") or [fields.get("legal_name")],
     )
 
     # A one-word name must be the registry's word. On a single token the
@@ -528,18 +574,22 @@ def _best_verified_candidate(
             logger.info(
                 "GLEIF: refusing '%s' → '%s' (LEI=%s) — a one-word name must "
                 "be the registry's word, and it is not",
-                name[:60], fields.get("legal_name"), fields.get("lei_id"),
+                name[:60],
+                fields.get("legal_name"),
+                fields.get("lei_id"),
             )
             if rejections is not None:
-                rejections.append({
-                    "guard": "single_token_inexact",
-                    "candidate_name": fields.get("legal_name"),
-                    "candidate_id": fields.get("lei_id"),
-                    "score": score,
-                    "threshold": threshold,
-                    "detail": "one-word name not equal to the registry name",
-                    "query": name,
-                })
+                rejections.append(
+                    {
+                        "guard": "single_token_inexact",
+                        "candidate_name": fields.get("legal_name"),
+                        "candidate_id": fields.get("lei_id"),
+                        "score": score,
+                        "threshold": threshold,
+                        "detail": "one-word name not equal to the registry name",
+                        "query": name,
+                    }
+                )
             return None, best_score, "single_token_inexact"
 
     # Fix C(3).
@@ -554,22 +604,26 @@ def _best_verified_candidate(
                 "GLEIF: refusing '%s' → '%s' (LEI=%s) — the name is too short "
                 "to identify an entity on its own and nothing corroborates it "
                 "(location=%s)",
-                name[:60], fields.get("legal_name"), fields.get("lei_id"),
+                name[:60],
+                fields.get("legal_name"),
+                fields.get("lei_id"),
                 verdict,
             )
             if rejections is not None:
-                rejections.append({
-                    "guard": "short_name_uncorroborated",
-                    "candidate_name": fields.get("legal_name"),
-                    "candidate_id": fields.get("lei_id"),
-                    "score": score,
-                    "threshold": threshold,
-                    "detail": (
-                        "collision-prone name with no corroborating signal "
-                        f"(location={verdict})"
-                    ),
-                    "query": name,
-                })
+                rejections.append(
+                    {
+                        "guard": "short_name_uncorroborated",
+                        "candidate_name": fields.get("legal_name"),
+                        "candidate_id": fields.get("lei_id"),
+                        "score": score,
+                        "threshold": threshold,
+                        "detail": (
+                            "collision-prone name with no corroborating signal "
+                            f"(location={verdict})"
+                        ),
+                        "query": name,
+                    }
+                )
             return None, best_score, "short_name_uncorroborated"
         fields["corroborated_by"] = signal
 
@@ -587,6 +641,7 @@ async def _get_json(
     Raises on a final failure so the caller's except blocks can classify
     it as an error (vs. a clean miss).
     """
+
     async def _live() -> dict[str, Any]:
         resp = await client.get(url, params=params)
         resp.raise_for_status()
@@ -611,7 +666,10 @@ async def _get_json(
             backoff = 0.5 * (2 ** (attempt - 1))
             logger.info(
                 "GLEIF transient error (%s), retry %d/%d after %.1fs",
-                status or type(exc).__name__, attempt, max_retries, backoff,
+                status or type(exc).__name__,
+                attempt,
+                max_retries,
+                backoff,
             )
             await asyncio.sleep(backoff)
 
@@ -679,7 +737,8 @@ async def call_lei(
         # bundle (AZURE_OPENAI_CA_BUNDLE / REQUESTS_CA_BUNDLE / SSL_CERT_FILE)
         # and falls back to certifi off-VPN.
         async with httpx.AsyncClient(
-            timeout=timeout, verify=resolve_tls_verify(),
+            timeout=timeout,
+            verify=resolve_tls_verify(),
             headers={"Accept": _GLEIF_ACCEPT},
         ) as client:
             # ── Strategy A: precise filter (legalName + ACTIVE + country) ──
@@ -693,15 +752,21 @@ async def call_lei(
 
             logger.info(
                 "GLEIF exact request: name='%s' country=%s",
-                name[:80], country_code,
+                name[:80],
+                country_code,
             )
             data = await _get_json(client, records_url, params, max_retries)
             records = data.get("data", []) or []
 
             fields, best_score, refusal = _best_verified_candidate(
-                name, records, threshold, country_code=country_code,
+                name,
+                records,
+                threshold,
+                country_code=country_code,
                 rejections=guard_rejections,
-                city=city, state=state, record_domain=record_domain,
+                city=city,
+                state=state,
+                record_domain=record_domain,
             )
             if fields is not None:
                 result = {
@@ -714,43 +779,62 @@ async def call_lei(
                 }
                 logger.info(
                     "GLEIF exact matched '%s' → '%s' (LEI=%s, score=%.1f)",
-                    name[:60], fields["legal_name"], fields["lei_id"], best_score,
+                    name[:60],
+                    fields["legal_name"],
+                    fields["lei_id"],
+                    best_score,
                 )
                 return _cache(result)
 
             logger.info(
                 "GLEIF exact: no verified candidate for '%s' "
                 "(%d records, best score=%.1f < %.1f), trying fuzzy",
-                name[:60], len(records), best_score, threshold,
+                name[:60],
+                len(records),
+                best_score,
+                threshold,
             )
 
             # ── Strategy B: fuzzycompletions fallback (best-effort) ────────
             fuzzy_result = await _fuzzy_lookup(
-                client, base, records_url, name, country_code,
-                max_retries, threshold, rejections=guard_rejections,
-                city=city, state=state, record_domain=record_domain,
+                client,
+                base,
+                records_url,
+                name,
+                country_code,
+                max_retries,
+                threshold,
+                rejections=guard_rejections,
+                city=city,
+                state=state,
+                record_domain=record_domain,
             )
             if fuzzy_result is not None:
                 fuzzy_result["guard_rejections"] = guard_rejections
                 return _cache(fuzzy_result)
 
-            return _cache({
-                "matched": False, "strategy": "fuzzy", "score": best_score,
-                "guard_rejections": guard_rejections,
-                "refused_by": refusal,
-            })
+            return _cache(
+                {
+                    "matched": False,
+                    "strategy": "fuzzy",
+                    "score": best_score,
+                    "guard_rejections": guard_rejections,
+                    "refused_by": refusal,
+                }
+            )
 
     except RegistryUnavailableFrozen:
         # CACHE_FROZEN and nothing recorded for this request. A clean miss,
         # already traced; NOT cached, because "we were not allowed to look" is
         # not an answer about the name.
         logger.info("GLEIF: frozen cache has no response for '%s'", name[:80])
-        return {"matched": False, "strategy": None, "score": 0.0,
-                "guard_rejections": []}
+        return {"matched": False, "strategy": None, "score": 0.0, "guard_rejections": []}
     except httpx.HTTPStatusError as exc:
         logger.error(
             "GLEIF HTTP %d for '%s': %s",
-            exc.response.status_code, name[:80], exc.response.text[:200],
+            exc.response.status_code,
+            name[:80],
+            exc.response.text[:200],
         )
         return {"matched": False, "error": True}
     except Exception:
@@ -777,7 +861,8 @@ async def _fuzzy_lookup(
     typeahead often returns nothing, which is a normal miss."""
     fuzzy_url = f"{base}/fuzzycompletions"
     data = await _get_json(
-        client, fuzzy_url,
+        client,
+        fuzzy_url,
         {"field": "entity.legalName", "q": name},
         max_retries,
     )
@@ -804,10 +889,7 @@ async def _fuzzy_lookup(
     ordered: list[str] = []
     seen: set[str] = set()
     for comp in completions:
-        rel = (
-            ((comp.get("relationships") or {}).get("lei-records") or {})
-            .get("data") or {}
-        )
+        rel = ((comp.get("relationships") or {}).get("lei-records") or {}).get("data") or {}
         lei = rel.get("id")
         if lei and lei not in seen:
             seen.add(lei)
@@ -817,7 +899,10 @@ async def _fuzzy_lookup(
     for lei in sorted(ordered)[:_FUZZY_RESOLVE_LIMIT]:
         try:
             rec_data = await _get_json(
-                client, f"{records_url}/{lei}", None, max_retries,
+                client,
+                f"{records_url}/{lei}",
+                None,
+                max_retries,
             )
         except Exception:
             logger.info("GLEIF fuzzy: failed to resolve LEI %s", lei)
@@ -827,20 +912,29 @@ async def _fuzzy_lookup(
             candidate_records.append(rec)
 
     fields, best_score, _refusal = _best_verified_candidate(
-        name, candidate_records, threshold, country_code=country_code,
+        name,
+        candidate_records,
+        threshold,
+        country_code=country_code,
         rejections=rejections,
-        city=city, state=state, record_domain=record_domain,
+        city=city,
+        state=state,
+        record_domain=record_domain,
     )
     if fields is None:
         logger.info(
             "GLEIF fuzzy: no verified candidate for '%s' (best score=%.1f)",
-            name[:60], best_score,
+            name[:60],
+            best_score,
         )
         return None
 
     logger.info(
         "GLEIF fuzzy matched '%s' → '%s' (LEI=%s, score=%.1f)",
-        name[:60], fields["legal_name"], fields["lei_id"], best_score,
+        name[:60],
+        fields["legal_name"],
+        fields["lei_id"],
+        best_score,
     )
     return {
         "matched": True,
@@ -891,10 +985,12 @@ async def call_lei_by_id(
     # Its own cache namespace — an LEI is not a name, and colliding the two
     # keyspaces would let a name lookup serve an identifier lookup.
     cache_key: CacheKey = (
-        f"leiid:{identifier}", (country_code or "").strip().upper() or None,
+        f"leiid:{identifier}",
+        (country_code or "").strip().upper() or None,
     )
     if cache_key in _lei_cache:
         return _lei_cache[cache_key]
+
     def _cache_by_id(result: dict[str, Any]) -> dict[str, Any]:
         _lei_cache[cache_key] = result
         return result
@@ -902,25 +998,26 @@ async def call_lei_by_id(
     base = base_url.rstrip("/")
     try:
         async with httpx.AsyncClient(
-            timeout=timeout, verify=resolve_tls_verify(),
+            timeout=timeout,
+            verify=resolve_tls_verify(),
             headers={"Accept": _GLEIF_ACCEPT},
         ) as client:
             data = await _get_json(
-                client, f"{base}/lei-records/{identifier}", None, max_retries,
+                client,
+                f"{base}/lei-records/{identifier}",
+                None,
+                max_retries,
             )
     except RegistryUnavailableFrozen:
         logger.info("GLEIF by-id: frozen cache has no response for %s", identifier)
-        return {"matched": False, "strategy": "by_id", "score": 0.0,
-                "guard_rejections": []}
+        return {"matched": False, "strategy": "by_id", "score": 0.0, "guard_rejections": []}
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         if status == 404:
             # A pointer to an LEI GLEIF does not hold. A clean miss, not an
             # error: the crosswalk simply did not resolve.
             logger.info("GLEIF by-id: %s not found", identifier)
-            return _cache_by_id(
-                {"matched": False, "strategy": "by_id", "score": 0.0}
-            )
+            return _cache_by_id({"matched": False, "strategy": "by_id", "score": 0.0})
         logger.error("GLEIF by-id HTTP %d for %s", status, identifier)
         return {"matched": False, "error": True}
     except Exception:
@@ -930,19 +1027,30 @@ async def call_lei_by_id(
     record = data.get("data")
     records = [record] if isinstance(record, dict) else []
     fields, best_score, _refusal = _best_verified_candidate(
-        query_name, records, threshold, country_code=country_code,
+        query_name,
+        records,
+        threshold,
+        country_code=country_code,
         rejections=guard_rejections,
-        city=city, state=state, record_domain=record_domain,
+        city=city,
+        state=state,
+        record_domain=record_domain,
     )
     if fields is None:
         logger.info(
             "GLEIF by-id: %s did not verify against '%s' (best score=%.1f)",
-            identifier, (query_name or "")[:60], best_score,
+            identifier,
+            (query_name or "")[:60],
+            best_score,
         )
-        return _cache_by_id({
-            "matched": False, "strategy": "by_id", "score": best_score,
-            "guard_rejections": guard_rejections,
-        })
+        return _cache_by_id(
+            {
+                "matched": False,
+                "strategy": "by_id",
+                "score": best_score,
+                "guard_rejections": guard_rejections,
+            }
+        )
 
     result = {
         "matched": True,
@@ -962,7 +1070,9 @@ async def call_lei_by_id(
     }
     logger.info(
         "GLEIF by-id matched %s → '%s' (score=%.1f)",
-        identifier, fields["legal_name"], best_score,
+        identifier,
+        fields["legal_name"],
+        best_score,
     )
     return _cache_by_id(result)
 

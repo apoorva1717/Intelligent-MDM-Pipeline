@@ -36,54 +36,71 @@ from utils.text_utils import canonicalise_unit_name
 
 # ── Named schools keep their name ────────────────────────────────────────────
 
-@pytest.mark.parametrize("value", [
-    "Harvard Medical School",
-    "Harvard Business School",
-    "Stanford Law School",
-    "London Business School",
-    "Wharton School",
-    # The unit word trails a qualifier that is not a subject: "School of
-    # Medical" and "School of Graduate" are not English.
-    "Medical School",
-    "Graduate School",
-])
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Harvard Medical School",
+        "Harvard Business School",
+        "Stanford Law School",
+        "London Business School",
+        "Wharton School",
+        # The unit word trails a qualifier that is not a subject: "School of
+        # Medical" and "School of Graduate" are not English.
+        "Medical School",
+        "Graduate School",
+    ],
+)
 def test_a_trailing_school_is_left_as_supplied(value):
     assert canonicalise_unit_name(value) == value
 
 
-@pytest.mark.parametrize("value,expected", [
-    # The prefix pass still normalises an already-canonical form — a casing
-    # and abbreviation fix, not an inversion.
-    ("School of Medicine", "School of Medicine"),
-    ("school of med", "School of Medicine"),
-    ("Keck School of Medicine", "Keck School of Medicine"),
-])
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        # The prefix pass still normalises an already-canonical form — a casing
+        # and abbreviation fix, not an inversion.
+        ("School of Medicine", "School of Medicine"),
+        ("school of med", "School of Medicine"),
+        ("Keck School of Medicine", "Keck School of Medicine"),
+    ],
+)
 def test_an_already_canonical_school_still_normalises(value, expected):
     assert canonicalise_unit_name(value) == expected
 
 
-@pytest.mark.parametrize("value,expected", [
-    # The unit words that DO carry the "<Unit> of <Subject>" convention are
-    # untouched by this change.
-    ("Chemistry Department", "Department of Chemistry"),
-    ("Chemistry Dept", "Department of Chemistry"),
-    ("Biology Division", "Division of Biology"),
-    ("Chemistry Faculty", "Faculty of Chemistry"),
-    ("Div of Newborn Medicine", "Division of Newborn Medicine"),
-])
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        # The unit words that DO carry the "<Unit> of <Subject>" convention are
+        # untouched by this change.
+        ("Chemistry Department", "Department of Chemistry"),
+        ("Chemistry Dept", "Department of Chemistry"),
+        ("Biology Division", "Division of Biology"),
+        ("Chemistry Faculty", "Faculty of Chemistry"),
+        ("Div of Newborn Medicine", "Division of Newborn Medicine"),
+    ],
+)
 def test_the_remaining_invertible_units_are_unchanged(value, expected):
     assert canonicalise_unit_name(value) == expected
 
 
 # ── The record, through finalise ─────────────────────────────────────────────
 
+
 def _boston_childrens(**extra):
     """13141468 in the state the tiers leave it: Name 1 resolved by ROR, Name 2
     the record's own "Harvard Medical School"."""
-    result = _init_result(EnrichmentRecord(
-        record_id="13141468", country="US", city="BOSTON", state="MA",
-        name1="Boston Children's Hospital", name2="Harvard Medical School",
-    ))
+    result = _init_result(
+        EnrichmentRecord(
+            record_id="13141468",
+            country="US",
+            city="BOSTON",
+            state="MA",
+            name1="Boston Children's Hospital",
+            name2="Harvard Medical School",
+        )
+    )
     seed(
         result,
         name1_enriched="Boston Children's Hospital",

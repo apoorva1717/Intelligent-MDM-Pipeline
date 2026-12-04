@@ -25,7 +25,14 @@ from vat.vies_client import VIESClient
 
 class TestOwnDomain:
     def test_mailbox_providers_are_not_the_customer(self):
-        for e in ("a@gmail.com", "a@t-online.de", "a@outlook.com", "a@online.de", "a@arcor.de", "a@hotmail.de"):
+        for e in (
+            "a@gmail.com",
+            "a@t-online.de",
+            "a@outlook.com",
+            "a@online.de",
+            "a@arcor.de",
+            "a@hotmail.de",
+        ):
             assert own_domain([e]) is None and why_not([e]) == "MAIL_PROVIDER"
 
     def test_our_own_company_is_not_the_customer(self):
@@ -43,9 +50,14 @@ class TestOwnDomain:
         assert own_domain([None, None]) is None and why_not([None, ""]) == "NO_EMAIL"
 
     def test_a_domain_of_several_entities_is_shared(self):
-        records = [("praxis a", ["a@portal.example"]), ("praxis b", ["b@portal.example"]),
-                   ("praxis c", ["c@portal.example"]), ("firma", ["x@firma.example"]),
-                   ("firma", ["y@firma.example"]), ("firma", ["z@firma.example"])]
+        records = [
+            ("praxis a", ["a@portal.example"]),
+            ("praxis b", ["b@portal.example"]),
+            ("praxis c", ["c@portal.example"]),
+            ("firma", ["x@firma.example"]),
+            ("firma", ["y@firma.example"]),
+            ("firma", ["z@firma.example"]),
+        ]
         shared = shared_domains(records)
         assert shared == {"portal.example"}  # one entity on three rows is not shared
         assert own_domain(["a@portal.example"], shared) is None
@@ -56,9 +68,16 @@ class TestOwnDomain:
 def _engine(tmp_path, model, pages):
     cache = EvidenceCache(tmp_path)
     s = _settings()
-    vies = VIESClient(s, cache=cache, transport=ViesStub(vies_mock.echo_valid_undisclosed).transport)
-    return EmailLook(s, vies, llm=VatLLM(cache.namespace("vat_llm"), search=model), fetcher=FakeWeb(pages),
-                     peppol=PeppolDirectory(cache, enabled=False))
+    vies = VIESClient(
+        s, cache=cache, transport=ViesStub(vies_mock.echo_valid_undisclosed).transport
+    )
+    return EmailLook(
+        s,
+        vies,
+        llm=VatLLM(cache.namespace("vat_llm"), search=model),
+        fetcher=FakeWeb(pages),
+        peppol=PeppolDirectory(cache, enabled=False),
+    )
 
 
 EMAIL_INP = replace(BOSCH, website=None, email="info@bosch.example")
@@ -86,8 +105,10 @@ class TestEmailLook:
     @pytest.mark.asyncio
     async def test_a_domain_that_never_answers_is_not_rechecked(self, tmp_path):
         root = "https://www.bosch.example"
-        refused = {u: PageFetchResult(url=u, error="SSLError") for u in (root + "/impressum", root + "/imprint",
-                                                                          root + "/")}
+        refused = {
+            u: PageFetchResult(url=u, error="SSLError")
+            for u in (root + "/impressum", root + "/imprint", root + "/")
+        }
         model = Model(run=[run("q", [])], read=[read(found())])
         r = await _engine(tmp_path, model, refused).lookup(EMAIL_INP)
         assert r.value is None and r.usage["al"]["outcome"] == NOT_RECHECKED
@@ -108,17 +129,29 @@ class TestEmailLook:
         assert not model.calls
 
     def test_row_outcome_keeps_the_old_row_unless_a_number_passed(self):
-        old = {"VAT_Decision": "Not found", "Not_Found_Reason": "NO_WEBSITE_FOUND", "VAT_Why": "old"}
+        old = {
+            "VAT_Decision": "Not found",
+            "Not_Found_Reason": "NO_WEBSITE_FOUND",
+            "VAT_Why": "old",
+        }
         cols = row_outcome(None, old, "firma.example", "Firma", "12345", "Musterstadt")
-        assert cols["VAT_Decision"] == "Not found" and cols["Not_Found_Reason"] == "NO_WEBSITE_FOUND"
+        assert (
+            cols["VAT_Decision"] == "Not found" and cols["Not_Found_Reason"] == "NO_WEBSITE_FOUND"
+        )
         assert cols["EM_Outcome"] == "not re-checked" and cols["EM_Domain"] == "firma.example"
 
     @pytest.mark.asyncio
     async def test_row_outcome_of_a_new_number(self, tmp_path):
         model = Model(run=[run("q", [])], read=[read(found())])
         r = await _engine(tmp_path, model, {IMPRESSUM: page(IMPRESSUM, BODY)}).lookup(EMAIL_INP)
-        cols = row_outcome(r, {"VAT_Decision": "Not found"}, "bosch.example", BOSCH.name_1, BOSCH.postal_code,
-                           BOSCH.city)
+        cols = row_outcome(
+            r,
+            {"VAT_Decision": "Not found"},
+            "bosch.example",
+            BOSCH.name_1,
+            BOSCH.postal_code,
+            BOSCH.city,
+        )
         assert cols["EM_Outcome"] == "new number" and cols["VAT_Proposed"] == "DE811128135"
         assert cols["Not_Found_Reason"] is None
         assert NOT_RECHECKED not in cols.values()

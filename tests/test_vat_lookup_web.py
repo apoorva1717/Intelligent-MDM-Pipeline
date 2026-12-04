@@ -35,19 +35,29 @@ from vat.lookup_web import (
 from vat.vies_client import VIESClient
 
 BOSCH = LookupInput(
-    customer="99000003", names=("Robert Bosch GmbH", None, None, None),
-    street="Robert-Bosch-Platz", house_number="1", postal_code="70839",
-    city="Gerlingen-Schillerhoehe", country="DE",
+    customer="99000003",
+    names=("Robert Bosch GmbH", None, None, None),
+    street="Robert-Bosch-Platz",
+    house_number="1",
+    postal_code="70839",
+    city="Gerlingen-Schillerhoehe",
+    country="DE",
 )
 IMPRESSUM = "https://www.bosch.example/impressum"
 QUOTE = "Umsatzsteuer-Identifikationsnummer: DE 811 128 135"
-BODY = ("Impressum Robert Bosch GmbH Robert-Bosch-Platz 1 70839 Gerlingen-Schillerhöhe "
-        "Registergericht: Amtsgericht Stuttgart, HRB 14000 " + QUOTE)
+BODY = (
+    "Impressum Robert Bosch GmbH Robert-Bosch-Platz 1 70839 Gerlingen-Schillerhöhe "
+    "Registergericht: Amtsgericht Stuttgart, HRB 14000 " + QUOTE
+)
 
 
 def answer(vat_id="DE811128135", source=IMPRESSUM, quote=QUOTE, attributed="Robert Bosch GmbH"):
-    return {"vat_id": vat_id, "source_url": source, "evidence_quote": quote,
-            "attributed_to": attributed}
+    return {
+        "vat_id": vat_id,
+        "source_url": source,
+        "evidence_quote": quote,
+        "attributed_to": attributed,
+    }
 
 
 class FakeSearch:
@@ -65,19 +75,29 @@ class FakeSearch:
 
 
 def _settings():
-    return replace(get_settings(), vat_web_query_mode="model", vies_backoff_seconds=0.0, vies_min_interval_ms=0,
-                   vies_requester_vat="", cache_frozen=False,
-                   # The inline VIES check these tests were written for (Step AF-2: the queue).
-                   vat_vies_in_lookup=True)
+    return replace(
+        get_settings(),
+        vat_web_query_mode="model",
+        vies_backoff_seconds=0.0,
+        vies_min_interval_ms=0,
+        vies_requester_vat="",
+        cache_frozen=False,
+        # The inline VIES check these tests were written for (Step AF-2: the queue).
+        vat_vies_in_lookup=True,
+    )
 
 
 def _engine(tmp_path, search=None, web=None, frozen=False, vies_reply=None):
     cache = EvidenceCache(tmp_path, frozen=frozen)
-    vies = VIESClient(_settings(), cache=cache,
-                      transport=ViesStub(vies_reply or vies_mock.echo_valid_undisclosed).transport)
+    vies = VIESClient(
+        _settings(),
+        cache=cache,
+        transport=ViesStub(vies_reply or vies_mock.echo_valid_undisclosed).transport,
+    )
     search = search or FakeSearch()
     engine = WebSearchLookup(
-        _settings(), vies,
+        _settings(),
+        vies,
         llm=VatLLM(cache.namespace("vat_llm"), search=search),
         fetcher=web if web is not None else FakeWeb({IMPRESSUM: page(IMPRESSUM, BODY)}),
     )
@@ -90,7 +110,12 @@ class TestFound:
         engine, search = _engine(tmp_path)
         r = await engine.lookup(BOSCH)
         assert (r.mode, r.status, r.value, r.source_url, r.tier) == (
-            "llm_web", FOUND_VERIFIED, "DE811128135", IMPRESSUM, "PROPOSED")
+            "llm_web",
+            FOUND_VERIFIED,
+            "DE811128135",
+            IMPRESSUM,
+            "PROPOSED",
+        )
         assert LLM_WEB_SEARCH in r.flags and "SEARCH_VISITED:1" in r.flags
         assert "ATTRIBUTION_MATCH" in r.flags and "ADDRESS_MATCH" in r.flags
         assert search.calls[0][2] == engine.effort == REASONING_EFFORT == "medium"
@@ -99,13 +124,16 @@ class TestFound:
     @pytest.mark.asyncio
     async def test_same_name_other_town_is_review(self, tmp_path):
         # The ACL case: name matches, the cited page is in another town.
-        acl = LookupInput("13141598", ("ACL GmbH", None, None, None), None, None,
-                          "72108", "ROTTENBURG", "DE")
+        acl = LookupInput(
+            "13141598", ("ACL GmbH", None, None, None), None, None, "72108", "ROTTENBURG", "DE"
+        )
         url = "https://www.acl.example/de/unternehmen/impressum"
         quote = "USt-IdNr.: DE 191570067"
         engine, _ = _engine(
-            tmp_path, search=FakeSearch(answer("DE191570067", url, quote, "ACL GmbH"), visited=[url]),
-            web=FakeWeb({url: page(url, "ACL GmbH Apelsteinallee 5 04416 Markkleeberg " + quote)}))
+            tmp_path,
+            search=FakeSearch(answer("DE191570067", url, quote, "ACL GmbH"), visited=[url]),
+            web=FakeWeb({url: page(url, "ACL GmbH Apelsteinallee 5 04416 Markkleeberg " + quote)}),
+        )
         r = await engine.lookup(acl)
         assert "ADDRESS_MISMATCH" in r.flags and r.tier == "REVIEW"
 
@@ -158,8 +186,9 @@ class TestNeverFromMemory:
     @pytest.mark.asyncio
     async def test_no_answer(self, tmp_path):
         # No results to read either (the code-side fetch: tests/test_vat_web_limits.py).
-        engine, _ = _engine(tmp_path, search=FakeSearch({"vat_id": None, "source_url": None},
-                                                        visited=[]))
+        engine, _ = _engine(
+            tmp_path, search=FakeSearch({"vat_id": None, "source_url": None}, visited=[])
+        )
         r = await engine.lookup(BOSCH)
         assert (r.status, r.value) == (NOT_FOUND, None) and LLM_WEB_NO_ANSWER in r.flags
 
@@ -175,7 +204,9 @@ class TestFailuresAndCache:
     async def test_frozen_replay_reproduces_the_search(self, tmp_path):
         live, search = _engine(tmp_path)
         first = await live.lookup(BOSCH)
-        frozen, replay = _engine(tmp_path, frozen=True, search=FakeSearch(error=AssertionError("called")))
+        frozen, replay = _engine(
+            tmp_path, frozen=True, search=FakeSearch(error=AssertionError("called"))
+        )
         second = await frozen.lookup(BOSCH)
         assert (second.value, second.tier, second.flags) == (first.value, first.tier, first.flags)
         assert replay.calls == [] and frozen.stats()["llm_cache_hits"] == 1
@@ -192,18 +223,33 @@ class TestHelpers:
     def test_visited_urls_from_search_and_opened_pages(self):
         output = [
             {"type": "reasoning"},
-            {"type": "web_search_call", "action": {"type": "search", "query": "q", "sources": [
-                {"type": "url", "url": "https://a.example/impressum"},
-                {"type": "url", "url": "https://b.example/"}]}},
-            {"type": "web_search_call", "action": {"type": "open_page", "url": "https://a.example/impressum"}},
+            {
+                "type": "web_search_call",
+                "action": {
+                    "type": "search",
+                    "query": "q",
+                    "sources": [
+                        {"type": "url", "url": "https://a.example/impressum"},
+                        {"type": "url", "url": "https://b.example/"},
+                    ],
+                },
+            },
+            {
+                "type": "web_search_call",
+                "action": {"type": "open_page", "url": "https://a.example/impressum"},
+            },
             {"type": "message", "content": []},
         ]
         assert visited_urls(output) == ["https://a.example/impressum", "https://b.example/"]
 
-    @pytest.mark.parametrize("url", [
-        "https://bosch.example/impressum/", "http://www.bosch.example/impressum?x=1",
-        "https://WWW.Bosch.example/impressum#top",
-    ])
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://bosch.example/impressum/",
+            "http://www.bosch.example/impressum?x=1",
+            "https://WWW.Bosch.example/impressum#top",
+        ],
+    )
     def test_same_page_however_written(self, url):
         assert was_visited(url, [IMPRESSUM])
 
@@ -212,6 +258,9 @@ class TestHelpers:
 
     @pytest.mark.asyncio  # VIESClient needs a running loop on Python 3.9
     async def test_factory_builds_it(self, tmp_path):
-        vies = VIESClient(_settings(), cache=EvidenceCache(tmp_path),
-                          transport=ViesStub(vies_mock.echo_valid_undisclosed).transport)
+        vies = VIESClient(
+            _settings(),
+            cache=EvidenceCache(tmp_path),
+            transport=ViesStub(vies_mock.echo_valid_undisclosed).transport,
+        )
         assert isinstance(make_lookup("llm_web", _settings(), vies), WebSearchLookup)

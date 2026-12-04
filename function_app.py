@@ -13,9 +13,7 @@ azure_app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 
 @azure_app.route(route="{*route}")
-async def http_app_func(
-    req: func.HttpRequest, context: func.Context
-) -> func.HttpResponse:
+async def http_app_func(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:
     return await AsgiMiddleware(fastapi_app).handle_async(req, context)
 
 

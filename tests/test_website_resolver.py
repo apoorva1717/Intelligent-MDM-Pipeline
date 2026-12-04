@@ -35,6 +35,7 @@ from utils.cache import BatchCache
 # Path A — extract_website_from_ror
 # ---------------------------------------------------------------------------
 
+
 class TestExtractWebsiteFromROR:
     def test_returns_first_website_link(self):
         org = {
@@ -67,6 +68,7 @@ class TestExtractWebsiteFromROR:
 # Path B — select_website_from_serp
 # ---------------------------------------------------------------------------
 
+
 def _sr(title: str, url: str, snippet: str = "") -> SearchResult:
     return SearchResult(title=title, url=url, snippet=snippet)
 
@@ -81,7 +83,8 @@ class TestSelectWebsiteFromSERP:
             ),
         ]
         chosen = select_website_from_serp(
-            "Florida Institute of Technology", results,
+            "Florida Institute of Technology",
+            results,
             record_type="research_institution",
         )
         assert chosen.url == "https://www.fit.edu"
@@ -100,7 +103,8 @@ class TestSelectWebsiteFromSERP:
             ),
         ]
         chosen = select_website_from_serp(
-            "Florida Institute of Technology", results,
+            "Florida Institute of Technology",
+            results,
             record_type="research_institution",
         )
         assert chosen.url == "https://www.fit.edu"
@@ -111,7 +115,8 @@ class TestSelectWebsiteFromSERP:
             _sr("Acme Research Foundation", "https://www.acmeres.com/about"),
         ]
         chosen = select_website_from_serp(
-            "Acme Research Foundation", results,
+            "Acme Research Foundation",
+            results,
             record_type="research_institution",
         )
         assert chosen.url == "https://www.acmeres.com"
@@ -123,7 +128,9 @@ class TestSelectWebsiteFromSERP:
             _sr("Fisher Scientific", "https://www.fishersci.com/"),
         ]
         chosen = select_website_from_serp(
-            "Fisher Scientific Co. LLC", results, record_type="company",
+            "Fisher Scientific Co. LLC",
+            results,
+            record_type="company",
         )
         assert chosen.url == "https://www.fishersci.com"
         assert chosen.confidence == "high"
@@ -135,7 +142,9 @@ class TestSelectWebsiteFromSERP:
             _sr("Pittsburgh PA Listings — Page 4", "https://www.example.com/co/listings"),
         ]
         chosen = select_website_from_serp(
-            "Acme Pittsburgh", results, record_type="company",
+            "Acme Pittsburgh",
+            results,
+            record_type="company",
         )
         assert chosen.url is None
         assert chosen.confidence == "none"
@@ -144,11 +153,12 @@ class TestSelectWebsiteFromSERP:
         # "Sign A Rama USA": a result whose HOST shares no name token but whose
         # title mentions "signs" must NOT be emitted as the website.
         results = [
-            _sr("Signs & banners — University Surgical Center",
-                "http://universitysurgical.com/"),
+            _sr("Signs & banners — University Surgical Center", "http://universitysurgical.com/"),
         ]
         chosen = select_website_from_serp(
-            "Sign A Rama USA", results, record_type="company",
+            "Sign A Rama USA",
+            results,
+            record_type="company",
         )
         assert chosen.url is None
         assert chosen.confidence == "none"
@@ -162,7 +172,9 @@ class TestSelectWebsiteFromSERP:
             _sr("Siemens Global", "https://www.siemens.com/"),
         ]
         chosen = select_website_from_serp(
-            "Siemens AG", results, record_type="company",
+            "Siemens AG",
+            results,
+            record_type="company",
         )
         assert chosen.url == "https://www.siemens.com"
         assert chosen.confidence == "high"
@@ -174,7 +186,9 @@ class TestSelectWebsiteFromSERP:
             _sr("Siemens Healthineers", "https://www.siemens-healthineers.com/"),
         ]
         chosen = select_website_from_serp(
-            "Siemens AG", results, record_type="company",
+            "Siemens AG",
+            results,
+            record_type="company",
         )
         assert chosen.url == "https://www.siemens-healthineers.com"
         assert chosen.confidence == "low"
@@ -186,7 +200,9 @@ class TestSelectWebsiteFromSERP:
             _sr("Thermo Fisher", "https://www.thermofisher.com/"),
         ]
         chosen = select_website_from_serp(
-            "Thermo Fisher Scientific Inc.", results, record_type="company",
+            "Thermo Fisher Scientific Inc.",
+            results,
+            record_type="company",
         )
         assert chosen.url == "https://www.thermofisher.com"
         assert chosen.confidence == "high"
@@ -196,7 +212,8 @@ class TestSelectWebsiteFromSERP:
             _sr("Some Other Site", "https://www.some-other.edu/page"),
         ]
         chosen = select_website_from_serp(
-            "Florida Institute of Technology", results,
+            "Florida Institute of Technology",
+            results,
             record_type="research_institution",
         )
         assert chosen.url is None
@@ -209,8 +226,12 @@ class TestSelectWebsiteFromSERP:
     def test_blacklist_covers_expected_aggregators(self):
         # Sanity check the constant — covers the spec's required hosts.
         for host in {
-            "wikipedia.org", "linkedin.com", "facebook.com",
-            "ratemyprofessors.com", "bloomberg.com", "indeed.com",
+            "wikipedia.org",
+            "linkedin.com",
+            "facebook.com",
+            "ratemyprofessors.com",
+            "bloomberg.com",
+            "indeed.com",
         }:
             assert host in DOMAIN_BLACKLIST
 
@@ -218,6 +239,7 @@ class TestSelectWebsiteFromSERP:
 # ---------------------------------------------------------------------------
 # Path B — resolve_website_via_serp (async, with mock SERP)
 # ---------------------------------------------------------------------------
+
 
 class _ListSearchClient:
     """Returns a fixed list of SearchResult on every search() call."""
@@ -227,7 +249,11 @@ class _ListSearchClient:
         self.calls: list[str] = []
 
     async def search(
-        self, query: str, num_results: int = 5, *, country: str | None = None,
+        self,
+        query: str,
+        num_results: int = 5,
+        *,
+        country: str | None = None,
     ) -> list[SearchResult]:
         self.calls.append(query)
         return self._results[:num_results]
@@ -236,15 +262,21 @@ class _ListSearchClient:
 class TestResolveWebsiteViaSERP:
     @pytest.mark.asyncio
     async def test_runs_serp_when_no_prefetch(self):
-        client = _ListSearchClient([
-            _sr("Florida Institute of Technology", "https://www.fit.edu/"),
-        ])
+        client = _ListSearchClient(
+            [
+                _sr("Florida Institute of Technology", "https://www.fit.edu/"),
+            ]
+        )
         cache = BatchCache()
         res = await resolve_website_via_serp(
-            record_id="T1", name1="Florida Institute of Technology",
-            city="Melbourne", state="FL", country="US",
+            record_id="T1",
+            name1="Florida Institute of Technology",
+            city="Melbourne",
+            state="FL",
+            country="US",
             record_type="research_institution",
-            search_client=client, cache=cache,
+            search_client=client,
+            cache=cache,
         )
         assert res.url == "https://www.fit.edu"
         assert res.confidence == "high"
@@ -253,15 +285,21 @@ class TestResolveWebsiteViaSERP:
 
     @pytest.mark.asyncio
     async def test_company_query_includes_city_state(self):
-        client = _ListSearchClient([
-            _sr("Acme Co — Pittsburgh", "https://www.acmeco.com/"),
-        ])
+        client = _ListSearchClient(
+            [
+                _sr("Acme Co — Pittsburgh", "https://www.acmeco.com/"),
+            ]
+        )
         cache = BatchCache()
         res = await resolve_website_via_serp(
-            record_id="T1B", name1="Acme Co",
-            city="Pittsburgh", state="PA", country="US",
+            record_id="T1B",
+            name1="Acme Co",
+            city="Pittsburgh",
+            state="PA",
+            country="US",
             record_type="company",
-            search_client=client, cache=cache,
+            search_client=client,
+            cache=cache,
         )
         assert res.url == "https://www.acmeco.com"
         # "acme" is a substring of "acmeco.com" → high confidence
@@ -277,10 +315,14 @@ class TestResolveWebsiteViaSERP:
         ]
         cache = BatchCache()
         res = await resolve_website_via_serp(
-            record_id="T2", name1="Florida Institute of Technology",
-            city=None, state=None, country=None,
+            record_id="T2",
+            name1="Florida Institute of Technology",
+            city=None,
+            state=None,
+            country=None,
             record_type="research_institution",
-            search_client=client, cache=cache,
+            search_client=client,
+            cache=cache,
             prefetched_results=prefetched,
         )
         assert res.url == "https://www.fit.edu"
@@ -290,10 +332,14 @@ class TestResolveWebsiteViaSERP:
     async def test_blank_name1_returns_none(self):
         client = _ListSearchClient([])
         res = await resolve_website_via_serp(
-            record_id="T3", name1="",
-            city=None, state=None, country=None,
+            record_id="T3",
+            name1="",
+            city=None,
+            state=None,
+            country=None,
             record_type=None,
-            search_client=client, cache=BatchCache(),
+            search_client=client,
+            cache=BatchCache(),
         )
         assert res.url is None
         assert client.calls == []
@@ -303,12 +349,16 @@ class TestResolveWebsiteViaSERP:
 # Path C — infer_website_via_llm (uses mock_llm_client fixture)
 # ---------------------------------------------------------------------------
 
+
 class TestInferWebsiteViaLLM:
     @pytest.mark.asyncio
     async def test_known_company_returns_url_low_confidence(self, mock_llm_client):
         res = await infer_website_via_llm(
-            record_id="C1", name1="Fisher Scientific Co. LLC",
-            city="Pittsburgh", state="PA", country="US",
+            record_id="C1",
+            name1="Fisher Scientific Co. LLC",
+            city="Pittsburgh",
+            state="PA",
+            country="US",
             llm_client=mock_llm_client,
         )
         # Mock returns a URL for "fisher scientific"; the resolver
@@ -321,8 +371,11 @@ class TestInferWebsiteViaLLM:
     @pytest.mark.asyncio
     async def test_unknown_company_returns_none(self, mock_llm_client):
         res = await infer_website_via_llm(
-            record_id="C2", name1="BioMed Solutions Inc.",
-            city="Tampa", state="FL", country="US",
+            record_id="C2",
+            name1="BioMed Solutions Inc.",
+            city="Tampa",
+            state="FL",
+            country="US",
             llm_client=mock_llm_client,
         )
         assert res.url is None
@@ -332,6 +385,7 @@ class TestInferWebsiteViaLLM:
 # ---------------------------------------------------------------------------
 # Orchestrator end-to-end — Path A wiring
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def orchestrator(mock_clients):
@@ -347,8 +401,11 @@ class TestOrchestratorWebsiteFields:
     @pytest.mark.asyncio
     async def test_path_a_stanford_no_flag(self, orchestrator, default_options):
         record = EnrichmentRecord(
-            record_id="WEB_A1", name1="Stanford University",
-            city="Stanford", state="CA", country="US",
+            record_id="WEB_A1",
+            name1="Stanford University",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], default_options)
         result = response.results[0]
@@ -362,8 +419,11 @@ class TestOrchestratorWebsiteFields:
     @pytest.mark.asyncio
     async def test_path_a_university_of_florida(self, orchestrator, default_options):
         record = EnrichmentRecord(
-            record_id="WEB_A2", name1="University of Florida",
-            city="Gainesville", state="FL", country="US",
+            record_id="WEB_A2",
+            name1="University of Florida",
+            city="Gainesville",
+            state="FL",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], default_options)
         result = response.results[0]
@@ -372,14 +432,19 @@ class TestOrchestratorWebsiteFields:
 
     @pytest.mark.asyncio
     async def test_path_b_company_via_serp_no_flag(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         # "Thermo Fisher Scientific Inc." — not in ROR mock; SERP mock
         # has a fixture with thermofisher.com → Path B fires, name token
         # in domain → high confidence → no website-driven review flag.
         record = EnrichmentRecord(
-            record_id="WEB_B1", name1="Thermo Fisher Scientific Inc.",
-            city="Waltham", state="MA", country="US",
+            record_id="WEB_B1",
+            name1="Thermo Fisher Scientific Inc.",
+            city="Waltham",
+            state="MA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], default_options)
         result = response.results[0]
@@ -389,7 +454,9 @@ class TestOrchestratorWebsiteFields:
 
     @pytest.mark.asyncio
     async def test_path_c_llm_guess_ships_unverified_and_flagged(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         # "Fisher Scientific Co. LLC" — not in ROR mock; the SERP mock
         # has no entry for it (generic results don't share name tokens),
@@ -406,8 +473,11 @@ class TestOrchestratorWebsiteFields:
         # must not do is CLAIM it: the provenance reads `low`, never
         # `provisional`, and `domain-unverified` fires.
         record = EnrichmentRecord(
-            record_id="WEB_C1", name1="Fisher Scientific Co. LLC",
-            city="Pittsburgh", state="PA", country="US",
+            record_id="WEB_C1",
+            name1="Fisher Scientific Co. LLC",
+            city="Pittsburgh",
+            state="PA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], default_options)
         result = response.results[0]
@@ -431,13 +501,18 @@ class TestOrchestratorWebsiteFields:
 
     @pytest.mark.asyncio
     async def test_path_c_llm_guess_survives_with_email_corroboration(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         # Same record, but it carries a company email on the domain the LLM
         # proposed — condition 3 — so the domain is written after all.
         record = EnrichmentRecord(
-            record_id="WEB_C1E", name1="Fisher Scientific Co. LLC",
-            city="Pittsburgh", state="PA", country="US",
+            record_id="WEB_C1E",
+            name1="Fisher Scientific Co. LLC",
+            city="Pittsburgh",
+            state="PA",
+            country="US",
             email="orders@fishersci.com",
         )
         response = await orchestrator.enrich_batch([record], default_options)
@@ -448,12 +523,17 @@ class TestOrchestratorWebsiteFields:
 
     @pytest.mark.asyncio
     async def test_unknown_company_leaves_website_empty(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         # No SERP mock entry, LLM mock returns null for this name.
         record = EnrichmentRecord(
-            record_id="WEB_C2", name1="BioMed Solutions Inc.",
-            city="Tampa", state="FL", country="US",
+            record_id="WEB_C2",
+            name1="BioMed Solutions Inc.",
+            city="Tampa",
+            state="FL",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], default_options)
         result = response.results[0]
@@ -489,17 +569,24 @@ class TestWebsiteTraceFlag:
         trace_log = logging.getLogger("enrichment.trace.website")
         trace_log.addHandler(handler)
         try:
-            client = _ListSearchClient([
-                _sr("Acme Co", "https://www.acmeco.com/"),
-            ])
+            client = _ListSearchClient(
+                [
+                    _sr("Acme Co", "https://www.acmeco.com/"),
+                ]
+            )
             # trace defaults to False → no records emitted.
             res = await resolve_website_via_serp(
-                record_id="OFF", name1="Acme Co",
-                city="Pittsburgh", state="PA", country="US", record_type="company",
-                search_client=client, cache=BatchCache(),
+                record_id="OFF",
+                name1="Acme Co",
+                city="Pittsburgh",
+                state="PA",
+                country="US",
+                record_type="company",
+                search_client=client,
+                cache=BatchCache(),
             )
-            assert res.url == "https://www.acmeco.com"   # behaviour unchanged
-            assert handler.lines == []                    # nothing traced
+            assert res.url == "https://www.acmeco.com"  # behaviour unchanged
+            assert handler.lines == []  # nothing traced
         finally:
             trace_log.removeHandler(handler)
 
@@ -510,13 +597,21 @@ class TestWebsiteTraceFlag:
         trace_log.setLevel(logging.INFO)
         trace_log.addHandler(handler)
         try:
-            client = _ListSearchClient([
-                _sr("Acme Co — Pittsburgh", "https://www.acmeco.com/"),
-            ])
+            client = _ListSearchClient(
+                [
+                    _sr("Acme Co — Pittsburgh", "https://www.acmeco.com/"),
+                ]
+            )
             await resolve_website_via_serp(
-                record_id="ON", name1="Acme Co",
-                city="Pittsburgh", state="PA", country="US", record_type="company",
-                search_client=client, cache=BatchCache(), trace=True,
+                record_id="ON",
+                name1="Acme Co",
+                city="Pittsburgh",
+                state="PA",
+                country="US",
+                record_type="company",
+                search_client=client,
+                cache=BatchCache(),
+                trace=True,
             )
             assert len(handler.lines) == 1
             rec = json.loads(handler.lines[0])
@@ -534,6 +629,7 @@ class TestWebsiteTraceFlag:
 # ---------------------------------------------------------------------------
 # §7 Path B guards / §8 retrieval (mocked — assert direction, not live hosts)
 # ---------------------------------------------------------------------------
+
 
 class TestPathBGuards:
     def test_generic_token_only_host_not_accepted(self):
@@ -604,13 +700,19 @@ class TestPathBRetry:
     async def test_unquoted_retry_on_quoted_miss(self):
         client = _QuoteAwareSearch(
             quoted_results=[],  # exact phrase finds nothing usable
-            unquoted_results=[_sr("Atlantic Testing Laboratories",
-                                  "https://www.atlantictesting.com/")],
+            unquoted_results=[
+                _sr("Atlantic Testing Laboratories", "https://www.atlantictesting.com/")
+            ],
         )
         res = await resolve_website_via_serp(
-            record_id="R1", name1="Atlantic Testing Labs",
-            city=None, state=None, country="US", record_type="company",
-            search_client=client, cache=BatchCache(),
+            record_id="R1",
+            name1="Atlantic Testing Labs",
+            city=None,
+            state=None,
+            country="US",
+            record_type="company",
+            search_client=client,
+            cache=BatchCache(),
         )
         assert res.url == "https://www.atlantictesting.com"
         assert len(client.calls) == 2
@@ -623,8 +725,14 @@ class TestPathBRetry:
             unquoted_results=[],
         )
         res = await resolve_website_via_serp(
-            record_id="R2", name1="Verdox", city=None, state=None, country="US",
-            record_type="company", search_client=client, cache=BatchCache(),
+            record_id="R2",
+            name1="Verdox",
+            city=None,
+            state=None,
+            country="US",
+            record_type="company",
+            search_client=client,
+            cache=BatchCache(),
         )
         assert res.url == "https://www.verdox.com"
         assert len(client.calls) == 1  # no retry
@@ -633,6 +741,7 @@ class TestPathBRetry:
 # ---------------------------------------------------------------------------
 # Country gate — the record's country vs the candidate's ccTLD
 # ---------------------------------------------------------------------------
+
 
 class TestPathBCountryGate:
     """The guard the SERP layer never had.
@@ -732,8 +841,12 @@ class TestPathBCountryGate:
                 return {"website_url": "https://www.unilever.be/"}
 
         res = await infer_website_via_llm(
-            record_id="R", name1="Unilever Trumbull Research Services Inc",
-            city=None, state="TX", country="US", llm_client=_LLM(),
+            record_id="R",
+            name1="Unilever Trumbull Research Services Inc",
+            city=None,
+            state="TX",
+            country="US",
+            llm_client=_LLM(),
         )
         assert res.url is None
 
@@ -744,8 +857,12 @@ class TestPathBCountryGate:
                 return {"website_url": "https://www.unilever.be/"}
 
         res = await infer_website_via_llm(
-            record_id="R", name1="Unilever Trumbull Research Services Inc",
-            city=None, state="TX", country="US", llm_client=_LLM(),
+            record_id="R",
+            name1="Unilever Trumbull Research Services Inc",
+            city=None,
+            state="TX",
+            country="US",
+            llm_client=_LLM(),
             country_gate=False,
         )
         assert res.url == "https://www.unilever.be/"
@@ -757,10 +874,14 @@ class TestPathBCountryGate:
             unquoted_results=[_sr("Unilever Belgium", "https://www.unilever.be/")],
         )
         res = await resolve_website_via_serp(
-            record_id="R", name1="Unilever Trumbull Research Services Inc",
-            city=None, state="TX", country="US",
+            record_id="R",
+            name1="Unilever Trumbull Research Services Inc",
+            city=None,
+            state="TX",
+            country="US",
             record_type="research_institution",
-            search_client=client, cache=BatchCache(),
+            search_client=client,
+            cache=BatchCache(),
         )
         assert res.url is None
 
@@ -773,10 +894,15 @@ class TestPathBCountryGate:
             unquoted_results=[],
         )
         res = await resolve_website_via_serp(
-            record_id="R", name1="Unilever Trumbull Research Services Inc",
-            city=None, state="TX", country="US",
+            record_id="R",
+            name1="Unilever Trumbull Research Services Inc",
+            city=None,
+            state="TX",
+            country="US",
             record_type="research_institution",
-            search_client=client, cache=BatchCache(), country_gate=False,
+            search_client=client,
+            cache=BatchCache(),
+            country_gate=False,
         )
         assert res.url == "https://www.unilever.be"
         assert "US" in client.calls[0]
@@ -785,6 +911,7 @@ class TestPathBCountryGate:
 # ---------------------------------------------------------------------------
 # Path B — region / city as campus evidence
 # ---------------------------------------------------------------------------
+
 
 class TestMultiCampusInstitution:
     """The University of Texas case.
@@ -799,15 +926,26 @@ class TestMultiCampusInstitution:
     # The exact SERP shape SerpAPI returns for the resolver's own query. It is
     # the ordering that matters: utexas.edu is #1 and texaslonghorns.com is #2.
     _UT_SERP = [
-        _sr("The University of Texas at Austin", "https://www.utexas.edu/",
-            "a leading public research university"),
-        _sr("University of Texas Athletics - Official Athletics Website",
+        _sr(
+            "The University of Texas at Austin",
+            "https://www.utexas.edu/",
+            "a leading public research university",
+        ),
+        _sr(
+            "University of Texas Athletics - Official Athletics Website",
             "https://texaslonghorns.com/",
-            "The official athletics website for the University of Texas Longhorns."),
-        _sr("Home | The University of Texas System", "https://www.utsystem.edu/",
-            "consists of 13 institutions across the state"),
-        _sr("University Co-op: Texas Longhorns Apparel, Gifts & Textbooks",
-            "https://www.universitycoop.com/", "Longhorns apparel"),
+            "The official athletics website for the University of Texas Longhorns.",
+        ),
+        _sr(
+            "Home | The University of Texas System",
+            "https://www.utsystem.edu/",
+            "consists of 13 institutions across the state",
+        ),
+        _sr(
+            "University Co-op: Texas Longhorns Apparel, Gifts & Textbooks",
+            "https://www.universitycoop.com/",
+            "Longhorns apparel",
+        ),
     ]
 
     def test_athletics_site_no_longer_beats_the_university(self):
@@ -816,8 +954,10 @@ class TestMultiCampusInstitution:
         # host — and the tiebreak was ALPHABETICAL, so the athletics site won
         # the #1 result deterministically, on every University of Texas row.
         res = select_website_from_serp(
-            "University of Texas", self._UT_SERP,
-            record_type="research_institution", country="US",
+            "University of Texas",
+            self._UT_SERP,
+            record_type="research_institution",
+            country="US",
         )
         assert res.url == "https://www.utexas.edu"
 
@@ -826,14 +966,23 @@ class TestMultiCampusInstitution:
         # "university" nor "texas", and the initials of the name are two
         # letters, below the acronym rule's floor. Only the city reaches it.
         results = [
-            _sr("UTEP: The University of Texas at El Paso", "https://www.utep.edu/",
-                "America's Leading Hispanic-Serving University"),
-            _sr("The University of Texas at Austin", "https://www.utexas.edu/",
-                "a leading public research university"),
+            _sr(
+                "UTEP: The University of Texas at El Paso",
+                "https://www.utep.edu/",
+                "America's Leading Hispanic-Serving University",
+            ),
+            _sr(
+                "The University of Texas at Austin",
+                "https://www.utexas.edu/",
+                "a leading public research university",
+            ),
         ]
         res = select_website_from_serp(
-            "University of Texas", results,
-            record_type="research_institution", country="US", city="El Paso",
+            "University of Texas",
+            results,
+            record_type="research_institution",
+            country="US",
+            city="El Paso",
         )
         assert res.url == "https://www.utep.edu"
         # Rank 2 reached on locality evidence, not on the host — written, but
@@ -845,14 +994,23 @@ class TestMultiCampusInstitution:
         # utep.edu's, and it mentions El Paso too. Neither the name test nor the
         # city test can separate them; the TLD can.
         results = [
-            _sr("The University of Texas at El Paso", "https://www.texasalmanac.com/x",
-                "founded under Senate Bill 183 in April 1913"),
-            _sr("UTEP: The University of Texas at El Paso", "https://www.utep.edu/",
-                "America's Leading Hispanic-Serving University"),
+            _sr(
+                "The University of Texas at El Paso",
+                "https://www.texasalmanac.com/x",
+                "founded under Senate Bill 183 in April 1913",
+            ),
+            _sr(
+                "UTEP: The University of Texas at El Paso",
+                "https://www.utep.edu/",
+                "America's Leading Hispanic-Serving University",
+            ),
         ]
         res = select_website_from_serp(
-            "University of Texas", results,
-            record_type="research_institution", country="US", city="El Paso",
+            "University of Texas",
+            results,
+            record_type="research_institution",
+            country="US",
+            city="El Paso",
         )
         assert res.url == "https://www.utep.edu"
 
@@ -861,13 +1019,18 @@ class TestMultiCampusInstitution:
         # the live result the city-bearing query promoted to HIGH confidence
         # before the full-name-phrase condition existed.
         results = [
-            _sr("Texas Colleges and Universities",
+            _sr(
+                "Texas Colleges and Universities",
                 "https://comptroller.texas.gov/economy/education/",
-                "University of Texas at Arlington - University of Texas at El Paso"),
+                "University of Texas at Arlington - University of Texas at El Paso",
+            ),
         ]
         res = select_website_from_serp(
-            "University of Texas", results,
-            record_type="research_institution", country="US", city="El Paso",
+            "University of Texas",
+            results,
+            record_type="research_institution",
+            country="US",
+            city="El Paso",
         )
         # Eligible on the host test ("texas" in the host), so it is still
         # selectable — but only at LOW confidence, never written clean.
@@ -877,12 +1040,14 @@ class TestMultiCampusInstitution:
         # .org is in _OFFICIAL_TLDS but not in _RESCUE_TLDS: it is where
         # 'scup.org' lives, the stranger the rank-0 rule exists to reject.
         results = [
-            _sr("The University of Texas at El Paso", "https://www.someorg.org/",
-                "about UTEP"),
+            _sr("The University of Texas at El Paso", "https://www.someorg.org/", "about UTEP"),
         ]
         res = select_website_from_serp(
-            "University of Texas", results,
-            record_type="research_institution", country="US", city="El Paso",
+            "University of Texas",
+            results,
+            record_type="research_institution",
+            country="US",
+            city="El Paso",
         )
         assert res.url is None
 
@@ -891,8 +1056,11 @@ class TestMultiCampusInstitution:
             _sr("Acme Biotech, El Paso", "https://www.somelab.edu/", "Acme Biotech"),
         ]
         res = select_website_from_serp(
-            "Acme Biotech", results,
-            record_type="company", country="US", city="El Paso",
+            "Acme Biotech",
+            results,
+            record_type="company",
+            country="US",
+            city="El Paso",
         )
         assert res.url is None
 
@@ -900,12 +1068,18 @@ class TestMultiCampusInstitution:
         # "Ada" occurs inside ordinary words; a three-letter city would
         # corroborate anything.
         results = [
-            _sr("The University of Texas at Ada", "https://www.utada.edu/",
-                "Canada research programme"),
+            _sr(
+                "The University of Texas at Ada",
+                "https://www.utada.edu/",
+                "Canada research programme",
+            ),
         ]
         res = select_website_from_serp(
-            "University of Texas", results,
-            record_type="research_institution", country="US", city="Ada",
+            "University of Texas",
+            results,
+            record_type="research_institution",
+            country="US",
+            city="Ada",
         )
         assert res.url is None
 
@@ -913,12 +1087,17 @@ class TestMultiCampusInstitution:
         # city=None is the shape every existing caller had. Selection must fall
         # back to exactly the name/TLD ordering, with no rescue.
         with_city = select_website_from_serp(
-            "University of Texas", self._UT_SERP,
-            record_type="research_institution", country="US", city="El Paso",
+            "University of Texas",
+            self._UT_SERP,
+            record_type="research_institution",
+            country="US",
+            city="El Paso",
         )
         without = select_website_from_serp(
-            "University of Texas", self._UT_SERP,
-            record_type="research_institution", country="US",
+            "University of Texas",
+            self._UT_SERP,
+            record_type="research_institution",
+            country="US",
         )
         assert with_city.url == without.url == "https://www.utexas.edu"
 
@@ -928,7 +1107,11 @@ class TestInstitutionQueryCarriesRegion:
         from enrichment.website_resolver import _build_serp_query
 
         q = _build_serp_query(
-            "University of Texas", "El Paso", "TX", "US", "research_institution",
+            "University of Texas",
+            "El Paso",
+            "TX",
+            "US",
+            "research_institution",
         )
         assert q == '"University of Texas" official website El Paso TX US'
 
@@ -936,7 +1119,11 @@ class TestInstitutionQueryCarriesRegion:
         from enrichment.website_resolver import _build_serp_query
 
         q = _build_serp_query(
-            "University of Texas", None, None, "US", "research_institution",
+            "University of Texas",
+            None,
+            None,
+            "US",
+            "research_institution",
         )
         assert q == '"University of Texas" official website US'
 
@@ -951,10 +1138,16 @@ class TestInstitutionConfidenceEvidence:
         # was the resolver's unflagged answer for a university.
         res = select_website_from_serp(
             "University of Texas",
-            [_sr("Texas Colleges and Universities",
-                 "https://comptroller.texas.gov/economy/education/",
-                 "University of Texas at El Paso")],
-            record_type="research_institution", country="US", city="El Paso",
+            [
+                _sr(
+                    "Texas Colleges and Universities",
+                    "https://comptroller.texas.gov/economy/education/",
+                    "University of Texas at El Paso",
+                )
+            ],
+            record_type="research_institution",
+            country="US",
+            city="El Paso",
         )
         assert res.url is not None
         assert res.confidence == "low"
@@ -967,7 +1160,9 @@ class TestInstitutionConfidenceEvidence:
         res = select_website_from_serp(
             "Florida Institute of Technology",
             [_sr("Florida Tech: www.fit.edu", "https://www.fit.edu/", "homepage")],
-            record_type="research_institution", country="US", city="Melbourne",
+            record_type="research_institution",
+            country="US",
+            city="Melbourne",
         )
         assert res.url == "https://www.fit.edu"
         assert res.confidence == "high"
@@ -978,12 +1173,16 @@ class TestInstitutionConfidenceEvidence:
         res = select_website_from_serp(
             "Harvard University",
             [
-                _sr("Harvard College - Harvard University",
-                    "https://college.harvard.edu/", "Cambridge, MA"),
-                _sr("Harvard University", "https://www.harvard.edu/",
-                    "Cambridge, Massachusetts"),
+                _sr(
+                    "Harvard College - Harvard University",
+                    "https://college.harvard.edu/",
+                    "Cambridge, MA",
+                ),
+                _sr("Harvard University", "https://www.harvard.edu/", "Cambridge, Massachusetts"),
             ],
-            record_type="research_institution", country="US", city="Cambridge",
+            record_type="research_institution",
+            country="US",
+            city="Cambridge",
         )
         assert res.url == "https://www.harvard.edu"
 
@@ -1001,9 +1200,13 @@ class TestShippingTheUnverifiedDomain:
     def _record(**overrides):
         from enrichment.orchestrator import _init_result
 
-        result = _init_result(EnrichmentRecord(
-            record_id="U1", name1="Meridian Labs", country="US",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="U1",
+                name1="Meridian Labs",
+                country="US",
+            )
+        )
         for key, value in overrides.items():
             if key == "domain":
                 seed(result, domain=value)
@@ -1029,20 +1232,20 @@ class TestShippingTheUnverifiedDomain:
         from enrichment.provenance import derived_scalar
 
         result = self._ship(_domain_unverified="meridianlabs.ai")
-        assert derived_scalar(result.provenance, "domain") == (
-            "web:meridianlabs.ai:low"
-        )
+        assert derived_scalar(result.provenance, "domain") == ("web:meridianlabs.ai:low")
 
     def test_a_domain_already_settled_is_not_overwritten(self):
         """The page read promoting this same candidate to `provisional` is
         the common case, and its answer is the better one."""
         result = self._ship(
-            domain="meridianlabs.ai", _domain_unverified="meridianlabs.ai",
+            domain="meridianlabs.ai",
+            _domain_unverified="meridianlabs.ai",
         )
         assert result.get("domain") == "meridianlabs.ai"
         # One attributing event — the seeded one. Nothing was written over it.
         assert not [
-            e for e in result.provenance.events
+            e
+            for e in result.provenance.events
             if getattr(e, "rule_id", None) == UNVERIFIED_DOMAIN_RULE
         ]
 
@@ -1052,7 +1255,8 @@ class TestShippingTheUnverifiedDomain:
         another organisation's identity. `_withdraw_domain` removed it, and
         this must not undo that."""
         result = self._ship(
-            _domain_unverified="johnsoncontrols.com", _domain_refuted=True,
+            _domain_unverified="johnsoncontrols.com",
+            _domain_refuted=True,
         )
         assert result.get("domain") in (None, "")
 
@@ -1068,6 +1272,7 @@ class TestShippingTheUnverifiedDomain:
 # ---------------------------------------------------------------------------
 # §3 — the lane retries the next candidate after a refusal
 # ---------------------------------------------------------------------------
+
 
 class TestTheLaneRetriesTheNextCandidate:
     """Record 13333947, "ORCHARD LAB CORP" in West Bloomfield MI.
@@ -1086,17 +1291,24 @@ class TestTheLaneRetriesTheNextCandidate:
 
     RESULTS = [
         _sr("Orchard Laboratories: Home", "https://orchard-labs.com/"),
-        _sr("Laboratory Testing in Farmington 48334",
-            "https://locations.labcorp.com/mi/farmington/1784/"),
+        _sr(
+            "Laboratory Testing in Farmington 48334",
+            "https://locations.labcorp.com/mi/farmington/1784/",
+        ),
         _sr("Contact Us", "https://orchard-labs.com/contact-us/"),
-        _sr("ORCHARD LABORATORIES - Updated August 2026",
-            "https://www.yelp.com/biz/orchard-laboratories-west-bloomfield"),
+        _sr(
+            "ORCHARD LABORATORIES - Updated August 2026",
+            "https://www.yelp.com/biz/orchard-laboratories-west-bloomfield",
+        ),
     ]
 
     def test_the_runner_up_is_offered_in_ranked_order(self):
         res = select_website_from_serp(
-            "ORCHARD LAB CORP", self.RESULTS, "company",
-            country="US", city="WEST BLOOMFIELD",
+            "ORCHARD LAB CORP",
+            self.RESULTS,
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         # Selection itself is UNCHANGED — labcorp still wins the ranking.
         assert res.url == "https://locations.labcorp.com"
@@ -1106,16 +1318,22 @@ class TestTheLaneRetriesTheNextCandidate:
 
     def test_a_blacklisted_host_is_never_an_alternate(self):
         res = select_website_from_serp(
-            "ORCHARD LAB CORP", self.RESULTS, "company",
-            country="US", city="WEST BLOOMFIELD",
+            "ORCHARD LAB CORP",
+            self.RESULTS,
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         assert not any("yelp" in a for a in res.alternates)
 
     def test_alternates_are_deduplicated_by_host(self):
         """Three of the four results are the same site."""
         res = select_website_from_serp(
-            "ORCHARD LAB CORP", self.RESULTS, "company",
-            country="US", city="WEST BLOOMFIELD",
+            "ORCHARD LAB CORP",
+            self.RESULTS,
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         hosts = [a.split("//", 1)[-1] for a in res.alternates]
         assert len(hosts) == len(set(hosts))
@@ -1125,12 +1343,17 @@ class TestTheLaneRetriesTheNextCandidate:
         a first choice, and no stronger as a second."""
         results = [
             _sr("Orchard Laboratories: Home", "https://orchard-labs.com/"),
-            _sr("ORCHARD LABORATORIES CORP Company Overview",
-                "https://leadiq.com/c/orchard-laboratories-corp/61608d"),
+            _sr(
+                "ORCHARD LABORATORIES CORP Company Overview",
+                "https://leadiq.com/c/orchard-laboratories-corp/61608d",
+            ),
         ]
         res = select_website_from_serp(
-            "ORCHARD LAB CORP", results, "company",
-            country="US", city="WEST BLOOMFIELD",
+            "ORCHARD LAB CORP",
+            results,
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         assert not any("leadiq" in a for a in res.alternates)
 
@@ -1140,12 +1363,14 @@ class TestTheLaneRetriesTheNextCandidate:
         from enrichment.orchestrator import _DOMAIN_MAX_ATTEMPTS
 
         results = [
-            _sr(f"Orchard Laboratories {i}", f"https://orchard-labs-{i}.com/")
-            for i in range(10)
+            _sr(f"Orchard Laboratories {i}", f"https://orchard-labs-{i}.com/") for i in range(10)
         ]
         res = select_website_from_serp(
-            "ORCHARD LABORATORIES", results, "company",
-            country="US", city="WEST BLOOMFIELD",
+            "ORCHARD LABORATORIES",
+            results,
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         attempted = (res.url, *res.alternates)[:_DOMAIN_MAX_ATTEMPTS]
         assert len(attempted) == 3
@@ -1156,7 +1381,9 @@ class TestTheLaneRetriesTheNextCandidate:
         res = select_website_from_serp(
             "ORCHARD LAB CORP",
             [_sr("Orchard Laboratories: Home", "https://orchard-labs.com/")],
-            "company", country="US", city="WEST BLOOMFIELD",
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         assert res.url == "https://orchard-labs.com"
         assert res.alternates == ()
@@ -1184,10 +1411,10 @@ class TestTheRetryAddsAttemptsNotAcceptances:
             if accept:
                 return DomainDecision(
                     domain="orchard-labs.com",
-                    website_url=candidate_url, verified_by="name",
+                    website_url=candidate_url,
+                    verified_by="name",
                 )
-            return DomainDecision(rejected=True, rejected_by="conditions",
-                                  candidate=candidate_url)
+            return DomainDecision(rejected=True, rejected_by="conditions", candidate=candidate_url)
 
         monkeypatch.setattr(O, "_apply_domain", fake)
         return seen
@@ -1198,9 +1425,7 @@ class TestTheRetryAddsAttemptsNotAcceptances:
 
         seen = self._attempts(monkeypatch, [False, False, False])
         result: dict = {}
-        for url in ("https://a.com", "https://b.com", "https://c.com")[
-            :O._DOMAIN_MAX_ATTEMPTS
-        ]:
+        for url in ("https://a.com", "https://b.com", "https://c.com")[: O._DOMAIN_MAX_ATTEMPTS]:
             decision = O._apply_domain(result, url)
             if decision.accepted:
                 break
@@ -1241,7 +1466,7 @@ class TestARefusedRetryDoesNotRewriteWhichCandidateTheRecordIsAbout:
         # What the loop leaves behind: three refusals, marker on the last.
         result: dict = {}
         for host in ("merck.com", "merckmedicalportal.com", "merckhelps.com"):
-            result["_domain_unverified"] = host   # `_apply_domain`'s behaviour
+            result["_domain_unverified"] = host  # `_apply_domain`'s behaviour
         assert result["_domain_unverified"] == "merckhelps.com"
 
         # …and what the fix restores.
@@ -1253,8 +1478,10 @@ class TestARefusedRetryDoesNotRewriteWhichCandidateTheRecordIsAbout:
     def test_the_candidate_list_is_kept_in_ranked_order(self):
         res = select_website_from_serp(
             "ORCHARD LAB CORP",
-            TestTheLaneRetriesTheNextCandidate.RESULTS, "company",
-            country="US", city="WEST BLOOMFIELD",
+            TestTheLaneRetriesTheNextCandidate.RESULTS,
+            "company",
+            country="US",
+            city="WEST BLOOMFIELD",
         )
         ordered = (res.url, *res.alternates)
         assert ordered[0] == "https://locations.labcorp.com"
@@ -1271,22 +1498,28 @@ class TestThePageRefutationHasThreeEscapes:
     def _refutes(name1, stated, domain):
         from enrichment.orchestrator import _page_refutes_candidate
 
-        return _page_refutes_candidate({
-            "name1_enriched": name1,
-            "_page_corroboration": {"stated_org_name": stated},
-            "_domain_unverified": domain,
-        })
+        return _page_refutes_candidate(
+            {
+                "name1_enriched": name1,
+                "_page_corroboration": {"stated_org_name": stated},
+                "_domain_unverified": domain,
+            }
+        )
 
     def test_a_contraction_still_ships(self):
         """Scores under the threshold, but the tokens are covered."""
         assert not self._refutes(
-            "Thermo Fisher Scientific", "Fisher Scientific", "fishersci.com",
+            "Thermo Fisher Scientific",
+            "Fisher Scientific",
+            "fishersci.com",
         )
 
     def test_a_page_stating_the_records_acronym_still_ships(self):
         """thinksrs.com states "SRS" — that IS Stanford Research Systems."""
         assert not self._refutes(
-            "Stanford Research Systems Inc", "SRS", "thinksrs.com",
+            "Stanford Research Systems Inc",
+            "SRS",
+            "thinksrs.com",
         )
 
     def test_a_page_stating_the_acquirer_still_ships(self):
@@ -1294,13 +1527,16 @@ class TestThePageRefutationHasThreeEscapes:
         parent's name on the page is not evidence the SITE is someone
         else's; the host is evidence it is the record's."""
         assert not self._refutes(
-            "Daryl Flood Austin, Texas", "The Suddath Companies",
+            "Daryl Flood Austin, Texas",
+            "The Suddath Companies",
             "darylflood.com",
         )
 
     def test_a_page_stating_the_legal_owner_still_ships(self):
         assert not self._refutes(
-            "CALM/UCSD", "Regents of the University of California", "ucsd.edu",
+            "CALM/UCSD",
+            "Regents of the University of California",
+            "ucsd.edu",
         )
 
     def test_the_case_the_rule_exists_for_is_still_refuted(self):
@@ -1308,7 +1544,9 @@ class TestThePageRefutationHasThreeEscapes:
         `orchard` nor `laboratory`, the record's initials are `ol`, and the
         host carries neither token."""
         assert self._refutes(
-            "Orchard Laboratory Corp.", "Labcorp", "labcorp.com",
+            "Orchard Laboratory Corp.",
+            "Labcorp",
+            "labcorp.com",
         )
 
 
@@ -1355,9 +1593,13 @@ class TestARegistryMatchNeedsOneAnchor:
         from utils.name_identity import _covers, classify_name_change
 
         assert _covers("adam", "ada") is True
-        assert classify_name_change(
-            "Adam Technologies", "Ada Technologies Inc.",
-        ) == "same"
+        assert (
+            classify_name_change(
+                "Adam Technologies",
+                "Ada Technologies Inc.",
+            )
+            == "same"
+        )
 
     def test_a_region_contradiction_alone_does_not_refuse(self):
         """One disagreement. An exact-fold name whose region contradicts is a
@@ -1370,10 +1612,15 @@ class TestARegistryMatchNeedsOneAnchor:
             "name1_enriched": "Bio Rad Laboratories",
             "lei_id": "LEI123",
         }
-        _refuse_region_contradicted_registry_match(result, {
-            "step": "registry_location_mismatch", "registry": "GLEIF",
-            "scope": "region", "detail": "states region CA; record says NY",
-        })
+        _refuse_region_contradicted_registry_match(
+            result,
+            {
+                "step": "registry_location_mismatch",
+                "registry": "GLEIF",
+                "scope": "region",
+                "detail": "states region CA; record says NY",
+            },
+        )
         assert result["name1_enriched"] == "Bio Rad Laboratories"
         assert result["lei_id"] == "LEI123"
 
@@ -1387,10 +1634,15 @@ class TestARegistryMatchNeedsOneAnchor:
             "name1_enriched": "Ada Technologies Inc.",
             "lei_id": "LEI123",
         }
-        _refuse_region_contradicted_registry_match(result, {
-            "step": "registry_location_mismatch", "registry": "GLEIF",
-            "scope": "city", "detail": "states city Newark; record says Milford",
-        })
+        _refuse_region_contradicted_registry_match(
+            result,
+            {
+                "step": "registry_location_mismatch",
+                "registry": "GLEIF",
+                "scope": "city",
+                "detail": "states city Newark; record says Milford",
+            },
+        )
         assert result["name1_enriched"] == "Ada Technologies Inc."
         assert result["lei_id"] == "LEI123"
 
@@ -1427,8 +1679,13 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         from enrichment.provenance import ProvenanceEvent
 
         return ProvenanceEvent(
-            seq=0, field=field, old_value=None, new_value=value,
-            producer_chain=tuple(producers), evidence_ref=ref, rule_id=rule,
+            seq=0,
+            field=field,
+            old_value=None,
+            new_value=value,
+            producer_chain=tuple(producers),
+            evidence_ref=ref,
+            rule_id=rule,
         )
 
     def test_a_write_naming_the_registry_as_producer_cites_it(self):
@@ -1441,7 +1698,9 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         from enrichment.orchestrator import _event_cites_registry
 
         ev = self._event(
-            "domain", "aws.org", ("website_resolver",),
+            "domain",
+            "aws.org",
+            ("website_resolver",),
             ref={"registry_id": "https://ror.org/00syxh370"},
         )
         assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
@@ -1450,7 +1709,9 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         from enrichment.orchestrator import _event_cites_registry
 
         ev = self._event(
-            "domain", "aws.org", ("website_resolver",),
+            "domain",
+            "aws.org",
+            ("website_resolver",),
             ref={"verified_by": "registry"},
         )
         assert _event_cites_registry(ev, "ror", None)
@@ -1461,7 +1722,9 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         from enrichment.orchestrator import _event_cites_registry
 
         ev = self._event(
-            "domain", "adam-tech.com", ("website_resolver",),
+            "domain",
+            "adam-tech.com",
+            ("website_resolver",),
             ref={"verified_by": "serp"},
         )
         assert not _event_cites_registry(ev, "gleif", "549300FIRKSM1MOM7Y22")

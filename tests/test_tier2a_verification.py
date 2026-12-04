@@ -59,8 +59,10 @@ class _ConfidenceStubOpenAIClient(MockOpenAIClient):
                 "confidence": self._forced_confidence,
             }
         return await super().extract_json(
-            system_prompt, user_prompt,
-            temperature=temperature, max_tokens=max_tokens,
+            system_prompt,
+            user_prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
 
 
@@ -229,7 +231,9 @@ class TestTier2AVerificationLowScoreSplit:
 
     @pytest.mark.asyncio
     async def test_low_score_medium_confidence_preserves_original(
-        self, settings, cache,
+        self,
+        settings,
+        cache,
     ):
         """Medium confidence + low score → report, do not correct.
 

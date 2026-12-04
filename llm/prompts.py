@@ -66,7 +66,7 @@ TIER2A_SYSTEM_PROMPT = (
 TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE = (
     "Find the department of: {contact}\n"
     "Institution: {institution}\n"
-    "This page associates the person with \"{unit}\", which is a lab, "
+    'This page associates the person with "{unit}", which is a lab, '
     "group, centre or facility, not a department.\n"
     "Page: {page_text}\n\n"
     "Return JSON:\n"
@@ -76,7 +76,7 @@ TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE = (
     '  "reasoning": "str"\n'
     "}}\n"
     "Rules:\n"
-    "1. \"department\" is the department, division, school, college or "
+    '1. "department" is the department, division, school, college or '
     "faculty of the institution that this person belongs to, copied exactly "
     "as the page writes it.\n"
     "2. It must be stated on this page for this person. Do not answer from "
@@ -438,13 +438,13 @@ ADDRESS_RESIDUAL_USER_PROMPT_TEMPLATE = (
     "Classify this value from a street address field. It was found "
     "after PO Box, Suite, Building, Floor, Room, Unit, Mail Stop, "
     "c/o, and Attn patterns were already extracted.\n\n"
-    "Value: \"{value}\"\n"
-    "Name 1: \"{name1}\"  Street 1: \"{street}\"  "
-    "City: \"{city}\"  Country: \"{country}\"\n\n"
+    'Value: "{value}"\n'
+    'Name 1: "{name1}"  Street 1: "{street}"  '
+    'City: "{city}"  Country: "{country}"\n\n'
     "Classify as exactly one of: STREET_ADDRESS, DEPARTMENT, "
     "PERSON_NAME, ORG_NAME, LOGISTICS, MAIL_CODE, UNCLEAR\n"
-    "Return JSON: {{\"classification\": \"...\", "
-    "\"confidence\": 0.0-1.0}}"
+    'Return JSON: {{"classification": "...", '
+    '"confidence": 0.0-1.0}}'
 )
 
 
@@ -561,7 +561,6 @@ PERSON_AFFILIATION_USER_PROMPT_TEMPLATE = (
 )
 
 
-
 # ---------------------------------------------------------------------------
 # Grounded entity resolution — SERP + page evidence, one call, every slot
 # ---------------------------------------------------------------------------
@@ -669,48 +668,68 @@ def prompt_version(name: str, major: str, *parts: str) -> str:
 
 
 OVERFLOW_CHECK_PROMPT_VERSION = prompt_version(
-    "overflow_check", "v1",
-    OVERFLOW_CHECK_SYSTEM_PROMPT, OVERFLOW_CHECK_USER_PROMPT_TEMPLATE,
+    "overflow_check",
+    "v1",
+    OVERFLOW_CHECK_SYSTEM_PROMPT,
+    OVERFLOW_CHECK_USER_PROMPT_TEMPLATE,
 )
 TIER2A_PROMPT_VERSION = prompt_version(
-    "tier2a_contact", "v1",
-    TIER2A_SYSTEM_PROMPT, TIER2A_USER_PROMPT_TEMPLATE,
+    "tier2a_contact",
+    "v1",
+    TIER2A_SYSTEM_PROMPT,
+    TIER2A_USER_PROMPT_TEMPLATE,
 )
 TIER2B_PROMPT_VERSION = prompt_version(
-    "tier2b_dept", "v1",
-    TIER2B_SYSTEM_PROMPT, TIER2B_USER_PROMPT_TEMPLATE,
+    "tier2b_dept",
+    "v1",
+    TIER2B_SYSTEM_PROMPT,
+    TIER2B_USER_PROMPT_TEMPLATE,
 )
 TIER3_PROMPT_VERSION = prompt_version(
-    "tier3_llm", "v1",
-    TIER3_SYSTEM_PROMPT, TIER3_USER_PROMPT_TEMPLATE,
+    "tier3_llm",
+    "v1",
+    TIER3_SYSTEM_PROMPT,
+    TIER3_USER_PROMPT_TEMPLATE,
 )
 LAB_PARENT_PROMPT_VERSION = prompt_version(
-    "lab_parent", "v1",
-    LAB_PARENT_SYSTEM_PROMPT, LAB_PARENT_USER_PROMPT_TEMPLATE,
+    "lab_parent",
+    "v1",
+    LAB_PARENT_SYSTEM_PROMPT,
+    LAB_PARENT_USER_PROMPT_TEMPLATE,
 )
 COMPANY_CANONICAL_PROMPT_VERSION = prompt_version(
     # v2 — the repair duty (§1e): expand, complete and correct what the
     # record supplies; null only when no company is named.
-    "company_canonical", "v2",
-    COMPANY_CANONICAL_SYSTEM_PROMPT, COMPANY_CANONICAL_USER_PROMPT_TEMPLATE,
+    "company_canonical",
+    "v2",
+    COMPANY_CANONICAL_SYSTEM_PROMPT,
+    COMPANY_CANONICAL_USER_PROMPT_TEMPLATE,
 )
 PERSON_AFFILIATION_PROMPT_VERSION = prompt_version(
-    "person_affiliation", "v1",
-    PERSON_AFFILIATION_SYSTEM_PROMPT, PERSON_AFFILIATION_USER_PROMPT_TEMPLATE,
+    "person_affiliation",
+    "v1",
+    PERSON_AFFILIATION_SYSTEM_PROMPT,
+    PERSON_AFFILIATION_USER_PROMPT_TEMPLATE,
 )
 TIER2_CANONICAL_PROMPT_VERSION = prompt_version(
     # v2 — the repair duty (§1e), replacing "when in doubt, return null".
-    "tier2_canonical", "v2",
-    TIER2_CANONICAL_SYSTEM_PROMPT, TIER2_CANONICAL_USER_PROMPT_TEMPLATE,
+    "tier2_canonical",
+    "v2",
+    TIER2_CANONICAL_SYSTEM_PROMPT,
+    TIER2_CANONICAL_USER_PROMPT_TEMPLATE,
 )
 PAGE_READ_PROMPT_VERSION = prompt_version(
     # v2 — rule 7 (most complete stated form) and the [footer] slice.
-    "page_read", "v2",
-    PAGE_READ_SYSTEM_PROMPT, PAGE_READ_USER_PROMPT_TEMPLATE,
+    "page_read",
+    "v2",
+    PAGE_READ_SYSTEM_PROMPT,
+    PAGE_READ_USER_PROMPT_TEMPLATE,
 )
 GROUNDED_RESOLVER_PROMPT_VERSION = prompt_version(
     # v2 — the repair duty (§1e). The evidence-only rule and
     # `evidence_index` are unchanged.
-    "grounded_resolver", "v2",
-    GROUNDED_RESOLVER_SYSTEM_PROMPT, GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE,
+    "grounded_resolver",
+    "v2",
+    GROUNDED_RESOLVER_SYSTEM_PROMPT,
+    GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE,
 )

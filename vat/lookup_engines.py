@@ -20,7 +20,15 @@ from dataclasses import replace
 from typing import Any
 
 from vat.lookup import (
-    GROUNDED, LLM_ONLY, LLM_WEB, LOOKUP_INCOMPLETE, MODES, NONE, FoundResult, LookupEngine, LookupInput,
+    GROUNDED,
+    LLM_ONLY,
+    LLM_WEB,
+    LOOKUP_INCOMPLETE,
+    MODES,
+    NONE,
+    FoundResult,
+    LookupEngine,
+    LookupInput,
 )
 from vat.lookup_grounded import LLM_UNAVAILABLE, GroundedLookup
 from vat.lookup_llm_only import LlmOnlyLookup
@@ -68,8 +76,11 @@ class WithGroundedFallback:
             return result
         self._fallbacks += 1
         backup = await self._fallback.lookup(inp)
-        return replace(backup, flags=(*backup.flags, GROUNDED_FALLBACK, LLM_UNAVAILABLE),
-                       agent_version=self._fallback.agent_version)
+        return replace(
+            backup,
+            flags=(*backup.flags, GROUNDED_FALLBACK, LLM_UNAVAILABLE),
+            agent_version=self._fallback.agent_version,
+        )
 
     def stats(self) -> dict[str, int]:
         out = dict(self._primary.stats())
@@ -89,7 +100,8 @@ def make_lookup(mode: str, settings: Any, vies: VIESClient) -> LookupEngine | No
     if mode == GROUNDED:
         if not grounded_enabled(settings):
             raise GroundedDisabled(
-                "The grounded lookup (SerpAPI) is off; set VAT_GROUNDED_FALLBACK=true to run it.")
+                "The grounded lookup (SerpAPI) is off; set VAT_GROUNDED_FALLBACK=true to run it."
+            )
         return GroundedLookup(settings, vies)
     if mode == LLM_ONLY:
         return LlmOnlyLookup(settings, vies)
@@ -98,6 +110,8 @@ def make_lookup(mode: str, settings: Any, vies: VIESClient) -> LookupEngine | No
             # The same engine for both: "hybrid" runs it once with search 1
             # for an entity still NOT_FOUND; the wrapper when the search failed.
             grounded = GroundedLookup(settings, vies)
-            return WithGroundedFallback(WebSearchLookup(settings, vies, grounded=grounded), grounded)
+            return WithGroundedFallback(
+                WebSearchLookup(settings, vies, grounded=grounded), grounded
+            )
         return WebSearchLookup(settings, vies)
     raise ValueError(f"lookup_missing must be one of {', '.join(MODES)}, not {mode!r}")

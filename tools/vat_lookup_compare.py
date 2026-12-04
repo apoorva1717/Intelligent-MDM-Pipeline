@@ -162,7 +162,9 @@ def is_proposal(status: str | None, flags: str | None) -> bool:
     ``FOUND_VERIFIED`` or ``FOUND_UNVERIFIED:VIES_*``) and its attribution is
     MATCH or QUALIFIER. The winning result's own flags come before the
     ``CANDIDATE:`` entries, so the first ``ATTRIBUTION_*`` flag is its verdict."""
-    if not status or not (status == "FOUND_VERIFIED" or status.startswith("FOUND_UNVERIFIED:VIES_")):
+    if not status or not (
+        status == "FOUND_VERIFIED" or status.startswith("FOUND_UNVERIFIED:VIES_")
+    ):
         return False
     return _first_flag(flags, "ATTRIBUTION_") in PROPOSAL_ATTRIBUTIONS
 
@@ -179,8 +181,9 @@ class _Audit:
         return await self.client.check(fmt)
 
 
-async def classify(value: str | None, truth: str | None, mode_vies: str | None,
-                   audit: Any) -> tuple[str, str | None, bool | None]:
+async def classify(
+    value: str | None, truth: str | None, mode_vies: str | None, audit: Any
+) -> tuple[str, str | None, bool | None]:
     """``(outcome, vies_status_used, passes_format)`` for one proposed value."""
     from vat.normalize import FORMAT_OK, assess_format
 
@@ -202,7 +205,11 @@ async def classify(value: str | None, truth: str | None, mode_vies: str | None,
 
 
 async def compare(
-    wb, settings: Any, *, rows: set[int] | None = None, exclude: set[int] | None = None,
+    wb,
+    settings: Any,
+    *,
+    rows: set[int] | None = None,
+    exclude: set[int] | None = None,
     modes: tuple[str, ...] = ("grounded", "llm_only"),
     make_client: Callable[[], Any] | None = None,
     make_engine: Callable[[str, Any, Any], Any] | None = None,
@@ -256,8 +263,10 @@ async def compare(
         finally:
             await engine.aclose()
         results[mode] = out
-        costs[mode] = {**summary["lookup"]["cost"],
-                       "seconds": round(time.perf_counter() - started, 1)}
+        costs[mode] = {
+            **summary["lookup"]["cost"],
+            "seconds": round(time.perf_counter() - started, 1),
+        }
 
     audit = _Audit(make_client())
     table: list[dict[str, Any]] = []
@@ -266,27 +275,42 @@ async def compare(
             continue  # out of scope: not blank, or not DE
         truth = truth_by_row.get(sheet_row)
         entry: dict[str, Any] = {
-            "sheet_row": sheet_row, "customer": cell(row, customer_col),
-            "name": cell(row, name_col), "city": cell(row, city_col), "truth": truth,
+            "sheet_row": sheet_row,
+            "customer": cell(row, customer_col),
+            "name": cell(row, name_col),
+            "city": cell(row, city_col),
+            "truth": truth,
         }
         for mode, r in zip(modes, mode_rows):
             entry[mode] = await _mode_entry(mode, r, truth, audit)
         table.append(entry)
     totals = _totals(table, modes)
     confidence = _by_confidence(table) if "llm_only" in modes else {}
-    costs["audit"] = {"vies_checks": audit.checks,
-                      "cache_write_failures": audit.client.write_failures.count}
+    costs["audit"] = {
+        "vies_checks": audit.checks,
+        "cache_write_failures": audit.client.write_failures.count,
+    }
     _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed, cols)
     return {"rows": table, "totals": totals, "confidence": confidence, "costs": costs}
 
 
-async def _mode_entry(mode: str, r: dict[str, Any], truth: str | None, audit: Any) -> dict[str, Any]:
+async def _mode_entry(
+    mode: str, r: dict[str, Any], truth: str | None, audit: Any
+) -> dict[str, Any]:
     """One mode's result on one row, from its ``VAT_Found_*`` columns."""
-    value, status, flags = r.get("VAT_Found_Value"), r.get("VAT_Found_Status"), r.get("VAT_Found_Flags")
+    value, status, flags = (
+        r.get("VAT_Found_Value"),
+        r.get("VAT_Found_Status"),
+        r.get("VAT_Found_Flags"),
+    )
     outcome, vies, passes = await classify(value, truth, _vies_from_status(status), audit)
     return {
-        "value": value, "status": status, "outcome": outcome, "vies": vies,
-        "passes_format": passes, "flags": flags,
+        "value": value,
+        "status": status,
+        "outcome": outcome,
+        "vies": vies,
+        "passes_format": passes,
+        "flags": flags,
         "attribution": _first_flag(flags, "ATTRIBUTION_"),
         "candidates": _count_flags(flags, "CANDIDATE:"),
         "confidence": r.get("VAT_Found_Evidence") if mode == "llm_only" else None,
@@ -322,14 +346,22 @@ async def score_results(wb, *, truth_column: str = "VAT Actual") -> dict[str, An
     side_by_side = any(cell(row, "VAT_Grounded_Status") for _, row in indexed)
     # VAT_Found_* holds whichever mode VAT_Lookup_Mode names.
     labels = {cell(row, "VAT_Lookup_Mode") for _, row in indexed} - {None}
-    found_mode = ("llm_web" if "LLM_WEB" in labels else "llm_only" if "LLM_ONLY" in labels
-                  else "grounded")
-    sources = ({"grounded": "VAT_Grounded_", found_mode: "VAT_Found_"} if side_by_side
-               else {found_mode: "VAT_Found_"})
+    found_mode = (
+        "llm_web" if "LLM_WEB" in labels else "llm_only" if "LLM_ONLY" in labels else "grounded"
+    )
+    sources = (
+        {"grounded": "VAT_Grounded_", found_mode: "VAT_Found_"}
+        if side_by_side
+        else {found_mode: "VAT_Found_"}
+    )
     modes = tuple(sources)
-    results = {m: [{c: row.get(c.replace("VAT_Found_", prefix)) for c in LOOKUP_COLUMNS}
-                   for _, row in indexed]
-               for m, prefix in sources.items()}
+    results = {
+        m: [
+            {c: row.get(c.replace("VAT_Found_", prefix)) for c in LOOKUP_COLUMNS}
+            for _, row in indexed
+        ]
+        for m, prefix in sources.items()
+    }
 
     table: list[dict[str, Any]] = []
     for i, (sheet_row, row) in enumerate(indexed):
@@ -337,8 +369,10 @@ async def score_results(wb, *, truth_column: str = "VAT Actual") -> dict[str, An
             continue  # out of scope
         raw_truth = cell(row, truth_column)
         entry: dict[str, Any] = {
-            "sheet_row": sheet_row, "customer": cell(row, cols["customer"]),
-            "name": cell(row, cols["name_1"]), "city": cell(row, city_col),
+            "sheet_row": sheet_row,
+            "customer": cell(row, cols["customer"]),
+            "name": cell(row, cols["name_1"]),
+            "city": cell(row, city_col),
             "truth": canon(raw_truth, cell(row, cols["country"])) if raw_truth else None,
         }
         for m in modes:
@@ -346,11 +380,27 @@ async def score_results(wb, *, truth_column: str = "VAT Actual") -> dict[str, An
         table.append(entry)
     totals = _totals(table, modes)
     confidence = _by_confidence(table) if "llm_only" in modes else {}
-    costs: dict[str, dict[str, Any]] = {"scored": {"rows": len(table), "truth_column": truth_column,
-                                                   "lookups_run": 0, "vies_checks": 0}}
-    _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed, cols,
-                  truth_note=f"Ground truth is the SAP VAT ID in {truth_column!r}; scored from an "
-                             "existing result file — no lookup or VIES check was run.")
+    costs: dict[str, dict[str, Any]] = {
+        "scored": {
+            "rows": len(table),
+            "truth_column": truth_column,
+            "lookups_run": 0,
+            "vies_checks": 0,
+        }
+    }
+    _write_sheets(
+        wb,
+        table,
+        totals,
+        confidence,
+        costs,
+        modes,
+        results,
+        indexed,
+        cols,
+        truth_note=f"Ground truth is the SAP VAT ID in {truth_column!r}; scored from an "
+        "existing result file — no lookup or VIES check was run.",
+    )
     return {"rows": table, "totals": totals, "confidence": confidence, "costs": costs}
 
 
@@ -380,23 +430,34 @@ def _totals(table, modes) -> dict[str, dict[str, int]]:
             t["proposed_correct"] = sum(e[mode]["outcome"] == CORRECT for e in proposed)
             t["proposed_wrong"] = t["proposed"] - t["proposed_correct"]
             t["no_proposal"] = t["customers"] - t["proposed"]
-            t["precision"] = round(t["proposed_correct"] / t["proposed"], 3) if t["proposed"] else None
-            t["recall"] = round(t["proposed_correct"] / t["customers"], 3) if t["customers"] else None
+            t["precision"] = (
+                round(t["proposed_correct"] / t["proposed"], 3) if t["proposed"] else None
+            )
+            t["recall"] = (
+                round(t["proposed_correct"] / t["customers"], 3) if t["customers"] else None
+            )
             t["any_value"] = sum(bool(e[mode]["value"]) for e in with_truth)
             t["tiers"] = _tier_metrics(with_truth, t["customers"], mode)
             t["verified"] = sum(e[mode]["status"] == "FOUND_VERIFIED" for e in with_truth)
             t["verified_but_wrong"] = sum(
                 e[mode]["status"] == "FOUND_VERIFIED" and e[mode]["outcome"] != CORRECT
-                for e in with_truth)
+                for e in with_truth
+            )
         totals[mode] = t
     return totals
 
 
-TIER_ROWS = (("PROPOSED", ("PROPOSED",)), ("LIKELY", ("LIKELY",)), ("REVIEW", ("REVIEW",)),
-             ("PROPOSED + LIKELY", ("PROPOSED", "LIKELY")))
+TIER_ROWS = (
+    ("PROPOSED", ("PROPOSED",)),
+    ("LIKELY", ("LIKELY",)),
+    ("REVIEW", ("REVIEW",)),
+    ("PROPOSED + LIKELY", ("PROPOSED", "LIKELY")),
+)
 
 
-def _tier_metrics(with_truth, customers: int, mode: str = "grounded") -> dict[str, dict[str, Any]] | None:
+def _tier_metrics(
+    with_truth, customers: int, mode: str = "grounded"
+) -> dict[str, dict[str, Any]] | None:
     """Per tier and cumulative: customers in it, correct, wrong, precision,
     recall (Correct / Customers with an SAP VAT ID). None when no row has a
     tier (a file written before tiers existed)."""
@@ -406,9 +467,13 @@ def _tier_metrics(with_truth, customers: int, mode: str = "grounded") -> dict[st
     for label, tiers in TIER_ROWS:
         rows = [e for e in with_truth if e[mode]["tier"] in tiers]
         correct = sum(e[mode]["outcome"] == CORRECT for e in rows)
-        out[label] = {"n": len(rows), "correct": correct, "wrong": len(rows) - correct,
-                      "precision": round(correct / len(rows), 3) if rows else None,
-                      "recall": round(correct / customers, 3) if customers else None}
+        out[label] = {
+            "n": len(rows),
+            "correct": correct,
+            "wrong": len(rows) - correct,
+            "precision": round(correct / len(rows), 3) if rows else None,
+            "recall": round(correct / customers, 3) if customers else None,
+        }
     return out
 
 
@@ -421,16 +486,30 @@ def _by_confidence(table) -> dict[str, dict[str, int]]:
         b = b if b in ("high", "medium", "low") else "null"
         out[b]["customers"] += 1
         out[b][e["llm_only"]["outcome"]] += 1
-    return {b: {"customers": c.get("customers", 0), **{o: c.get(o, 0) for o in OUTCOMES}}
-            for b, c in out.items()}
+    return {
+        b: {"customers": c.get("customers", 0), **{o: c.get(o, 0) for o in OUTCOMES}}
+        for b, c in out.items()
+    }
 
 
-_IMPRESSUM_TRUTH_NOTE = ("Ground truth came from the companies' Impressum pages, so Mode A recall is not an "
-                         "independent measure.")
+_IMPRESSUM_TRUTH_NOTE = (
+    "Ground truth came from the companies' Impressum pages, so Mode A recall is not an "
+    "independent measure."
+)
 
 
-def _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed, cols,
-                  truth_note: str = _IMPRESSUM_TRUTH_NOTE) -> None:
+def _write_sheets(
+    wb,
+    table,
+    totals,
+    confidence,
+    costs,
+    modes,
+    results,
+    indexed,
+    cols,
+    truth_note: str = _IMPRESSUM_TRUTH_NOTE,
+) -> None:
     from vat.lookup import LOOKUP_COLUMNS
 
     for title in ("Comparison", "Cost", "Mode A rows", "Mode W rows", "Mode B rows"):
@@ -446,22 +525,60 @@ def _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed,
     header = ["Sheet row", "Customer", "Name", "City", "Ground truth"]
     for m in (m for m in TIERED_MODES if m in modes):
         x = _PREFIX[m]
-        header += [f"{x} value", f"{x} status", f"{x} attribution", f"{x} candidates read", f"{x} VIES",
-                   f"{x} outcome", f"{x} correct?", f"{x} proposal?", f"{x} tier"]
+        header += [
+            f"{x} value",
+            f"{x} status",
+            f"{x} attribution",
+            f"{x} candidates read",
+            f"{x} VIES",
+            f"{x} outcome",
+            f"{x} correct?",
+            f"{x} proposal?",
+            f"{x} tier",
+        ]
     if "llm_only" in modes:
-        header += ["B value", "B status", "B confidence", "B check digit ok", "B VIES", "B outcome",
-                   "B correct?"]
+        header += [
+            "B value",
+            "B status",
+            "B confidence",
+            "B check digit ok",
+            "B VIES",
+            "B outcome",
+            "B correct?",
+        ]
     ws.append(header)
     for e in table:
-        line = [e["sheet_row"], e["customer"], e["name"], e["city"], e["truth"] or "(none — genuinely missing)"]
+        line = [
+            e["sheet_row"],
+            e["customer"],
+            e["name"],
+            e["city"],
+            e["truth"] or "(none — genuinely missing)",
+        ]
         for m in (m for m in TIERED_MODES if m in modes):
             a = e[m]
-            line += [a["value"], a["status"], a["attribution"], a["candidates"], a["vies"],
-                     a["outcome"], _yes_no(a["outcome"]), _tri(a["proposal"]), a["tier"]]
+            line += [
+                a["value"],
+                a["status"],
+                a["attribution"],
+                a["candidates"],
+                a["vies"],
+                a["outcome"],
+                _yes_no(a["outcome"]),
+                _tri(a["proposal"]),
+                a["tier"],
+            ]
         if "llm_only" in modes:
             b = e["llm_only"]
-            line += [b["value"], b["status"], b["confidence"], _tri(b["passes_format"]), b["vies"],
-                     b["outcome"], _yes_no(b["outcome"])]
+            line += [
+                b["value"],
+                b["status"],
+                b["confidence"],
+                _tri(b["passes_format"]),
+                b["vies"],
+                b["outcome"],
+                _yes_no(b["outcome"]),
+            ]
         ws.append(line)
 
     ws.append([])
@@ -484,17 +601,29 @@ def _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed,
         ws.append([f"{x} FOUND_VERIFIED but wrong", a["verified_but_wrong"]])
         ws.append([])
         ws.append([f"{x} proposals (gates passed, attribution MATCH or QUALIFIER; per Customer)"])
-        for label, key in (("Customers with an SAP VAT ID", "customers"), ("Proposed", "proposed"),
-                           ("Correct", "proposed_correct"), ("Wrong", "proposed_wrong"),
-                           ("No proposal", "no_proposal"),
-                           ("Precision (Correct / Proposed)", "precision"),
-                           ("Recall (Correct / Customers with an SAP VAT ID)", "recall")):
+        for label, key in (
+            ("Customers with an SAP VAT ID", "customers"),
+            ("Proposed", "proposed"),
+            ("Correct", "proposed_correct"),
+            ("Wrong", "proposed_wrong"),
+            ("No proposal", "no_proposal"),
+            ("Precision (Correct / Proposed)", "precision"),
+            ("Recall (Correct / Customers with an SAP VAT ID)", "recall"),
+        ):
             ws.append([label, a[key]])
-        ws.append(["Old metric: any value returned (gate passed or not)", a["any_value"],
-                   "of which correct", a[CORRECT]])
+        ws.append(
+            [
+                "Old metric: any value returned (gate passed or not)",
+                a["any_value"],
+                "of which correct",
+                a[CORRECT],
+            ]
+        )
         if a.get("tiers"):
             ws.append([])
-            ws.append([f"{x} by tier (per Customer; recall = Correct / Customers with an SAP VAT ID)"])
+            ws.append(
+                [f"{x} by tier (per Customer; recall = Correct / Customers with an SAP VAT ID)"]
+            )
             ws.append(["Tier", "Customers", "Correct", "Wrong", "Precision", "Recall"])
             for label, m in a["tiers"].items():
                 ws.append([label, m["n"], m["correct"], m["wrong"], m["precision"], m["recall"]])
@@ -502,12 +631,30 @@ def _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed,
     if confidence:
         ws.append([])
         ws.append(["Mode B correctness by self-reported confidence (per Customer)"])
-        ws.append(["Confidence", "Customers", "Correct", "Wrong, VIES VALID", "Wrong, plausible",
-                   "Wrong, bad format", "Null"])
+        ws.append(
+            [
+                "Confidence",
+                "Customers",
+                "Correct",
+                "Wrong, VIES VALID",
+                "Wrong, plausible",
+                "Wrong, bad format",
+                "Null",
+            ]
+        )
         for b in CONFIDENCE_BUCKETS:
             c = confidence[b]
-            ws.append([b, c["customers"], c[CORRECT], c[WRONG_VIES_VALID], c[WRONG_PLAUSIBLE],
-                       c[WRONG_FORMAT], c[NULL]])
+            ws.append(
+                [
+                    b,
+                    c["customers"],
+                    c[CORRECT],
+                    c[WRONG_VIES_VALID],
+                    c[WRONG_PLAUSIBLE],
+                    c[WRONG_FORMAT],
+                    c[NULL],
+                ]
+            )
 
     cost = wb.create_sheet("Cost")
     keys = sorted({k for m in costs for k in costs[m]})
@@ -515,22 +662,34 @@ def _write_sheets(wb, table, totals, confidence, costs, modes, results, indexed,
     for k in keys:
         cost.append([k, *[costs[m].get(k, "") for m in costs]])
 
-    for mode, title in (("grounded", "Mode A rows"), ("llm_web", "Mode W rows"),
-                        ("llm_only", "Mode B rows")):
+    for mode, title in (
+        ("grounded", "Mode A rows"),
+        ("llm_web", "Mode W rows"),
+        ("llm_only", "Mode B rows"),
+    ):
         if mode not in results:
             continue
         sheet = wb.create_sheet(title)
         sheet.append(["Sheet row", "Customer", "Name", *LOOKUP_COLUMNS])
         for (sheet_row, row), r in zip(indexed, results[mode]):
             if r.get("VAT_Found_Status"):
-                sheet.append([sheet_row, row.get(cols["customer"]), row.get(cols["name_1"]),
-                              *[r.get(c) for c in LOOKUP_COLUMNS]])
+                sheet.append(
+                    [
+                        sheet_row,
+                        row.get(cols["customer"]),
+                        row.get(cols["name_1"]),
+                        *[r.get(c) for c in LOOKUP_COLUMNS],
+                    ]
+                )
 
 
 def _mode_label(mode: str) -> str:
-    return {"grounded": "Mode A (grounded)", "llm_web": "Mode W (LLM web search)",
-            "llm_only": "Mode B (LLM only, experiment)",
-            "audit": "Audit VIES checks"}.get(mode, mode)
+    return {
+        "grounded": "Mode A (grounded)",
+        "llm_web": "Mode W (LLM web search)",
+        "llm_only": "Mode B (LLM only, experiment)",
+        "audit": "Audit VIES checks",
+    }.get(mode, mode)
 
 
 def _yes_no(outcome: str) -> str:
@@ -542,7 +701,9 @@ def _tri(value: bool | None) -> str | None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("input", help="Export XLSX with known VAT IDs (sheet 'Data').")
     ap.add_argument("--out", help="Output XLSX (default: <input>_lookup_compare.xlsx).")
     ap.add_argument("--rows", help="Sheet rows whose VAT ID is the ground truth, e.g. 2-18.")
@@ -551,10 +712,16 @@ def main() -> int:
     ap.add_argument("--modes", default="llm_web,llm_only")
     ap.add_argument("--frozen", action="store_true", help="CACHE_FROZEN: replay recordings only.")
     ap.add_argument("--cache-dir", default=None, help="Override EVIDENCE_CACHE_DIR.")
-    ap.add_argument("--score-existing", action="store_true",
-                    help="Score an existing endpoint result file; no lookup or VIES check runs.")
-    ap.add_argument("--truth-column", default="VAT Actual",
-                    help="With --score-existing: the column holding the SAP VAT ID.")
+    ap.add_argument(
+        "--score-existing",
+        action="store_true",
+        help="Score an existing endpoint result file; no lookup or VIES check runs.",
+    )
+    ap.add_argument(
+        "--truth-column",
+        default="VAT Actual",
+        help="With --score-existing: the column holding the SAP VAT ID.",
+    )
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     if args.frozen:
@@ -567,8 +734,11 @@ def main() -> int:
     from config import get_settings
 
     input_path = Path(args.input).resolve()
-    out_path = Path(args.out).resolve() if args.out else input_path.with_name(
-        f"{input_path.stem}_lookup_compare{input_path.suffix}")
+    out_path = (
+        Path(args.out).resolve()
+        if args.out
+        else input_path.with_name(f"{input_path.stem}_lookup_compare{input_path.suffix}")
+    )
     if out_path == input_path:
         raise SystemExit("--out must differ from the input file.")
     wb = load_workbook(input_path)
@@ -578,11 +748,15 @@ def main() -> int:
         print(f"Wrote {out_path}")
         _print_proposals(report["totals"])
         return 0
-    report = asyncio.run(compare(
-        wb, get_settings(), rows=parse_rows(args.rows) or None,
-        exclude=parse_rows(args.exclude) or None,
-        modes=tuple(m.strip() for m in args.modes.split(",") if m.strip()),
-    ))
+    report = asyncio.run(
+        compare(
+            wb,
+            get_settings(),
+            rows=parse_rows(args.rows) or None,
+            exclude=parse_rows(args.exclude) or None,
+            modes=tuple(m.strip() for m in args.modes.split(",") if m.strip()),
+        )
+    )
     wb.save(out_path)
     print(f"Wrote {out_path}")
     for mode, t in report["totals"].items():
@@ -600,14 +774,20 @@ def _print_proposals(totals: dict[str, dict[str, Any]]) -> None:
 
 
 def _print_mode_proposals(x: str, a: dict[str, Any]) -> None:
-    print(f"  {x}: customers with SAP VAT {a['customers']} | proposed {a['proposed']} | "
-          f"correct {a['proposed_correct']} | wrong {a['proposed_wrong']} | "
-          f"no proposal {a['no_proposal']} | precision {a['precision']} | recall {a['recall']}")
-    print(f"  {x} old metric (any value): {a['any_value']} returned, {a[CORRECT]} correct, "
-          f"{a['any_value'] - a[CORRECT]} wrong, {a[NULL]} null")
+    print(
+        f"  {x}: customers with SAP VAT {a['customers']} | proposed {a['proposed']} | "
+        f"correct {a['proposed_correct']} | wrong {a['proposed_wrong']} | "
+        f"no proposal {a['no_proposal']} | precision {a['precision']} | recall {a['recall']}"
+    )
+    print(
+        f"  {x} old metric (any value): {a['any_value']} returned, {a[CORRECT]} correct, "
+        f"{a['any_value'] - a[CORRECT]} wrong, {a[NULL]} null"
+    )
     for label, m in (a.get("tiers") or {}).items():
-        print(f"  {x} tier {label}: {m['n']} | correct {m['correct']} | wrong {m['wrong']} | "
-              f"precision {m['precision']} | recall {m['recall']}")
+        print(
+            f"  {x} tier {label}: {m['n']} | correct {m['correct']} | wrong {m['wrong']} | "
+            f"precision {m['precision']} | recall {m['recall']}"
+        )
 
 
 if __name__ == "__main__":

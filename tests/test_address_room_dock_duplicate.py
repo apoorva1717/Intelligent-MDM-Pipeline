@@ -23,16 +23,26 @@ async def stage(**streets):
     values = {"street": None, "street_2": None, "street_3": None}
     values.update(streets)
     return await process_address(
-        record_id="ADDR", name1="Example Hospital", name2=None, name3=None,
-        city="Houston", state="TX", zip_code="77054", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None, **values,
+        record_id="ADDR",
+        name1="Example Hospital",
+        name2=None,
+        name3=None,
+        city="Houston",
+        state="TX",
+        zip_code="77054",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
+        **values,
     )
 
 
 @pytest.mark.asyncio
 async def test_room_identifier_is_not_taken_as_a_mail_code():
     res = await stage(
-        street="7455 FANNIN STREET", street_2="1st Floor - Room SCR1-2220",
+        street="7455 FANNIN STREET",
+        street_2="1st Floor - Room SCR1-2220",
     )
     assert res.room == "SCR1-2220"
     assert res.floor == "1"

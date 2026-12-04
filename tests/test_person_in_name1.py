@@ -19,8 +19,14 @@ from enrichment.preprocess import preprocess_record, find_suspicious_plain_names
 
 def _pp(name1, verdicts=None):
     return preprocess_record(
-        name1=name1, name2=None, name3=None, contact=None, email=None,
-        street1=None, street2=None, street3=None,
+        name1=name1,
+        name2=None,
+        name3=None,
+        contact=None,
+        email=None,
+        street1=None,
+        street2=None,
+        street3=None,
         llm_person_verdicts=verdicts or {},
     )
 

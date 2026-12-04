@@ -27,7 +27,14 @@ from typing import Any
 from vat.entity_match import fold
 from vat.llm_cache import SearchLimits
 from vat.name_prep import (
-    CONTINUATION, CONTINUATION_TRUNCATED, DEPARTMENT, OTHER, NamePlan, clean, is_generic, is_public_body,
+    CONTINUATION,
+    CONTINUATION_TRUNCATED,
+    DEPARTMENT,
+    OTHER,
+    NamePlan,
+    clean,
+    is_generic,
+    is_public_body,
     legal_form_of,
 )
 from vat.prompts import NAME2_SCHEMA, NAME2_SYSTEM_PROMPT, NAME2_USER_PROMPT_TEMPLATE
@@ -44,8 +51,11 @@ LABEL = "name2"
 
 def eligible(plan: NamePlan, names) -> bool:
     cleaned, _ = clean(names)
-    return len((cleaned[0] or "").strip()) >= MIN_NAME_1 and plan.cls in ELIGIBLE_CLASSES \
+    return (
+        len((cleaned[0] or "").strip()) >= MIN_NAME_1
+        and plan.cls in ELIGIBLE_CLASSES
         and any(cleaned[1:])
+    )
 
 
 def segment_of(plan: NamePlan) -> str:
@@ -54,38 +64,60 @@ def segment_of(plan: NamePlan) -> str:
         return "university / hospital"
     if plan.public:
         return "public body"
-    if any(w in text for w in ("institut", "forschung", "fraunhofer", "max-planck", "helmholtz", "leibniz")):
+    if any(
+        w in text
+        for w in ("institut", "forschung", "fraunhofer", "max-planck", "helmholtz", "leibniz")
+    ):
         return "research institute"
     return "company"
 
 
 def record_text(names, city: str | None, segment: str) -> str:
     cleaned, _ = clean(names)
-    return " | ".join([*(n for n in cleaned if n), *([city] if city else []), f"segment: {segment}"])
+    return " | ".join(
+        [*(n for n in cleaned if n), *([city] if city else []), f"segment: {segment}"]
+    )
 
 
 def limits(model: str, retry_backoff: float = 10.0) -> SearchLimits:
-    return SearchLimits(max_searches=0, max_opens=0, max_output_tokens=MAX_OUTPUT_TOKENS, schema=NAME2_SCHEMA,
-                        cache_key="vat_name2", retry_backoff=retry_backoff, model=model)
+    return SearchLimits(
+        max_searches=0,
+        max_opens=0,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        schema=NAME2_SCHEMA,
+        cache_key="vat_name2",
+        retry_backoff=retry_backoff,
+        model=model,
+    )
 
 
 def prompt(names, city: str | None, plan: NamePlan) -> tuple[str, str]:
     """``(system, user)`` for one record."""
-    return NAME2_SYSTEM_PROMPT, NAME2_USER_PROMPT_TEMPLATE.format(record=record_text(names, city, segment_of(plan)))
+    return NAME2_SYSTEM_PROMPT, NAME2_USER_PROMPT_TEMPLATE.format(
+        record=record_text(names, city, segment_of(plan))
+    )
 
 
 def verdict_of(answer: dict[str, Any] | None) -> dict[str, Any] | None:
     """The model's answer, checked; None when unusable."""
-    if not isinstance(answer, dict) or answer.get("class") not in ("CONTINUATION", "DEPARTMENT", "SUB_ENTITY",
-                                                                   "OTHER"):
+    if not isinstance(answer, dict) or answer.get("class") not in (
+        "CONTINUATION",
+        "DEPARTMENT",
+        "SUB_ENTITY",
+        "OTHER",
+    ):
         return None
     try:
         confidence = float(answer.get("confidence"))
     except (TypeError, ValueError):
         return None
     name = " ".join(str(answer.get("legal_name") or "").split()) or None
-    return {"class": answer["class"], "legal_name": name, "confidence": max(0.0, min(1.0, confidence)),
-            "reason": str(answer.get("reason") or "")[:200]}
+    return {
+        "class": answer["class"],
+        "legal_name": name,
+        "confidence": max(0.0, min(1.0, confidence)),
+        "reason": str(answer.get("reason") or "")[:200],
+    }
 
 
 def _from_the_record(name: str, plan: NamePlan) -> bool:
@@ -105,17 +137,44 @@ def apply(plan: NamePlan, verdict: dict[str, Any] | None) -> NamePlan:
             # The model reads Name 2 as a department / site / other entity:
             # the rule layer's join is undone, Name 1 alone is searched.
             cls = DEPARTMENT if verdict["class"] == "DEPARTMENT" else OTHER
-            return replace(plan, cls=cls, entity=name_1, search_name=name_1, acceptable=(name_1,),
-                           form=legal_form_of(name_1, sap=True), complete=False,
-                           issues=tuple(dict.fromkeys([*plan.issues, *([DEPARTMENT] if cls == DEPARTMENT else [])])))
+            return replace(
+                plan,
+                cls=cls,
+                entity=name_1,
+                search_name=name_1,
+                acceptable=(name_1,),
+                form=legal_form_of(name_1, sap=True),
+                complete=False,
+                issues=tuple(
+                    dict.fromkeys([*plan.issues, *([DEPARTMENT] if cls == DEPARTMENT else [])])
+                ),
+            )
         return plan
-    if verdict["confidence"] >= MIN_CONFIDENCE and verdict["legal_name"] \
-            and _from_the_record(verdict["legal_name"], plan):
+    if (
+        verdict["confidence"] >= MIN_CONFIDENCE
+        and verdict["legal_name"]
+        and _from_the_record(verdict["legal_name"], plan)
+    ):
         name = verdict["legal_name"]
         form = legal_form_of(name)
-        return replace(plan, cls=CONTINUATION_TRUNCATED, entity=name, search_name=name,
-                       acceptable=tuple(dict.fromkeys((name, name_1))), form=form, complete=True,
-                       generic=is_generic(name), public=is_public_body(name))
+        return replace(
+            plan,
+            cls=CONTINUATION_TRUNCATED,
+            entity=name,
+            search_name=name,
+            acceptable=tuple(dict.fromkeys((name, name_1))),
+            form=form,
+            complete=True,
+            generic=is_generic(name),
+            public=is_public_body(name),
+        )
     # Not sure it runs on: Name 1 alone.
-    return replace(plan, cls=OTHER, entity=name_1, search_name=name_1, acceptable=(name_1,),
-                   form=legal_form_of(name_1, sap=True), complete=False)
+    return replace(
+        plan,
+        cls=OTHER,
+        entity=name_1,
+        search_name=name_1,
+        acceptable=(name_1,),
+        form=legal_form_of(name_1, sap=True),
+        complete=False,
+    )

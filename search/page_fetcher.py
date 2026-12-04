@@ -52,8 +52,7 @@ def _log_fetch_failure(url: str, exc: Exception) -> None:
     if isinstance(exc, requests.exceptions.HTTPError):
         status = getattr(exc.response, "status_code", "?")
         logger.debug("Page fetch skipped (HTTP %s): %s", status, target)
-    elif isinstance(exc, (requests.exceptions.ConnectionError,
-                          requests.exceptions.Timeout)):
+    elif isinstance(exc, (requests.exceptions.ConnectionError, requests.exceptions.Timeout)):
         # DNS failures, refused connections, timeouts — expected for
         # probe candidates and unreachable hosts.
         logger.debug("Page fetch skipped (unreachable): %s", target)
@@ -64,6 +63,7 @@ def _log_fetch_failure(url: str, exc: Exception) -> None:
 @dataclass
 class PageContent:
     """Structured, authoritative slices of a fetched page."""
+
     url: str
     url_path: str
     page_title: str
@@ -103,6 +103,7 @@ class PageFetchResult:
     and must never be read as evidence for or against the record, whereas a
     404 on ``/impressum`` simply means try the next path.
     """
+
     url: str
     status: int | None = None
     content: "PageContent | None" = None
@@ -179,9 +180,12 @@ class PageFetcher:
         if content is None:
             return None
         return {
-            "url": content.url, "url_path": content.url_path,
-            "page_title": content.page_title, "h1": content.h1,
-            "breadcrumb": content.breadcrumb, "body_text": content.body_text,
+            "url": content.url,
+            "url_path": content.url_path,
+            "page_title": content.page_title,
+            "h1": content.h1,
+            "breadcrumb": content.breadcrumb,
+            "body_text": content.body_text,
             "footer_text": content.footer_text,
             **({"links": content.links} if content.links else {}),
         }
@@ -191,8 +195,10 @@ class PageFetcher:
         if not isinstance(raw, dict):
             return None
         return PageContent(
-            url=raw.get("url") or "", url_path=raw.get("url_path") or "",
-            page_title=raw.get("page_title") or "", h1=raw.get("h1") or "",
+            url=raw.get("url") or "",
+            url_path=raw.get("url_path") or "",
+            page_title=raw.get("page_title") or "",
+            h1=raw.get("h1") or "",
             breadcrumb=raw.get("breadcrumb") or "",
             body_text=raw.get("body_text") or "",
             # Absent on entries recorded before the field existed. Those
@@ -203,41 +209,52 @@ class PageFetcher:
         )
 
     async def fetch_page_result(
-        self, url: str, timeout: int | None = None,
+        self,
+        url: str,
+        timeout: int | None = None,
     ) -> PageFetchResult:
         """Fetch *url*, keeping the HTTP status alongside the content.
 
         Never raises: a transport failure comes back as ``status=None`` with
         ``error`` set, which the corroborator treats as "could not look".
         """
+
         async def _live():
             loop = asyncio.get_running_loop()
             try:
                 res = await loop.run_in_executor(
-                    None, partial(self._sync_fetch_result, url, timeout),
+                    None,
+                    partial(self._sync_fetch_result, url, timeout),
                 )
             except Exception as exc:  # noqa: BLE001 - never fail a record
                 _log_fetch_failure(url, exc)
                 res = PageFetchResult(url=url, error=type(exc).__name__)
             return res, {
-                "url": res.url, "status": res.status, "error": res.error,
+                "url": res.url,
+                "status": res.status,
+                "error": res.error,
                 "content": self._content_to_json(res.content),
             }
 
         def _decode(raw):
             return PageFetchResult(
-                url=raw.get("url") or url, status=raw.get("status"),
+                url=raw.get("url") or url,
+                status=raw.get("status"),
                 error=raw.get("error"),
                 content=self._content_from_json(raw.get("content")),
             )
 
         return await self._cached(
-            "result:" + url, _live, _decode,
+            "result:" + url,
+            _live,
+            _decode,
             lambda: PageFetchResult(url=url, error="frozen_miss"),
         )
 
     def _sync_fetch_result(
-        self, url: str, timeout: int | None = None,
+        self,
+        url: str,
+        timeout: int | None = None,
     ) -> PageFetchResult:
         try:
             resp = requests.get(
@@ -290,7 +307,8 @@ class PageFetcher:
             return content, {"content": self._content_to_json(content)}
 
         return await self._cached(
-            "content:" + url, _live,
+            "content:" + url,
+            _live,
             lambda raw: self._content_from_json(raw.get("content")),
             lambda: None,
         )
@@ -303,18 +321,21 @@ class PageFetcher:
         ``radiology.jhu.edu``, ``eps.harvard.edu``) before falling
         through to SERP-based discovery.
         """
+
         async def _live():
             loop = asyncio.get_running_loop()
             try:
                 exists = await loop.run_in_executor(
-                    None, partial(self._sync_subdomain_exists, host, timeout),
+                    None,
+                    partial(self._sync_subdomain_exists, host, timeout),
                 )
             except Exception:
                 exists = False
             return exists, {"exists": bool(exists)}
 
         return await self._cached(
-            "head:" + host, _live,
+            "head:" + host,
+            _live,
             lambda raw: bool(raw.get("exists")),
             lambda: False,
         )
@@ -323,18 +344,21 @@ class PageFetcher:
         """Follow *url*'s redirect chain once and return the FINAL URL (or None
         on failure). Lets the department probe key off the live host when ROR's
         website is stale (``dur.ac.uk`` → ``durham.ac.uk``)."""
+
         async def _live():
             loop = asyncio.get_running_loop()
             try:
                 final = await loop.run_in_executor(
-                    None, partial(self._sync_resolve_final_url, url, timeout),
+                    None,
+                    partial(self._sync_resolve_final_url, url, timeout),
                 )
             except Exception:
                 final = None
             return final, {"final_url": final}
 
         return await self._cached(
-            "final:" + url, _live,
+            "final:" + url,
+            _live,
             lambda raw: raw.get("final_url"),
             lambda: None,
         )
@@ -342,14 +366,19 @@ class PageFetcher:
     def _sync_resolve_final_url(self, url: str, timeout: int) -> str | None:
         try:
             resp = requests.head(
-                url, timeout=timeout, allow_redirects=True,
+                url,
+                timeout=timeout,
+                allow_redirects=True,
                 headers={"User-Agent": "BrukerMDM-Enrichment/1.0"},
                 verify=certifi.where(),
             )
             if resp.status_code >= 400:
                 # Some servers reject HEAD — retry with a streamed GET.
                 resp = requests.get(
-                    url, timeout=timeout, allow_redirects=True, stream=True,
+                    url,
+                    timeout=timeout,
+                    allow_redirects=True,
+                    stream=True,
                     headers={"User-Agent": "BrukerMDM-Enrichment/1.0"},
                     verify=certifi.where(),
                 )
@@ -374,7 +403,9 @@ class PageFetcher:
         return 200 <= resp.status_code < 400
 
     async def fetch_outgoing_links(
-        self, url: str, base_domain: str,
+        self,
+        url: str,
+        base_domain: str,
     ) -> list[tuple[str, str]]:
         """Fetch *url* and return ``(anchor_text, absolute_href)`` tuples
         for every link whose host differs from *base_domain*.
@@ -388,6 +419,7 @@ class PageFetcher:
         Used by the orchestrator's department-URL probe.
         Returns an empty list on fetch failure or no matching links.
         """
+
         async def _live():
             loop = asyncio.get_running_loop()
             try:
@@ -401,7 +433,8 @@ class PageFetcher:
             return links, {"links": [[t, u] for t, u in links]}
 
         return await self._cached(
-            "links:" + url + "|" + base_domain, _live,
+            "links:" + url + "|" + base_domain,
+            _live,
             lambda raw: [
                 (str(pair[0]), str(pair[1]))
                 for pair in (raw.get("links") or ())
@@ -411,7 +444,9 @@ class PageFetcher:
         )
 
     def _sync_fetch_outgoing_links(
-        self, url: str, base_domain: str,
+        self,
+        url: str,
+        base_domain: str,
     ) -> list[tuple[str, str]]:
         # verify=certifi.where() — bypass a bogus SSL_CERT_FILE /
         # REQUESTS_CA_BUNDLE env var (Windows corp-CA gotcha already
@@ -479,12 +514,10 @@ class PageFetcher:
         # The footer, BEFORE the decompose loop below deletes it. Kept apart
         # from `body_text` so no existing consumer's extraction changes; see
         # `PageContent.footer_text` for why it is worth keeping at all.
-        footer_text = " ".join(
-            tag.get_text(" ", strip=True) for tag in soup.find_all("footer")
-        )
+        footer_text = " ".join(tag.get_text(" ", strip=True) for tag in soup.find_all("footer"))
         footer_text = re.sub(r"\s+", " ", footer_text).strip()
         if len(footer_text) > _FOOTER_MAX_CHARS:
-            footer_text = "…" + footer_text[-(_FOOTER_MAX_CHARS - 1):]
+            footer_text = "…" + footer_text[-(_FOOTER_MAX_CHARS - 1) :]
 
         # Links BEFORE the decompose loop: the Impressum link is in <nav> / <footer>.
         links: list = []

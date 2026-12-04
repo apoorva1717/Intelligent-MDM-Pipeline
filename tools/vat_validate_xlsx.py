@@ -54,9 +54,17 @@ _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
 
-async def run(input_path: Path, out_path: Path, client, lookup=None,
-              vies_queue: bool = True, agent=None, scope: str = "missing",
-              log_columns: bool = False, output_columns: str = "full") -> dict[str, Any]:
+async def run(
+    input_path: Path,
+    out_path: Path,
+    client,
+    lookup=None,
+    vies_queue: bool = True,
+    agent=None,
+    scope: str = "missing",
+    log_columns: bool = False,
+    output_columns: str = "full",
+) -> dict[str, Any]:
     """Validate *input_path* into *out_path*. Returns the summary. With
     *vies_queue*, the VIES queue is drained before the lookups and after
     them, and its answers are written into the output."""
@@ -71,8 +79,16 @@ async def run(input_path: Path, out_path: Path, client, lookup=None,
             print(f"VIES queue at start-up: {summary_line(asked)}")
     wb = load_workbook(input_path)
     try:
-        summary = await validate_workbook(wb, client, source=str(input_path), lookup=lookup, agent=agent,
-                                          scope=scope, log_columns=log_columns, output_columns=output_columns)
+        summary = await validate_workbook(
+            wb,
+            client,
+            source=str(input_path),
+            lookup=lookup,
+            agent=agent,
+            scope=scope,
+            log_columns=log_columns,
+            output_columns=output_columns,
+        )
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     finally:
@@ -95,47 +111,87 @@ def _ledger(args, lookup, input_path: Path, out_path: Path, started: datetime) -
 
     log = [*lookup.usage_log, *(getattr(args, "_agent_log", None) or [])]
     run = costs.run_costs(log, lookup.meter.table, lookup.meter.overrides)
-    print("  cost: " + " ".join(f"{k}={run[k]:.4f}" for k in costs.LINES)
-          + f" web_search_calls={run['web_search_calls']} cache_hits={run['cache_hits']}/{run['calls']}"
-          + f" price_table={run['price_table_hash']}")
+    print(
+        "  cost: "
+        + " ".join(f"{k}={run[k]:.4f}" for k in costs.LINES)
+        + f" web_search_calls={run['web_search_calls']} cache_hits={run['cache_hits']}/{run['calls']}"
+        + f" price_table={run['price_table_hash']}"
+    )
     for warning in costs.helper_reasoning_warnings(
-            costs.raw_counts(c) for u in log for c in u.get("calls") or []):
+        costs.raw_counts(c) for u in log for c in u.get("calls") or []
+    ):
         print(f"  WARNING helper call not at reasoning minimal: {warning}")
     row = costs.ledger_row(
-        run, run_id=f"{started:%Y%m%dT%H%M%S}_{out_path.stem}", timestamp=started.isoformat(timespec="seconds"),
-        step=args.step or out_path.stem, input_file=input_path.name,
-        engine=f"{lookup.mode}/{getattr(lookup, 'query_mode', '')}".rstrip("/"))
+        run,
+        run_id=f"{started:%Y%m%dT%H%M%S}_{out_path.stem}",
+        timestamp=started.isoformat(timespec="seconds"),
+        step=args.step or out_path.stem,
+        input_file=input_path.name,
+        engine=f"{lookup.mode}/{getattr(lookup, 'query_mode', '')}".rstrip("/"),
+    )
     ledger = Path(args.ledger) if args.ledger else costs.LEDGER_FILE
     costs.append_ledger(row, ledger)
     print(f"  ledger {ledger}: {costs.ledger_total(ledger):.4f} USD spent to date")
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("input", help="SAP export XLSX (sheet 'Data').")
     ap.add_argument("--out", help="Output XLSX (default: <input>_vat.xlsx next to the input).")
-    ap.add_argument("--frozen", action="store_true",
-                    help="Force CACHE_FROZEN=true — replay recorded VIES answers only.")
-    ap.add_argument("--cache-dir", default=None,
-                    help="Override EVIDENCE_CACHE_DIR (VIES answers go in <dir>/vies/).")
-    ap.add_argument("--lookup-missing", choices=("none", "grounded", "llm_web", "llm_only"), default="llm_web",
-                    help="Propose VAT IDs for rows with no VAT ID and key DE (llm_web: web "
-                         "search; llm_only: from memory, an experiment, not for production use).")
-    ap.add_argument("--usage-out", default=None,
-                    help="llm_web: write each entity's tool calls, page fetches, tokens, seconds "
-                         "and cost (from the API usage fields) to this JSON file.")
-    ap.add_argument("--step", default=os.getenv("VAT_RUN_STEP", ""),
-                    help="Label of this run in the cost ledger (default VAT_RUN_STEP).")
-    ap.add_argument("--scope", choices=("missing", "all"), default=None,
-                    help="missing: rows with no VAT ID; all: every DE row, VAT ID or not, compared "
-                         "with SAP (default: all with VAT_LOOKUP_ALL_ROWS, else missing).")
-    ap.add_argument("--agent-pass", action="store_true", default=None,
-                    help="Step AG: the agentic pass on the rows the lookup left without a number "
-                         "(default VAT_AGENT_PASS; stop limit VAT_AGENT_BUDGET_USD).")
-    ap.add_argument("--no-vies-queue", action="store_true",
-                    help="Do not ask VIES for the queued numbers (rows stay PENDING).")
-    ap.add_argument("--ledger", default=None,
-                    help="Cost ledger CSV (default logs/vat_cost_ledger.csv); one row per run.")
+    ap.add_argument(
+        "--frozen",
+        action="store_true",
+        help="Force CACHE_FROZEN=true — replay recorded VIES answers only.",
+    )
+    ap.add_argument(
+        "--cache-dir",
+        default=None,
+        help="Override EVIDENCE_CACHE_DIR (VIES answers go in <dir>/vies/).",
+    )
+    ap.add_argument(
+        "--lookup-missing",
+        choices=("none", "grounded", "llm_web", "llm_only"),
+        default="llm_web",
+        help="Propose VAT IDs for rows with no VAT ID and key DE (llm_web: web "
+        "search; llm_only: from memory, an experiment, not for production use).",
+    )
+    ap.add_argument(
+        "--usage-out",
+        default=None,
+        help="llm_web: write each entity's tool calls, page fetches, tokens, seconds "
+        "and cost (from the API usage fields) to this JSON file.",
+    )
+    ap.add_argument(
+        "--step",
+        default=os.getenv("VAT_RUN_STEP", ""),
+        help="Label of this run in the cost ledger (default VAT_RUN_STEP).",
+    )
+    ap.add_argument(
+        "--scope",
+        choices=("missing", "all"),
+        default=None,
+        help="missing: rows with no VAT ID; all: every DE row, VAT ID or not, compared "
+        "with SAP (default: all with VAT_LOOKUP_ALL_ROWS, else missing).",
+    )
+    ap.add_argument(
+        "--agent-pass",
+        action="store_true",
+        default=None,
+        help="Step AG: the agentic pass on the rows the lookup left without a number "
+        "(default VAT_AGENT_PASS; stop limit VAT_AGENT_BUDGET_USD).",
+    )
+    ap.add_argument(
+        "--no-vies-queue",
+        action="store_true",
+        help="Do not ask VIES for the queued numbers (rows stay PENDING).",
+    )
+    ap.add_argument(
+        "--ledger",
+        default=None,
+        help="Cost ledger CSV (default logs/vat_cost_ledger.csv); one row per run.",
+    )
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -151,8 +207,12 @@ def main() -> int:
     from vat.vies_client import VIESClient  # noqa: E402
 
     input_path = Path(args.input).resolve()
-    out_path = Path(args.out).resolve() if args.out else input_path.with_name(
-        f"{input_path.stem}_vat{input_path.suffix}",
+    out_path = (
+        Path(args.out).resolve()
+        if args.out
+        else input_path.with_name(
+            f"{input_path.stem}_vat{input_path.suffix}",
+        )
     )
     if out_path == input_path:
         raise SystemExit("--out must differ from the input file; the input is never modified.")
@@ -161,16 +221,31 @@ def main() -> int:
     client = VIESClient(settings)
     lookup = make_lookup(args.lookup_missing, settings, client)
     agent = None
-    if lookup is not None and args.lookup_missing == "llm_web" and (
-            settings.vat_agent_pass if args.agent_pass is None else args.agent_pass):
+    if (
+        lookup is not None
+        and args.lookup_missing == "llm_web"
+        and (settings.vat_agent_pass if args.agent_pass is None else args.agent_pass)
+    ):
         from vat.lookup_agent import make_agent
+
         agent = make_agent(settings, client)
     started = datetime.now(timezone.utc).astimezone()
     from vat.lookup import default_scope
+
     scope = args.scope or default_scope(settings)
-    summary = asyncio.run(run(input_path, out_path, client, lookup, vies_queue=not args.no_vies_queue,
-                              agent=agent, scope=scope, log_columns=settings.vat_log_columns,
-                              output_columns=settings.vat_output_columns))
+    summary = asyncio.run(
+        run(
+            input_path,
+            out_path,
+            client,
+            lookup,
+            vies_queue=not args.no_vies_queue,
+            agent=agent,
+            scope=scope,
+            log_columns=settings.vat_log_columns,
+            output_columns=settings.vat_output_columns,
+        )
+    )
     args._agent_log = agent.usage_log if agent is not None else []
     print(f"Wrote {out_path}")
     usage_log = getattr(lookup, "usage_log", None)
@@ -178,15 +253,21 @@ def main() -> int:
         usage_log = [*usage_log, *({**u, "pass": "agent"} for u in agent.usage_log)]
     if args.usage_out and usage_log is not None:
         import json
-        Path(args.usage_out).write_text(json.dumps(usage_log, indent=1, ensure_ascii=False),
-                                        encoding="utf-8")
-        print(f"Wrote {args.usage_out} ({len(usage_log)} entities, "
-              f"new spend {lookup.meter.spent:.4f} USD)")
+
+        Path(args.usage_out).write_text(
+            json.dumps(usage_log, indent=1, ensure_ascii=False), encoding="utf-8"
+        )
+        print(
+            f"Wrote {args.usage_out} ({len(usage_log)} entities, "
+            f"new spend {lookup.meter.spent:.4f} USD)"
+        )
     if usage_log is not None:
         _ledger(args, lookup, input_path, out_path, started)
-    print(f"  rows={summary['rows']} unique_customers={summary['unique_customers']} "
-          f"vies_lookups={summary['unique_vies_lookups']} "
-          f"conflicts={summary['customers_with_vat_conflict']}")
+    print(
+        f"  rows={summary['rows']} unique_customers={summary['unique_customers']} "
+        f"vies_lookups={summary['unique_vies_lookups']} "
+        f"conflicts={summary['customers_with_vat_conflict']}"
+    )
     print(f"  format: {summary['format_status']}")
     if "lookup" in summary:
         print(f"  lookup ({summary['lookup']['mode']}): {summary['lookup']['status']}")

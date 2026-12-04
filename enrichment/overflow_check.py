@@ -126,7 +126,8 @@ _CONNECTOR_HEAD_RE = re.compile(r"^\s*(?:of|and|und|&)\s+\S", re.IGNORECASE)
 _NOT_A_NAME_RE = re.compile(r"@|https?://|\bwww\.", re.IGNORECASE)
 #: A person's title at the start of the line.
 _PERSON_TITLE_RE = re.compile(
-    r"^\s*(?:dr|prof|professor|mr|mrs|ms|miss|rev|hon)\b\.?\s+\S", re.IGNORECASE,
+    r"^\s*(?:dr|prof|professor|mr|mrs|ms|miss|rev|hon)\b\.?\s+\S",
+    re.IGNORECASE,
 )
 
 
@@ -137,7 +138,7 @@ def _legal_form_tokens() -> frozenset[str]:
 
 
 def _is_only_legal_form(value: str) -> bool:
-    """"Inc.", "GmbH", "Co. Ltd", "GmbH & Co. KG": nothing but legal forms."""
+    """ "Inc.", "GmbH", "Co. Ltd", "GmbH & Co. KG": nothing but legal forms."""
     tokens = [t.strip(".,").lower() for t in re.split(r"[\s&]+", value.strip()) if t.strip(".,")]
     forms = _legal_form_tokens()
     return bool(tokens) and all(t in forms for t in tokens)
@@ -162,7 +163,9 @@ def rule_verdict(upper: str | None, lower: str | None) -> str:
     """
     from enrichment.locks import reads_as_unit
     from enrichment.preprocess import (
-        _is_opaque_code, _strip_co_attn_prefix, dba_payload,
+        _is_opaque_code,
+        _strip_co_attn_prefix,
+        dba_payload,
     )
     from utils.text_utils import is_admin_unit
 
@@ -226,10 +229,14 @@ def block_from_decisions(
             continue
         if not (names.get(upper) or "").strip() or not (names.get(lower) or "").strip():
             continue
-        block.overflows.append(OverflowCheckResult(
-            is_overflow=True, confidence="high", reasoning=reasoning,
-            fields=(upper, lower),
-        ))
+        block.overflows.append(
+            OverflowCheckResult(
+                is_overflow=True,
+                confidence="high",
+                reasoning=reasoning,
+                fields=(upper, lower),
+            )
+        )
     return block
 
 
@@ -256,7 +263,8 @@ async def run_overflow_check(
 
     try:
         extraction = await llm_client.extract_json(
-            OVERFLOW_CHECK_SYSTEM_PROMPT, user_prompt,
+            OVERFLOW_CHECK_SYSTEM_PROMPT,
+            user_prompt,
         )
     except Exception as exc:
         logger.info("[%s] Overflow check: LLM failed: %s", record_id, exc)
@@ -275,12 +283,21 @@ async def run_overflow_check(
         result.fields = (upper_slot, lower_slot)
         logger.info(
             "[%s] Overflow detected: %s=%r, %s=%r, conf=%s",
-            record_id, upper_slot, name1, lower_slot, name2, confidence,
+            record_id,
+            upper_slot,
+            name1,
+            lower_slot,
+            name2,
+            confidence,
         )
     else:
         logger.info(
             "[%s] Overflow check %s→%s: not flagged (is_overflow=%s, conf=%s)",
-            record_id, upper_slot, lower_slot, is_overflow, confidence,
+            record_id,
+            upper_slot,
+            lower_slot,
+            is_overflow,
+            confidence,
         )
     return result
 

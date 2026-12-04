@@ -44,7 +44,9 @@ class DuckDuckGoClient(SearchClient):
             # See `SearchUnavailable`: a transport failure must not be
             # recorded as "this query has no results".
             logger.warning(
-                "DuckDuckGo search failed for query %r: %s", query[:100], exc,
+                "DuckDuckGo search failed for query %r: %s",
+                query[:100],
+                exc,
             )
             raise SearchUnavailable(str(exc)) from exc
 

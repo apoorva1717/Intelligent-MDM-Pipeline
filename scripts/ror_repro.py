@@ -179,22 +179,18 @@ def diagnose_score(
         if q_identifiers and not q_identifiers.issubset(val_tokens):
             missing = sorted(q_identifiers - val_tokens)
             blocked.append(
-                f"identifier-token guard: query acronym(s) {missing} absent "
-                f"from '{val}'"
+                f"identifier-token guard: query acronym(s) {missing} absent from '{val}'"
             )
             continue
         if significant and not distinctive:
             blocked.append(
-                "distinctive-token guard: query's only significant tokens are "
-                "location tokens"
+                "distinctive-token guard: query's only significant tokens are location tokens"
             )
             continue
         if significant and significant.issubset(val_tokens):
             out.update(branch="token-subset", score=1.0)
             return _finish(out, query, org_names, location_tokens)
-        if _length_ok(query_lower, val, ratio=0.9) and (
-            query_lower in val or val in query_lower
-        ):
+        if _length_ok(query_lower, val, ratio=0.9) and (query_lower in val or val in query_lower):
             out.update(branch="substring", score=1.0)
             return _finish(out, query, org_names, location_tokens)
 
@@ -205,15 +201,15 @@ def diagnose_score(
         ratio, guard = raw, None
         v_tokens = set(val.split())
         q_distinctive = {
-            t for t in query_tokens
+            t
+            for t in query_tokens
             if len(t) >= _DISTINCTIVE_TOKEN_MIN_LEN
             and t not in _COMMON_DOMAIN_WORDS
             and t not in _CONNECTOR_WORDS
             and t not in location_tokens
         }
         uncovered = [
-            t for t in sorted(q_distinctive)
-            if not any(_fuzzy_token_covers(t, u) for u in v_tokens)
+            t for t in sorted(q_distinctive) if not any(_fuzzy_token_covers(t, u) for u in v_tokens)
         ]
         if q_distinctive and uncovered:
             ratio = min(ratio, 0.7)
@@ -302,13 +298,9 @@ def _report_candidates(
         print(f"      aliases : {aliases}")
         print(f"      country : {ror_country}  (record wants {country_code})")
         if affiliation:
-            print(
-                f"      ROR affiliation score : {item.get('score')}  "
-                f"chosen={item.get('chosen')}"
-            )
+            print(f"      ROR affiliation score : {item.get('score')}  chosen={item.get('chosen')}")
         print(
-            f"      local   : score={best['score']:.4f} via {best['branch']}"
-            f"  (query {best_name!r})"
+            f"      local   : score={best['score']:.4f} via {best['branch']}  (query {best_name!r})"
         )
         if best.get("fuzzy_raw") is not None:
             print(
@@ -322,10 +314,7 @@ def _report_candidates(
         if not country_ok:
             print("      BLOCKED : country guard — wrong country, rejected")
         if not best["agrees"]:
-            print(
-                f"      !! diagnosis disagrees with _compute_name_score "
-                f"({best['actual_score']})"
-            )
+            print(f"      !! diagnosis disagrees with _compute_name_score ({best['actual_score']})")
         verdict_ok = best["score"] >= THRESHOLD and country_ok
         if affiliation:
             verdict_ok = verdict_ok and bool(item.get("chosen"))
@@ -358,16 +347,12 @@ def run_case(
 
     # Mirror call_ror's query construction exactly.
     ror_name = _expand_state_abbrevs(name1)
-    aff_parts = [ror_name] + [
-        p.strip() for p in (city, state, country) if p and p.strip()
-    ]
+    aff_parts = [ror_name] + [p.strip() for p in (city, state, country) if p and p.strip()]
     affiliation_string = ", ".join(aff_parts)
     location_tokens = _extract_location_tokens(city, state, country)
     expanded_name = expand_abbreviations(name1) or name1
     ror_expanded = expand_abbreviations(ror_name) or ror_name
-    rescore_names = list(
-        dict.fromkeys([name1, expanded_name, ror_name, ror_expanded])
-    )
+    rescore_names = list(dict.fromkeys([name1, expanded_name, ror_name, ror_expanded]))
 
     print(f"\nAffiliation string sent to ROR: {affiliation_string!r}")
     print(f"Local rescore names           : {rescore_names}")
@@ -379,18 +364,14 @@ def run_case(
     data = fetch({"affiliation": affiliation_string}, record=record)
     items = data.get("items", [])
     print(f"{len(items)} candidate(s):")
-    hit = _report_candidates(
-        items, rescore_names, location_tokens, country_code, affiliation=True
-    )
+    hit = _report_candidates(items, rescore_names, location_tokens, country_code, affiliation=True)
     if hit:
         print("\nRESULT: HIT on the affiliation endpoint (first pass).")
         return True
 
     acr_name = _expand_institution_acronyms(name1)
     if acr_name.strip().lower() != name1.strip().lower():
-        acr_parts = [acr_name] + [
-            p.strip() for p in (city, state, country) if p and p.strip()
-        ]
+        acr_parts = [acr_name] + [p.strip() for p in (city, state, country) if p and p.strip()]
         acr_aff = ", ".join(acr_parts)
         print(f"\n── Strategy A2: acronym-expanded affiliation {acr_aff!r} ──")
         data2 = fetch({"affiliation": acr_aff}, record=record)
@@ -494,11 +475,13 @@ _DEFAULTS = {
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
-        "--record", action="store_true",
+        "--record",
+        action="store_true",
         help="hit the live ROR API and refresh the fixtures",
     )
     ap.add_argument(
-        "--case", action="append",
+        "--case",
+        action="append",
         help="run only these cases (A, B, C, D, HFT); default: all",
     )
     args = ap.parse_args()

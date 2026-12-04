@@ -52,12 +52,17 @@ class SerpAPIClient(SearchClient):
             # `cached_serp` decline to RECORD the failure; the caller still
             # sees an empty list and behaves exactly as it did before.
             logger.warning(
-                "SerpAPI search failed for query %r: %s", query[:100], exc,
+                "SerpAPI search failed for query %r: %s",
+                query[:100],
+                exc,
             )
             raise SearchUnavailable(str(exc)) from exc
 
     def _sync_search(
-        self, query: str, num_results: int, country: str | None = None,
+        self,
+        query: str,
+        num_results: int,
+        country: str | None = None,
     ) -> list[SearchResult]:
         params = {
             "q": query,

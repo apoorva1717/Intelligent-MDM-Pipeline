@@ -72,7 +72,9 @@ def test_no_fixture_covers_a_withdrawn_or_undetectable_code():
 def test_positive_case_raises_its_code(case):
     record, flag, codes = _build(case["positive"])
     assert case["code"] in detect_issues(
-        record, flag_for_review=flag, flag_codes=codes,
+        record,
+        flag_for_review=flag,
+        flag_codes=codes,
     )
 
 
@@ -80,7 +82,9 @@ def test_positive_case_raises_its_code(case):
 def test_negative_case_does_not_raise_its_code(case):
     record, flag, codes = _build(case["negative"])
     assert case["code"] not in detect_issues(
-        record, flag_for_review=flag, flag_codes=codes,
+        record,
+        flag_for_review=flag,
+        flag_codes=codes,
     )
 
 
@@ -98,12 +102,16 @@ def test_baseline_record_is_clean():
 # The single positive/negative pair above cannot carry a whole exemption, so
 # the three exempt tokens and the slot asymmetry get their own cases.
 
-@pytest.mark.parametrize("name2", [
-    "Dept of Chemistry",
-    "dept of chemistry",
-    "Div of Cardiology",
-    "Inst for Advanced Study",
-])
+
+@pytest.mark.parametrize(
+    "name2",
+    [
+        "Dept of Chemistry",
+        "dept of chemistry",
+        "Div of Cardiology",
+        "Inst for Advanced Study",
+    ],
+)
 def test_g5_name_002_accepts_dept_div_inst_as_unit_forms(name2):
     """Dept, Div and Inst are the forms SAP writes for a unit name, so a unit
     name already in official form must not be reported as not being in it."""
@@ -111,11 +119,14 @@ def test_g5_name_002_accepts_dept_div_inst_as_unit_forms(name2):
     assert "G5-NAME-002" not in detect_issues(record)
 
 
-@pytest.mark.parametrize("name2", [
-    "Sch of Medicine",
-    "Ctr for Materials Research",
-    "Zale Receiving - Ctr",
-])
+@pytest.mark.parametrize(
+    "name2",
+    [
+        "Sch of Medicine",
+        "Ctr for Materials Research",
+        "Zale Receiving - Ctr",
+    ],
+)
 def test_g5_name_002_still_fires_for_a_non_exempt_token(name2):
     record, _flag, _codes = _build({"Name 1": "University of Florida", "Name 2": name2})
     assert "G5-NAME-002" in detect_issues(record)
@@ -136,11 +147,14 @@ def test_g5_name_001_accepts_inst_as_an_organisation_form():
     assert "G5-NAME-001" not in detect_issues(record)
 
 
-@pytest.mark.parametrize("name1", [
-    "Dept of Chemistry",   # names a part of an organisation, not one
-    "Div of Cardiology",
-    "Univ of Florida",     # never exempt in any slot
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Dept of Chemistry",  # names a part of an organisation, not one
+        "Div of Cardiology",
+        "Univ of Florida",  # never exempt in any slot
+    ],
+)
 def test_g5_name_001_still_fires_for_a_token_exempt_only_below_name_1(name1):
     """The two exempt sets are not the same set. Dept and Div are accepted
     *unit* forms and are not accepted organisation forms, so they keep raising
@@ -149,12 +163,15 @@ def test_g5_name_001_still_fires_for_a_token_exempt_only_below_name_1(name1):
     assert "G5-NAME-001" in detect_issues(record)
 
 
-@pytest.mark.parametrize("slot,name", [
-    ("Name 2", "Dept of Chemistry"),
-    ("Name 3", "Dept of Chemistry"),
-    ("Name 4", "Div of Cardiology"),
-    ("Name 5", "Inst for Materials"),
-])
+@pytest.mark.parametrize(
+    "slot,name",
+    [
+        ("Name 2", "Dept of Chemistry"),
+        ("Name 3", "Dept of Chemistry"),
+        ("Name 4", "Div of Cardiology"),
+        ("Name 5", "Inst for Materials"),
+    ],
+)
 def test_g5_name_002_exempts_every_unit_slot_not_just_name_2(slot, name):
     """The unit slots are checked in one loop over Name 2..5, so the exemption
     reaches all four. Pinned per slot because a future rewrite that unrolls the
@@ -165,28 +182,24 @@ def test_g5_name_002_exempts_every_unit_slot_not_just_name_2(slot, name):
 
 @pytest.mark.parametrize("slot", ["Name 2", "Name 3", "Name 4", "Name 5"])
 def test_g5_name_002_fires_from_any_unit_slot(slot):
-    record, _flag, _codes = _build(
-        {"Name 1": "University of Florida", slot: "Sch of Medicine"}
-    )
+    record, _flag, _codes = _build({"Name 1": "University of Florida", slot: "Sch of Medicine"})
     assert "G5-NAME-002" in detect_issues(record)
 
 
 def test_g5_name_002_fires_on_dept_of_chem_engr():
-    """"Dept" is exempt, but "Chem" has been in ``_NONCANON_TOKENS`` since
+    """ "Dept" is exempt, but "Chem" has been in ``_NONCANON_TOKENS`` since
     2026-12-02: the enrichment expands it to "Chemistry", so the detector
     reports it. "Engr" alone is still not listed."""
     record, _flag, _codes = _build(
         {"Name 1": "University of Florida", "Name 2": "Dept of Chem Engr"}
     )
     assert "G5-NAME-002" in detect_issues(record)
-    record, _flag, _codes = _build(
-        {"Name 1": "University of Florida", "Name 2": "Dept of Engr"}
-    )
+    record, _flag, _codes = _build({"Name 1": "University of Florida", "Name 2": "Dept of Engr"})
     assert "G5-NAME-002" not in detect_issues(record)
 
 
 def test_g5_name_002_fires_on_a_full_stop_after_an_accepted_form():
-    """"Dept" is an accepted form; the full stop is punctuation and reports."""
+    """ "Dept" is an accepted form; the full stop is punctuation and reports."""
     record, _flag, _codes = _build(
         {"Name 1": "University of Florida", "Name 2": "Dept. of Chemistry"}
     )

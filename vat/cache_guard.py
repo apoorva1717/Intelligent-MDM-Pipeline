@@ -48,7 +48,9 @@ class WriteFailures:
             "VAT cache: %s entry was NOT written to disk (path %d chars; "
             "Windows MAX_PATH is 260 — shorten EVIDENCE_CACHE_DIR). "
             "A frozen re-run will not have it: %s",
-            store.namespace, len(full), full,
+            store.namespace,
+            len(full),
+            full,
         )
         return False
 

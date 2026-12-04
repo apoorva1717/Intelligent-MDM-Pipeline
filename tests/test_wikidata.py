@@ -83,6 +83,7 @@ PFIZER_LEI = "549300ZZDOU0WGVYS169"
 # Doubles and helpers
 # ---------------------------------------------------------------------------
 
+
 def _orch(wikidata: MockWikidataClient | None = None, **over) -> Orchestrator:
     settings = Settings()
     # No fixture store: these tests state their own answers and must not read
@@ -90,8 +91,10 @@ def _orch(wikidata: MockWikidataClient | None = None, **over) -> Orchestrator:
     object.__setattr__(settings, "page_fixture_dir", "")
     object.__setattr__(settings, "wikidata_fixture_dir", "")
     clients = {
-        "ror": MockRORClient(settings), "lei": MockLEIClient(settings),
-        "search": MockSearchClient(), "llm": MockOpenAIClient(),
+        "ror": MockRORClient(settings),
+        "lei": MockLEIClient(settings),
+        "search": MockSearchClient(),
+        "llm": MockOpenAIClient(),
         "wikidata": wikidata if wikidata is not None else MockWikidataClient(),
     }
     clients.update(over)
@@ -100,8 +103,11 @@ def _orch(wikidata: MockWikidataClient | None = None, **over) -> Orchestrator:
 
 def _record(name1: str = "Acme Widgets Inc", **over) -> EnrichmentRecord:
     fields = {
-        "record_id": "R1", "name1": name1, "country": "US",
-        "city": "Irvine", "state": "CA",
+        "record_id": "R1",
+        "name1": name1,
+        "country": "US",
+        "city": "Irvine",
+        "state": "CA",
     }
     fields.update(over)
     return EnrichmentRecord(**fields)
@@ -115,9 +121,12 @@ def _after_registry_miss(record: EnrichmentRecord):
     result["_tier1_query_name"] = record.name1
     result["_tier1_country_code"] = "US"
     result.write(
-        "name1_enriched", record.name1,
+        "name1_enriched",
+        record.name1,
         deterministic_evidence(
-            "tier1-ror-miss:research-passthrough", producer="input", tier=1,
+            "tier1-ror-miss:research-passthrough",
+            producer="input",
+            tier=1,
         ),
     )
     return result
@@ -161,13 +170,17 @@ def _city_entity(qid: str, label: str, country: str = Q_US):
 
 async def _run_lane(orch: Orchestrator, record: EnrichmentRecord, result):
     return await orch._wikidata_crosswalk(
-        record, result, record.name1, "US",
+        record,
+        result,
+        record.name1,
+        "US",
     )
 
 
 # ---------------------------------------------------------------------------
 # The declared constants
 # ---------------------------------------------------------------------------
+
 
 class TestTheWhitelist:
     def test_every_one_step_parent_lands_in_the_whitelist(self):
@@ -199,13 +212,21 @@ class TestTheWhitelist:
 # Parsing
 # ---------------------------------------------------------------------------
 
+
 class TestParsing:
     def test_claims_are_read_off_the_real_payload_shape(self):
-        item = parse_entity("Q42", _org_entity(
-            "Q42", "Acme Widgets, Inc.", aliases=("Acme",),
-            ror="02y3ad647", lei=PFIZER_LEI,
-            website="https://www.acme.com/en/", hq="Q62",
-        ))
+        item = parse_entity(
+            "Q42",
+            _org_entity(
+                "Q42",
+                "Acme Widgets, Inc.",
+                aliases=("Acme",),
+                ror="02y3ad647",
+                lei=PFIZER_LEI,
+                website="https://www.acme.com/en/",
+                hq="Q62",
+            ),
+        )
         assert item.label == "Acme Widgets, Inc."
         assert item.aliases == ("Acme",)
         assert item.instance_of == (Q_BUSINESS,)
@@ -221,13 +242,19 @@ class TestParsing:
         [(11, "2019-06-30"), (10, "2019-06"), (9, "2019")],
     )
     def test_a_dissolution_date_is_rendered_at_its_own_precision(
-        self, precision, expected,
+        self,
+        precision,
+        expected,
     ):
         """Printing a day Wikidata does not claim would put a fact in the flag
         reason that the source does not carry."""
-        entity = make_entity("Q1", "Acme", claims={
-            "P576": [time_claim("P576", "2019-06-30", precision=precision)],
-        })
+        entity = make_entity(
+            "Q1",
+            "Acme",
+            claims={
+                "P576": [time_claim("P576", "2019-06-30", precision=precision)],
+            },
+        )
         assert parse_entity("Q1", entity).dissolved == expected
 
     def test_the_fixture_keeps_only_what_the_lane_reads(self):
@@ -263,45 +290,58 @@ class TestParsing:
 # The gauntlet
 # ---------------------------------------------------------------------------
 
+
 class TestTheGauntlet:
     async def _resolve(self, entities, *, name="Acme Widgets Inc", **kw):
         client = MockWikidataClient(
-            search={name.lower(): list(entities)}, entities=entities,
+            search={name.lower(): list(entities)},
+            entities=entities,
         )
         return await resolve_wikidata(
-            record_id="R1", name=name, city=kw.pop("city", "Irvine"),
-            region=kw.pop("region", "CA"), client=client, threshold=88.0,
+            record_id="R1",
+            name=name,
+            city=kw.pop("city", "Irvine"),
+            region=kw.pop("region", "CA"),
+            client=client,
+            threshold=88.0,
         )
 
     @pytest.mark.asyncio
     async def test_a_disambiguation_page_is_a_no_match_not_a_menu(self):
-        outcome = await self._resolve({
-            "Q1": make_entity(
-                "Q1", "Acme Widgets Inc",
-                claims={"P31": [entity_claim("P31", Q_DISAMBIG)]},
-            ),
-            # A perfectly good candidate sitting behind it. It must not be
-            # reached: the wiki has said the name identifies several things.
-            "Q2": _org_entity("Q2", "Acme Widgets Inc"),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": make_entity(
+                    "Q1",
+                    "Acme Widgets Inc",
+                    claims={"P31": [entity_claim("P31", Q_DISAMBIG)]},
+                ),
+                # A perfectly good candidate sitting behind it. It must not be
+                # reached: the wiki has said the name identifies several things.
+                "Q2": _org_entity("Q2", "Acme Widgets Inc"),
+            }
+        )
         assert outcome.outcome == NO_MATCH
         assert outcome.item is None
         assert "disambiguation" in outcome.reasons
 
     @pytest.mark.asyncio
     async def test_a_film_with_a_matching_name_is_refused_on_type(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc", kind=Q_FILM),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc", kind=Q_FILM),
+            }
+        )
         assert outcome.outcome == NO_MATCH
         assert TYPE_REJECTED in outcome.reasons
         assert outcome.candidates[0].rejected_by == TYPE_REJECTED
 
     @pytest.mark.asyncio
     async def test_a_matching_name_in_the_wrong_country_is_refused(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc", country=Q_GERMANY),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc", country=Q_GERMANY),
+            }
+        )
         assert outcome.outcome == NO_MATCH
         assert COUNTRY_REJECTED in outcome.reasons
 
@@ -310,71 +350,91 @@ class TestTheGauntlet:
         """Deliberately conservative. An item nobody has finished curating is
         not thereby American, and a wrong-country identity wrongly converges
         distinct entities in Phase 2 dedup."""
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc", country=None),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc", country=None),
+            }
+        )
         assert outcome.outcome == NO_MATCH
         assert COUNTRY_REJECTED in outcome.reasons
 
     @pytest.mark.asyncio
     async def test_the_country_may_come_from_the_headquarters(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", country=None, hq="Q62",
-            ),
-            "Q62": _city_entity("Q62", "Irvine"),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity(
+                    "Q1",
+                    "Acme Widgets Inc",
+                    country=None,
+                    hq="Q62",
+                ),
+                "Q62": _city_entity("Q62", "Irvine"),
+            }
+        )
         assert outcome.outcome == MATCHED
 
     @pytest.mark.asyncio
     async def test_a_name_below_the_existing_threshold_is_refused(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Consolidated Diesel Holdings"),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Consolidated Diesel Holdings"),
+            }
+        )
         assert outcome.outcome == NO_MATCH
         assert outcome.candidates[0].rejected_by == "name_rejected"
 
     @pytest.mark.asyncio
     async def test_an_alias_can_carry_the_name_check(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity(
-                "Q1", "Acme Manufacturing Holdings Corporation",
-                aliases=("Acme Widgets Inc",),
-            ),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity(
+                    "Q1",
+                    "Acme Manufacturing Holdings Corporation",
+                    aliases=("Acme Widgets Inc",),
+                ),
+            }
+        )
         assert outcome.outcome == MATCHED
 
     @pytest.mark.asyncio
     async def test_a_contradicting_headquarters_city_is_refused(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc", hq="Q1297"),
-            "Q1297": _city_entity("Q1297", "Chicago"),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc", hq="Q1297"),
+                "Q1297": _city_entity("Q1297", "Chicago"),
+            }
+        )
         assert outcome.outcome == NO_MATCH
         assert "city_rejected" in outcome.reasons
 
     @pytest.mark.asyncio
     async def test_a_missing_headquarters_is_neutral(self):
         """Silence is not evidence — the same rule the page corroborator keeps."""
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc"),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc"),
+            }
+        )
         assert outcome.outcome == MATCHED
 
     @pytest.mark.asyncio
     async def test_the_record_region_rescues_a_state_level_headquarters(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc", hq="Q99"),
-            "Q99": _city_entity("Q99", "California"),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc", hq="Q99"),
+                "Q99": _city_entity("Q99", "California"),
+            }
+        )
         assert outcome.outcome == MATCHED
 
     @pytest.mark.asyncio
     async def test_two_survivors_are_an_ambiguity_not_a_tiebreak(self):
-        outcome = await self._resolve({
-            "Q1": _org_entity("Q1", "Acme Widgets Inc"),
-            "Q2": _org_entity("Q2", "Acme Widgets, Inc."),
-        })
+        outcome = await self._resolve(
+            {
+                "Q1": _org_entity("Q1", "Acme Widgets Inc"),
+                "Q2": _org_entity("Q2", "Acme Widgets, Inc."),
+            }
+        )
         assert outcome.outcome == AMBIGUOUS
         assert outcome.item is None
 
@@ -391,8 +451,12 @@ class TestTheGauntlet:
             },
         )
         outcome = await resolve_wikidata(
-            record_id="R1", name="Acme Widgets Inc", city="Irvine",
-            region="CA", client=client, threshold=88.0,
+            record_id="R1",
+            name="Acme Widgets Inc",
+            city="Irvine",
+            region="CA",
+            client=client,
+            threshold=88.0,
         )
         assert outcome.outcome == MATCHED
         assert outcome.qid == "Q3"
@@ -402,8 +466,12 @@ class TestTheGauntlet:
     async def test_an_empty_search_is_a_clean_no_match(self):
         client = MockWikidataClient()
         outcome = await resolve_wikidata(
-            record_id="R1", name="Acme Widgets Inc", city=None, region=None,
-            client=client, threshold=88.0,
+            record_id="R1",
+            name="Acme Widgets Inc",
+            city=None,
+            region=None,
+            client=client,
+            threshold=88.0,
         )
         assert outcome.outcome == NO_MATCH
         assert outcome.reasons == set()
@@ -413,17 +481,25 @@ class TestTheGauntlet:
 # Following the pointer
 # ---------------------------------------------------------------------------
 
+
 class TestCrosswalk:
     @pytest.mark.asyncio
     async def test_a_ror_pointer_is_followed_and_ror_writes_the_identity(self):
         """The happy path. Wikidata supplies ``P6782``; ROR supplies the name,
         the id, the domain and the provenance."""
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", kind=Q_UNIVERSITY, ror=UFL_ROR,
-            )},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        kind=Q_UNIVERSITY,
+                        ror=UFL_ROR,
+                    )
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
 
@@ -448,17 +524,26 @@ class TestCrosswalk:
             assert event.producer_chain == ("ror",), field
             assert "wikidata" not in event.confidence_scale
         for field in ("name1_enriched", "ror_id"):
-            assert result.provenance.attributing_event(
-                field,
-            ).rule_id == "wikidata:crosswalk-ror"
-        assert result.provenance.attributing_event(
-            "name1_enriched",
-        ).confidence_scale == "registry_exact"
+            assert (
+                result.provenance.attributing_event(
+                    field,
+                ).rule_id
+                == "wikidata:crosswalk-ror"
+            )
+        assert (
+            result.provenance.attributing_event(
+                "name1_enriched",
+            ).confidence_scale
+            == "registry_exact"
+        )
         # The domain went through the ownership guard's own write path,
         # unchanged, and is attributed to the condition that carried it.
-        assert result.provenance.attributing_event(
-            "domain",
-        ).rule_id == "domain-ownership:registry"
+        assert (
+            result.provenance.attributing_event(
+                "domain",
+            ).rule_id
+            == "domain-ownership:registry"
+        )
 
         counts = orch._wikidata_counts
         assert counts["matched"] == 1
@@ -473,12 +558,18 @@ class TestCrosswalk:
         ``token_sort_ratio`` guard scores it far below 88, and nothing is
         written — which is exactly what stops a stale or vandalised wiki link
         putting another company's legal name into the customer master."""
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", lei=PFIZER_LEI,
-            )},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        lei=PFIZER_LEI,
+                    )
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         before = result["name1_enriched"]
@@ -490,17 +581,17 @@ class TestCrosswalk:
         assert orch._wikidata_counts["crosswalk_lei"] == 1
         assert orch._wikidata_counts["crosswalk_registry_hit"] == 0
         # The refusal is on the record's log, not silently dropped.
-        rejections = [
-            r for r in result.provenance.rejections if r.guard == GUARD_GLEIF_NAME
-        ]
+        rejections = [r for r in result.provenance.rejections if r.guard == GUARD_GLEIF_NAME]
         assert rejections and rejections[0].candidate == "PFIZER AG"
 
     @pytest.mark.asyncio
     async def test_a_lei_pointer_that_verifies_lets_gleif_write_the_identity(self):
-        orch = _orch(MockWikidataClient(
-            search={"pfizer": ["Q1"]},
-            entities={"Q1": _org_entity("Q1", "Pfizer", lei=PFIZER_LEI)},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"pfizer": ["Q1"]},
+                entities={"Q1": _org_entity("Q1", "Pfizer", lei=PFIZER_LEI)},
+            )
+        )
         record = _record(name1="Pfizer")
         result = _after_registry_miss(record)
 
@@ -513,12 +604,18 @@ class TestCrosswalk:
 
     @pytest.mark.asyncio
     async def test_a_pointer_to_a_record_that_does_not_exist_is_a_clean_miss(self):
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", ror="99nosuchid",
-            )},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        ror="99nosuchid",
+                    )
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
 
@@ -537,13 +634,16 @@ class TestCrosswalk:
 # Witnessing
 # ---------------------------------------------------------------------------
 
+
 class TestWitnessOnly:
     @pytest.mark.asyncio
     async def test_a_pointerless_match_writes_operating_name_and_nothing_else(self):
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity("Q1", "Acme Widgets, Incorporated")},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={"Q1": _org_entity("Q1", "Acme Widgets, Incorporated")},
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         before = result["name1_enriched"]
@@ -562,10 +662,12 @@ class TestWitnessOnly:
     async def test_a_page_read_identity_is_not_overwritten(self):
         """The site itself is the better witness of the two, and the field
         holds one value."""
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity("Q1", "Acme Widgets, Incorporated")},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={"Q1": _org_entity("Q1", "Acme Widgets, Incorporated")},
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         result["operating_name"] = "Acme, Inc."
@@ -577,10 +679,12 @@ class TestWitnessOnly:
 
     @pytest.mark.asyncio
     async def test_a_witness_match_makes_a_retained_name1_unchanged_verified(self):
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity("Q1", "Acme Widgets Inc")},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={"Q1": _org_entity("Q1", "Acme Widgets Inc")},
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         await _run_lane(orch, record, result)
@@ -593,12 +697,18 @@ class TestWitnessOnly:
 
     @pytest.mark.asyncio
     async def test_an_agreeing_official_website_corroborates_the_domain(self):
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", website="https://www.acme.com/en/",
-            )},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        website="https://www.acme.com/en/",
+                    )
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         await _run_lane(orch, record, result)
@@ -606,7 +716,8 @@ class TestWitnessOnly:
         # The website paths run after the lane, which is why the check is
         # deferred rather than made inside it.
         result.write(
-            "domain", "acme.com",
+            "domain",
+            "acme.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         orch._corroborate_domain_from_wikidata(result)
@@ -618,17 +729,24 @@ class TestWitnessOnly:
     @pytest.mark.asyncio
     async def test_a_disagreeing_website_never_withdraws_the_domain(self):
         """P856 can be years stale. Counted, and nothing else."""
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", website="https://acme-legacy.com",
-            )},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        website="https://acme-legacy.com",
+                    )
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         await _run_lane(orch, record, result)
         result.write(
-            "domain", "acme.com",
+            "domain",
+            "acme.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         orch._corroborate_domain_from_wikidata(result)
@@ -642,19 +760,24 @@ class TestWitnessOnly:
 # Supersession
 # ---------------------------------------------------------------------------
 
+
 class TestSupersession:
     @pytest.mark.asyncio
     async def test_a_replaced_entity_is_flagged_and_the_name_is_left_alone(self):
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={
-                "Q1": _org_entity(
-                    "Q1", "Acme Widgets Inc", replaced_by="Q900",
-                    dissolved="2019-06-30",
-                ),
-                "Q900": make_entity("Q900", "Consolidated Widgets Holdings"),
-            },
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        replaced_by="Q900",
+                        dissolved="2019-06-30",
+                    ),
+                    "Q900": make_entity("Q900", "Consolidated Widgets Holdings"),
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         before = result["name1_enriched"]
@@ -677,12 +800,18 @@ class TestSupersession:
 
     @pytest.mark.asyncio
     async def test_a_dissolution_with_no_successor_states_the_date(self):
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={"Q1": _org_entity(
-                "Q1", "Acme Widgets Inc", dissolved="2019-06-30",
-            )},
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        dissolved="2019-06-30",
+                    )
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
         await _run_lane(orch, record, result)
@@ -693,16 +822,21 @@ class TestSupersession:
         """A dissolved entity's registry record is still informative, so the
         pointer is still followed — and the flag is about the entity, not about
         whether the lookup worked."""
-        orch = _orch(MockWikidataClient(
-            search={"acme widgets inc": ["Q1"]},
-            entities={
-                "Q1": _org_entity(
-                    "Q1", "Acme Widgets Inc", kind=Q_UNIVERSITY,
-                    ror=UFL_ROR, replaced_by="Q900",
-                ),
-                "Q900": make_entity("Q900", "Consolidated Widgets Holdings"),
-            },
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={"acme widgets inc": ["Q1"]},
+                entities={
+                    "Q1": _org_entity(
+                        "Q1",
+                        "Acme Widgets Inc",
+                        kind=Q_UNIVERSITY,
+                        ror=UFL_ROR,
+                        replaced_by="Q900",
+                    ),
+                    "Q900": make_entity("Q900", "Consolidated Widgets Holdings"),
+                },
+            )
+        )
         record = _record()
         result = _after_registry_miss(record)
 
@@ -713,8 +847,7 @@ class TestSupersession:
     def test_the_flag_renders_without_a_detail_too(self):
         """An older or partial marker still raises the code, with the generic
         wording — the same fallback ``domain-unverified`` has."""
-        result = {"record_id": "R1", "flag_codes": [],
-                  "_ev_entity_superseded": True}
+        result = {"record_id": "R1", "flag_codes": [], "_ev_entity_superseded": True}
         compute_flags(result)
         assert ENTITY_SUPERSEDED in result["flag_codes"]
         assert "no longer exists as a separate entity" in result["flag_reason"]
@@ -723,6 +856,7 @@ class TestSupersession:
 # ---------------------------------------------------------------------------
 # Failure is closed
 # ---------------------------------------------------------------------------
+
 
 class TestFailureIsClosed:
     @pytest.mark.asyncio
@@ -742,7 +876,8 @@ class TestFailureIsClosed:
 
     @pytest.mark.asyncio
     async def test_the_client_turns_a_read_timeout_into_wikidata_unavailable(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         settings = Settings()
         object.__setattr__(settings, "wikidata_max_retries", 0)
@@ -790,7 +925,8 @@ class TestFailureIsClosed:
 
     @pytest.mark.asyncio
     async def test_a_recorded_failure_replays_frozen_and_is_retried_live(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """WIKIDATA_RECORD_UNAVAILABLE: a failed lookup is recorded, a frozen
         run replays it without a cache miss, and a live run asks again."""
@@ -880,6 +1016,7 @@ class TestFailureIsClosed:
     @pytest.mark.asyncio
     async def test_the_lane_never_fails_a_record(self):
         """Even an exception the client was not supposed to raise."""
+
         class _Exploding(MockWikidataClient):
             async def search(self, name):
                 raise RuntimeError("boom")
@@ -903,9 +1040,7 @@ def _scrub(value):
     batch — a wall-clock duration and a fetch timestamp. Everything else must
     match exactly."""
     if isinstance(value, dict):
-        return {
-            k: _scrub(v) for k, v in value.items() if k not in _VOLATILE
-        }
+        return {k: _scrub(v) for k, v in value.items() if k not in _VOLATILE}
     if isinstance(value, list):
         return [_scrub(v) for v in value]
     return value
@@ -917,15 +1052,23 @@ def _dump(response):
 
 _BATCH = [
     EnrichmentRecord(
-        record_id="R1", name1="Acme Widgets Inc", country="US",
-        city="Irvine", state="CA",
+        record_id="R1",
+        name1="Acme Widgets Inc",
+        country="US",
+        city="Irvine",
+        state="CA",
     ),
     EnrichmentRecord(
-        record_id="R2", name1="Belharra Therapeutics, Inc.", country="US",
+        record_id="R2",
+        name1="Belharra Therapeutics, Inc.",
+        country="US",
     ),
     EnrichmentRecord(
-        record_id="R3", name1="Coastal Analytical Services", country="US",
-        city="Tampa", state="FL",
+        record_id="R3",
+        name1="Coastal Analytical Services",
+        country="US",
+        city="Tampa",
+        state="FL",
     ),
     # One record that DOES resolve, so the comparison covers a registry path
     # as well as three misses.
@@ -1026,9 +1169,12 @@ class TestTheLaneIsAPureInsert:
         )
         orch = _orch(client)
         object.__setattr__(orch._settings, "wikidata_enabled", False)
-        await orch.enrich_batch(copy.deepcopy(_BATCH), EnrichmentOptions(
-            max_concurrency=1,
-        ))
+        await orch.enrich_batch(
+            copy.deepcopy(_BATCH),
+            EnrichmentOptions(
+                max_concurrency=1,
+            ),
+        )
         assert client.searched == []
         assert orch._wikidata_counts["queried"] == 0
 
@@ -1047,9 +1193,7 @@ class TestTheLaneIsAPureInsert:
         after = await timing_out.enrich_batch(copy.deepcopy(_BATCH), options)
 
         assert _dump(after) == _dump(baseline)
-        assert after.summary.wikidata_unavailable == timing_out._wikidata_counts[
-            "queried"
-        ]
+        assert after.summary.wikidata_unavailable == timing_out._wikidata_counts["queried"]
         assert after.summary.wikidata_unavailable > 0
 
     @pytest.mark.asyncio
@@ -1064,7 +1208,8 @@ class TestTheLaneIsAPureInsert:
         record = _record(name1="MIT")
         result = _after_registry_miss(record)
         result.write(
-            "ror_id", "https://ror.org/042nb2s44",
+            "ror_id",
+            "https://ror.org/042nb2s44",
             deterministic_evidence("test", producer="ror", tier=1),
         )
         assert await _run_lane(orch, record, result) is False
@@ -1075,24 +1220,25 @@ class TestTheLaneIsAPureInsert:
     async def test_the_counters_partition_the_invocations(self):
         """`matched`, `no_match`, `ambiguous` and `unavailable` must add up to
         `queried`; a counter that double-counts makes the report unreadable."""
-        orch = _orch(MockWikidataClient(
-            search={
-                "acme widgets inc": ["Q1"],
-                "belharra therapeutics, inc.": ["Q2", "Q3"],
-                "coastal analytical services": [],
-            },
-            entities={
-                "Q1": _org_entity("Q1", "Acme Widgets Inc"),
-                "Q2": _org_entity("Q2", "Belharra Therapeutics, Inc."),
-                "Q3": _org_entity("Q3", "Belharra Therapeutics Inc"),
-            },
-        ))
+        orch = _orch(
+            MockWikidataClient(
+                search={
+                    "acme widgets inc": ["Q1"],
+                    "belharra therapeutics, inc.": ["Q2", "Q3"],
+                    "coastal analytical services": [],
+                },
+                entities={
+                    "Q1": _org_entity("Q1", "Acme Widgets Inc"),
+                    "Q2": _org_entity("Q2", "Belharra Therapeutics, Inc."),
+                    "Q3": _org_entity("Q3", "Belharra Therapeutics Inc"),
+                },
+            )
+        )
         await orch.enrich_batch(
-            copy.deepcopy(_BATCH), EnrichmentOptions(max_concurrency=1),
+            copy.deepcopy(_BATCH),
+            EnrichmentOptions(max_concurrency=1),
         )
         c = orch._wikidata_counts
-        assert c["queried"] == (
-            c["matched"] + c["no_match"] + c["ambiguous"] + c["unavailable"]
-        )
+        assert c["queried"] == (c["matched"] + c["no_match"] + c["ambiguous"] + c["unavailable"])
         assert c["queried"] > 0
         assert c["ambiguous"] == 1

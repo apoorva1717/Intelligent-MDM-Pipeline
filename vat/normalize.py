@@ -27,10 +27,10 @@ from stdnum.eu import vat as eu_vat
 from stdnum.exceptions import ValidationError
 
 # ── Format states ────────────────────────────────────────────────────────────
-MISSING = "MISSING"            # no value, and Country/Region Key is a VIES state (or blank)
-NOT_EU = "NOT_EU"              # no EU VAT prefix, and the Country/Region Key is not a VIES state
+MISSING = "MISSING"  # no value, and Country/Region Key is a VIES state (or blank)
+NOT_EU = "NOT_EU"  # no EU VAT prefix, and the Country/Region Key is not a VIES state
 FORMAT_ERROR = "FORMAT_ERROR"  # EU prefix, but stdnum rejects syntax or checksum
-FORMAT_OK = "FORMAT_OK"        # EU prefix and stdnum accepts it — eligible for VIES
+FORMAT_OK = "FORMAT_OK"  # EU prefix and stdnum accepts it — eligible for VIES
 
 # ── Flags (VAT_Flags column values, not issue codes) ─────────────────────────
 #: The value's prefix names a different country than Country/Region Key.
@@ -44,11 +44,38 @@ NO_PREFIX_NO_COUNTRY = "NO_PREFIX_NO_COUNTRY"
 NON_EU_PREFIX = "NON_EU_PREFIX"
 
 #: VAT prefixes VIES answers for (``/check-status``, verified 2026-10-15).
-VIES_PREFIXES: frozenset[str] = frozenset({
-    "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES", "FI", "FR",
-    "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO",
-    "SE", "SI", "SK", "XI",
-})
+VIES_PREFIXES: frozenset[str] = frozenset(
+    {
+        "AT",
+        "BE",
+        "BG",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "EL",
+        "ES",
+        "FI",
+        "FR",
+        "HR",
+        "HU",
+        "IE",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SI",
+        "SK",
+        "XI",
+    }
+)
 
 #: Value prefixes that are read as an alias of a VIES prefix.
 _PREFIX_ALIASES: dict[str, str] = {"GR": "EL"}
@@ -130,7 +157,12 @@ def normalize_vat(raw: str | None, country_key: str | None) -> VatFormat:
         # prepend a prefix in front of them: the value is kept as it is.
         if key in _COUNTRY_KEY_TO_PREFIX:
             return VatFormat(
-                raw_str, key, compact, None, FORMAT_ERROR, (NON_EU_PREFIX,),
+                raw_str,
+                key,
+                compact,
+                None,
+                FORMAT_ERROR,
+                (NON_EU_PREFIX,),
             )
         return VatFormat(raw_str, key, compact, None, NOT_EU)
     elif key in _COUNTRY_KEY_TO_PREFIX:
@@ -164,6 +196,11 @@ def assess_format(raw: str | None, country_key: str | None) -> VatFormat:
         return result
     status, reason = check_format(result.normalized or "")
     return VatFormat(
-        result.raw, result.country_key, result.normalized, result.prefix,
-        status, result.flags, reason,
+        result.raw,
+        result.country_key,
+        result.normalized,
+        result.prefix,
+        status,
+        result.flags,
+        reason,
     )

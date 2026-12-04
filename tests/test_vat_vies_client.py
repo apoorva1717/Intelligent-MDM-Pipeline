@@ -36,8 +36,11 @@ EL_OK = assess_format("GR094014201", "GR")
 
 def _settings(**overrides):
     base = dict(
-        vies_max_attempts=3, vies_backoff_seconds=1.0,
-        vies_max_concurrency=1, vies_min_interval_ms=0, vies_requester_vat="",
+        vies_max_attempts=3,
+        vies_backoff_seconds=1.0,
+        vies_max_concurrency=1,
+        vies_min_interval_ms=0,
+        vies_requester_vat="",
         cache_frozen=False,
     )
     return replace(get_settings(), **{**base, **overrides})
@@ -67,6 +70,7 @@ def _recorded(tmp_path) -> list:
 # VALID / INVALID
 # ---------------------------------------------------------------------------
 
+
 class TestAnswers:
     @pytest.mark.asyncio
     async def test_de_valid_with_undisclosed_name(self, tmp_path):
@@ -82,9 +86,13 @@ class TestAnswers:
 
     @pytest.mark.asyncio
     async def test_valid_with_disclosed_name_and_consultation_number(self, tmp_path):
-        stub = ViesStub(vies_mock.valid_disclosed(
-            "FR", "40303265045", request_identifier="WAPIAAAAZ0123456",
-        ))
+        stub = ViesStub(
+            vies_mock.valid_disclosed(
+                "FR",
+                "40303265045",
+                request_identifier="WAPIAAAAZ0123456",
+            )
+        )
         client, _ = _client(stub, tmp_path, vies_requester_vat="DE 136.695.976")
         r = await client.check(FR_OK)
         assert (r.status, r.name, r.name_disclosed) == (VALID, "EXAMPLE TRADING SA", True)
@@ -103,6 +111,7 @@ class TestAnswers:
 # ---------------------------------------------------------------------------
 # SERVICE_UNAVAILABLE — retried, never INVALID
 # ---------------------------------------------------------------------------
+
 
 class TestServiceUnavailable:
     @pytest.mark.asyncio
@@ -127,15 +136,22 @@ class TestServiceUnavailable:
         assert sleeps == [1.0]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("exc", [
-        httpx.ReadTimeout("slow"), httpx.ConnectTimeout("slow"), httpx.ConnectError("down"),
-    ])
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            httpx.ReadTimeout("slow"),
+            httpx.ConnectTimeout("slow"),
+            httpx.ConnectError("down"),
+        ],
+    )
     async def test_network_failures(self, tmp_path, exc):
         stub = ViesStub(exc)
         client, _ = _client(stub, tmp_path)
         r = await client.check(DE_OK)
         assert (r.status, r.error_code, r.attempts) == (
-            SERVICE_UNAVAILABLE, type(exc).__name__, 3,
+            SERVICE_UNAVAILABLE,
+            type(exc).__name__,
+            3,
         )
 
     @pytest.mark.asyncio
@@ -165,12 +181,19 @@ class TestServiceUnavailable:
 # ERROR — not retried
 # ---------------------------------------------------------------------------
 
+
 class TestError:
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("code", [
-        "INVALID_INPUT", "INVALID_REQUESTER_INFO", "VAT_BLOCKED", "IP_BLOCKED",
-        "SOMETHING_NEW",
-    ])
+    @pytest.mark.parametrize(
+        "code",
+        [
+            "INVALID_INPUT",
+            "INVALID_REQUESTER_INFO",
+            "VAT_BLOCKED",
+            "IP_BLOCKED",
+            "SOMETHING_NEW",
+        ],
+    )
     async def test_non_transient_codes(self, tmp_path, code):
         stub = ViesStub(vies_mock.error(code))
         client, sleeps = _client(stub, tmp_path)
@@ -205,12 +228,16 @@ class TestError:
 # Cache and frozen mode
 # ---------------------------------------------------------------------------
 
+
 class TestCache:
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("answer", [
-        vies_mock.valid_undisclosed("DE", "136695976"),
-        vies_mock.invalid("DE", "136695976"),
-    ])
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            vies_mock.valid_undisclosed("DE", "136695976"),
+            vies_mock.invalid("DE", "136695976"),
+        ],
+    )
     async def test_valid_and_invalid_are_recorded_and_replayed(self, tmp_path, answer):
         first, _ = _client(ViesStub(answer), tmp_path)
         r1 = await first.check(DE_OK)
@@ -223,12 +250,15 @@ class TestCache:
         assert (r2.status, r2.from_cache, r2.attempts) == (r1.status, True, 0)
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("reply", [
-        vies_mock.error("MS_UNAVAILABLE"),
-        vies_mock.error("INVALID_REQUESTER_INFO"),
-        httpx.ReadTimeout("slow"),
-        httpx.Response(503, text="busy"),
-    ])
+    @pytest.mark.parametrize(
+        "reply",
+        [
+            vies_mock.error("MS_UNAVAILABLE"),
+            vies_mock.error("INVALID_REQUESTER_INFO"),
+            httpx.ReadTimeout("slow"),
+            httpx.Response(503, text="busy"),
+        ],
+    )
     async def test_nothing_else_is_recorded(self, tmp_path, reply):
         client, _ = _client(ViesStub(reply), tmp_path)
         await client.check(DE_OK)
@@ -240,7 +270,9 @@ class TestCache:
         client, _ = _client(stub, tmp_path, frozen=True)
         r = await client.check(DE_OK)
         assert (r.status, r.error_code, r.attempts) == (
-            SERVICE_UNAVAILABLE, FROZEN_CACHE_MISS, 0,
+            SERVICE_UNAVAILABLE,
+            FROZEN_CACHE_MISS,
+            0,
         )
         assert stub.requests == []
 
@@ -274,6 +306,7 @@ class TestCache:
 # What is sent, and how often
 # ---------------------------------------------------------------------------
 
+
 class TestRequests:
     @pytest.mark.asyncio
     async def test_request_body_uses_the_contract_field_names(self, tmp_path):
@@ -287,10 +320,14 @@ class TestRequests:
         stub = ViesStub(vies_mock.echo_valid_undisclosed)
         client, _ = _client(stub, tmp_path, vies_requester_vat="de136695976")
         await client.check(FR_OK)
-        assert stub.requests == [{
-            "countryCode": "FR", "vatNumber": "40303265045",
-            "requesterMemberStateCode": "DE", "requesterNumber": "136695976",
-        }]
+        assert stub.requests == [
+            {
+                "countryCode": "FR",
+                "vatNumber": "40303265045",
+                "requesterMemberStateCode": "DE",
+                "requesterNumber": "136695976",
+            }
+        ]
 
     @pytest.mark.asyncio
     async def test_once_per_unique_normalised_vat_and_only_format_ok(self, tmp_path):
@@ -298,12 +335,12 @@ class TestRequests:
         client, _ = _client(stub, tmp_path)
         formats = [
             assess_format("DE136695976", "DE"),
-            assess_format("DE 136.695.976", "DE"),   # same number, other spelling
-            assess_format("136695976", "DE"),        # same number, prefix added
+            assess_format("DE 136.695.976", "DE"),  # same number, other spelling
+            assess_format("136695976", "DE"),  # same number, prefix added
             FR_OK,
-            assess_format("DE136695977", "DE"),      # FORMAT_ERROR
-            assess_format("12-3456789", "US"),       # NOT_EU
-            assess_format(None, "DE"),               # MISSING
+            assess_format("DE136695977", "DE"),  # FORMAT_ERROR
+            assess_format("12-3456789", "US"),  # NOT_EU
+            assess_format(None, "DE"),  # MISSING
         ]
         results = await client.check_many(formats)
         assert sorted(results) == ["DE136695976", "FR40303265045"]
@@ -327,7 +364,8 @@ class TestPureHelpers:
         assert requester_fields("") == {}
         assert requester_fields(None) == {}
         assert requester_fields(" DE 136.695.976 ") == {
-            "requesterMemberStateCode": "DE", "requesterNumber": "136695976",
+            "requesterMemberStateCode": "DE",
+            "requesterNumber": "136695976",
         }
         with pytest.raises(ValueError):
             requester_fields("136695976")
@@ -336,6 +374,7 @@ class TestPureHelpers:
 # ---------------------------------------------------------------------------
 # Pacing (VIES_MIN_INTERVAL_MS)
 # ---------------------------------------------------------------------------
+
 
 class _FakeTime:
     """A clock that only moves when the client sleeps."""
@@ -384,8 +423,9 @@ class TestPacing:
     @pytest.mark.asyncio
     async def test_a_backoff_longer_than_the_interval_adds_no_extra_wait(self, tmp_path):
         fake = _FakeTime()
-        stub = ViesStub(vies_mock.error("MS_MAX_CONCURRENT_REQ"),
-                        vies_mock.valid_undisclosed("DE", "136695976"))
+        stub = ViesStub(
+            vies_mock.error("MS_MAX_CONCURRENT_REQ"), vies_mock.valid_undisclosed("DE", "136695976")
+        )
         client = _paced_client(stub, tmp_path, fake)
         r = await client.check(DE_OK)
         assert (r.status, r.attempts) == (VALID, 2)
@@ -411,4 +451,5 @@ class TestPacing:
 
     def test_default_is_500_ms(self):
         from config import OPTIONAL_VARS_WITH_DEFAULTS
+
         assert OPTIONAL_VARS_WITH_DEFAULTS["VIES_MIN_INTERVAL_MS"] == "500"

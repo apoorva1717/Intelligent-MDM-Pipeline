@@ -41,6 +41,7 @@ from tests.mocks.page_mock import MockPageFetcher
 # Harness
 # ---------------------------------------------------------------------------
 
+
 class _NoSearch:
     async def search(self, q, num_results=5, *, country=None):
         return []
@@ -61,8 +62,9 @@ class _StubROR:
         self.matches = matches
         self.queries: list[str] = []
 
-    async def call(self, name, country_code=None, country=None,
-                   city=None, state=None, **_ctx) -> dict[str, Any]:
+    async def call(
+        self, name, country_code=None, country=None, city=None, state=None, **_ctx
+    ) -> dict[str, Any]:
         self.queries.append(name)
         hit = self.matches.get(name.strip().lower())
         if hit is None:
@@ -90,9 +92,13 @@ def _finalised(record_kw: dict[str, Any] | None = None, **overrides: Any) -> dic
     ``compute_flags`` on a hand-built dict, so the tests pin the flag a
     record actually ships with.
     """
-    result = _init_result(EnrichmentRecord(
-        record_id="F1", country="US", **(record_kw or {"name1": "Acme Labs"}),
-    ))
+    result = _init_result(
+        EnrichmentRecord(
+            record_id="F1",
+            country="US",
+            **(record_kw or {"name1": "Acme Labs"}),
+        )
+    )
     seed(result, **overrides)
     # A test that declares "Tier 3 wrote these fields" writes them as Tier 3:
     # the flag is derived from the provenance log, not from the marker.
@@ -107,6 +113,7 @@ def _finalised(record_kw: dict[str, Any] | None = None, **overrides: Any) -> dic
 # ---------------------------------------------------------------------------
 # The invariant
 # ---------------------------------------------------------------------------
+
 
 class _Flagged:
     """The attribute surface `flags.retract` needs, and nothing else — the
@@ -132,24 +139,33 @@ def _queues_for_review(codes: Any, low: Any) -> bool:
 class TestFlagFieldsStayConsistent:
     """``flag_for_review`` tracks the codes that actually ask for review."""
 
-    @pytest.mark.parametrize("overrides", [
-        # Clean verified match — no codes.
-        {"name1_enriched": "Stanford University",
-         "ror_id": "https://ror.org/00f54p054", "domain": "stanford.edu",
-         "enrichment_status": "enriched"},
-        # One condition.
-        {"name1_enriched": "Acme Labs", "_ev_person_unresolved": True},
-        {"name1_enriched": "Acme Labs", "_ev_overflow": True},
-        {"name1_enriched": "Acme Labs", "_domain_unverified": True},
-        {"name1_enriched": "Acme Labs",
-         "_domain_unverified": "meridianlabs.ai"},
-        {"name1_enriched": "Acme Labs", "_ev_email_conflict": True},
-        # Several at once.
-        {"name1_enriched": "Acme Labs", "_ev_overflow": True,
-         "_domain_unverified": True, "_ev_email_conflict": True},
-        # Nothing at all — the total miss.
-        {"name1_enriched": "Acme Labs"},
-    ])
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            # Clean verified match — no codes.
+            {
+                "name1_enriched": "Stanford University",
+                "ror_id": "https://ror.org/00f54p054",
+                "domain": "stanford.edu",
+                "enrichment_status": "enriched",
+            },
+            # One condition.
+            {"name1_enriched": "Acme Labs", "_ev_person_unresolved": True},
+            {"name1_enriched": "Acme Labs", "_ev_overflow": True},
+            {"name1_enriched": "Acme Labs", "_domain_unverified": True},
+            {"name1_enriched": "Acme Labs", "_domain_unverified": "meridianlabs.ai"},
+            {"name1_enriched": "Acme Labs", "_ev_email_conflict": True},
+            # Several at once.
+            {
+                "name1_enriched": "Acme Labs",
+                "_ev_overflow": True,
+                "_domain_unverified": True,
+                "_ev_email_conflict": True,
+            },
+            # Nothing at all — the total miss.
+            {"name1_enriched": "Acme Labs"},
+        ],
+    )
     def test_boolean_matches_the_codes_and_the_derived_low(self, overrides):
         """The authorised contract change. Before the provenance migration
         `flag_for_review` was true iff `flag_codes` was non-empty; now a core
@@ -160,25 +176,31 @@ class TestFlagFieldsStayConsistent:
         without asking for review."""
         out = _finalised(**overrides)
         assert out["flag_for_review"] is _queues_for_review(
-            out["flag_codes"], out["flag_low_confidence"],
+            out["flag_codes"],
+            out["flag_low_confidence"],
         )
 
     @pytest.mark.asyncio
     async def test_invariant_holds_across_a_batch(self):
         records = [
-            EnrichmentRecord(record_id="B1", name1="Stanford University",
-                             city="Stanford", state="CA", country="US"),
-            EnrichmentRecord(record_id="B2", name1="Dr. Jane Smith",
-                             city="Boston", country="US"),
-            EnrichmentRecord(record_id="B3", name1="Nonexistent Widgets Ltd",
-                             country="US"),
+            EnrichmentRecord(
+                record_id="B1",
+                name1="Stanford University",
+                city="Stanford",
+                state="CA",
+                country="US",
+            ),
+            EnrichmentRecord(record_id="B2", name1="Dr. Jane Smith", city="Boston", country="US"),
+            EnrichmentRecord(record_id="B3", name1="Nonexistent Widgets Ltd", country="US"),
         ]
         resp = await _orch().enrich_batch(
-            records, EnrichmentOptions(max_concurrency=1),
+            records,
+            EnrichmentOptions(max_concurrency=1),
         )
         for r in resp.results:
             assert r.flag_for_review is _queues_for_review(
-                r.flag_codes, r.flag_low_confidence,
+                r.flag_codes,
+                r.flag_low_confidence,
             )
             # Every code is part of the published vocabulary, and every
             # flagged field is one a reviewer can open.
@@ -186,27 +208,29 @@ class TestFlagFieldsStayConsistent:
             assert set(r.flagged_fields) <= set(flags.FIELD_LABELS)
             # The prose tracks the CODES, not the queue membership: an
             # advisory-only row has a reason and no review request.
-            assert bool(r.flag_reason) is (
-                bool(r.flag_codes) or bool(r.flag_low_confidence)
-            )
+            assert bool(r.flag_reason) is (bool(r.flag_codes) or bool(r.flag_low_confidence))
             # The derived token appears exactly when the derivation says so,
             # and is never raised independently of it.
-            assert (
-                flags.LOW_CONFIDENCE_UNCHANGED in r.flag_codes
-            ) is bool(r.flag_low_confidence)
+            assert (flags.LOW_CONFIDENCE_UNCHANGED in r.flag_codes) is bool(r.flag_low_confidence)
 
     def test_codes_are_deduplicated_and_ordered(self):
         """Two conditions touching the same field yield two codes, once each,
         in the module's declared order."""
         out = _finalised(
             name1_enriched="Acme Labs",
-            _ev_overflow=True, _domain_unverified=True,
+            _ev_overflow=True,
+            _domain_unverified=True,
         )
         assert out["flag_codes"] == ["overflow", "domain-unverified"]
         # A bare True is preprocessing's slots-full signal: it names no pair,
         # so the whole name block is the scope.
         assert out["flagged_fields"] == [
-            "name1", "name2", "name3", "name4", "name5", "domain",
+            "name1",
+            "name2",
+            "name3",
+            "name4",
+            "name5",
+            "domain",
         ]
 
     def test_overflow_scopes_to_the_reported_pair(self):
@@ -224,23 +248,35 @@ class TestFlagFieldsStayConsistent:
 # Evidence-backed results are not flagged
 # ---------------------------------------------------------------------------
 
+
 class TestEvidenceIsNotFlagged:
     @pytest.mark.asyncio
     async def test_verified_tier1_match_produces_no_flag(self):
         """A ROR match that passed its verification guard ships the registry's
         name, id and domain. There is nothing for a reviewer to do."""
-        ror = _StubROR({"stanford university": {
-            "ror_id": "https://ror.org/00f54p054",
-            "official_name": "Stanford University",
-            "is_research_institution": True,
-            "domain": "stanford.edu",
-            "website": "https://www.stanford.edu",
-            "children": [],
-            "country": "United States",
-        }})
+        ror = _StubROR(
+            {
+                "stanford university": {
+                    "ror_id": "https://ror.org/00f54p054",
+                    "official_name": "Stanford University",
+                    "is_research_institution": True,
+                    "domain": "stanford.edu",
+                    "website": "https://www.stanford.edu",
+                    "children": [],
+                    "country": "United States",
+                }
+            }
+        )
         resp = await _orch({"ror": ror}).enrich_batch(
-            [EnrichmentRecord(record_id="T1", name1="Stanford University",
-                              city="Stanford", state="CA", country="US")],
+            [
+                EnrichmentRecord(
+                    record_id="T1",
+                    name1="Stanford University",
+                    city="Stanford",
+                    state="CA",
+                    country="US",
+                )
+            ],
             EnrichmentOptions(max_concurrency=1),
         )
         r = resp.results[0]
@@ -257,8 +293,11 @@ class TestEvidenceIsNotFlagged:
             {"name1": "University of Michigan", "name2": "Radiation Oncology"},
             name1_enriched="University of Michigan",
             name2_enriched="Department of Radiation Oncology",
-            tier_used=2, tier2_mode="2B", source="dept_search",
-            confidence="medium", enrichment_status="enriched",
+            tier_used=2,
+            tier2_mode="2B",
+            source="dept_search",
+            confidence="medium",
+            enrichment_status="enriched",
             source_url="https://medschool.umich.edu/departments/radiation-oncology",
             domain="umich.edu",
             department_domain="medschool.umich.edu",
@@ -272,10 +311,13 @@ class TestEvidenceIsNotFlagged:
         out = _finalised(
             {"name1": "Stanford University"},
             name1_enriched="Stanford University",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             routing_type="research_institution",
-            enrichment_status="enriched", confidence="high",
-            _has_dept_signal=False, _multi_contact=False,
+            enrichment_status="enriched",
+            confidence="high",
+            _has_dept_signal=False,
+            _multi_contact=False,
         )
         assert out["flag_codes"] == []
 
@@ -284,7 +326,8 @@ class TestEvidenceIsNotFlagged:
         out = _finalised(
             {"name1": "Stanford University", "name2": None},
             name1_enriched="Stanford University",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             enrichment_status="enriched",
             _ev_low_conf_unchanged={"name2", "name3"},
         )
@@ -298,7 +341,8 @@ class TestEvidenceIsNotFlagged:
         out = _finalised(
             {"name1": "STANFORD UNIVERSITY"},
             name1_enriched="Stanford University",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             enrichment_status="enriched",
         )
         assert out["name1_changed"] is False
@@ -309,22 +353,32 @@ class TestEvidenceIsNotFlagged:
 # What IS flagged
 # ---------------------------------------------------------------------------
 
+
 class TestFlaggedConditions:
     @pytest.mark.asyncio
     async def test_uc13_inferred_parent_department_is_dept_via_lab(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """UC 13 read the parent department off the *lab's* page rather than
         from a stated department, so the claim needs checking — and the doubt
         is about the department slots, not the institution."""
         resp = await Orchestrator(
-            test_settings, mock_clients=mock_clients,
+            test_settings,
+            mock_clients=mock_clients,
         ).enrich_batch(
-            [EnrichmentRecord(
-                record_id="UC13", name1="Stanford University",
-                name2="Smith Lab", name3=None,
-                city="Stanford", state="CA", country="US",
-            )],
+            [
+                EnrichmentRecord(
+                    record_id="UC13",
+                    name1="Stanford University",
+                    name2="Smith Lab",
+                    name3=None,
+                    city="Stanford",
+                    state="CA",
+                    country="US",
+                )
+            ],
             EnrichmentOptions(max_concurrency=1),
         )
         r = resp.results[0]
@@ -337,12 +391,12 @@ class TestFlaggedConditions:
 
     def test_name3_not_demoted_when_name3_was_populated(self):
         out = _finalised(
-            {"name1": "Stanford University", "name2": "Smith Lab",
-             "name3": "Existing Group"},
+            {"name1": "Stanford University", "name2": "Smith Lab", "name3": "Existing Group"},
             name1_enriched="Stanford University",
             name2_enriched="Department of Chemistry",
             name3_enriched="Existing Group",
-            _ev_dept_via_lab=True, _ev_name3_not_demoted=True,
+            _ev_dept_via_lab=True,
+            _ev_name3_not_demoted=True,
         )
         assert out["flag_codes"] == ["dept-via-lab", "name3-not-demoted"]
 
@@ -353,7 +407,9 @@ class TestFlaggedConditions:
         out = _finalised(
             {"name1": "Cardinal Rsch GRP"},
             name1_enriched="Cardinal Research Group Incorporated",
-            tier_used=3, source="LLM", confidence="high",
+            tier_used=3,
+            source="LLM",
+            confidence="high",
             _ev_tier3_wrote={"name1"},
         )
         assert out["flag_codes"] == ["unverified-inference"]
@@ -369,9 +425,12 @@ class TestFlaggedConditions:
             {"name1": "Yale Univ", "name2": None},
             name1_enriched="Yale University",
             name2_enriched="Department of Chemistry",
-            ror_id="https://ror.org/03v76x132", domain="yale.edu",
+            ror_id="https://ror.org/03v76x132",
+            domain="yale.edu",
             department_domain="chem.yale.edu",
-            tier_used=3, source="LLM", confidence="high",
+            tier_used=3,
+            source="LLM",
+            confidence="high",
             _registry_name_fields={"name1"},
             _ev_tier3_wrote={"name2"},
         )
@@ -386,7 +445,8 @@ class TestFlaggedConditions:
             {"name1": "Stanford Univ", "name2": "Department of Physics"},
             name1_enriched="Stanford University",
             name2_enriched="Department of Physics",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             department_domain="physics.stanford.edu",
             _registry_name_fields={"name1"},
             _ev_low_conf_unchanged={"name2"},
@@ -407,8 +467,11 @@ class TestFlaggedConditions:
             {"name1": "Yale Univ", "name2": None},
             name1_enriched="Yale University",
             name2_enriched="Department of Chemistry",
-            ror_id="https://ror.org/03v76x132", domain="yale.edu",
-            tier_used=3, source="LLM", confidence="high",
+            ror_id="https://ror.org/03v76x132",
+            domain="yale.edu",
+            tier_used=3,
+            source="LLM",
+            confidence="high",
             _registry_name_fields={"name1"},
             _ev_tier3_wrote={"name2"},
         )
@@ -420,7 +483,9 @@ class TestFlaggedConditions:
         out = _finalised(
             {"name1": "Acme Labs"},
             name1_enriched="Acme Labs",
-            tier_used=3, source="LLM", confidence="low",
+            tier_used=3,
+            source="LLM",
+            confidence="low",
             _ev_tier3_wrote={"name1"},
             _ev_low_conf_unchanged={"name1"},
         )
@@ -456,9 +521,11 @@ class TestFlaggedConditions:
         blocked = _finalised(
             {"name1": "Stanford University", "contact": "Jane Smith and John Doe"},
             name1_enriched="Stanford University",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             enrichment_status="enriched",
-            _multi_contact=True, contact_used=False,
+            _multi_contact=True,
+            contact_used=False,
         )
         assert blocked["flag_codes"] == ["multiple-contacts"]
         assert blocked["flagged_fields"] == ["name2", "contact"]
@@ -467,9 +534,11 @@ class TestFlaggedConditions:
             {"name1": "Stanford University", "contact": "Jane Smith and John Doe"},
             name1_enriched="Stanford University",
             name2_enriched="Department of Chemistry",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             enrichment_status="enriched",
-            _multi_contact=True, contact_used=True,
+            _multi_contact=True,
+            contact_used=True,
         )
         assert acted["flag_codes"] == []
 
@@ -492,23 +561,34 @@ class TestFlaggedConditions:
 
     def test_a_record_with_several_conditions_carries_several_codes(self):
         out = _finalised(
-            {"name1": "Cardinal Rsch GRP", "name2": "Smith Lab",
-             "email": "orders@cardinal.example"},
+            {
+                "name1": "Cardinal Rsch GRP",
+                "name2": "Smith Lab",
+                "email": "orders@cardinal.example",
+            },
             name1_enriched="Cardinal Research Group",
             name2_enriched="Department of Chemistry",
             name3_enriched="Smith Lab",
-            tier_used=3, source="LLM", confidence="medium",
+            tier_used=3,
+            source="LLM",
+            confidence="medium",
             _ev_tier3_wrote={"name1"},
             _ev_dept_via_lab=True,
             _ev_email_conflict=True,
             _domain_unverified=True,
         )
         assert out["flag_codes"] == [
-            "unverified-inference", "dept-via-lab", "email-conflict",
+            "unverified-inference",
+            "dept-via-lab",
+            "email-conflict",
             "domain-unverified",
         ]
         assert out["flagged_fields"] == [
-            "name1", "name2", "name3", "domain", "email",
+            "name1",
+            "name2",
+            "name3",
+            "domain",
+            "email",
         ]
         # One clause per code, each naming its own scope.
         assert out["flag_reason"].count(";") == 3
@@ -518,6 +598,7 @@ class TestFlaggedConditions:
 # Rebuilt from final state, not appended as tiers run
 # ---------------------------------------------------------------------------
 
+
 class TestRebuiltFromFinalState:
     def test_fix2_retry_clears_the_earlier_tier_flag(self):
         """8c. Tier 3 wrote the name, then Fix 2's Tier 1 retry resolved that
@@ -526,9 +607,12 @@ class TestRebuiltFromFinalState:
         out = _finalised(
             {"name1": "MASSACHUSETTS INSITUTE OF TECHNOLOGY"},
             name1_enriched="Massachusetts Institute of Technology",
-            tier_used=1, source="ROR", confidence="high",
+            tier_used=1,
+            source="ROR",
+            confidence="high",
             enrichment_status="enriched",
-            ror_id="https://ror.org/042nb2s44", domain="mit.edu",
+            ror_id="https://ror.org/042nb2s44",
+            domain="mit.edu",
             _ev_tier3_wrote={"name1"},
             _registry_name_fields={"name1"},
         )
@@ -543,7 +627,8 @@ class TestRebuiltFromFinalState:
             {"name1": "Stanford University", "name2": "Chem Dept Bits"},
             name1_enriched="Stanford University",
             name2_enriched="Chem Dept Bits",
-            ror_id="https://ror.org/00f54p054", domain="stanford.edu",
+            ror_id="https://ror.org/00f54p054",
+            domain="stanford.edu",
             enrichment_status="enriched",
             _registry_name_fields={"name1"},
             _ev_low_conf_unchanged={"name2"},
@@ -563,11 +648,16 @@ class TestRebuiltFromFinalState:
         out = _finalised(
             {"name1": "Acme Labs"},
             name1_enriched="Acme Labs",
-            _ev_overflow=True, _ev_person_unresolved=True,
-            _ev_dept_via_lab=True, _ev_name3_not_demoted=True,
-            _ev_low_conf_unchanged={"name2"}, _ev_tier3_wrote={"name1"},
-            _ev_email_conflict=True, _domain_unverified=True,
-            _multi_contact=True, _has_dept_signal=False,
+            _ev_overflow=True,
+            _ev_person_unresolved=True,
+            _ev_dept_via_lab=True,
+            _ev_name3_not_demoted=True,
+            _ev_low_conf_unchanged={"name2"},
+            _ev_tier3_wrote={"name1"},
+            _ev_email_conflict=True,
+            _domain_unverified=True,
+            _multi_contact=True,
+            _has_dept_signal=False,
         )
         assert not [k for k in out if k.startswith("_")]
 
@@ -591,7 +681,10 @@ class TestAdvisoryCodesStateWithoutQueueing:
         for code in extra_codes:
             scopes[code] = set()
         return flags.render(
-            scopes, {flags.REGISTRY_LOCATION_MISMATCH: self._DETAIL}, {}, [],
+            scopes,
+            {flags.REGISTRY_LOCATION_MISMATCH: self._DETAIL},
+            {},
+            [],
         )
 
     def test_the_code_the_scope_and_the_prose_all_survive(self):
@@ -621,7 +714,8 @@ class TestAdvisoryCodesStateWithoutQueueing:
         out = self._rendered(flags.NO_MATCH)
         assert out["flag_for_review"] is True
         assert set(out["flag_codes"]) == {
-            flags.NO_MATCH, flags.REGISTRY_LOCATION_MISMATCH,
+            flags.NO_MATCH,
+            flags.REGISTRY_LOCATION_MISMATCH,
         }
 
     def test_a_low_confidence_core_field_alongside_it_still_queues(self):
@@ -629,7 +723,9 @@ class TestAdvisoryCodesStateWithoutQueueing:
         boolean whether or not the only code present is advisory."""
         out = flags.render(
             {flags.REGISTRY_LOCATION_MISMATCH: {"address"}},
-            {flags.REGISTRY_LOCATION_MISMATCH: self._DETAIL}, {}, ["name1"],
+            {flags.REGISTRY_LOCATION_MISMATCH: self._DETAIL},
+            {},
+            ["name1"],
         )
         assert out["flag_for_review"] is True
 
@@ -655,8 +751,10 @@ class TestRenderAndRetract:
     def test_compute_flags_publishes_the_scope_map_it_rendered_from(self):
         out = _finalised(
             {"name1": "Acme Labs", "name2": "Chemistry"},
-            name1_enriched="Acme Labs", name2_enriched="Chemistry",
-            _ev_low_conf_unchanged={"name2"}, _domain_unverified=True,
+            name1_enriched="Acme Labs",
+            name2_enriched="Chemistry",
+            _ev_low_conf_unchanged={"name2"},
+            _domain_unverified=True,
         )
         # The derived code IS in the scope map — it is a code again — but its
         # scope is rendered from `flag_low_confidence` and not from anything a
@@ -687,16 +785,23 @@ class TestRenderAndRetract:
         # third internal list, empty for the same reason: nothing was raised,
         # so no field is in doubt and none is named.
         assert flags.render({}) == {
-            "flag_codes": [], "flagged_fields": [],
-            "flag_for_review": False, "flag_reason": None, "flag_scopes": {},
-            "flag_details": {}, "flag_notes": {}, "flag_low_confidence": [],
+            "flag_codes": [],
+            "flagged_fields": [],
+            "flag_for_review": False,
+            "flag_reason": None,
+            "flag_scopes": {},
+            "flag_details": {},
+            "flag_notes": {},
+            "flag_low_confidence": [],
         }
 
     def test_render_orders_codes_by_emission_order_not_input_order(self):
-        out = flags.render({
-            flags.DOMAIN_UNVERIFIED: {"domain"},
-            flags.OVERFLOW: {"name1", "name2"},
-        })
+        out = flags.render(
+            {
+                flags.DOMAIN_UNVERIFIED: {"domain"},
+                flags.OVERFLOW: {"name1", "name2"},
+            }
+        )
         assert out["flag_codes"] == [flags.OVERFLOW, flags.DOMAIN_UNVERIFIED]
         assert out["flag_reason"].startswith("Name 1 and Name 2:")
 
@@ -716,15 +821,15 @@ class TestRenderAndRetract:
         off `flag_low_confidence` and take that entry with it — reading the
         scope map instead would leave the clause and the token standing on a
         record whose doubt was just withdrawn."""
-        result = _Flagged(flags.render(
-            {flags.DOMAIN_UNVERIFIED: {"domain"}},
-            low_confidence=["name1"],
-        ))
+        result = _Flagged(
+            flags.render(
+                {flags.DOMAIN_UNVERIFIED: {"domain"}},
+                low_confidence=["name1"],
+            )
+        )
         assert "left exactly as supplied" in result.flag_reason
         assert flags.LOW_CONFIDENCE_UNCHANGED in result.flag_codes
-        assert flags.retract(result, [], "name1") == (
-            flags.LOW_CONFIDENCE_UNCHANGED,
-        )
+        assert flags.retract(result, [], "name1") == (flags.LOW_CONFIDENCE_UNCHANGED,)
         assert result.flag_codes == [flags.DOMAIN_UNVERIFIED]
         assert result.flagged_fields == ["domain"]
         assert result.flag_low_confidence == []
@@ -765,9 +870,7 @@ class TestRenderAndRetract:
 
     def test_render_falls_back_to_the_generic_prose_without_a_detail(self):
         out = flags.render({flags.DOMAIN_UNVERIFIED: {"domain"}})
-        assert out["flag_reason"] == (
-            f"Domain: {flags._REASONS[flags.DOMAIN_UNVERIFIED]}"
-        )
+        assert out["flag_reason"] == (f"Domain: {flags._REASONS[flags.DOMAIN_UNVERIFIED]}")
         assert out["flag_details"] == {}
 
     def test_render_drops_details_for_codes_it_did_not_render(self):
@@ -793,9 +896,13 @@ class TestRenderAndRetract:
         """`multiple-contacts` stands in for what
         `low-confidence-unchanged` used to demonstrate here: withdrawal is per
         field, so a code scoped to two keeps the one that was not written."""
-        result = _Flagged(flags.render({
-            flags.MULTIPLE_CONTACTS: {"contact", "name2"},
-        }))
+        result = _Flagged(
+            flags.render(
+                {
+                    flags.MULTIPLE_CONTACTS: {"contact", "name2"},
+                }
+            )
+        )
         flags.retract(result, [flags.MULTIPLE_CONTACTS], "contact")
         assert result.flag_codes == [flags.MULTIPLE_CONTACTS]
         assert result.flagged_fields == ["name2"]
@@ -815,7 +922,8 @@ class TestRenderAndRetract:
         straight back with the derived list beside it, and it re-renders
         byte-identically."""
         first = flags.render(
-            {flags.DOMAIN_UNVERIFIED: {"domain"}}, low_confidence=["name1"],
+            {flags.DOMAIN_UNVERIFIED: {"domain"}},
+            low_confidence=["name1"],
         )
         assert flags.LOW_CONFIDENCE_UNCHANGED in first["flag_scopes"]
         again = flags.render(
@@ -834,10 +942,13 @@ class TestRenderAndRetract:
         assert result.flag_reason is None
         assert result.flag_scopes == {}
 
-    @pytest.mark.parametrize("codes, field", [
-        ([flags.NO_MATCH], "name1"),          # code not present
-        ([flags.DOMAIN_UNVERIFIED], "name1"),  # present, but on another field
-    ])
+    @pytest.mark.parametrize(
+        "codes, field",
+        [
+            ([flags.NO_MATCH], "name1"),  # code not present
+            ([flags.DOMAIN_UNVERIFIED], "name1"),  # present, but on another field
+        ],
+    )
     def test_retract_is_a_no_op_when_nothing_matches(self, codes, field):
         rendered = flags.render({flags.DOMAIN_UNVERIFIED: {"domain"}})
         result = _Flagged(rendered)
@@ -848,17 +959,21 @@ class TestRenderAndRetract:
     def test_retract_on_a_record_with_no_scope_map_does_nothing(self):
         """A hand-built or legacy result carries no map, so there is nothing
         to withdraw from — it is left exactly as it is rather than cleared."""
-        result = _Flagged({
-            "flag_codes": [flags.LOW_CONFIDENCE_UNCHANGED],
-            "flag_for_review": True, "flagged_fields": ["name1"],
-            "flag_reason": "Name 1: ...", "flag_scopes": {},
-        })
+        result = _Flagged(
+            {
+                "flag_codes": [flags.LOW_CONFIDENCE_UNCHANGED],
+                "flag_for_review": True,
+                "flagged_fields": ["name1"],
+                "flag_reason": "Name 1: ...",
+                "flag_scopes": {},
+            }
+        )
         assert flags.retract(result, [flags.LOW_CONFIDENCE_UNCHANGED], "name1") == ()
         assert result.flag_codes == [flags.LOW_CONFIDENCE_UNCHANGED]
 
 
 class TestAnAdminDeskInName2NeedsNoVerification:
-    """"Accounts Payable" is not a claim anything could check.
+    """ "Accounts Payable" is not a claim anything could check.
 
     A department in Name 2 normally carries a real doubt: the pipeline may
     have inferred a unit that does not exist, or spelled it differently from
@@ -879,18 +994,35 @@ class TestAnAdminDeskInName2NeedsNoVerification:
     """
 
     ADMIN = [
-        "Accounts Payable", "Account Payable", "Accounts Payable Department",
-        "Procurement Services", "Central Purchasing", "Purchasing Dept",
-        "Billing Services", "Office of Finance", "AP", "Shared Services",
-        "Central Receiving", "Receiving Department", "Shipping and Receiving",
-        "Central Stores", "Stockroom", "Mail Room",
-        "Business Office", "Main Office", "Office of Administration",
+        "Accounts Payable",
+        "Account Payable",
+        "Accounts Payable Department",
+        "Procurement Services",
+        "Central Purchasing",
+        "Purchasing Dept",
+        "Billing Services",
+        "Office of Finance",
+        "AP",
+        "Shared Services",
+        "Central Receiving",
+        "Receiving Department",
+        "Shipping and Receiving",
+        "Central Stores",
+        "Stockroom",
+        "Mail Room",
+        "Business Office",
+        "Main Office",
+        "Office of Administration",
     ]
     NOT_ADMIN = [
-        "Oncology Lab", "Department of Chemistry", "Materials Science",
-        "Office of Research", "Analytical Services",
+        "Oncology Lab",
+        "Department of Chemistry",
+        "Materials Science",
+        "Office of Research",
+        "Analytical Services",
         # "Business Office" is a desk; a business SCHOOL is a real unit.
-        "School of Business", "Business Administration",
+        "School of Business",
+        "Business Administration",
     ]
 
     @pytest.mark.parametrize("name2", ADMIN)
@@ -970,13 +1102,22 @@ class TestAnAdminDeskInName2NeedsNoVerification:
         marker anywhere. The real not-canonicalised state."""
         from enrichment.provenance import deterministic_evidence, registry_evidence
 
-        result = _init_result(EnrichmentRecord(
-            record_id="AD1", country="US", name1="Acme Chemicals", name2=name2,
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="AD1",
+                country="US",
+                name1="Acme Chemicals",
+                name2=name2,
+            )
+        )
         # A settled Name 1, so `no-match` cannot fire and the only question
         # left on the record is the one under test.
-        seed(result, registry_evidence("ror", "https://ror.org/00x"),
-             name1_enriched="Acme Chemicals", ror_id="https://ror.org/00x")
+        seed(
+            result,
+            registry_evidence("ror", "https://ror.org/00x"),
+            name1_enriched="Acme Chemicals",
+            ror_id="https://ror.org/00x",
+        )
         seed(result, deterministic_evidence("passthrough"), name2_enriched=name2)
         return finalise(result, time.monotonic())
 
@@ -996,7 +1137,8 @@ class TestAnAdminDeskInName2NeedsNoVerification:
         assert out["flag_low_confidence"] == ["name2"]
 
     @pytest.mark.parametrize(
-        "name2", ["Central Warehouse", "Main Plant", "Corporate Headquarters"],
+        "name2",
+        ["Central Warehouse", "Main Plant", "Corporate Headquarters"],
     )
     def test_a_phrase_that_names_no_unit_is_covered_by_the_same_rule(self, name2):
         """Not a back-office desk, so not in `is_admin_unit`'s vocabulary —
@@ -1014,7 +1156,7 @@ class TestAnAdminDeskInName2NeedsNoVerification:
 
 
 class TestAPhraseThatNamesNoUnitNeedsNoVerification:
-    """"Central Warehouse" is not a claim anything could check either.
+    """ "Central Warehouse" is not a claim anything could check either.
 
     The twin of the admin-desk rule, reached from the other side. A back-office
     desk is a real desk with no web presence; a phrase built entirely from
@@ -1030,14 +1172,24 @@ class TestAPhraseThatNamesNoUnitNeedsNoVerification:
     """
 
     NAMES_NOTHING = [
-        "Central Warehouse", "Main Plant", "Corporate Headquarters",
-        "Distribution Center", "Shipping Dock", "Manufacturing",
-        "Global Operations", "Production Facility", "Logistics",
+        "Central Warehouse",
+        "Main Plant",
+        "Corporate Headquarters",
+        "Distribution Center",
+        "Shipping Dock",
+        "Manufacturing",
+        "Global Operations",
+        "Production Facility",
+        "Logistics",
         "Interplant Site Off E",
     ]
     NAMES_A_UNIT = [
-        "Advanced Manufacturing", "Polymer Production", "Vaccine Distribution",
-        "Neuroscience Institute", "Food Service Systems", "Global Technical",
+        "Advanced Manufacturing",
+        "Polymer Production",
+        "Vaccine Distribution",
+        "Neuroscience Institute",
+        "Food Service Systems",
+        "Global Technical",
     ]
 
     @pytest.mark.parametrize("name2", NAMES_NOTHING)
@@ -1088,6 +1240,7 @@ class TestAPhraseThatNamesNoUnitNeedsNoVerification:
         """`identifies_nothing("")` is False: an empty slot is no phrase, and
         the callers keep their own handling of one."""
         from enrichment.search_terms import identifies_nothing
+
         assert identifies_nothing("") is False
         assert identifies_nothing(None) is False
 
@@ -1095,6 +1248,7 @@ class TestAPhraseThatNamesNoUnitNeedsNoVerification:
         """A Name 2 that only repeats the record's own city is a location, not
         a department — the geo half of the same test."""
         from enrichment.search_terms import identifies_nothing
+
         rec = {"city": "Midland", "region": "MI"}
         assert identifies_nothing("Midland Site", rec) is True
         assert identifies_nothing("Midland Site", {}) is False
@@ -1122,15 +1276,25 @@ class TestAnAdminDeskIsNotSentForCanonicalisation:
 
     NO_CANONICAL_FORM = [
         # Back-office desks — `is_admin_unit`.
-        "Accounts Payable", "Central Receiving", "Procurement Services",
-        "Office of Purchasing", "Purchasing Dept", "Mail Room",
-        "Business Office", "Shipping and Receiving",
+        "Accounts Payable",
+        "Central Receiving",
+        "Procurement Services",
+        "Office of Purchasing",
+        "Purchasing Dept",
+        "Mail Room",
+        "Business Office",
+        "Shipping and Receiving",
         # Facility function + scope qualifier — `identifies_nothing`.
-        "Central Warehouse", "Main Plant", "Corporate Headquarters",
+        "Central Warehouse",
+        "Main Plant",
+        "Corporate Headquarters",
     ]
     HAS_A_CANONICAL_FORM = [
-        "Dept of Chemistry", "Oncology Lab", "School of Business",
-        "Office of Research", "Materials Science",
+        "Dept of Chemistry",
+        "Oncology Lab",
+        "School of Business",
+        "Office of Research",
+        "Materials Science",
     ]
 
     @pytest.mark.parametrize("name2", NO_CANONICAL_FORM)
@@ -1158,14 +1322,18 @@ class TestAnAdminDeskIsNotSentForCanonicalisation:
     @pytest.mark.parametrize("name2", NO_CANONICAL_FORM)
     def test_the_flag_exemption_reads_the_same_predicate(self, name2):
         """The two stages cannot drift: one function answers for both."""
-        assert flags.name2_needs_no_verification(
-            {"name2_enriched": name2},
-        ) is True
+        assert (
+            flags.name2_needs_no_verification(
+                {"name2_enriched": name2},
+            )
+            is True
+        )
 
 
 # ---------------------------------------------------------------------------
 # An `undecidable` write always raises
 # ---------------------------------------------------------------------------
+
 
 class TestUndecidableAlwaysRaises:
     """The verdict is about the identity comparison, and nothing else answers it.
@@ -1188,23 +1356,28 @@ class TestUndecidableAlwaysRaises:
             **overrides,
         )
 
-    @pytest.mark.parametrize("supplied,written,lane", [
-        # The registry pairs: a matched id, an official spelling, and a record
-        # whose own codes appear nowhere in it.
-        ("VAMC MIAMI VISN 8", "Miami VA Healthcare System", "registry"),
-        ("VA MC West LA Visn 22",
-         "VA Greater Los Angeles Healthcare System", "registry"),
-        # The grounded pairs: same address, inputs differing only in case.
-        ("VAMC REDDING VISN 21", "Redding VA Clinic", "grounded"),
-        ("VAMC Redding Visn 21",
-         "Veterans Affairs Medical Center Redding", "grounded"),
-    ])
+    @pytest.mark.parametrize(
+        "supplied,written,lane",
+        [
+            # The registry pairs: a matched id, an official spelling, and a record
+            # whose own codes appear nowhere in it.
+            ("VAMC MIAMI VISN 8", "Miami VA Healthcare System", "registry"),
+            ("VA MC West LA Visn 22", "VA Greater Los Angeles Healthcare System", "registry"),
+            # The grounded pairs: same address, inputs differing only in case.
+            ("VAMC REDDING VISN 21", "Redding VA Clinic", "grounded"),
+            ("VAMC Redding Visn 21", "Veterans Affairs Medical Center Redding", "grounded"),
+        ],
+    )
     def test_the_name_is_flagged_whichever_lane_wrote_it(
-        self, supplied, written, lane,
+        self,
+        supplied,
+        written,
+        lane,
     ):
         extra = (
             {"_registry_name_fields": {"name1"}, "ror_id": "https://ror.org/xxx"}
-            if lane == "registry" else {}
+            if lane == "registry"
+            else {}
         )
         result = self._ship(supplied, written, **extra)
         assert result["name1_enriched"] == written
@@ -1265,15 +1438,25 @@ class TestARegistryIdOnName1DoesNotVouchForARelocatedSlot:
     def _relocated(**overrides):
         from enrichment.provenance import deterministic_evidence, registry_evidence
 
-        result = _init_result(EnrichmentRecord(
-            record_id="R1", country="US", name1="Harbor-UCLA Medical Center",
-            street2="Supply Chain Oper. Warehouse",
-        ))
-        seed(result, registry_evidence("ror", "https://ror.org/00x"),
-             name1_enriched="Harbor-UCLA Medical Center",
-             ror_id="https://ror.org/00x")
-        seed(result, deterministic_evidence("passthrough"),
-             name2_enriched="Supply Chain Oper. Warehouse")
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="R1",
+                country="US",
+                name1="Harbor-UCLA Medical Center",
+                street2="Supply Chain Oper. Warehouse",
+            )
+        )
+        seed(
+            result,
+            registry_evidence("ror", "https://ror.org/00x"),
+            name1_enriched="Harbor-UCLA Medical Center",
+            ror_id="https://ror.org/00x",
+        )
+        seed(
+            result,
+            deterministic_evidence("passthrough"),
+            name2_enriched="Supply Chain Oper. Warehouse",
+        )
         seed(result, _slot_origin={"name2": "preprocess:street"})
         for field, value in overrides.items():
             seed(result, **{field: value})
@@ -1295,12 +1478,15 @@ class TestARegistryIdOnName1DoesNotVouchForARelocatedSlot:
         it, so this flag has nothing to say about it."""
         from enrichment.provenance import deterministic_evidence
 
-        result = _init_result(EnrichmentRecord(
-            record_id="R2", country="US", name1="Texas A&M University",
-            name2="ANTHROPOLOGY DEPT.",
-        ))
-        seed(result, deterministic_evidence("passthrough"),
-             name2_enriched="ANTHROPOLOGY DEPT.")
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="R2",
+                country="US",
+                name1="Texas A&M University",
+                name2="ANTHROPOLOGY DEPT.",
+            )
+        )
+        seed(result, deterministic_evidence("passthrough"), name2_enriched="ANTHROPOLOGY DEPT.")
         seed(result, _slot_origin={"name2": "input"})
         out = finalise(result, time.monotonic())
         assert flags.RELOCATED_UNVERIFIED not in (out.get("flag_codes") or [])
@@ -1364,7 +1550,8 @@ class TestAReviewRequestAlwaysCarriesAReason:
         assert out["flag_reason"]
 
     @pytest.mark.parametrize(
-        "code", [c for c in flags.ALL_CODES if c != flags.LOW_CONFIDENCE_UNCHANGED],
+        "code",
+        [c for c in flags.ALL_CODES if c != flags.LOW_CONFIDENCE_UNCHANGED],
     )
     def test_a_code_combined_with_a_derived_low_keeps_both_clauses(self, code):
         out = flags.render({code: ["name2"]}, low_confidence=["name1"])
@@ -1383,19 +1570,22 @@ class TestAReviewRequestAlwaysCarriesAReason:
 # travelling is what let that second path be deleted.
 # ---------------------------------------------------------------------------
 
-class TestTheDerivedTokenTravelsInFlagCodes:
 
-    @pytest.mark.parametrize("scopes,low", [
-        ({}, ["name1"]),
-        ({}, ["name2"]),
-        ({}, ["name1", "name2"]),
-        ({flags.NO_MATCH: ["name1"]}, []),
-        ({flags.NO_MATCH: ["name1"]}, ["name2"]),
-        ({flags.OPAQUE_CODE: ["name2"]}, ["name1"]),
-        # An advisory code does not queue on its own; a derived low does, and
-        # the row must then name a code for it.
-        *[({a: ["name1"]}, ["name2"]) for a in sorted(flags.ADVISORY_CODES)],
-    ])
+class TestTheDerivedTokenTravelsInFlagCodes:
+    @pytest.mark.parametrize(
+        "scopes,low",
+        [
+            ({}, ["name1"]),
+            ({}, ["name2"]),
+            ({}, ["name1", "name2"]),
+            ({flags.NO_MATCH: ["name1"]}, []),
+            ({flags.NO_MATCH: ["name1"]}, ["name2"]),
+            ({flags.OPAQUE_CODE: ["name2"]}, ["name1"]),
+            # An advisory code does not queue on its own; a derived low does, and
+            # the row must then name a code for it.
+            *[({a: ["name1"]}, ["name2"]) for a in sorted(flags.ADVISORY_CODES)],
+        ],
+    )
     def test_a_queued_record_always_names_a_non_advisory_code(self, scopes, low):
         """`Flag for Review = True` with an empty `Flag Codes` is impossible.
 
@@ -1430,18 +1620,26 @@ class TestTheDerivedTokenTravelsInFlagCodes:
         from enrichment.provenance import registry_evidence
 
         def _render(name2):
-            result = _init_result(EnrichmentRecord(
-                record_id="ADMIN", country="US", name1="Ohio State University",
-                name2=name2, city="Columbus", region="OH",
-            ))
+            result = _init_result(
+                EnrichmentRecord(
+                    record_id="ADMIN",
+                    country="US",
+                    name1="Ohio State University",
+                    name2=name2,
+                    city="Columbus",
+                    region="OH",
+                )
+            )
             seed(
-                result, registry_evidence("ror", "https://ror.org/00rs6vg23"),
+                result,
+                registry_evidence("ror", "https://ror.org/00rs6vg23"),
                 name1_enriched="Ohio State University",
                 ror_id="https://ror.org/00rs6vg23",
             )
             out = finalise(result, time.monotonic())
             read = (
-                out.get if callable(getattr(out, "get", None))
+                out.get
+                if callable(getattr(out, "get", None))
                 else (lambda k, d=None: getattr(out, k, d))
             )
             return read("flag_codes"), read("flag_for_review"), read("name2_provenance")

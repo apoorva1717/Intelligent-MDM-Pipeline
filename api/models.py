@@ -389,6 +389,7 @@ def _echo_headers() -> dict[str, str]:
 
 class EnrichmentOptions(BaseModel):
     """Per-request processing options."""
+
     max_concurrency: int = Field(default=5, ge=1, le=20)
     serp_provider: Literal["serpapi", "duckduckgo"] = "serpapi"
     skip_tier: Optional[int] = Field(default=None, description="Skip a specific tier (for testing)")
@@ -396,6 +397,7 @@ class EnrichmentOptions(BaseModel):
 
 class EnrichmentRequest(BaseModel):
     """Top-level POST /enrich request body."""
+
     records: List[EnrichmentRecord] = Field(..., min_length=1)
     options: EnrichmentOptions = Field(default_factory=EnrichmentOptions)
 
@@ -403,6 +405,7 @@ class EnrichmentRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Response models
 # ---------------------------------------------------------------------------
+
 
 class EnrichmentResult(BaseModel):
     """Enrichment outcome for one record.
@@ -412,11 +415,10 @@ class EnrichmentResult(BaseModel):
     share one schema — same columns, same names. Internal code keeps
     using the snake_case field names; only the wire format is aliased.
     """
+
     model_config = ConfigDict(
         alias_generator=AliasGenerator(
-            serialization_alias=lambda field_name: RESPONSE_COLUMNS.get(
-                field_name, field_name
-            ),
+            serialization_alias=lambda field_name: RESPONSE_COLUMNS.get(field_name, field_name),
         ),
     )
 
@@ -590,7 +592,8 @@ class EnrichmentResult(BaseModel):
     # width heuristic — which is exactly what `G1-NAME-001` was withdrawn for
     # being. See `enrichment.issue_detection.detect_issues`.
     uc0_continuation_slots: List[str] = Field(
-        default_factory=list, exclude=True,
+        default_factory=list,
+        exclude=True,
     )
     error: Optional[str] = None
     # True once enrichment has completed for this record — set by
@@ -672,7 +675,9 @@ class EnrichmentResult(BaseModel):
     # used internally (tier logic, batch summary counts, tests) — they are
     # just omitted from the serialised API response to keep the output lean.
     tier_used: Literal[1, 2, 3] = Field(default=1, exclude=True)
-    tier2_mode: Optional[Literal["2A_population", "2A_verification", "2B"]] = Field(default=None, exclude=True)
+    tier2_mode: Optional[Literal["2A_population", "2A_verification", "2B"]] = Field(
+        default=None, exclude=True
+    )
     # A COARSE PROJECTION, not a measurement (Fix 10, Step 3).
     #
     # One label fed by numbers that are not commensurable: a ROR local rescore
@@ -690,10 +695,19 @@ class EnrichmentResult(BaseModel):
     # be confused again.
     confidence: Literal["high", "medium", "low", "none"] = Field(default="none", exclude=True)
     source: Literal[
-        "ROR", "ROR+child", "contact_lookup_found",
-        "contact_lookup_corrected", "dept_search", "LLM",
-        "llm_canonical", "SERP+LLM", "pattern_match",
-        "web_search", "passthrough", "gleif", "none",
+        "ROR",
+        "ROR+child",
+        "contact_lookup_found",
+        "contact_lookup_corrected",
+        "dept_search",
+        "LLM",
+        "llm_canonical",
+        "SERP+LLM",
+        "pattern_match",
+        "web_search",
+        "passthrough",
+        "gleif",
+        "none",
         # Written by the batch consensus pass (enrichment/batch_consensus.py)
         # on a record that inherited an organisation-level field from another
         # record in the same batch. `tier_used` is deliberately NOT changed to
@@ -740,22 +754,28 @@ class EnrichmentResult(BaseModel):
     # always reports "unresolved". Excluded from the response body — the
     # exported column set is unchanged.
     record_type_source: Literal["ror", "gleif", "keyword", "unresolved"] = Field(
-        default="unresolved", exclude=True,
+        default="unresolved",
+        exclude=True,
     )
     # Provisional type used for branch selection and tier gating during the run.
     # Internal only; `record_type` is the decided value. `routing_type_mismatch`
     # marks a record whose tiers were gated on a type the evidence later
     # contradicted — it was routed down the wrong branch and is NOT re-run.
     routing_type: Literal["research_institution", "company", "unknown"] = Field(
-        default="unknown", exclude=True,
+        default="unknown",
+        exclude=True,
     )
     routing_type_mismatch: bool = Field(default=False, exclude=True)
     contact_used: bool = Field(default=False, exclude=True)
-    name2_match_result: Literal["exact", "partial", "no_match", "not_applicable", "unknown"] = Field(default="not_applicable", exclude=True)
+    name2_match_result: Literal["exact", "partial", "no_match", "not_applicable", "unknown"] = (
+        Field(default="not_applicable", exclude=True)
+    )
     # Which use cases (0-9) fired for this record
     use_cases_triggered: List[int] = Field(default_factory=list, exclude=True)
     # "skipped": the record arrived already enriched and was echoed back.
-    enrichment_status: Literal["enriched", "verified", "unresolved", "failed", "skipped"] = Field(default="failed", exclude=True)
+    enrichment_status: Literal["enriched", "verified", "unresolved", "failed", "skipped"] = Field(
+        default="failed", exclude=True
+    )
     duration_ms: int = Field(default=0, exclude=True)
 
     # ── The write lock, carried past finalisation (Fix 10, Step 1) ───
@@ -785,7 +805,8 @@ class EnrichmentResult(BaseModel):
                 "whose origin cannot be reconstructed is not admissible",
             )
         log = log_from_dicts(
-            self.provenance, self.provenance_rejected,
+            self.provenance,
+            self.provenance_rejected,
             self.provenance_rejected_omitted,
         )
         if field in SCOPED_FIELDS:
@@ -796,8 +817,7 @@ class EnrichmentResult(BaseModel):
         if column:
             self._force(
                 column,
-                derived_scalar(log, field, self)
-                if value not in (None, "") else None,
+                derived_scalar(log, field, self) if value not in (None, "") else None,
             )
 
     def _force(self, name: str, value: object) -> None:
@@ -809,16 +829,36 @@ class EnrichmentResult(BaseModel):
 # Result fields an already-enriched record echoes from its own input fields.
 # Every other column comes from ``EnrichmentRecord.echo``.
 _ECHO_FROM_INPUT: dict[str, str] = {
-    **{name: name for name in (
-        "ecc_customer_number", "central_deletion_flag", "comments",
-        "account_group", "company_code", "sales_organization",
-        "distribution_channel", "division", "house_number",
-        "country_region_key", "postal_code", "city", "region",
-        "language_key", "reconciliation_acct", "tax_jurisdiction",
-        "central_delivery_block", "delivery_priority", "shipping_conditions",
-        "delivering_plant", "created_on", "created_by", "vat_registration_no",
-        "search_term_1", "search_term_2",
-    )},
+    **{
+        name: name
+        for name in (
+            "ecc_customer_number",
+            "central_deletion_flag",
+            "comments",
+            "account_group",
+            "company_code",
+            "sales_organization",
+            "distribution_channel",
+            "division",
+            "house_number",
+            "country_region_key",
+            "postal_code",
+            "city",
+            "region",
+            "language_key",
+            "reconciliation_acct",
+            "tax_jurisdiction",
+            "central_delivery_block",
+            "delivery_priority",
+            "shipping_conditions",
+            "delivering_plant",
+            "created_on",
+            "created_by",
+            "vat_registration_no",
+            "search_term_1",
+            "search_term_2",
+        )
+    },
     **{f"name{n}_enriched": f"name_{n}" for n in range(1, 6)},
     "care_of_enriched": "care_of",
     "contact_enriched": "contact",
@@ -869,6 +909,7 @@ def echo_result(record: EnrichmentRecord) -> EnrichmentResult:
 
 class EnrichmentSummary(BaseModel):
     """Aggregate statistics for the batch."""
+
     total: int = 0
     enriched: int = 0
     verified: int = 0
@@ -1063,12 +1104,14 @@ class EnrichmentSummary(BaseModel):
 
 class EnrichmentResponse(BaseModel):
     """Top-level POST /enrich response body."""
+
     results: List[EnrichmentResult]
     summary: EnrichmentSummary
 
 
 class HealthResponse(BaseModel):
     """GET /health response."""
+
     status: str = "healthy"
     version: str = "1.0.0"
     env: str = "production"
@@ -1078,6 +1121,7 @@ class HealthResponse(BaseModel):
 
 class TierConfigResponse(BaseModel):
     """GET /tiers response with current thresholds."""
+
     # FIX(Bug 1): single ROR threshold for all record types
     ror_confidence_threshold: float
     fuzzy_match_threshold: int
@@ -1091,6 +1135,7 @@ class TierConfigResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Issue-detection models (JSON twin of the /issues file endpoint)
 # ---------------------------------------------------------------------------
+
 
 class IssueDetectionRequest(BaseModel):
     """Top-level POST /issues/json request body.
@@ -1107,6 +1152,7 @@ class IssueDetectionRequest(BaseModel):
     (a payload that never carries ``Postal Code`` must not be reported as
     missing it), and a typed model cannot distinguish "absent" from "null".
     """
+
     records: List[Dict[str, Any]] = Field(
         ...,
         min_length=1,
@@ -1116,6 +1162,7 @@ class IssueDetectionRequest(BaseModel):
 
 class IssueDetectionResult(BaseModel):
     """Issue codes detected for one record."""
+
     record_id: str = Field(
         description="The record's Customer / ECC Customer Number; empty when the record carries neither.",
     )
@@ -1130,4 +1177,5 @@ class IssueDetectionResponse(BaseModel):
 
     One result per request record, in request order.
     """
+
     results: List[IssueDetectionResult]

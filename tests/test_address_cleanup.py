@@ -23,10 +23,19 @@ async def _street2(value):
     # the cleaned result left-packs into Street 1 when Street 1 is empty.
     res = await process_address(
         record_id="x",
-        name1="Acme Corp", name2=None, name3=None,
-        street=None, street_2=value, street_3=None,
-        city="Tampa", state="FL", zip_code="33620", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
+        name1="Acme Corp",
+        name2=None,
+        name3=None,
+        street=None,
+        street_2=value,
+        street_3=None,
+        city="Tampa",
+        state="FL",
+        zip_code="33620",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
     return res.street_cleaned
 
@@ -53,10 +62,20 @@ class TestStreetCleanup:
         # Item 3 scope table: a named building ("Research I Bldg") is routed to
         # the Building field, not left in the street (and never dropped).
         res = await process_address(
-            record_id="t", name1="Acme Corp", name2=None, name3=None,
-            street=None, street_2="Research I Bldg", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
+            record_id="t",
+            name1="Acme Corp",
+            name2=None,
+            name3=None,
+            street=None,
+            street_2="Research I Bldg",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
         )
         assert res.building == "Research I Bldg"
         assert res.street_cleaned is None
@@ -69,10 +88,20 @@ class TestStreetCleanup:
     async def test_numbered_unit_still_extracted(self):
         # A suite WITH a number is still parsed (not treated as bare).
         res = await process_address(
-            record_id="x", name1="Acme", name2=None, name3=None,
-            street=None, street_2="Pinellas Bus Ctr, Ste 400D", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
+            record_id="x",
+            name1="Acme",
+            name2=None,
+            name3=None,
+            street=None,
+            street_2="Pinellas Bus Ctr, Ste 400D",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
         )
         assert res.suite == "400D"
         # Street 1 empty → the cleaned remainder left-packs into Street 1.
@@ -81,10 +110,20 @@ class TestStreetCleanup:
 
 async def _addr(street):
     return await process_address(
-        record_id="x", name1="Acme", name2=None, name3=None,
-        street=street, street_2=None, street_3=None,
-        city="Boston", state="MA", zip_code="02210", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
+        record_id="x",
+        name1="Acme",
+        name2=None,
+        name3=None,
+        street=street,
+        street_2=None,
+        street_3=None,
+        city="Boston",
+        state="MA",
+        zip_code="02210",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
 
 
@@ -162,10 +201,19 @@ class TestThePrimaryStreetIsElectedByShapeNotSlot:
     async def _run(street, street_2):
         return await process_address(
             record_id="x",
-            name1="CALM/UCSD", name2=None, name3=None,
-            street=street, street_2=street_2, street_3=None,
-            city="SAN DIEGO", state="CA", zip_code="92121", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
+            name1="CALM/UCSD",
+            name2=None,
+            name3=None,
+            street=street,
+            street_2=street_2,
+            street_3=None,
+            city="SAN DIEGO",
+            state="CA",
+            zip_code="92121",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
         )
 
     @pytest.mark.asyncio
@@ -217,16 +265,19 @@ class TestSplitResidueIsTrimmed:
     fragment that is nothing BUT residue is not a name at all.
     """
 
-    @pytest.mark.parametrize("fragment,expected", [
-        ("Laboratory/", "Laboratory"),
-        ("/Laboratory", "Laboratory"),
-        ("Laboratory", "Laboratory"),
-        ("  Ste /  ", "Ste"),
-        ("A/B Lab", "A/B Lab"),      # an interior joiner is part of the text
-        ("/", None),
-        ("-, ", None),
-        (None, None),
-    ])
+    @pytest.mark.parametrize(
+        "fragment,expected",
+        [
+            ("Laboratory/", "Laboratory"),
+            ("/Laboratory", "Laboratory"),
+            ("Laboratory", "Laboratory"),
+            ("  Ste /  ", "Ste"),
+            ("A/B Lab", "A/B Lab"),  # an interior joiner is part of the text
+            ("/", None),
+            ("-, ", None),
+            (None, None),
+        ],
+    )
     def test_dangling_separators_are_stripped_at_both_ends(self, fragment, expected):
         from enrichment.address_processing import _trim_fragment
 
@@ -249,22 +300,38 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
     already had both and is the model these follow.
     """
 
-    @pytest.mark.parametrize("street,house,suite", [
-        ("307 BOATNER RD, STE 1", "307", "1"),
-        ("9 PATTON DR", "9", None),
-        ("40 CATTNER Blvd", "40", None),
-        ("12 ATNAM ST", "12", None),
-        ("1500 PATTERSON AVE", "1500", None),
-    ])
+    @pytest.mark.parametrize(
+        "street,house,suite",
+        [
+            ("307 BOATNER RD, STE 1", "307", "1"),
+            ("9 PATTON DR", "9", None),
+            ("40 CATTNER Blvd", "40", None),
+            ("12 ATNAM ST", "12", None),
+            ("1500 PATTERSON AVE", "1500", None),
+        ],
+    )
     @pytest.mark.asyncio
     async def test_a_street_holding_the_letters_parses_whole(
-        self, street, house, suite,
+        self,
+        street,
+        house,
+        suite,
     ):
         res = await process_address(
-            record_id="x", name1="Acme Corp", name2=None, name3=None,
-            street=street, street_2=None, street_3=None,
-            city="Eglin AFB", state="FL", zip_code="32542", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
+            record_id="x",
+            name1="Acme Corp",
+            name2=None,
+            name3=None,
+            street=street,
+            street_2=None,
+            street_3=None,
+            city="Eglin AFB",
+            state="FL",
+            zip_code="32542",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
         )
         assert res.care_of_enriched is None
         assert res.suite == suite
@@ -273,14 +340,17 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
         assert res.street_cleaned is not None
         assert res.street_cleaned.startswith(house)
 
-    @pytest.mark.parametrize("value,payload", [
-        ("ATTN: HEMATOLOGY", "HEMATOLOGY"),
-        ("Attn Receiving", "Receiving"),
-        ("1201 NW 16TH ST ATTN HEMATOLOGY", "HEMATOLOGY"),
-        ("c/o Jane Roe", "Jane Roe"),
-        ("Atnn: Bob", "Bob"),          # the misspelling the marker still covers
-        ("ATT: Payables", "Payables"),
-    ])
+    @pytest.mark.parametrize(
+        "value,payload",
+        [
+            ("ATTN: HEMATOLOGY", "HEMATOLOGY"),
+            ("Attn Receiving", "Receiving"),
+            ("1201 NW 16TH ST ATTN HEMATOLOGY", "HEMATOLOGY"),
+            ("c/o Jane Roe", "Jane Roe"),
+            ("Atnn: Bob", "Bob"),  # the misspelling the marker still covers
+            ("ATT: Payables", "Payables"),
+        ],
+    )
     def test_a_real_marker_still_matches(self, value, payload):
         from enrichment.address_processing import _CARE_OF_RE
 
@@ -320,10 +390,20 @@ async def _named_building(value, name1="Acme Corp"):
     ``street_cleaned`` — the same convention the tests above use.
     """
     return await process_address(
-        record_id="nb", name1=name1, name2=None, name3=None,
-        street=None, street_2=value, street_3=None,
-        city="Tampa", state="FL", zip_code="33620", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
+        record_id="nb",
+        name1=name1,
+        name2=None,
+        name3=None,
+        street=None,
+        street_2=value,
+        street_3=None,
+        city="Tampa",
+        state="FL",
+        zip_code="33620",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
 
 
@@ -332,18 +412,21 @@ class TestNamedBuildingMoves:
     street slot blank."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building,room", [
-        # The marker STAYS in the Building value — the established convention
-        # (`_named_building_value` has always returned the full phrase, and
-        # "Research I Bldg" above locks it in). It preserves the input and is
-        # what the steward sees in SAP. The room-code-only shape has no marker
-        # to keep, so it yields a bare name.
-        ("Heroy Bldg/Rm 450", "Heroy Bldg", "450"),
-        ("Heroy Bldg Rm 450", "Heroy Bldg", "450"),
-        ("Equad A302", "Equad", "A302"),
-        ("Fairchild Science Bldg", "Fairchild Science Bldg", None),
-        ("Moore Hall, Room 12", "Moore Hall", "12"),
-    ])
+    @pytest.mark.parametrize(
+        "value,building,room",
+        [
+            # The marker STAYS in the Building value — the established convention
+            # (`_named_building_value` has always returned the full phrase, and
+            # "Research I Bldg" above locks it in). It preserves the input and is
+            # what the steward sees in SAP. The room-code-only shape has no marker
+            # to keep, so it yields a bare name.
+            ("Heroy Bldg/Rm 450", "Heroy Bldg", "450"),
+            ("Heroy Bldg Rm 450", "Heroy Bldg", "450"),
+            ("Equad A302", "Equad", "A302"),
+            ("Fairchild Science Bldg", "Fairchild Science Bldg", None),
+            ("Moore Hall, Room 12", "Moore Hall", "12"),
+        ],
+    )
     async def test_named_building_and_room_are_extracted(self, value, building, room):
         res = await _named_building(value)
         assert res.building == building
@@ -382,31 +465,36 @@ class TestNamedBuildingLeavesAlone:
     rule. Each row names the property that disqualifies it."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,name1", [
-        ("Hall St", "Acme Corp"),                       # street-type word
-        ("Hall St 305", "Acme Corp"),                   # street-type word + a
-                                                        # trailing number: a
-                                                        # street address, and
-                                                        # "Hall" leads the
-                                                        # value so there is no
-                                                        # prefix to name a
-                                                        # building with
-        ("Dept of Chemistry Building", "Acme Corp"),    # department shape
-        ("Attn: Dr Hall", "Acme Corp"),                 # person / contact shape
-        ("SMU Bldg", "Southern Methodist University"),  # prefix is the org acronym
-        ("Southern Methodist University Bldg",
-         "Southern Methodist University"),              # prefix equals Name 1
-        ("Main Hall", "Acme Corp"),                     # bare generic prefix
-        ("North Wing", "Acme Corp"),                    # bare directional prefix
-        ("Receiving Bldg", "Acme Corp"),                # logistics term
-    ])
+    @pytest.mark.parametrize(
+        "value,name1",
+        [
+            ("Hall St", "Acme Corp"),  # street-type word
+            ("Hall St 305", "Acme Corp"),  # street-type word + a
+            # trailing number: a
+            # street address, and
+            # "Hall" leads the
+            # value so there is no
+            # prefix to name a
+            # building with
+            ("Dept of Chemistry Building", "Acme Corp"),  # department shape
+            ("Attn: Dr Hall", "Acme Corp"),  # person / contact shape
+            ("SMU Bldg", "Southern Methodist University"),  # prefix is the org acronym
+            (
+                "Southern Methodist University Bldg",
+                "Southern Methodist University",
+            ),  # prefix equals Name 1
+            ("Main Hall", "Acme Corp"),  # bare generic prefix
+            ("North Wing", "Acme Corp"),  # bare directional prefix
+            ("Receiving Bldg", "Acme Corp"),  # logistics term
+        ],
+    )
     async def test_building_is_not_set(self, value, name1):
         res = await _named_building(value, name1=name1)
         assert res.building is None
 
     @pytest.mark.asyncio
     async def test_house_number_and_street_type_keep_the_street(self):
-        """"123 Main St Building 4" is a street address. The marker-first
+        """ "123 Main St Building 4" is a street address. The marker-first
         rule takes the building; the street must survive.
 
         RE-PINNED (:263 keeps its marker), and TIGHTENED. The assertion was
@@ -450,13 +538,18 @@ class TestNamedBuildingTrailingIdentifier:
     """A named building keeps the identifier that trails its marker."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building", [
-        ("Genomics Bldg 1219B-MA", "Genomics Bldg 1219B-MA"),  # row 13341769
-        ("Research Bldg 2", "Research Bldg 2"),
-        ("Science Hall 305", "Science Hall 305"),
-    ])
+    @pytest.mark.parametrize(
+        "value,building",
+        [
+            ("Genomics Bldg 1219B-MA", "Genomics Bldg 1219B-MA"),  # row 13341769
+            ("Research Bldg 2", "Research Bldg 2"),
+            ("Science Hall 305", "Science Hall 305"),
+        ],
+    )
     async def test_trailing_identifier_stays_in_the_building(
-        self, value, building,
+        self,
+        value,
+        building,
     ):
         res = await _named_building(value)
         assert res.building == building
@@ -484,31 +577,42 @@ class TestNamedBuildingStopsAtASublocationMarker:
     """
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building,room,suite,mail_code", [
-        # A room AND a mail code trail the marker — a tail, not an identifier.
-        ("Genentech Hall S252 MC2140", None, "S252", None, "MC2140"),
-        # "Lab <id>" is a room; `_SUITE_PATTERNS` owns it, this must not.
-        ("Enders Bldg Lab 649", None, "Lab 649", None, None),
-        # "#" is shorthand for Suite and is glued to its value.
-        ("Student Services Bldg #5380", None, None, "5380", None),
-        ("Administration Bldg #514", None, None, "514", None),
-        # "CODE:" introduces a room. SUPERSEDED CONSTRAINT, re-pinned: this
-        # row asserted Building="L" because at the time NOTHING bounded
-        # "CODE:" — the marker was absent from `_NAMED_BUILDING_SUBLOC_RE`, so
-        # the segment failed the one-token test and the marker-first
-        # `Bldg <id>` entry took the single character after "Building",
-        # orphaning the building's name. That was the behaviour the previous
-        # branch was required to leave alone, not a verdict that "L" is the
-        # right Building. "CODE:" now bounds the segment, the trailing-id test
-        # sees only "L", and the prefix survives. Room is unchanged — it never
-        # came from "CODE:" but from the trailing-room-code shape.
-        (
-            "Mary Moody Northern Building L CODE: L14",
-            "Mary Moody Northern Building L", "L14", None, None,
-        ),
-    ])
+    @pytest.mark.parametrize(
+        "value,building,room,suite,mail_code",
+        [
+            # A room AND a mail code trail the marker — a tail, not an identifier.
+            ("Genentech Hall S252 MC2140", None, "S252", None, "MC2140"),
+            # "Lab <id>" is a room; `_SUITE_PATTERNS` owns it, this must not.
+            ("Enders Bldg Lab 649", None, "Lab 649", None, None),
+            # "#" is shorthand for Suite and is glued to its value.
+            ("Student Services Bldg #5380", None, None, "5380", None),
+            ("Administration Bldg #514", None, None, "514", None),
+            # "CODE:" introduces a room. SUPERSEDED CONSTRAINT, re-pinned: this
+            # row asserted Building="L" because at the time NOTHING bounded
+            # "CODE:" — the marker was absent from `_NAMED_BUILDING_SUBLOC_RE`, so
+            # the segment failed the one-token test and the marker-first
+            # `Bldg <id>` entry took the single character after "Building",
+            # orphaning the building's name. That was the behaviour the previous
+            # branch was required to leave alone, not a verdict that "L" is the
+            # right Building. "CODE:" now bounds the segment, the trailing-id test
+            # sees only "L", and the prefix survives. Room is unchanged — it never
+            # came from "CODE:" but from the trailing-room-code shape.
+            (
+                "Mary Moody Northern Building L CODE: L14",
+                "Mary Moody Northern Building L",
+                "L14",
+                None,
+                None,
+            ),
+        ],
+    )
     async def test_sublocation_markers_bound_the_building(
-        self, value, building, room, suite, mail_code,
+        self,
+        value,
+        building,
+        room,
+        suite,
+        mail_code,
     ):
         res = await _named_building(value)
         assert res.building == building
@@ -580,7 +684,7 @@ class TestCodeMarkerBoundsANamedBuilding:
 
     @pytest.mark.asyncio
     async def test_no_new_ambiguous_marker_issue(self):
-        """"Building" is not in `_NAMED_BUILDING_AMBIGUOUS_MARKERS`, so this
+        """ "Building" is not in `_NAMED_BUILDING_AMBIGUOUS_MARKERS`, so this
         row raises no G1-ADDR-003 before or after."""
         res = await _named_building(
             "Mary Moody Northern Building L CODE: L14",
@@ -596,12 +700,18 @@ class TestNamedBuildingSeparatorFormsUnchanged:
     that is actually present."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building,room", [
-        ("Heroy Bldg/Rm 450", "Heroy Bldg", "450"),
-        ("Moore Hall, Room 12", "Moore Hall", "12"),
-    ])
+    @pytest.mark.parametrize(
+        "value,building,room",
+        [
+            ("Heroy Bldg/Rm 450", "Heroy Bldg", "450"),
+            ("Moore Hall, Room 12", "Moore Hall", "12"),
+        ],
+    )
     async def test_separator_and_room_word_still_split(
-        self, value, building, room,
+        self,
+        value,
+        building,
+        room,
     ):
         res = await _named_building(value)
         assert res.building == building
@@ -610,7 +720,7 @@ class TestNamedBuildingSeparatorFormsUnchanged:
 
     @pytest.mark.asyncio
     async def test_marker_first_shape_is_untouched(self):
-        """"Bldg 12" has no prefix before the marker, so it names no building.
+        """ "Bldg 12" has no prefix before the marker, so it names no building.
         It stays with the marker-first `Bldg <id>` entry, which owns it —
         RE-PINNED (:263 keeps its marker) for the value it now stores."""
         res = await _named_building("Bldg 12")
@@ -642,11 +752,14 @@ class TestNamedBuildingSeparatorFormsUnchanged:
 
 class TestMarkerFirstBuildingKeepsItsMarker:
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building", [
-        ("Bldg 6", "Bldg 6"),          # row 13150564 (S1)
-        ("Building 4", "Building 4"),  # the spelled-out marker, as row 13336741
-                                       # ("BUILDING 9033") writes it
-    ])
+    @pytest.mark.parametrize(
+        "value,building",
+        [
+            ("Bldg 6", "Bldg 6"),  # row 13150564 (S1)
+            ("Building 4", "Building 4"),  # the spelled-out marker, as row 13336741
+            # ("BUILDING 9033") writes it
+        ],
+    )
     async def test_the_marker_word_is_part_of_the_value(self, value, building):
         res = await _named_building(value)
         assert res.building == building
@@ -675,40 +788,54 @@ class TestNamedBuildingDetector:
         from api.models import EnrichmentRecord
         from enrichment.issue_detection import detect_issues
 
-        record = EnrichmentRecord.model_validate({
-            "Name 1": "University of California Riverside",
-            "Street 1": "Genomics Bldg 1219B-MA",
-            "Postal Code": "92521",
-            "Region": "CA",
-            "Language Key": "EN",
-            "Search Term 1": "UCR",
-            "Country/Region Key": "US",
-            "Tax Jurisdiction": "CA0000000",
-        })
+        record = EnrichmentRecord.model_validate(
+            {
+                "Name 1": "University of California Riverside",
+                "Street 1": "Genomics Bldg 1219B-MA",
+                "Postal Code": "92521",
+                "Region": "CA",
+                "Language Key": "EN",
+                "Search Term 1": "UCR",
+                "Country/Region Key": "US",
+                "Tax Jurisdiction": "CA0000000",
+            }
+        )
         assert "G1-ADDR-003" in detect_issues(record)
 
-    @pytest.mark.xfail(strict=True, reason=(
-        "SECOND DEFECT, on the primary line, deliberately not fixed here. "
-        "`allow_rest=False` for Street 1 returns from `_named_building_value` "
-        "BEFORE `_split_building_remainder` is reached, so the end-of-slot "
-        "rule never applies there: :263 still takes `1219B-MA` as the Building "
-        "and rewrites Street 1 to `Genomics`. Making Building stay blank means "
-        "suppressing :263 on Street 1, which changes Street 1 output — the "
-        "first STOP condition of this change's gate, and outside its "
-        "allow-list shape (input Street 2-5). It gets its own prompt and its "
-        "own gate, which will need a deliberate exception for `Street 1 "
-        "restored to the input verbatim on rows :263 currently splits`. "
-        "G1-ADDR-003 already reports the value (sibling test), so the shape is "
-        "not silent on Street 1 meanwhile."
-    ))
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "SECOND DEFECT, on the primary line, deliberately not fixed here. "
+            "`allow_rest=False` for Street 1 returns from `_named_building_value` "
+            "BEFORE `_split_building_remainder` is reached, so the end-of-slot "
+            "rule never applies there: :263 still takes `1219B-MA` as the Building "
+            "and rewrites Street 1 to `Genomics`. Making Building stay blank means "
+            "suppressing :263 on Street 1, which changes Street 1 output — the "
+            "first STOP condition of this change's gate, and outside its "
+            "allow-list shape (input Street 2-5). It gets its own prompt and its "
+            "own gate, which will need a deliberate exception for `Street 1 "
+            "restored to the input verbatim on rows :263 currently splits`. "
+            "G1-ADDR-003 already reports the value (sibling test), so the shape is "
+            "not silent on Street 1 meanwhile."
+        ),
+    )
     @pytest.mark.asyncio
     async def test_street_1_keeps_the_value_and_sets_no_building(self):
         res = await process_address(
-            record_id="nb-s1", name1="University of California Riverside",
-            name2=None, name3=None,
-            street="Genomics Bldg 1219B-MA", street_2=None, street_3=None,
-            city="Riverside", state="CA", zip_code="92521", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
+            record_id="nb-s1",
+            name1="University of California Riverside",
+            name2=None,
+            name3=None,
+            street="Genomics Bldg 1219B-MA",
+            street_2=None,
+            street_3=None,
+            city="Riverside",
+            state="CA",
+            zip_code="92521",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
         )
         assert res.building is None
 
@@ -734,10 +861,20 @@ class TestNamedBuildingDetector:
 
 async def _po_box(po_box=None, street_2=None, street="100 Main St"):
     return await process_address(
-        record_id="pb", name1="Acme Corp", name2=None, name3=None,
-        street=street, street_2=street_2, street_3=None,
-        city="Tampa", state="FL", zip_code="33620", country="US",
-        po_box=po_box, care_of_enriched=None, llm_client=None,
+        record_id="pb",
+        name1="Acme Corp",
+        name2=None,
+        name3=None,
+        street=street,
+        street_2=street_2,
+        street_3=None,
+        city="Tampa",
+        state="FL",
+        zip_code="33620",
+        country="US",
+        po_box=po_box,
+        care_of_enriched=None,
+        llm_client=None,
     )
 
 
@@ -813,10 +950,20 @@ class TestPoBoxCarriedToOutput:
 
 async def _po_box_street(street):
     return await process_address(
-        record_id="pb", name1="Acme Corp", name2=None, name3=None,
-        street=street, street_2=None, street_3=None,
-        city="Tampa", state="FL", zip_code="33620", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
+        record_id="pb",
+        name1="Acme Corp",
+        name2=None,
+        name3=None,
+        street=street,
+        street_2=None,
+        street_3=None,
+        city="Tampa",
+        state="FL",
+        zip_code="33620",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
 
 
@@ -907,14 +1054,23 @@ class TestResidualMailCodeIsDetectOnly:
         stays blank, however confident the label is."""
         llm = _ScriptedResidualLLM("MAIL_CODE", 0.95)
         res = await process_address(
-            record_id="13185613", name1="Central Michigan University",
-            name2="Dept of Chemistry", name3=None,
-            street="EAST OTTAWA COURT", street_2="Dow 268", street_3=None,
-            city="MOUNT PLEASANT", state="MI", zip_code="48859", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="13185613",
+            name1="Central Michigan University",
+            name2="Dept of Chemistry",
+            name3=None,
+            street="EAST OTTAWA COURT",
+            street_2="Dow 268",
+            street_3=None,
+            city="MOUNT PLEASANT",
+            state="MI",
+            zip_code="48859",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
-        assert llm.calls == 1                     # the reader still runs
-        assert res.mail_code is None              # it just does not place
+        assert llm.calls == 1  # the reader still runs
+        assert res.mail_code is None  # it just does not place
         assert res.street_2_cleaned == "Dow 268"
 
     @pytest.mark.asyncio
@@ -923,24 +1079,44 @@ class TestResidualMailCodeIsDetectOnly:
         carrying no building/room shape either, simply stays in its slot."""
         llm = _ScriptedResidualLLM("MAIL_CODE", 0.99)
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2="FCDD-GVS-ES", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2="FCDD-GVS-ES",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.mail_code is None
         assert res.street_2_cleaned == "FCDD-GVS-ES"
 
     @pytest.mark.asyncio
     async def test_deterministic_mail_stop_is_untouched(self):
-        """"MS 9161" is claimed by the deterministic mail-stop rule and never
+        """ "MS 9161" is claimed by the deterministic mail-stop rule and never
         reaches the classifier."""
         llm = _ScriptedResidualLLM("MAIL_CODE", 0.99)
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2="MS 9161", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2="MS 9161",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.mail_stop == "9161"
         assert llm.calls == 0
@@ -951,10 +1127,20 @@ class TestResidualMailCodeIsDetectOnly:
         claims it in the secondary slots and the classifier never sees it."""
         llm = _ScriptedResidualLLM("MAIL_CODE", 0.99)
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2=None, street_3="MC1940",
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2=None,
+            street_3="MC1940",
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.mail_code == "MC1940"
         assert llm.calls == 0
@@ -963,10 +1149,20 @@ class TestResidualMailCodeIsDetectOnly:
     async def test_explicit_marker_mail_code_is_untouched(self):
         llm = _ScriptedResidualLLM("MAIL_CODE", 0.99)
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2=None, street_3="MAIL CODE: SVC1039",
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2=None,
+            street_3="MAIL CODE: SVC1039",
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.mail_code == "SVC1039"
         assert llm.calls == 0
@@ -978,10 +1174,20 @@ class TestResidualMailCodeIsDetectOnly:
         classifier acting."""
         llm = _ScriptedResidualLLM("DEPARTMENT", 0.95)
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2="Chemistry Annex", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2="Chemistry Annex",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.department_addendum == "Chemistry Annex"
         assert res.street_2_cleaned is None
@@ -1033,15 +1239,23 @@ class TestNumericResidualNeverReachesANameSlot:
             "name2_enriched": "Department of Chemistry",
         }
         res = await process_address(
-            record_id="13225557", name1="Princeton University",
-            name2="Department of Chemistry", name3=None,
-            street="120 WASHINGTON ROAD", street_2="1 Frick Chemistry",
+            record_id="13225557",
+            name1="Princeton University",
+            name2="Department of Chemistry",
+            name3=None,
+            street="120 WASHINGTON ROAD",
+            street_2="1 Frick Chemistry",
             street_3=None,
-            city="PRINCETON", state="NJ", zip_code="08544", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            city="PRINCETON",
+            state="NJ",
+            zip_code="08544",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
-        assert llm.calls == 1                       # the reader still runs
-        assert res.department_addendum is None      # it just does not place
+        assert llm.calls == 1  # the reader still runs
+        assert res.department_addendum is None  # it just does not place
         assert res.street_2_cleaned == "1 Frick Chemistry"
         assert "G1-ADDR-011" not in res.address_issues
 
@@ -1051,22 +1265,35 @@ class TestNumericResidualNeverReachesANameSlot:
         assert (result.get("_slot_origin") or {}).get("name3") is None
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("shape,value", [
-        # One per distinct shape the scan of the six workbooks turned up.
-        ("leading house number",     "1 Frick Chemistry"),            # 13225557
-        ("leading building number",  "3400 Biological Sciences III"),  # 13349146
-        ("marker + number + name",   "Lot 20 Princeton Neuroscience"), # 13337493
-        ("name + trailing number",   "NPIC 203"),                      # 13147518
-        ("name + trailing number",   "CHIEF SUPP SVC 90"),             # 13335915
-        ("room marker + number",     "Rm Calibr 125"),                 # 13336447
-    ])
+    @pytest.mark.parametrize(
+        "shape,value",
+        [
+            # One per distinct shape the scan of the six workbooks turned up.
+            ("leading house number", "1 Frick Chemistry"),  # 13225557
+            ("leading building number", "3400 Biological Sciences III"),  # 13349146
+            ("marker + number + name", "Lot 20 Princeton Neuroscience"),  # 13337493
+            ("name + trailing number", "NPIC 203"),  # 13147518
+            ("name + trailing number", "CHIEF SUPP SVC 90"),  # 13335915
+            ("room marker + number", "Rm Calibr 125"),  # 13336447
+        ],
+    )
     async def test_every_measured_shape_stays_put(self, shape, value):
         llm = _ScriptedResidualLLM("DEPARTMENT", 0.95)
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2=value, street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2=value,
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.department_addendum is None, shape
         assert res.street_2_cleaned == value, shape
@@ -1074,16 +1301,26 @@ class TestNumericResidualNeverReachesANameSlot:
 
     @pytest.mark.asyncio
     async def test_a_digit_free_residual_still_relocates(self):
-        """"Genomics" — the value row 13341769 used to strand in Name 4 when
+        """ "Genomics" — the value row 13341769 used to strand in Name 4 when
         `_named_building_value` split its building. Digit-free, so this change
         does not touch it: it still routes exactly as before."""
         llm = _ScriptedResidualLLM("DEPARTMENT", 0.95)
         result = {"record_id": "x", "name1_enriched": "Some University"}
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2="Genomics", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2="Genomics",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.department_addendum == "Genomics"
         assert res.street_2_cleaned is None
@@ -1099,10 +1336,20 @@ class TestNumericResidualNeverReachesANameSlot:
         llm = _ScriptedResidualLLM("DEPARTMENT", 0.95)
         result = {"record_id": "x", "name1_enriched": "Some University"}
         res = await process_address(
-            record_id="x", name1="Some University", name2=None, name3=None,
-            street="100 Main St", street_2="Dept of Chemistry", street_3=None,
-            city="Tampa", state="FL", zip_code="33620", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="x",
+            name1="Some University",
+            name2=None,
+            name3=None,
+            street="100 Main St",
+            street_2="Dept of Chemistry",
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert res.department_addendum == "Dept of Chemistry"
         assert res.street_2_cleaned is None
@@ -1119,11 +1366,20 @@ class TestNumericResidualNeverReachesANameSlot:
         stays blank, and nothing about the digit changes the outcome."""
         llm = _ScriptedResidualLLM("MAIL_CODE", 0.95)
         res = await process_address(
-            record_id="13185613", name1="Central Michigan University",
-            name2="Dept of Chemistry", name3=None,
-            street="EAST OTTAWA COURT", street_2="Dow 268", street_3=None,
-            city="MOUNT PLEASANT", state="MI", zip_code="48859", country="US",
-            po_box=None, care_of_enriched=None, llm_client=llm,
+            record_id="13185613",
+            name1="Central Michigan University",
+            name2="Dept of Chemistry",
+            name3=None,
+            street="EAST OTTAWA COURT",
+            street_2="Dow 268",
+            street_3=None,
+            city="MOUNT PLEASANT",
+            state="MI",
+            zip_code="48859",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=llm,
         )
         assert llm.calls == 1
         assert res.mail_code is None
@@ -1151,15 +1407,18 @@ class TestNumericResidualNeverReachesANameSlot:
         assert result["name2_enriched"] == "Chemistry Dept."
         assert result["_slot_origin"]["name2"] == "preprocess:street"
 
-    @pytest.mark.parametrize("value,expected", [
-        ("Department of Chemistry", True),
-        ("Genomics", True),
-        ("1 Frick Chemistry", False),
-        ("NPIC 203", False),
-        ("Rm Calibr 125", False),
-        ("", False),
-        (None, False),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("Department of Chemistry", True),
+            ("Genomics", True),
+            ("1 Frick Chemistry", False),
+            ("NPIC 203", False),
+            ("Rm Calibr 125", False),
+            ("", False),
+            (None, False),
+        ],
+    )
     def test_the_predicate(self, value, expected):
         assert _residual_may_relocate(value) is expected
 
@@ -1234,9 +1493,15 @@ class TestMarkerFirstBuildingTakesOneShortTrailingToken:
         # Same three tokens either way; only the separator the record itself
         # used still differs, which is not this change's to normalise.
         _norm = lambda v: re.split(r"[\s\-]+", v)  # noqa: E731
-        assert _norm(spaced.building) == _norm(hyphen.building) == [
-            "Bldg", "248", "C",
-        ]
+        assert (
+            _norm(spaced.building)
+            == _norm(hyphen.building)
+            == [
+                "Bldg",
+                "248",
+                "C",
+            ]
+        )
 
     @pytest.mark.asyncio
     async def test_the_gate_still_reads_the_first_token(self):
@@ -1254,46 +1519,65 @@ class TestMarkerFirstTrailingTokenIsBounded:
     exactly as HEAD did."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building,room,suite,floor,mail_code,street", [
-        # No trailing token at all — the plain marker-first form.
-        ("Bldg 12", "Bldg 12", None, None, None, None, None),
-        ("Bldg 6", "Bldg 6", None, None, None, None, None),
-        ("Building 4", "Building 4", None, None, None, None, None),
-        ("Bldg A", "Bldg A", None, None, None, None, None),
-        ("Bldg Ot7", "Bldg Ot7", None, None, None, None, None),
-        ("BLDG 201-2S-13", "BLDG 201-2S-13", None, None, None, None, None),
-        # The trailing token is a sub-location marker with its own owner.
-        ("BLDG 76 ROOM 431", "BLDG 76", "431", None, None, None, None),
-        ("MRL Building Room 1551", "MRL Building", "1551", None, None, None, None),
-        ("W R Banks Bldg Rm 149", "W R Banks Bldg", "149", None, None, None, None),
-        ("Enders Bldg Lab 649", None, "Lab 649", None, None, None, "Enders Bldg"),
-        (
-            "UCLA - GONDA BLDG FLOOR 5",
-            None, None, None, "5", None, "UCLA - GONDA BLDG",
-        ),
-        # A bare marker with nothing after it — still a bare marker.
-        ("MARK AVE, BLDG N239 ROOM", "BLDG N239", None, None, None, None, "MARK Ave"),
-        # The trailing token is a logistics marker.
-        ("Bldg 248-C Dock B", "Bldg 248-C", None, None, None, None, "Dock B"),
-        # Longer than four characters — a street, and it stays one.
-        (
-            "Bldg 181 Massachusetts Ave",
-            "Bldg 181", None, None, None, None, "Massachusetts Ave",
-        ),
-        # Three markers behind the id, each with its own owner; the building
-        # never sees a trailing token because they are removed first.
-        ("Bldg 7 Suite 200 MS-RD45", "Bldg 7", None, "200", None, None, None),
-        # The id fails `_is_identifier_like`, so the entry declines the whole
-        # phrase — the trailing token cannot rescue it.
-        ("Bldg Central Receiving", None, None, None, None, None,
-         "Bldg Central Receiving"),
-        # Not this entry's shapes at all.
-        ("PO Box 2000", None, None, None, None, None, None),
-        ("Mail Code 1940", None, None, None, None, "1940", None),
-        ("Lab 163", None, "Lab 163", None, None, None, None),
-    ])
+    @pytest.mark.parametrize(
+        "value,building,room,suite,floor,mail_code,street",
+        [
+            # No trailing token at all — the plain marker-first form.
+            ("Bldg 12", "Bldg 12", None, None, None, None, None),
+            ("Bldg 6", "Bldg 6", None, None, None, None, None),
+            ("Building 4", "Building 4", None, None, None, None, None),
+            ("Bldg A", "Bldg A", None, None, None, None, None),
+            ("Bldg Ot7", "Bldg Ot7", None, None, None, None, None),
+            ("BLDG 201-2S-13", "BLDG 201-2S-13", None, None, None, None, None),
+            # The trailing token is a sub-location marker with its own owner.
+            ("BLDG 76 ROOM 431", "BLDG 76", "431", None, None, None, None),
+            ("MRL Building Room 1551", "MRL Building", "1551", None, None, None, None),
+            ("W R Banks Bldg Rm 149", "W R Banks Bldg", "149", None, None, None, None),
+            ("Enders Bldg Lab 649", None, "Lab 649", None, None, None, "Enders Bldg"),
+            (
+                "UCLA - GONDA BLDG FLOOR 5",
+                None,
+                None,
+                None,
+                "5",
+                None,
+                "UCLA - GONDA BLDG",
+            ),
+            # A bare marker with nothing after it — still a bare marker.
+            ("MARK AVE, BLDG N239 ROOM", "BLDG N239", None, None, None, None, "MARK Ave"),
+            # The trailing token is a logistics marker.
+            ("Bldg 248-C Dock B", "Bldg 248-C", None, None, None, None, "Dock B"),
+            # Longer than four characters — a street, and it stays one.
+            (
+                "Bldg 181 Massachusetts Ave",
+                "Bldg 181",
+                None,
+                None,
+                None,
+                None,
+                "Massachusetts Ave",
+            ),
+            # Three markers behind the id, each with its own owner; the building
+            # never sees a trailing token because they are removed first.
+            ("Bldg 7 Suite 200 MS-RD45", "Bldg 7", None, "200", None, None, None),
+            # The id fails `_is_identifier_like`, so the entry declines the whole
+            # phrase — the trailing token cannot rescue it.
+            ("Bldg Central Receiving", None, None, None, None, None, "Bldg Central Receiving"),
+            # Not this entry's shapes at all.
+            ("PO Box 2000", None, None, None, None, None, None),
+            ("Mail Code 1940", None, None, None, None, "1940", None),
+            ("Lab 163", None, "Lab 163", None, None, None, None),
+        ],
+    )
     async def test_pinned_at_the_control_value(
-        self, value, building, room, suite, floor, mail_code, street,
+        self,
+        value,
+        building,
+        room,
+        suite,
+        floor,
+        mail_code,
+        street,
     ):
         res = await _named_building(value)
         assert res.building == building, value
@@ -1304,24 +1588,35 @@ class TestMarkerFirstTrailingTokenIsBounded:
         assert res.street_cleaned == street, value
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("value,building,room,street", [
-        # The marker-LAST forms. `_named_building_value` claims each of these
-        # before this entry runs, which is what makes them immune.
-        ("Genomics Bldg 1219B-MA", "Genomics Bldg 1219B-MA", None, None),
-        ("Heroy Bldg/Rm 450", "Heroy Bldg", "450", None),
-        ("Genentech Hall S252 MC2140", None, "S252", "Genentech Hall"),
-        (
-            "South Campus Research Building 1",
-            "South Campus Research Building 1", None, None,
-        ),
-        ("Edwards Bldg R307", "Edwards Bldg R307", None, None),
-        (
-            "Mary Moody Northern Building L CODE: L14",
-            "Mary Moody Northern Building L", "L14", "CODE:",
-        ),
-    ])
+    @pytest.mark.parametrize(
+        "value,building,room,street",
+        [
+            # The marker-LAST forms. `_named_building_value` claims each of these
+            # before this entry runs, which is what makes them immune.
+            ("Genomics Bldg 1219B-MA", "Genomics Bldg 1219B-MA", None, None),
+            ("Heroy Bldg/Rm 450", "Heroy Bldg", "450", None),
+            ("Genentech Hall S252 MC2140", None, "S252", "Genentech Hall"),
+            (
+                "South Campus Research Building 1",
+                "South Campus Research Building 1",
+                None,
+                None,
+            ),
+            ("Edwards Bldg R307", "Edwards Bldg R307", None, None),
+            (
+                "Mary Moody Northern Building L CODE: L14",
+                "Mary Moody Northern Building L",
+                "L14",
+                "CODE:",
+            ),
+        ],
+    )
     async def test_named_buildings_are_unreachable_by_this_entry(
-        self, value, building, room, street,
+        self,
+        value,
+        building,
+        room,
+        street,
     ):
         res = await _named_building(value)
         assert res.building == building, value
@@ -1352,6 +1647,7 @@ class TestTheNameFieldReRouteIsOutOfScope:
     @pytest.mark.asyncio
     async def test_the_trailing_token_is_severed_before_the_address_stage(self):
         from enrichment.preprocess import _extract_addresses
+
         fragments, remainder = _extract_addresses("BLDG 3610 BHT2")
         assert fragments == ["BLDG 3610"]
         assert remainder == "BHT2"
@@ -1361,10 +1657,18 @@ class TestTheNameFieldReRouteIsOutOfScope:
         res = await process_address(
             record_id="13352736",
             name1="US Army Institute of Surgical Research",
-            name2="BLDG 3610 BHT2", name3=None,
-            street="CHAMBERS PASS", street_2=None, street_3=None,
-            city="Fort Sam Houston", state="TX", zip_code="78234",
-            country="US", po_box=None, care_of_enriched=None, llm_client=None,
+            name2="BLDG 3610 BHT2",
+            name3=None,
+            street="CHAMBERS PASS",
+            street_2=None,
+            street_3=None,
+            city="Fort Sam Houston",
+            state="TX",
+            zip_code="78234",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
         )
         assert res.building == "BLDG 3610"
         assert res.name_overrides == {"name2": "BHT2"}

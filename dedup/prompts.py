@@ -150,21 +150,18 @@ def render_evidence(lines: List[tuple]) -> str:
     means the deterministic rules had nothing to say, not that the two records
     differ.
     """
-    rendered = [
-        f"  {left} ~ {right}: {', '.join(rules)}"
-        for left, right, rules in lines if rules
-    ]
+    rendered = [f"  {left} ~ {right}: {', '.join(rules)}" for left, right, rules in lines if rules]
     if not rendered:
         return ""
     return (
         "\nevidence (deterministic hints about the INSTITUTIONS only; "
-        "not decisions, and silent about departments):\n"
-        + "\n".join(rendered) + "\n"
+        "not decisions, and silent about departments):\n" + "\n".join(rendered) + "\n"
     )
 
 
 def build_mode_a_user_prompt_v2(
-    signatures: List[dict], evidence: List[tuple] = (),
+    signatures: List[dict],
+    evidence: List[tuple] = (),
 ) -> str:
     """Mode A (partition) user message, v2.
 
@@ -214,7 +211,9 @@ def build_mode_b_user_prompt(candidate: dict, canonicals: List[dict]) -> str:
 
 
 def build_mode_b_user_prompt_v2(
-    candidate: dict, canonicals: List[dict], evidence: List[tuple] = (),
+    candidate: dict,
+    canonicals: List[dict],
+    evidence: List[tuple] = (),
 ) -> str:
     """Mode B / residue user message, v2. Same contract, richer records."""
     payload = json.dumps(

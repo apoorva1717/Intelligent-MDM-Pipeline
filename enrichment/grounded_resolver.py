@@ -51,6 +51,7 @@ from dataclasses import dataclass, field as dc_field
 from typing import Any, Sequence
 
 from config import Settings
+
 # The same equality Fix 2's `unchanged-confirmed` uses to decide that a
 # model's "correction" is punctuation and not a new name. Imported, not
 # reimplemented — the two decisions have to agree or a proposal is a
@@ -58,6 +59,7 @@ from config import Settings
 from dedup.signatures import normalize_key
 from enrichment.locality import normalise_country
 from enrichment.search_terms import clean_name2_phrase
+
 # The Tier 3 address-like-name guard. Imported, never reimplemented: a NAME
 # slot holding street content is one rule, and two copies of it would drift.
 from enrichment.tier3_llm import _is_address_like_name
@@ -366,12 +368,13 @@ async def _gather_evidence(
     cache: BatchCache,
     country_code: str | None,
 ) -> tuple[list[EvidenceItem], str | None]:
-    """``(evidence, degraded_reason)``. One or two SERP calls, up to three fetches.
-
-    """
+    """``(evidence, degraded_reason)``. One or two SERP calls, up to three fetches."""
     results: list[SearchResult] = await cached_serp(
-        cache, search_client, query,
-        num_results=NUM_RESULTS, country=country_code,
+        cache,
+        search_client,
+        query,
+        num_results=NUM_RESULTS,
+        country=country_code,
     )
     if not results:
         return [], "serp_empty"
@@ -389,7 +392,9 @@ async def _gather_evidence(
         except Exception as exc:  # noqa: BLE001 — a fetch must not fail a record
             logger.info(
                 "[%s] Grounded resolver: fetch raised for %s: %s",
-                record_id, hit.url[:80], exc,
+                record_id,
+                hit.url[:80],
+                exc,
             )
             item.page = None
         items.append(item)
@@ -455,8 +460,11 @@ async def _gather_evidence_site_first(
     site_query = build_site_query(name2, prefer_domain)
     if site_query and prefer_domain:
         results: list[SearchResult] = await cached_serp(
-            cache, search_client, site_query,
-            num_results=NUM_RESULTS, country=country_code,
+            cache,
+            search_client,
+            site_query,
+            num_results=NUM_RESULTS,
+            country=country_code,
         )
         on_site = [r for r in results or [] if _on_domain(r.url, prefer_domain)]
         items: list[EvidenceItem] = []
@@ -472,21 +480,30 @@ async def _gather_evidence_site_first(
             except Exception as exc:  # noqa: BLE001 — a fetch must not fail a record
                 logger.info(
                     "[%s] Grounded resolver: fetch raised for %s: %s",
-                    record_id, hit.url[:80], exc,
+                    record_id,
+                    hit.url[:80],
+                    exc,
                 )
                 item.page = None
             items.append(item)
         if any(item.fetched for item in items):
             return items, None, site_query
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_site_search_empty",
-            "query": site_query,
-            "results": len(results or []),
-            "on_domain": len(on_site),
-        })
+        logger.info(
+            {
+                "record_id": record_id,
+                "step": "grounded_site_search_empty",
+                "query": site_query,
+                "results": len(results or []),
+                "on_domain": len(on_site),
+            }
+        )
     items, reason = await _gather_evidence(
-        record_id, open_query, search_client, page_fetcher, cache, country_code,
+        record_id,
+        open_query,
+        search_client,
+        page_fetcher,
+        cache,
+        country_code,
     )
     return items, reason, open_query
 
@@ -560,15 +577,17 @@ async def _re_verify(
         except Exception as exc:  # noqa: BLE001
             logger.info(
                 "[%s] Grounded resolver: %s raised for %s=%r (non-fatal): %s",
-                record_id, registry, field, name, exc,
+                record_id,
+                registry,
+                field,
+                name,
+                exc,
             )
             continue
 
         if not res.get("matched"):
             continue
-        identifier = (
-            res.get("ror_id") if registry == "ROR" else res.get("lei_id")
-        )
+        identifier = res.get("ror_id") if registry == "ROR" else res.get("lei_id")
         if identifier:
             break
     else:
@@ -583,27 +602,31 @@ async def _re_verify(
     stated = normalise_country(res.get("country"))
     ours = normalise_country(country)
     if stated and ours and stated != ours:
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_registry_country_mismatch",
-            "field": field,
-            "registry": registry,
-            "registry_country": res.get("country"),
-            "record_country": country,
-        })
+        logger.info(
+            {
+                "record_id": record_id,
+                "step": "grounded_registry_country_mismatch",
+                "field": field,
+                "registry": registry,
+                "registry_country": res.get("country"),
+                "record_country": country,
+            }
+        )
         return None, None
 
     # Name 2 must be its OWN entity. A registry that answers Name 2's query
     # with Name 1's identifier has confirmed nothing about the unit — it has
     # matched the institution again, which the record already knows.
     if field != "name1" and str(identifier) in exclude_ids:
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_registry_same_entity_as_name1",
-            "field": field,
-            "registry": registry,
-            "identifier": identifier,
-        })
+        logger.info(
+            {
+                "record_id": record_id,
+                "step": "grounded_registry_same_entity_as_name1",
+                "field": field,
+                "registry": registry,
+                "identifier": identifier,
+            }
+        )
         return None, None
 
     return registry, res
@@ -678,22 +701,34 @@ async def run_grounded_resolver(
     else:
         if prefer_domain and name2 and name2.strip():
             evidence, reason, result.query = await _gather_evidence_site_first(
-                record_id, name2, prefer_domain, result.query,
-                search_client, page_fetcher, cache, country_code,
+                record_id,
+                name2,
+                prefer_domain,
+                result.query,
+                search_client,
+                page_fetcher,
+                cache,
+                country_code,
             )
         else:
             evidence, reason = await _gather_evidence(
-                record_id, result.query, search_client, page_fetcher, cache,
+                record_id,
+                result.query,
+                search_client,
+                page_fetcher,
+                cache,
                 country_code,
             )
         result.evidence = evidence
         if reason:
-            logger.info({
-                "record_id": record_id,
-                "step": "grounded_degraded",
-                "reason": reason,
-                "query": result.query,
-            })
+            logger.info(
+                {
+                    "record_id": record_id,
+                    "step": "grounded_degraded",
+                    "reason": reason,
+                    "query": result.query,
+                }
+            )
             result.degraded = True
             result.degraded_reason = reason
             return result
@@ -712,11 +747,14 @@ async def run_grounded_resolver(
         )
         try:
             extraction = await llm_client.extract_json(
-                GROUNDED_RESOLVER_SYSTEM_PROMPT, user_prompt, temperature=0.0,
+                GROUNDED_RESOLVER_SYSTEM_PROMPT,
+                user_prompt,
+                temperature=0.0,
             )
         except Exception:
             logger.exception(
-                "[%s] Grounded resolver: LLM call failed", record_id,
+                "[%s] Grounded resolver: LLM call failed",
+                record_id,
             )
             result.degraded = True
             result.degraded_reason = "llm_failed"
@@ -798,13 +836,15 @@ async def run_grounded_resolver(
                 result.suggestions[field] = value
                 del proposals[field]
     for field, why in result.dropped.items():
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_guard_dropped",
-            "field": field,
-            "reason": why,
-            "proposed": _clean(extraction.get(f"{field}_canonical")),
-        })
+        logger.info(
+            {
+                "record_id": record_id,
+                "step": "grounded_guard_dropped",
+                "field": field,
+                "reason": why,
+                "proposed": _clean(extraction.get(f"{field}_canonical")),
+            }
+        )
 
     # ── Registry re-verification ──────────────────────────────────────────
     exclude_ids = {str(i) for i in name1_registry_ids if i}
@@ -817,7 +857,9 @@ async def run_grounded_resolver(
         self_reported = _band(per_field.get(field))
 
         registry, res = await _re_verify(
-            record_id, field, value,
+            record_id,
+            field,
+            value,
             routing_type=routing_type,
             country_code=country_code,
             country=country,
@@ -860,15 +902,17 @@ async def run_grounded_resolver(
                     # Name 1 ended up holding, including an id attached a
                     # moment ago by this same lane.
                     exclude_ids.add(identifier)
-                logger.info({
-                    "record_id": record_id,
-                    "step": "grounded_registry_hit",
-                    "field": field,
-                    "registry": registry,
-                    "queried": value,
-                    "official_name": official,
-                    "identifier": identifier,
-                })
+                logger.info(
+                    {
+                        "record_id": record_id,
+                        "step": "grounded_registry_hit",
+                        "field": field,
+                        "registry": registry,
+                        "queried": value,
+                        "official_name": official,
+                        "identifier": identifier,
+                    }
+                )
                 continue
 
         # No registry hit, and the proposal reproduces what the record already
@@ -878,50 +922,60 @@ async def run_grounded_resolver(
             result.confirmed[field] = value
             if item is not None and item.url:
                 result.confirmed_source[field] = item.url
-            logger.info({
-                "record_id": record_id,
-                "step": "grounded_confirmed_input",
-                "field": field,
-                "value": value,
-            })
+            logger.info(
+                {
+                    "record_id": record_id,
+                    "step": "grounded_confirmed_input",
+                    "field": field,
+                    "value": value,
+                }
+            )
             continue
 
         # No registry hit — adopt the model's canonical name, and say plainly
         # what it rests on. `evidence_index` is the whole distinction: a claim
         # that names a page is a claim a reviewer can check, and a claim that
         # names nothing is the model's recollection under a different name.
-        setattr(result, field, GroundedProposal(
-            field=field,
-            value=value,
-            proposed=value,
-            origin=ORIGIN_SERP if item is not None else ORIGIN_LLM,
-            self_reported=self_reported,
-            evidence_index=idx,
-            source_url=item.url if item else None,
-            verdict=verdicts.get(field, "same"),
-        ))
-        logger.info({
-            "record_id": record_id,
-            "step": "grounded_adopted",
-            "field": field,
-            "value": value,
-            "origin": ORIGIN_SERP if item is not None else ORIGIN_LLM,
-            "evidence_index": idx,
-            "confidence": self_reported,
-        })
+        setattr(
+            result,
+            field,
+            GroundedProposal(
+                field=field,
+                value=value,
+                proposed=value,
+                origin=ORIGIN_SERP if item is not None else ORIGIN_LLM,
+                self_reported=self_reported,
+                evidence_index=idx,
+                source_url=item.url if item else None,
+                verdict=verdicts.get(field, "same"),
+            ),
+        )
+        logger.info(
+            {
+                "record_id": record_id,
+                "step": "grounded_adopted",
+                "field": field,
+                "value": value,
+                "origin": ORIGIN_SERP if item is not None else ORIGIN_LLM,
+                "evidence_index": idx,
+                "confidence": self_reported,
+            }
+        )
 
-    logger.info({
-        "record_id": record_id,
-        "step": "grounded_result",
-        "query": result.query,
-        "evidence": len(evidence),
-        "name2_kind": kind,
-        "name1": result.name1.value if result.name1 else None,
-        "name1_origin": result.name1.origin if result.name1 else None,
-        "name2": result.name2.value if result.name2 else None,
-        "name2_origin": result.name2.origin if result.name2 else None,
-        "clear_name2": result.clear_name2,
-        "confirmed": sorted(result.confirmed),
-        "dropped": result.dropped,
-    })
+    logger.info(
+        {
+            "record_id": record_id,
+            "step": "grounded_result",
+            "query": result.query,
+            "evidence": len(evidence),
+            "name2_kind": kind,
+            "name1": result.name1.value if result.name1 else None,
+            "name1_origin": result.name1.origin if result.name1 else None,
+            "name2": result.name2.value if result.name2 else None,
+            "name2_origin": result.name2.origin if result.name2 else None,
+            "clear_name2": result.clear_name2,
+            "confirmed": sorted(result.confirmed),
+            "dropped": result.dropped,
+        }
+    )
     return result

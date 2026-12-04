@@ -38,9 +38,16 @@ from tests.conftest import seed
 
 def _pp(**fields):
     base = dict(
-        name1=None, name2=None, name3=None, name4=None, name5=None,
-        contact=None, email=None,
-        street1=None, street2=None, street3=None,
+        name1=None,
+        name2=None,
+        name3=None,
+        name4=None,
+        name5=None,
+        contact=None,
+        email=None,
+        street1=None,
+        street2=None,
+        street3=None,
     )
     base.update(fields)
     return preprocess_record(**base)
@@ -158,10 +165,13 @@ class TestFinaliseCanonicalisesWhatCameFromAStreet:
         )
         assert r["name2_enriched"] == "Armaments Research Center"
 
-    @pytest.mark.parametrize("value", [
-        "Department of Chemistry",   # already canonical
-        "Office of the Director",    # no unit word the canonicaliser rewrites
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Department of Chemistry",  # already canonical
+            "Office of the Director",  # no unit word the canonicaliser rewrites
+        ],
+    )
     def test_a_street_sourced_value_with_nothing_to_fix_is_untouched(self, value):
         r = _finalised(
             {"name1": "Stanford University", "name2": None},
@@ -192,13 +202,16 @@ class TestAnAdminDeskHasNoDepartmentOfForm:
     a department slot passed straight through it.
     """
 
-    @pytest.mark.parametrize("value", [
-        "Accounts Payable Dept",
-        "Purchasing Dept",
-        "Receiving Dept",
-        "Billing Dept",
-        "Shipping Department",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Accounts Payable Dept",
+            "Purchasing Dept",
+            "Receiving Dept",
+            "Billing Dept",
+            "Shipping Department",
+        ],
+    )
     def test_a_desk_is_never_reworded_into_department_of(self, value):
         r = _finalised(
             {"name1": "Acme Corp", "name2": value},
@@ -216,6 +229,7 @@ class TestAnAdminDeskHasNoDepartmentOfForm:
 
 
 # ── UC 6: the accounts-payable desk is called "Accounts Payable" ────────────
+
 
 def _post_checked(inputs, enriched):
     """Run the settled name block through `_name_post_checks` alone."""
@@ -260,13 +274,16 @@ class TestFinaliseNormalisesEveryAPReference:
     ("Accounts Payable Department" → "Department of Accounts Payable").
     """
 
-    @pytest.mark.parametrize("value", [
-        "Accounts Payable Dept",
-        "Accounts Payable Department",
-        "Accts Payable Dept",
-        "A/P Dept",
-        "Accounts Payable Office",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Accounts Payable Dept",
+            "Accounts Payable Department",
+            "Accts Payable Dept",
+            "A/P Dept",
+            "Accounts Payable Office",
+        ],
+    )
     def test_every_spelling_ships_as_the_desk(self, value):
         r = _finalised(
             {"name1": "Acme Corp", "name2": value},

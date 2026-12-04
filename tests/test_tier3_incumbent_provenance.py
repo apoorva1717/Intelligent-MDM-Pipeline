@@ -40,9 +40,13 @@ GLEIF_NAME = "Merck Sharp & Dohme Corp."
 
 
 def _result(**originals):
-    return _init_result(EnrichmentRecord(
-        record_id="13342217", country="US", **originals,
-    ))
+    return _init_result(
+        EnrichmentRecord(
+            record_id="13342217",
+            country="US",
+            **originals,
+        )
+    )
 
 
 def _with_registry_name(name=GLEIF_NAME, **originals):
@@ -58,17 +62,25 @@ def _with_registry_name(name=GLEIF_NAME, **originals):
 
 
 class TestIdenticalSuggestionIsDeclined:
-    @pytest.mark.parametrize("suggestion", [
-        GLEIF_NAME,                      # byte-identical
-        "merck sharp & dohme corp.",     # case only
-        "Merck  Sharp  &  Dohme  Corp.",  # whitespace runs only
-        "  Merck Sharp & Dohme Corp.  ",  # surrounding space
-    ])
+    @pytest.mark.parametrize(
+        "suggestion",
+        [
+            GLEIF_NAME,  # byte-identical
+            "merck sharp & dohme corp.",  # case only
+            "Merck  Sharp  &  Dohme  Corp.",  # whitespace runs only
+            "  Merck Sharp & Dohme Corp.  ",  # surrounding space
+        ],
+    )
     def test_registry_name_and_producer_both_survive(self, suggestion):
         result = _with_registry_name(name1="MERCK SHARP & DOHME CORP.")
-        _apply_tier3(result, Tier3Result(
-            success=True, name1_suggestion=suggestion, confidence="medium",
-        ))
+        _apply_tier3(
+            result,
+            Tier3Result(
+                success=True,
+                name1_suggestion=suggestion,
+                confidence="medium",
+            ),
+        )
         assert result["name1_enriched"] == GLEIF_NAME
         assert "name1" not in result["_ev_tier3_wrote"]
 
@@ -77,31 +89,49 @@ class TestIdenticalSuggestionIsDeclined:
         # equal to the REGISTRY spelling is the one that must be declined —
         # comparing against the input would miss it.
         result = _with_registry_name(name1="MSD Corp")
-        _apply_tier3(result, Tier3Result(
-            success=True, name1_suggestion=GLEIF_NAME, confidence="medium",
-        ))
+        _apply_tier3(
+            result,
+            Tier3Result(
+                success=True,
+                name1_suggestion=GLEIF_NAME,
+                confidence="medium",
+            ),
+        )
         assert result["name1_enriched"] == GLEIF_NAME
         assert "name1" not in result["_ev_tier3_wrote"]
 
     def test_empty_slot_falls_back_to_the_input(self):
         result = _result(name1=GLEIF_NAME)
-        _apply_tier3(result, Tier3Result(
-            success=True, name1_suggestion=GLEIF_NAME, confidence="medium",
-        ))
+        _apply_tier3(
+            result,
+            Tier3Result(
+                success=True,
+                name1_suggestion=GLEIF_NAME,
+                confidence="medium",
+            ),
+        )
         assert "name1" not in result["_ev_tier3_wrote"]
 
 
 class TestARealEditStillWrites:
-    @pytest.mark.parametrize("suggestion", [
-        "Merck Sharp & Dohme Corp",       # the period IS a difference
-        "Merck Sharp and Dohme Corp.",    # spelled-out connector
-        "Merck Sharp & Dohme LLC",        # different legal form
-    ])
+    @pytest.mark.parametrize(
+        "suggestion",
+        [
+            "Merck Sharp & Dohme Corp",  # the period IS a difference
+            "Merck Sharp and Dohme Corp.",  # spelled-out connector
+            "Merck Sharp & Dohme LLC",  # different legal form
+        ],
+    )
     def test_changed_value_is_written_and_attributed(self, suggestion):
         result = _with_registry_name(name1=GLEIF_NAME)
-        _apply_tier3(result, Tier3Result(
-            success=True, name1_suggestion=suggestion, confidence="medium",
-        ))
+        _apply_tier3(
+            result,
+            Tier3Result(
+                success=True,
+                name1_suggestion=suggestion,
+                confidence="medium",
+            ),
+        )
         # Whether the name gate allows it is its own question; what matters
         # here is that the guard did not silently swallow a real edit.
         assert result["name1_enriched"] != GLEIF_NAME or (
@@ -113,12 +143,15 @@ class TestDepartmentSlotsAreUnaffected:
     def test_matching_name1_does_not_block_a_department_suggestion(self):
         # The guard declines ONE write. Name 2..N are a separate question.
         result = _with_registry_name(name1=GLEIF_NAME, name2="Biochem")
-        _apply_tier3(result, Tier3Result(
-            success=True,
-            name1_suggestion=GLEIF_NAME,
-            name2_suggestion="Department of Biochemistry",
-            confidence="medium",
-        ))
+        _apply_tier3(
+            result,
+            Tier3Result(
+                success=True,
+                name1_suggestion=GLEIF_NAME,
+                name2_suggestion="Department of Biochemistry",
+                confidence="medium",
+            ),
+        )
         assert "name1" not in result["_ev_tier3_wrote"]
         assert result["name2_enriched"] == "Department of Biochemistry"
         assert "name2" in result["_ev_tier3_wrote"]

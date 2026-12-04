@@ -53,7 +53,14 @@ from utils.cache import DiskCache, llm_disk_key
 from vat.cache_guard import WriteFailures
 from vat.rate_limit import estimate_tokens, limiter_for, retry_after
 from vat.costs import (
-    DEFAULT_DEPLOYMENT, TOTAL, ZERO_PRICE, DeploymentPrice, PriceTable, PriceTableError, call_lines, raw_counts,
+    DEFAULT_DEPLOYMENT,
+    TOTAL,
+    ZERO_PRICE,
+    DeploymentPrice,
+    PriceTable,
+    PriceTableError,
+    call_lines,
+    raw_counts,
 )
 
 logger = logging.getLogger(__name__)
@@ -141,7 +148,10 @@ def _cached_tokens(details: Any, where: str) -> int:
     if cached is None:
         if not _CACHED_COUNT_MISSING_LOGGED:
             _CACHED_COUNT_MISSING_LOGGED = True
-            logger.warning("API usage has no %s.cached_tokens; its input is priced at the full input rate", where)
+            logger.warning(
+                "API usage has no %s.cached_tokens; its input is priced at the full input rate",
+                where,
+            )
         return 0
     return int(cached)
 
@@ -154,14 +164,20 @@ def chat_usage(response: Any) -> dict[str, Any]:
         "cached_tokens": _cached_tokens(u.get("prompt_tokens_details"), "prompt_tokens_details"),
         "output_tokens": u.get("completion_tokens", 0),
         "reasoning_tokens": (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0),
-        "tool_calls": 0, "search_calls": 0, "other_tool_calls": 0,
+        "tool_calls": 0,
+        "search_calls": 0,
+        "other_tool_calls": 0,
     }
 
 
 def response_usage(response: Any) -> dict[str, Any]:
     """The usage fields of a Responses API answer, and its tool calls."""
     u = response.usage.model_dump() if getattr(response, "usage", None) else {}
-    calls = [o for o in getattr(response, "output", None) or [] if getattr(o, "type", "") == "web_search_call"]
+    calls = [
+        o
+        for o in getattr(response, "output", None) or []
+        if getattr(o, "type", "") == "web_search_call"
+    ]
     actions = [getattr(c, "action", None) for c in calls]
     kinds = [getattr(a, "type", None) for a in actions]
     incomplete = getattr(response, "incomplete_details", None)
@@ -174,14 +190,18 @@ def response_usage(response: Any) -> dict[str, Any]:
         "tool_calls": len(calls),
         "search_calls": sum(k == "search" for k in kinds),
         "other_tool_calls": sum(k != "search" for k in kinds),
-        "queries": [getattr(a, "query", None) for a in actions if getattr(a, "type", None) == "search"],
+        "queries": [
+            getattr(a, "query", None) for a in actions if getattr(a, "type", None) == "search"
+        ],
         "api_status": getattr(response, "status", None),
         "incomplete_reason": getattr(incomplete, "reason", None) if incomplete else None,
     }
 
 
 def _status(exc: BaseException) -> int | None:
-    return getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    return getattr(exc, "status_code", None) or getattr(
+        getattr(exc, "response", None), "status_code", None
+    )
 
 
 def _retryable(exc: BaseException) -> bool:
@@ -195,14 +215,23 @@ class CostMeter:
     by the table (``vat/costs.py``): the stop limit is checked against
     ``Total_USD``, never tokens alone."""
 
-    def __init__(self, table: PriceTable | None = None, *, deployment: str | None = None,
-                 budget: float = 0.0, price: DeploymentPrice | None = None) -> None:
+    def __init__(
+        self,
+        table: PriceTable | None = None,
+        *,
+        deployment: str | None = None,
+        budget: float = 0.0,
+        price: DeploymentPrice | None = None,
+    ) -> None:
         """No *table*: everything is free (tests). *price*: the deployment's
         price instead of the table's (MOCK_EXTERNAL_CALLS)."""
-        self.table = table or PriceTable(deployments={}, web_search_per_call=0.0, page_open_per_call=0.0,
-                                         serpapi_per_query=0.0)
+        self.table = table or PriceTable(
+            deployments={}, web_search_per_call=0.0, page_open_per_call=0.0, serpapi_per_query=0.0
+        )
         self.deployment = deployment or DEFAULT_DEPLOYMENT
-        self.price = price or (self.table.deployment(self.deployment) if table is not None else ZERO_PRICE)
+        self.price = price or (
+            self.table.deployment(self.deployment) if table is not None else ZERO_PRICE
+        )
         self.budget = budget
         self.spent = 0.0
         self._stop_logged = False
@@ -227,8 +256,9 @@ class CostMeter:
         """This meter's price for its deployment, for :func:`vat.costs.sum_lines`."""
         return {self.deployment: self.price}
 
-    def counts(self, usage: dict[str, Any], *, label: str | None = None,
-               cache_hit: bool | None = None) -> dict[str, Any]:
+    def counts(
+        self, usage: dict[str, Any], *, label: str | None = None, cache_hit: bool | None = None
+    ) -> dict[str, Any]:
         """One API response's raw counts (``vat.costs.raw_counts``), on this
         meter's deployment unless the usage names one."""
         return raw_counts(usage, deployment=self.deployment, label=label, cache_hit=cache_hit)
@@ -253,8 +283,12 @@ class CostMeter:
         stop = self.budget > 0 and self.spent >= self.budget
         if stop and not self._stop_logged:
             self._stop_logged = True
-            logger.warning("VAT run stop limit reached: %.4f USD spent of %.2f (tokens + search calls); "
-                           "no further model calls this run", self.spent, self.budget)
+            logger.warning(
+                "VAT run stop limit reached: %.4f USD spent of %.2f (tokens + search calls); "
+                "no further model calls this run",
+                self.spent,
+                self.budget,
+            )
         return stop
 
 
@@ -273,8 +307,12 @@ class VatLLM:
     """JSON completions through *store*. ``complete`` is injectable for tests."""
 
     def __init__(
-        self, store: DiskCache, *, complete: Complete | None = None,
-        search: Search | None = None, write_failures: WriteFailures | None = None,
+        self,
+        store: DiskCache,
+        *,
+        complete: Complete | None = None,
+        search: Search | None = None,
+        write_failures: WriteFailures | None = None,
     ) -> None:
         self._store = store
         self.write_failures = write_failures or WriteFailures()
@@ -295,7 +333,10 @@ class VatLLM:
         sent = _temperature()
         try:
             return await call_openai(
-                system, user, max_tokens=max_tokens, client=self._client,
+                system,
+                user,
+                max_tokens=max_tokens,
+                client=self._client,
                 temperature=sent,
             )
         except RuntimeError as exc:
@@ -310,15 +351,25 @@ class VatLLM:
                 logger.warning(
                     "Model %s rejected temperature=%s (%s). VAT lookups now use the "
                     "model's default temperature for this process; their answers are "
-                    "not reproducible run to run.", llm_model(), LLM_TEMPERATURE, cause,
+                    "not reproducible run to run.",
+                    llm_model(),
+                    LLM_TEMPERATURE,
+                    cause,
                 )
             return await call_openai(
-                system, user, max_tokens=max_tokens, client=self._client,
+                system,
+                user,
+                max_tokens=max_tokens,
+                client=self._client,
                 temperature=None,
             )
 
     def _key(
-        self, system: str, user: str, max_tokens: int, temperature: float | None,
+        self,
+        system: str,
+        user: str,
+        max_tokens: int,
+        temperature: float | None,
     ) -> str:
         return llm_disk_key(
             deployment=llm_model(),
@@ -334,7 +385,11 @@ class VatLLM:
         )
 
     async def extract_json(
-        self, system: str, user: str, *, max_tokens: int = 800,
+        self,
+        system: str,
+        user: str,
+        *,
+        max_tokens: int = 800,
     ) -> dict[str, Any]:
         """The model's JSON answer. Raises ``LLMUnavailableFrozen`` on a frozen
         miss, ``RuntimeError`` / ``ValueError`` when the model fails."""
@@ -368,49 +423,77 @@ class VatLLM:
             # Filed under the temperature actually sent, which the call
             # above may just have dropped.
             key = self._key(system, user, max_tokens, _temperature())
-            self.write_failures.set_checked(self._store, key, {
-                "response": parsed,
-                "system_head": system[:160],
-                "user_head": user[:400],
-            })
+            self.write_failures.set_checked(
+                self._store,
+                key,
+                {
+                    "response": parsed,
+                    "system_head": system[:160],
+                    "user_head": user[:400],
+                },
+            )
             self.last_fetched_at = self._store.fetched_at(key)
             return parsed
         raise ValueError("LLM JSON extraction failed after retries")  # pragma: no cover
 
     async def _default_search(
-        self, system: str, user: str, effort: str, limits: "SearchLimits | None" = None,
+        self,
+        system: str,
+        user: str,
+        effort: str,
+        limits: "SearchLimits | None" = None,
     ) -> tuple[str, list[str], dict[str, Any]]:
         if self._client is None:
             self._client = get_openai_client()
         if llm_provider() == ANTHROPIC:
             # web_search + web_fetch server tools (llm/anthropic_client.py).
             from llm import anthropic_client
+
             try:
                 return await anthropic_client.web_search(
-                    self._client, system, user, effort,
+                    self._client,
+                    system,
+                    user,
+                    effort,
                     max_uses=limits.max_searches if limits else None,
                     max_fetches=limits.max_opens if limits else None,
-                    max_tokens=limits.max_output_tokens if limits else None, with_usage=True)
+                    max_tokens=limits.max_output_tokens if limits else None,
+                    with_usage=True,
+                )
             except Exception as e:
                 raise RuntimeError(f"Anthropic web search call failed: {e}") from e
-        kwargs: dict[str, Any] = dict(tools=[{"type": "web_search"}],
-                                      include=["web_search_call.action.sources"])
+        kwargs: dict[str, Any] = dict(
+            tools=[{"type": "web_search"}], include=["web_search_call.action.sources"]
+        )
         if limits is not None:
             # max_tool_calls: the API refuses a further web_search call (a
             # search or a page open) and the model has to answer with what
             # it has.
-            kwargs.update(max_output_tokens=limits.max_output_tokens,
-                          prompt_cache_key=limits.cache_key)
+            kwargs.update(
+                max_output_tokens=limits.max_output_tokens, prompt_cache_key=limits.cache_key
+            )
             if limits.max_searches:
                 kwargs["max_tool_calls"] = limits.max_searches + limits.max_opens
             else:
                 kwargs.pop("tools"), kwargs.pop("include")
             if limits.schema:
-                kwargs["text"] = {"format": {"type": "json_schema", "name": "vat_lookup",
-                                             "schema": limits.schema, "strict": True}}
+                kwargs["text"] = {
+                    "format": {
+                        "type": "json_schema",
+                        "name": "vat_lookup",
+                        "schema": limits.schema,
+                        "strict": True,
+                    }
+                }
         deployment = limits.model if limits is not None and limits.model else llm_model()
         responses = self._client.with_options(timeout=WEB_SEARCH_TIMEOUT, max_retries=0).responses
-        create = dict(model=deployment, instructions=system, input=user, reasoning={"effort": effort}, **kwargs)
+        create = dict(
+            model=deployment,
+            instructions=system,
+            input=user,
+            reasoning={"effort": effort},
+            **kwargs,
+        )
         raw_api = getattr(responses, "with_raw_response", None)
         if raw_api is not None:
             # The raw response carries Azure's x-ratelimit-* headers: the
@@ -422,15 +505,21 @@ class VatLLM:
             response = await responses.create(**create)
         return response.output_text or "", visited_urls(response.output), response_usage(response)
 
-    def _search_key(self, system: str, user: str, effort: str,
-                    limits: "SearchLimits | None" = None) -> str:
+    def _search_key(
+        self, system: str, user: str, effort: str, limits: "SearchLimits | None" = None
+    ) -> str:
         tag = f"[responses web_search reasoning={effort}]"
         if limits is not None:
             # "2" as before page opens had their own cap, so those recordings replay.
-            calls = (f"{limits.max_searches}+{limits.max_opens}" if limits.max_opens
-                     else str(limits.max_searches))
-            tag = (f"[responses web_search reasoning={effort} max_tool_calls={calls} "
-                   f"max_output_tokens={limits.max_output_tokens} schema={bool(limits.schema)}]")
+            calls = (
+                f"{limits.max_searches}+{limits.max_opens}"
+                if limits.max_opens
+                else str(limits.max_searches)
+            )
+            tag = (
+                f"[responses web_search reasoning={effort} max_tool_calls={calls} "
+                f"max_output_tokens={limits.max_output_tokens} schema={bool(limits.schema)}]"
+            )
             fields = tuple((limits.schema or {}).get("required") or ())
             if fields and fields != _ANSWER_FIELDS:
                 # Another answer shape is another call ("schema=True" alone
@@ -448,7 +537,11 @@ class VatLLM:
         )
 
     async def search_json(
-        self, system: str, user: str, *, reasoning_effort: str,
+        self,
+        system: str,
+        user: str,
+        *,
+        reasoning_effort: str,
     ) -> tuple[dict[str, Any], list[str]]:
         """``(the model's JSON answer, the URLs its search visited)``; see
         :meth:`search`."""
@@ -463,10 +556,14 @@ class VatLLM:
         if asked is not None:
             return min(asked, MAX_BACKOFF)
         base = limits.retry_backoff if limits is not None else 0.0
-        return min(base * 2 ** attempt, MAX_BACKOFF) * random.uniform(0.8, 1.2)
+        return min(base * 2**attempt, MAX_BACKOFF) * random.uniform(0.8, 1.2)
 
     async def search(
-        self, system: str, user: str, *, reasoning_effort: str,
+        self,
+        system: str,
+        user: str,
+        *,
+        reasoning_effort: str,
         limits: "SearchLimits | None" = None,
     ) -> "SearchAnswer":
         """One web-search call: the model's JSON answer, the URLs its search
@@ -486,31 +583,51 @@ class VatLLM:
         if isinstance(recorded, dict) and "response" in recorded:
             self.cache_hits += 1
             self.last_fetched_at = self._store.fetched_at(key)
-            return SearchAnswer(recorded["response"], list(recorded.get("visited_urls") or []),
-                                dict(recorded.get("usage") or {}), from_cache=True)
+            return SearchAnswer(
+                recorded["response"],
+                list(recorded.get("visited_urls") or []),
+                dict(recorded.get("usage") or {}),
+                from_cache=True,
+            )
         if self._store.replay_only:
             raise LLMUnavailableFrozen("no recorded web search for this prompt")
 
         search = self._search or self._default_search
         attempts = 1 + max(0, limits.max_retries) if limits is not None else 1
         limiter = limiter_for(limits.model if limits is not None and limits.model else llm_model())
-        reserved = estimate_tokens(system, user, limits.max_output_tokens if limits else 0,
-                                   limits.max_searches if limits else 0)
+        reserved = estimate_tokens(
+            system,
+            user,
+            limits.max_output_tokens if limits else 0,
+            limits.max_searches if limits else 0,
+        )
         started = time.perf_counter()
         queued = backoff_total = slept = 0.0
         for attempt in range(attempts):
             queued += await limiter.acquire(reserved)
             self.network_calls += 1
             try:
-                out = await (search(system, user, reasoning_effort, limits)
-                             if search == self._default_search else search(system, user, reasoning_effort))
+                out = await (
+                    search(system, user, reasoning_effort, limits)
+                    if search == self._default_search
+                    else search(system, user, reasoning_effort)
+                )
                 break
             except Exception as e:  # noqa: BLE001
                 limiter.settle(reserved, 0)
                 wait = self._backoff(e, limits, attempt)
-                if attempt + 1 < attempts and _retryable(e) and backoff_total + wait <= MAX_RETRY_WAIT:
-                    logger.warning("VAT web search got %s; retry %d of %d in %.0fs", _status(e),
-                                   attempt + 1, attempts - 1, wait)
+                if (
+                    attempt + 1 < attempts
+                    and _retryable(e)
+                    and backoff_total + wait <= MAX_RETRY_WAIT
+                ):
+                    logger.warning(
+                        "VAT web search got %s; retry %d of %d in %.0fs",
+                        _status(e),
+                        attempt + 1,
+                        attempts - 1,
+                        wait,
+                    )
                     backoff_total += wait
                     if _status(e) == 429:
                         limiter.pause(wait)  # every caller of the deployment waits (in acquire)
@@ -523,8 +640,12 @@ class VatLLM:
                 raise RuntimeError(f"web search call failed: {e}") from e
         raw, visited = out[0] or "", out[1]
         usage = dict(out[2]) if len(out) > 2 and out[2] else {}
-        limiter.settle(reserved, (usage.get("input_tokens") or 0) + (usage.get("output_tokens") or 0)
-                       if usage.get("input_tokens") is not None else None)
+        limiter.settle(
+            reserved,
+            (usage.get("input_tokens") or 0) + (usage.get("output_tokens") or 0)
+            if usage.get("input_tokens") is not None
+            else None,
+        )
         usage["seconds"] = round(time.perf_counter() - started, 2)
         usage["http_retries"] = attempt
         if queued or slept:
@@ -538,13 +659,17 @@ class VatLLM:
             raise MalformedOutput(f"LLM returned invalid JSON: {raw[:200]}", usage) from None
         if not isinstance(parsed, dict):
             raise MalformedOutput(f"LLM returned JSON that is not an object: {raw[:200]}", usage)
-        self.write_failures.set_checked(self._store, key, {
-            "response": parsed,
-            "visited_urls": visited,
-            "usage": usage,
-            "system_head": system[:160],
-            "user_head": user[:400],
-        })
+        self.write_failures.set_checked(
+            self._store,
+            key,
+            {
+                "response": parsed,
+                "visited_urls": visited,
+                "usage": usage,
+                "system_head": system[:160],
+                "user_head": user[:400],
+            },
+        )
         self.last_fetched_at = self._store.fetched_at(key)
         return SearchAnswer(parsed, visited, usage)
 
@@ -568,7 +693,8 @@ def visited_urls(output: Any) -> list[str]:
             continue
         action = d.get("action") or {}
         candidates = [action.get("url")] + [
-            s.get("url") for s in action.get("sources") or [] if isinstance(s, dict)]
+            s.get("url") for s in action.get("sources") or [] if isinstance(s, dict)
+        ]
         for url in candidates:
             if url and url not in urls:
                 urls.append(url)

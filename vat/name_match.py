@@ -52,19 +52,30 @@ NOT_AVAILABLE = "NOT_AVAILABLE"
 FUZZY_THRESHOLD = 88.0
 
 # ── Rules (VAT_Flags: "NAME_MATCH:<rule>") ───────────────────────────────────
-EXACT = "EXACT"                      # Name alone, same token set
+EXACT = "EXACT"  # Name alone, same token set
 EXACT_WITH_NAME_2_4 = "EXACT_WITH_NAME_2_4"  # Name + Name 2–4 joined, same token set
-TOKEN_SUBSET = "TOKEN_SUBSET"        # one side's tokens ⊆ the other's
-FUZZY = "FUZZY"                      # token_sort_ratio ≥ FUZZY_THRESHOLD
-NO_MATCH = "NO_MATCH"                # MISMATCH
-VIES_NOT_VALID = "VIES_NOT_VALID"    # NOT_AVAILABLE: VIES status not VALID
-NOT_DISCLOSED = "NOT_DISCLOSED"      # NOT_AVAILABLE: VIES returned "---"
-NO_INPUT_NAME = "NO_INPUT_NAME"      # NOT_AVAILABLE: Name … Name 4 all blank
+TOKEN_SUBSET = "TOKEN_SUBSET"  # one side's tokens ⊆ the other's
+FUZZY = "FUZZY"  # token_sort_ratio ≥ FUZZY_THRESHOLD
+NO_MATCH = "NO_MATCH"  # MISMATCH
+VIES_NOT_VALID = "VIES_NOT_VALID"  # NOT_AVAILABLE: VIES status not VALID
+NOT_DISCLOSED = "NOT_DISCLOSED"  # NOT_AVAILABLE: VIES returned "---"
+NO_INPUT_NAME = "NO_INPUT_NAME"  # NOT_AVAILABLE: Name … Name 4 all blank
 
 #: EU legal forms in neither shared list (lowercase, single token after step 3).
-_EXTRA_LEGAL_FORMS = frozenset({
-    "sca", "scs", "sl", "slu", "sau", "ug", "eg", "bvba", "sprl", "sro",
-})
+_EXTRA_LEGAL_FORMS = frozenset(
+    {
+        "sca",
+        "scs",
+        "sl",
+        "slu",
+        "sau",
+        "ug",
+        "eg",
+        "bvba",
+        "sprl",
+        "sro",
+    }
+)
 
 _LEGAL_TOKENS: frozenset[str] = frozenset(
     _LEGAL_FORM_TOKENS
@@ -72,9 +83,17 @@ _LEGAL_TOKENS: frozenset[str] = frozenset(
     | _EXTRA_LEGAL_FORMS
 )
 
-_TRANSLITERATE = str.maketrans({
-    "ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss",
-})
+_TRANSLITERATE = str.maketrans(
+    {
+        "ä": "ae",
+        "ö": "oe",
+        "ü": "ue",
+        "Ä": "Ae",
+        "Ö": "Oe",
+        "Ü": "Ue",
+        "ß": "ss",
+    }
+)
 
 
 @dataclass(frozen=True)

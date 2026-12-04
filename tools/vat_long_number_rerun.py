@@ -50,11 +50,32 @@ NAME_FIELDS = ("Name", "Name 2", "Name 3", "Name 4")
 RANK = {"Not found": 0, "Conflict": 1, "Review": 2, "Auto-accept": 3}
 SHEET = "Long-number rerun"
 REVIEW_SHEET_COLUMNS = [
-    "Action", "Sheet", "Customer", "Name", "Name 2", "Name 3", "Name 4", "City", "Customer_Type",
-    "Old search name", "New search name",
-    "Old decision", "Old number", "Old found name", "Old Not_Found_Reason",
-    "New decision", "New number", "New found name", "New Name_Check", "New Address_Check", "New Issue_Flags",
-    "New Not_Found_Reason", "New source URL", "New evidence", "New why", "Cost USD",
+    "Action",
+    "Sheet",
+    "Customer",
+    "Name",
+    "Name 2",
+    "Name 3",
+    "Name 4",
+    "City",
+    "Customer_Type",
+    "Old search name",
+    "New search name",
+    "Old decision",
+    "Old number",
+    "Old found name",
+    "Old Not_Found_Reason",
+    "New decision",
+    "New number",
+    "New found name",
+    "New Name_Check",
+    "New Address_Check",
+    "New Issue_Flags",
+    "New Not_Found_Reason",
+    "New source URL",
+    "New evidence",
+    "New why",
+    "Cost USD",
 ]
 
 
@@ -66,7 +87,9 @@ def changed(rows: list[dict[str, Any]]) -> list[tuple[int, str, str]]:
     out = []
     for i, r in enumerate(rows):
         names = [r.get(k) for k in NAME_FIELDS]
-        if r["_sheet"].endswith("Auto-accept") or not new_re.search(" ".join(str(n) for n in names if n)):
+        if r["_sheet"].endswith("Auto-accept") or not new_re.search(
+            " ".join(str(n) for n in names if n)
+        ):
             continue
         try:
             np._LONG_NUMBER_RE = never
@@ -87,7 +110,9 @@ def new_columns(result: Any, inp: Any, row: dict[str, Any]) -> dict[str, Any]:
     from vat.review_columns import review_columns
 
     cols = dict(result.columns())
-    cols.update(review_columns(result, " ".join(n for n in inp.names if n), inp.postal_code, inp.city))
+    cols.update(
+        review_columns(result, " ".join(n for n in inp.names if n), inp.postal_code, inp.city)
+    )
     cols.update(cost_columns((result.usage or {}).get("costs")))
     fmt = assess_format(row.get("VAT Registration No."), row.get("Country/Region Key"))
     cols[FOUND_VS_SAP] = vs_sap(result.value, fmt.normalized, inp.country)
@@ -119,14 +144,33 @@ def write(rows, picks, results, inputs, decisions) -> dict[str, Any]:
     for (i, old_s, new_s), res, inp, (action, cols) in zip(picks, results, inputs, decisions):
         row = rows[i]
         title, r = row["_sheet"], row["_row"]
-        review.append([action, title, row.get("Customer"), *[row.get(k) for k in NAME_FIELDS], row.get("City"),
-                       row.get("Customer_Type"), old_s, new_s,
-                       row.get("VAT_Decision"), row.get("VAT_Proposed"), row.get("Found_Name"),
-                       row.get("Not_Found_Reason"),
-                       cols.get("VAT_Decision"), cols.get("VAT_Proposed"), cols.get("Found_Name"),
-                       cols.get("Name_Check"), cols.get("Address_Check"), cols.get("Issue_Flags"),
-                       cols.get("Not_Found_Reason"), cols.get("VAT_Found_Source_URL"),
-                       cols.get("VAT_Found_Evidence"), cols.get("VAT_Why"), cols.get("VAT_Found_Total_USD")])
+        review.append(
+            [
+                action,
+                title,
+                row.get("Customer"),
+                *[row.get(k) for k in NAME_FIELDS],
+                row.get("City"),
+                row.get("Customer_Type"),
+                old_s,
+                new_s,
+                row.get("VAT_Decision"),
+                row.get("VAT_Proposed"),
+                row.get("Found_Name"),
+                row.get("Not_Found_Reason"),
+                cols.get("VAT_Decision"),
+                cols.get("VAT_Proposed"),
+                cols.get("Found_Name"),
+                cols.get("Name_Check"),
+                cols.get("Address_Check"),
+                cols.get("Issue_Flags"),
+                cols.get("Not_Found_Reason"),
+                cols.get("VAT_Found_Source_URL"),
+                cols.get("VAT_Found_Evidence"),
+                cols.get("VAT_Why"),
+                cols.get("VAT_Found_Total_USD"),
+            ]
+        )
         if action != "replaced":
             continue
         ws, h = wb[title], headers[title]
@@ -153,8 +197,12 @@ def write(rows, picks, results, inputs, decisions) -> dict[str, Any]:
     src = wb.worksheets[0].cell(row=1, column=1)
     for j in range(len(REVIEW_SHEET_COLUMNS)):
         cell = ws.cell(row=1, column=j + 1)
-        cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill), copy(src.alignment),
-                                                             copy(src.border))
+        cell.font, cell.fill, cell.alignment, cell.border = (
+            copy(src.font),
+            copy(src.fill),
+            copy(src.alignment),
+            copy(src.border),
+        )
     for line in sorted(review, key=lambda x: (x[0] != "replaced", str(x[3]))):
         ws.append(line)
     ws.freeze_panes = "A2"
@@ -163,21 +211,29 @@ def write(rows, picks, results, inputs, decisions) -> dict[str, Any]:
         if w.auto_filter.ref and w.title != SHEET:
             w.auto_filter.ref = w.dimensions
     wb.save(OUT)
-    return {"moved": {f"{a} -> {b}": n for (a, b), n in moved.items()},
-            "sheets": {w.title: w.max_row - 1 for w in wb.worksheets}}
+    return {
+        "moved": {f"{a} -> {b}": n for (a, b), n in moved.items()},
+        "sheets": {w.title: w.max_row - 1 for w in wb.worksheets},
+    }
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("mode", choices=("list", "run"))
-    ap.add_argument("--budget", type=float, default=0.0, help="Cost cap in USD (VAT_WEB_BUDGET_USD).")
+    ap.add_argument(
+        "--budget", type=float, default=0.0, help="Cost cap in USD (VAT_WEB_BUDGET_USD)."
+    )
     ap.add_argument("--cache-dir", default=r"C:\vatc\ln")
     args = ap.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
     rows = _read(INPUT)
     picks = changed(rows)
-    print(f"Rows to rerun: {len(picks)}; by decision {dict(Counter(rows[i]['VAT_Decision'] for i, _, _ in picks))}")
+    print(
+        f"Rows to rerun: {len(picks)}; by decision {dict(Counter(rows[i]['VAT_Decision'] for i, _, _ in picks))}"
+    )
     if args.mode == "list":
         for i, o, n in picks:
             print(f"  {rows[i]['VAT_Decision']}: {o}  =>  {n}")
@@ -193,8 +249,12 @@ def main() -> int:
     from vat.vies_client import VIESClient
 
     inputs = lookup_inputs([rows[i] for i, _, _ in picks])
-    settings = replace(get_settings(), vat_web_budget_usd=args.budget, vat_vies_in_lookup=False,
-                       vat_web_query_mode="hybrid")
+    settings = replace(
+        get_settings(),
+        vat_web_budget_usd=args.budget,
+        vat_vies_in_lookup=False,
+        vat_web_query_mode="hybrid",
+    )
     engine = WebSearchLookup(settings, VIESClient(settings))
     before = costs.ledger_total()
     started = datetime.now(timezone.utc).astimezone()
@@ -207,7 +267,10 @@ def main() -> int:
             await engine.aclose()
 
     results = asyncio.run(run())
-    results = [reject_invalid_number(r, inp.country) if r is not None else r for r, inp in zip(results, inputs)]
+    results = [
+        reject_invalid_number(r, inp.country) if r is not None else r
+        for r, inp in zip(results, inputs)
+    ]
     if settings.vat_reject_other_name_other_town:
         results = [reject_other_name_other_town(r) if r is not None else r for r in results]
 
@@ -229,15 +292,27 @@ def main() -> int:
             decisions.append(("kept old: not better", cols))
 
     run_c = costs.run_costs(engine.usage_log, engine.meter.table, engine.meter.overrides)
-    costs.append_ledger(costs.ledger_row(run_c, run_id=f"{started:%Y%m%dT%H%M%S}_longnum_rerun",
-                                         timestamp=started.isoformat(timespec="seconds"), step="LONGNUM rerun",
-                                         input_file=INPUT.name, engine="llm_web/hybrid"))
+    costs.append_ledger(
+        costs.ledger_row(
+            run_c,
+            run_id=f"{started:%Y%m%dT%H%M%S}_longnum_rerun",
+            timestamp=started.isoformat(timespec="seconds"),
+            step="LONGNUM rerun",
+            input_file=INPUT.name,
+            engine="llm_web/hybrid",
+        )
+    )
     (_ROOT / "logs" / "vat_longnum_rerun_usage.json").write_text(
-        json.dumps(engine.usage_log, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
-    print(f"Ledger after: {costs.ledger_total():.4f} USD (this run {run_c['New_Spend_USD']:.4f}); "
-          f"calls by deployment {run_c.get('calls_by_deployment')}")
+        json.dumps(engine.usage_log, indent=1, ensure_ascii=False, default=str), encoding="utf-8"
+    )
+    print(
+        f"Ledger after: {costs.ledger_total():.4f} USD (this run {run_c['New_Spend_USD']:.4f}); "
+        f"calls by deployment {run_c.get('calls_by_deployment')}"
+    )
     print(f"Actions: {dict(Counter(a for a, _ in decisions))}")
-    print(f"Old -> new decision: {dict(Counter((rows[i]['VAT_Decision'], c.get('VAT_Decision')) for (i, _, _), (_, c) in zip(picks, decisions)))}")
+    print(
+        f"Old -> new decision: {dict(Counter((rows[i]['VAT_Decision'], c.get('VAT_Decision')) for (i, _, _), (_, c) in zip(picks, decisions)))}"
+    )
     print(f"Written: {write(rows, picks, results, inputs, decisions)}")
     print(f"Wrote {OUT}")
     return 0
@@ -253,8 +328,11 @@ def _read(path: Path) -> list[dict[str, Any]]:
             continue
         it = ws.iter_rows(values_only=True)
         headers = list(next(it))
-        out += [dict(zip(headers, r), _sheet=ws.title, _row=i) for i, r in enumerate(it, start=2)
-                if any(v is not None for v in r)]
+        out += [
+            dict(zip(headers, r), _sheet=ws.title, _row=i)
+            for i, r in enumerate(it, start=2)
+            if any(v is not None for v in r)
+        ]
     wb.close()
     return out
 

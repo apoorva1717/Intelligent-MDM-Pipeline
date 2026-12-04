@@ -50,9 +50,12 @@ class _FakeLLM:
 _ST = Settings()
 
 
-def _hit(title="Prof. Jane Smith — MIT", url="https://mit.edu/jane",
-         snippet="Jane Smith is a professor in the Department of Chemistry at "
-                 "the Massachusetts Institute of Technology."):
+def _hit(
+    title="Prof. Jane Smith — MIT",
+    url="https://mit.edu/jane",
+    snippet="Jane Smith is a professor in the Department of Chemistry at "
+    "the Massachusetts Institute of Technology.",
+):
     return SearchResult(title=title, url=url, snippet=snippet)
 
 
@@ -83,14 +86,22 @@ class TestRunPersonAffiliation:
     @pytest.mark.asyncio
     async def test_proposes_from_snippets(self):
         search = _FakeSearch([_hit()])
-        llm = _FakeLLM({
-            "institution": "Massachusetts Institute of Technology",
-            "department": "Department of Chemistry",
-            "confidence": "high",
-        })
+        llm = _FakeLLM(
+            {
+                "institution": "Massachusetts Institute of Technology",
+                "department": "Department of Chemistry",
+                "confidence": "high",
+            }
+        )
         out = await run_person_affiliation(
-            contact="Jane Smith", city="Boston", region="MA", country="US",
-            email=None, search_client=search, llm_client=llm, settings=_ST,
+            contact="Jane Smith",
+            city="Boston",
+            region="MA",
+            country="US",
+            email=None,
+            search_client=search,
+            llm_client=llm,
+            settings=_ST,
         )
         assert out.institution == "Massachusetts Institute of Technology"
         assert out.department == "Department of Chemistry"
@@ -98,22 +109,34 @@ class TestRunPersonAffiliation:
 
     @pytest.mark.asyncio
     async def test_no_results_returns_empty(self):
-        search = _FakeSearch([])           # nothing found
+        search = _FakeSearch([])  # nothing found
         llm = _FakeLLM({"institution": "Should Not Be Used"})
         out = await run_person_affiliation(
-            contact="Nobody Atall", city=None, region=None, country="US",
-            email=None, search_client=search, llm_client=llm, settings=_ST,
+            contact="Nobody Atall",
+            city=None,
+            region=None,
+            country="US",
+            email=None,
+            search_client=search,
+            llm_client=llm,
+            settings=_ST,
         )
         assert out.institution is None
-        assert llm.calls == 0              # LLM not even called without snippets
+        assert llm.calls == 0  # LLM not even called without snippets
 
     @pytest.mark.asyncio
     async def test_llm_null_institution_returns_empty(self):
         search = _FakeSearch([_hit()])
         llm = _FakeLLM({"institution": None, "confidence": "low"})
         out = await run_person_affiliation(
-            contact="Jane Smith", city="Boston", region="MA", country="US",
-            email=None, search_client=search, llm_client=llm, settings=_ST,
+            contact="Jane Smith",
+            city="Boston",
+            region="MA",
+            country="US",
+            email=None,
+            search_client=search,
+            llm_client=llm,
+            settings=_ST,
         )
         assert out.institution is None
 
@@ -122,9 +145,15 @@ class TestRunPersonAffiliation:
         class _BoomSearch:
             async def search(self, query, num_results=5, *, country=None):
                 raise RuntimeError("network down")
+
         out = await run_person_affiliation(
-            contact="Jane Smith", city="Boston", region="MA", country="US",
-            email=None, search_client=_BoomSearch(),
-            llm_client=_FakeLLM({}), settings=_ST,
+            contact="Jane Smith",
+            city="Boston",
+            region="MA",
+            country="US",
+            email=None,
+            search_client=_BoomSearch(),
+            llm_client=_FakeLLM({}),
+            settings=_ST,
         )
         assert out.institution is None

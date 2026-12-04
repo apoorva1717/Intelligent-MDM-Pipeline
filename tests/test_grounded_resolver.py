@@ -62,11 +62,11 @@ class StubLLM(MockOpenAIClient):
         lowered = user.lower()
         if GROUNDED_MARKER in user:
             return dict(self.grounded)
-        if "research unit (a lab" in lowered:            # lab resolver
+        if "research unit (a lab" in lowered:  # lab resolver
             return {"parent_department": None, "confidence": "low", "reasoning": ""}
         if "user-supplied department text:" in lowered:  # tier 2 canonical
             return {"official_name": None, "confidence": "low", "reasoning": ""}
-        if "user-supplied company name:" in lowered:     # company canonical
+        if "user-supplied company name:" in lowered:  # company canonical
             return {"official_name": None, "confidence": "low", "reasoning": ""}
         return await super().extract_json(system, user, **kwargs)
 
@@ -82,7 +82,8 @@ def _orchestrator(test_settings, mock_clients, llm: StubLLM) -> Orchestrator:
 
 async def _run(orchestrator: Orchestrator, record: EnrichmentRecord):
     response = await orchestrator.enrich_batch(
-        [record], EnrichmentOptions(max_concurrency=1),
+        [record],
+        EnrichmentOptions(max_concurrency=1),
     )
     return response.results[0]
 
@@ -91,9 +92,15 @@ class TestQueryConstruction:
     """The one SERP query, from the record's own identifying material."""
 
     def test_quotes_name1_and_reduces_name2_to_its_subject(self):
-        assert build_query(
-            "Stanford University", "Department of Chemistry", "Stanford", "CA",
-        ) == '"Stanford University" Chemistry Stanford CA'
+        assert (
+            build_query(
+                "Stanford University",
+                "Department of Chemistry",
+                "Stanford",
+                "CA",
+            )
+            == '"Stanford University" Chemistry Stanford CA'
+        )
 
     def test_omits_what_the_record_does_not_state(self):
         assert build_query("Acme GmbH", None, None, None) == '"Acme GmbH"'
@@ -105,7 +112,9 @@ class TestGroundedResolver:
     # ── 1 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_name2_reverifies_to_its_own_registry_id(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """NASA / AMES RESEARCH CENTER.
 
@@ -120,19 +129,25 @@ class TestGroundedResolver:
         the outcome that did not previously exist: before, the record's only
         route past here was a model saying what it remembered.
         """
-        llm = StubLLM({
-            "name1_canonical": "National Aeronautics and Space Administration",
-            "name2_canonical": "Ames Research Center",
-            "name2_kind": "sub_entity",
-            "per_field_confidence": {"name1": "high", "name2": "high"},
-            "evidence_index": {"name1": 1, "name2": 0},
-            "reasoning": "Both names are stated on nasa.gov.",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "National Aeronautics and Space Administration",
+                "name2_canonical": "Ames Research Center",
+                "name2_kind": "sub_entity",
+                "per_field_confidence": {"name1": "high", "name2": "high"},
+                "evidence_index": {"name1": 1, "name2": 0},
+                "reasoning": "Both names are stated on nasa.gov.",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GR1", name1="NASA", name2="AMES RESEARCH CENTER",
-                city="Moffett Field", state="CA", country="US",
+                record_id="GR1",
+                name1="NASA",
+                name2="AMES RESEARCH CENTER",
+                city="Moffett Field",
+                state="CA",
+                country="US",
             ),
         )
 
@@ -141,9 +156,7 @@ class TestGroundedResolver:
         assert result.name2_registry_id == "https://ror.org/02acart68"
         # Its own entity, not the institution's.
         assert result.name2_registry_id != result.ror_id
-        assert result.name1_enriched == (
-            "National Aeronautics and Space Administration"
-        )
+        assert result.name1_enriched == ("National Aeronautics and Space Administration")
         assert result.ror_id == "https://ror.org/027ka1x80"
         # A registry authored both names, so neither is a claim to review.
         assert result.name1_provenance == "ror:verified"
@@ -154,7 +167,9 @@ class TestGroundedResolver:
     # ── 2 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_registry_miss_with_on_domain_evidence_is_sourced_to_the_page(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """A real company with a real site and no registry entry.
 
@@ -163,20 +178,24 @@ class TestGroundedResolver:
         reviewer can open, and the flag raised. The value is written; the
         difference from case 1 is entirely in what the record claims about it.
         """
-        llm = StubLLM({
-            "name1_canonical": "Kelvin Bridge Instruments Ltd",
-            "name2_canonical": "Calibration Services",
-            "name2_kind": "department",
-            "per_field_confidence": {"name1": "high", "name2": "medium"},
-            "evidence_index": {"name1": 0, "name2": 0},
-            "reasoning": "Stated in the About page title.",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Kelvin Bridge Instruments Ltd",
+                "name2_canonical": "Calibration Services",
+                "name2_kind": "department",
+                "per_field_confidence": {"name1": "high", "name2": "medium"},
+                "evidence_index": {"name1": 0, "name2": 0},
+                "reasoning": "Stated in the About page title.",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GR2", name1="Kelvin Bridge Instruments",
+                record_id="GR2",
+                name1="Kelvin Bridge Instruments",
                 name2="Calibration Services",
-                city="Glasgow", country="GB",
+                city="Glasgow",
+                country="GB",
             ),
         )
 
@@ -190,7 +209,9 @@ class TestGroundedResolver:
     # ── 3 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_llm_only_answer_is_labelled_llm_and_left_unresolved(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """The model answered but pointed at no evidence item.
 
@@ -201,19 +222,23 @@ class TestGroundedResolver:
         reviewer with a blank field, and `unresolved` is what stops the
         candidate being read as a finding.
         """
-        llm = StubLLM({
-            "name1_canonical": "Kelvin Bridge Instruments Ltd",
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "low"},
-            "evidence_index": {"name1": None, "name2": None},
-            "reasoning": "Not stated on any supplied page.",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Kelvin Bridge Instruments Ltd",
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "low"},
+                "evidence_index": {"name1": None, "name2": None},
+                "reasoning": "Not stated on any supplied page.",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GR3", name1="Kelvin Bridge Instruments",
-                city="Glasgow", country="GB",
+                record_id="GR3",
+                name1="Kelvin Bridge Instruments",
+                city="Glasgow",
+                country="GB",
             ),
         )
 
@@ -227,7 +252,9 @@ class TestGroundedResolver:
     # ── 4 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_identity_guard_drops_only_the_field_it_refused(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """The model answered with a DIFFERENT company.
 
@@ -244,24 +271,31 @@ class TestGroundedResolver:
         from tests.mocks.page_mock import MockPageFetcher
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Wheatstone Metrology Group",
-            "name2_canonical": "Calibration Services Department",
-            "name2_kind": "department",
-            "per_field_confidence": {"name1": "high", "name2": "high"},
-            "evidence_index": {"name1": 0, "name2": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Wheatstone Metrology Group",
+                "name2_canonical": "Calibration Services Department",
+                "name2_kind": "department",
+                "per_field_confidence": {"name1": "high", "name2": "high"},
+                "evidence_index": {"name1": 0, "name2": 0},
+                "reasoning": "",
+            }
+        )
         stub = _EvidenceStating(
-            "Wheatstone Metrology Group", "Calibration Services Department",
+            "Wheatstone Metrology Group",
+            "Calibration Services Department",
         )
         grounded = await run_grounded_resolver(
             "GR4",
             name1="Kelvin Bridge Instruments",
             name2="Calibration Services",
-            street=None, city="Glasgow", state=None,
-            country="GB", country_code="GB",
-            routing_type="company", domain=None,
+            street=None,
+            city="Glasgow",
+            state=None,
+            country="GB",
+            country_code="GB",
+            routing_type="company",
+            domain=None,
             search_client=stub,
             page_fetcher=stub,
             llm_client=llm,
@@ -273,14 +307,16 @@ class TestGroundedResolver:
 
         assert grounded.ran is True
         assert grounded.dropped == {"name1": "identity_not_preserved"}
-        assert grounded.name1 is None          # original stands
-        assert grounded.name2 is not None      # the other field is untouched
+        assert grounded.name1 is None  # original stands
+        assert grounded.name2 is not None  # the other field is untouched
         assert grounded.name2.value == "Calibration Services Department"
 
     # ── 5 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_alias_of_name1_clears_name2(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """Name 2 restated the institution rather than naming a unit.
 
@@ -289,19 +325,25 @@ class TestGroundedResolver:
         of the organisation's name, which is what a slot naming nothing new
         deserves.
         """
-        llm = StubLLM({
-            "name1_canonical": "National Aeronautics and Space Administration",
-            "name2_canonical": None,
-            "name2_kind": "alias_of_name1",
-            "per_field_confidence": {"name1": "high", "name2": "high"},
-            "evidence_index": {"name1": 1, "name2": None},
-            "reasoning": "Name 2 is the agency's own acronym.",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "National Aeronautics and Space Administration",
+                "name2_canonical": None,
+                "name2_kind": "alias_of_name1",
+                "per_field_confidence": {"name1": "high", "name2": "high"},
+                "evidence_index": {"name1": 1, "name2": None},
+                "reasoning": "Name 2 is the agency's own acronym.",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GR5", name1="NASA", name2="NASA",
-                city="Moffett Field", state="CA", country="US",
+                record_id="GR5",
+                name1="NASA",
+                name2="NASA",
+                city="Moffett Field",
+                state="CA",
+                country="US",
             ),
         )
 
@@ -310,7 +352,9 @@ class TestGroundedResolver:
     # ── 6 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_empty_serp_degrades_to_tier3_unchanged(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """No search results — the lane hands the record back.
 
@@ -321,11 +365,15 @@ class TestGroundedResolver:
         """
         llm = StubLLM({"name1_canonical": "Should Never Be Reached"})
         record = EnrichmentRecord(
-            record_id="GR6", name1="Nonexistent Holdings GmbH",
-            name2="Zentrale Beschaffung", city="Berlin", country="DE",
+            record_id="GR6",
+            name1="Nonexistent Holdings GmbH",
+            name2="Zentrale Beschaffung",
+            city="Berlin",
+            country="DE",
         )
         result = await _run(
-            _orchestrator(test_settings, mock_clients, llm), record,
+            _orchestrator(test_settings, mock_clients, llm),
+            record,
         )
 
         assert not llm.saw(GROUNDED_MARKER), "no LLM call without evidence"
@@ -334,7 +382,9 @@ class TestGroundedResolver:
 
     @pytest.mark.asyncio
     async def test_all_fetches_failing_also_degrades(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """SERP answered, every page read failed.
 
@@ -351,19 +401,26 @@ class TestGroundedResolver:
         class NoPages(MockSearchClient):
             async def search(self, query, num_results=5, *, country=None):
                 # "timeout" in the URL is `page_mock`'s own failure fixture.
-                return [SearchResult(
-                    title="Kelvin Bridge Instruments",
-                    url="https://www.kelvinbridge.com/timeout/",
-                    snippet="Precision metrology in Glasgow.",
-                )]
+                return [
+                    SearchResult(
+                        title="Kelvin Bridge Instruments",
+                        url="https://www.kelvinbridge.com/timeout/",
+                        snippet="Precision metrology in Glasgow.",
+                    )
+                ]
 
         llm = StubLLM({"name1_canonical": "Should Never Be Reached"})
         grounded = await run_grounded_resolver(
             "GR6B",
-            name1="Kelvin Bridge Instruments", name2=None,
-            street=None, city="Glasgow", state=None,
-            country="GB", country_code="GB",
-            routing_type="company", domain=None,
+            name1="Kelvin Bridge Instruments",
+            name2=None,
+            street=None,
+            city="Glasgow",
+            state=None,
+            country="GB",
+            country_code="GB",
+            routing_type="company",
+            domain=None,
             search_client=NoPages(),
             page_fetcher=MockPageFetcher(),
             llm_client=llm,
@@ -381,7 +438,9 @@ class TestGroundedResolver:
     # ── 7 ────────────────────────────────────────────────────────────────
     @pytest.mark.asyncio
     async def test_step16_passthrough_now_reaches_the_resolver(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """Gate change 1, in the one shape that distinguishes it.
 
@@ -394,20 +453,25 @@ class TestGroundedResolver:
         false on the old gate and true on the new one, and nothing else about
         the record has to change for that to be the whole difference.
         """
-        llm = StubLLM({
-            "name1_canonical": None,
-            "name2_canonical": "Materials Testing Laboratory",
-            "name2_kind": "department",
-            "per_field_confidence": {"name1": "low", "name2": "medium"},
-            "evidence_index": {"name1": None, "name2": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": None,
+                "name2_canonical": "Materials Testing Laboratory",
+                "name2_kind": "department",
+                "per_field_confidence": {"name1": "low", "name2": "medium"},
+                "evidence_index": {"name1": None, "name2": 0},
+                "reasoning": "",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GR7", name1="Stanford University",
+                record_id="GR7",
+                name1="Stanford University",
                 name2="Materials Testing",
-                city="Stanford", state="CA", country="US",
+                city="Stanford",
+                state="CA",
+                country="US",
             ),
         )
 
@@ -432,30 +496,42 @@ class TestConfirmationRatherThanRewrite:
 
     @pytest.mark.asyncio
     async def test_an_unchanged_proposal_is_recorded_not_written(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         from tests.mocks.serp_mock import MockSearchClient
         from tests.mocks.page_mock import MockPageFetcher
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Kelvin Bridge Instruments",   # == the input
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Kelvin Bridge Instruments",  # == the input
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 0},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "GRE",
-            name1="Kelvin Bridge Instruments", name2=None,
-            street=None, city="Glasgow", state=None,
-            country="GB", country_code="GB",
-            routing_type="company", domain=None,
-            search_client=MockSearchClient(), page_fetcher=MockPageFetcher(),
-            llm_client=llm, ror_client=mock_clients["ror"],
+            name1="Kelvin Bridge Instruments",
+            name2=None,
+            street=None,
+            city="Glasgow",
+            state=None,
+            country="GB",
+            country_code="GB",
+            routing_type="company",
+            domain=None,
+            search_client=MockSearchClient(),
+            page_fetcher=MockPageFetcher(),
+            llm_client=llm,
+            ror_client=mock_clients["ror"],
             lei_client=mock_clients["lei"],
-            cache=BatchCache(), settings=test_settings,
+            cache=BatchCache(),
+            settings=test_settings,
         )
 
         assert grounded.name1 is None, "an identical value is not a rewrite"
@@ -466,7 +542,9 @@ class TestConfirmationRatherThanRewrite:
 
     @pytest.mark.asyncio
     async def test_the_record_keeps_its_input_attribution_and_its_flag_state(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """End to end: nothing written, nothing relabelled, nothing flagged.
 
@@ -476,19 +554,23 @@ class TestConfirmationRatherThanRewrite:
         write, and `name1_provenance` starting with `input:` is how the test
         says the record still owns its own name.
         """
-        llm = StubLLM({
-            "name1_canonical": "Kelvin Bridge Instruments",
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Kelvin Bridge Instruments",
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 0},
+                "reasoning": "",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GRF", name1="Kelvin Bridge Instruments",
-                city="Glasgow", country="GB",
+                record_id="GRF",
+                name1="Kelvin Bridge Instruments",
+                city="Glasgow",
+                country="GB",
             ),
         )
 
@@ -498,7 +580,9 @@ class TestConfirmationRatherThanRewrite:
 
     @pytest.mark.asyncio
     async def test_a_registry_hit_still_wins_over_an_unchanged_proposal(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """Confirmation does not block the registry step.
 
@@ -511,25 +595,34 @@ class TestConfirmationRatherThanRewrite:
         from tests.mocks.page_mock import MockPageFetcher
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Ames Research Center",   # == the input
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Ames Research Center",  # == the input
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 0},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "GRG",
-            name1="Ames Research Center", name2=None,
-            street=None, city="Moffett Field", state="CA",
-            country="US", country_code="US",
-            routing_type="research_institution", domain=None,
+            name1="Ames Research Center",
+            name2=None,
+            street=None,
+            city="Moffett Field",
+            state="CA",
+            country="US",
+            country_code="US",
+            routing_type="research_institution",
+            domain=None,
             search_client=_EvidenceStating("Ames Research Center"),
             page_fetcher=_EvidenceStating("Ames Research Center"),
-            llm_client=llm, ror_client=mock_clients["ror"],
+            llm_client=llm,
+            ror_client=mock_clients["ror"],
             lei_client=mock_clients["lei"],
-            cache=BatchCache(), settings=test_settings,
+            cache=BatchCache(),
+            settings=test_settings,
         )
 
         assert grounded.confirmed == {}
@@ -543,7 +636,9 @@ class TestProvenanceTrail:
 
     @pytest.mark.asyncio
     async def test_a_registry_hit_records_that_a_model_proposed_the_query(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """Two events on the field, in order: the model, then the registry.
 
@@ -559,25 +654,29 @@ class TestProvenanceTrail:
         an LLM wrote first, with the string it proposed and the evidence item
         it read it from. Nothing is lost except a token the grammar rejects.
         """
-        llm = StubLLM({
-            "name1_canonical": "National Aeronautics and Space Administration",
-            "name2_canonical": "Ames Research Center",
-            "name2_kind": "sub_entity",
-            "per_field_confidence": {"name1": "high", "name2": "high"},
-            "evidence_index": {"name1": 1, "name2": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "National Aeronautics and Space Administration",
+                "name2_canonical": "Ames Research Center",
+                "name2_kind": "sub_entity",
+                "per_field_confidence": {"name1": "high", "name2": "high"},
+                "evidence_index": {"name1": 1, "name2": 0},
+                "reasoning": "",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GRP", name1="NASA", name2="AMES RESEARCH CENTER",
-                city="Moffett Field", state="CA", country="US",
+                record_id="GRP",
+                name1="NASA",
+                name2="AMES RESEARCH CENTER",
+                city="Moffett Field",
+                state="CA",
+                country="US",
             ),
         )
 
-        events = [
-            e for e in (result.provenance or []) if e["field"] == "name2"
-        ]
+        events = [e for e in (result.provenance or []) if e["field"] == "name2"]
         producers = [tuple(e["producer_chain"]) for e in events]
         assert ("serp", "fetch", "llm_grounded") in producers
         # The registry write comes after it, so it is the attributing one.
@@ -586,7 +685,9 @@ class TestProvenanceTrail:
 
     @pytest.mark.asyncio
     async def test_an_ungrounded_value_reads_as_the_model_s_own_claim(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         """No registry, no evidence index — `llm:provisional`, and flagged.
 
@@ -599,19 +700,23 @@ class TestProvenanceTrail:
 
         assert "llm_grounded" in EVIDENCE_FREE_PRODUCERS
 
-        llm = StubLLM({
-            "name1_canonical": "Kelvin Bridge Instruments Ltd",
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "medium"},
-            "evidence_index": {"name1": None},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Kelvin Bridge Instruments Ltd",
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "medium"},
+                "evidence_index": {"name1": None},
+                "reasoning": "",
+            }
+        )
         result = await _run(
             _orchestrator(test_settings, mock_clients, llm),
             EnrichmentRecord(
-                record_id="GRQ", name1="Kelvin Bridge Instruments",
-                city="Glasgow", country="GB",
+                record_id="GRQ",
+                name1="Kelvin Bridge Instruments",
+                city="Glasgow",
+                country="GB",
             ),
         )
 
@@ -627,6 +732,7 @@ class TestGuardsAtTheLane:
     def clients(self, mock_clients):
         from tests.mocks.serp_mock import MockSearchClient
         from tests.mocks.page_mock import MockPageFetcher
+
         return {
             "search": MockSearchClient(),
             "page": MockPageFetcher(),
@@ -636,7 +742,9 @@ class TestGuardsAtTheLane:
 
     @pytest.mark.asyncio
     async def test_address_content_is_never_written_into_a_name(
-        self, test_settings, clients,
+        self,
+        test_settings,
+        clients,
     ):
         """Tier 3's address-like-name guard, on this lane's proposals.
 
@@ -645,25 +753,34 @@ class TestGuardsAtTheLane:
         """
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "1200 Industrial Park Road",
-            "name2_canonical": "Calibration Services Department",
-            "name2_kind": "department",
-            "per_field_confidence": {"name1": "high", "name2": "high"},
-            "evidence_index": {"name1": 0, "name2": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "1200 Industrial Park Road",
+                "name2_canonical": "Calibration Services Department",
+                "name2_kind": "department",
+                "per_field_confidence": {"name1": "high", "name2": "high"},
+                "evidence_index": {"name1": 0, "name2": 0},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "GRA",
-            name1="Kelvin Bridge Instruments", name2="Calibration Services",
-            street="1200 Industrial Park Road", city="Glasgow", state=None,
-            country="GB", country_code="GB",
-            routing_type="company", domain=None,
+            name1="Kelvin Bridge Instruments",
+            name2="Calibration Services",
+            street="1200 Industrial Park Road",
+            city="Glasgow",
+            state=None,
+            country="GB",
+            country_code="GB",
+            routing_type="company",
+            domain=None,
             search_client=_EvidenceStating("Calibration Services Department"),
             page_fetcher=_EvidenceStating("Calibration Services Department"),
-            llm_client=llm, ror_client=clients["ror"],
+            llm_client=llm,
+            ror_client=clients["ror"],
             lei_client=clients["lei"],
-            cache=BatchCache(), settings=test_settings,
+            cache=BatchCache(),
+            settings=test_settings,
         )
 
         assert grounded.dropped == {"name1": "address_like"}
@@ -672,7 +789,9 @@ class TestGuardsAtTheLane:
 
     @pytest.mark.asyncio
     async def test_a_name2_matching_name1s_own_id_is_refused(
-        self, test_settings, clients,
+        self,
+        test_settings,
+        clients,
     ):
         """The Name 2 own-entity condition.
 
@@ -684,24 +803,34 @@ class TestGuardsAtTheLane:
         """
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "National Aeronautics and Space Administration",
-            "name2_canonical": "National Aeronautics and Space Administration",
-            "name2_kind": "sub_entity",
-            "per_field_confidence": {"name1": "high", "name2": "high"},
-            "evidence_index": {"name1": 1, "name2": 1},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "National Aeronautics and Space Administration",
+                "name2_canonical": "National Aeronautics and Space Administration",
+                "name2_kind": "sub_entity",
+                "per_field_confidence": {"name1": "high", "name2": "high"},
+                "evidence_index": {"name1": 1, "name2": 1},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "GRB",
-            name1="NASA", name2="NASA HQ",
-            street=None, city="Moffett Field", state="CA",
-            country="US", country_code="US",
-            routing_type="research_institution", domain=None,
-            search_client=clients["search"], page_fetcher=clients["page"],
-            llm_client=llm, ror_client=clients["ror"],
+            name1="NASA",
+            name2="NASA HQ",
+            street=None,
+            city="Moffett Field",
+            state="CA",
+            country="US",
+            country_code="US",
+            routing_type="research_institution",
+            domain=None,
+            search_client=clients["search"],
+            page_fetcher=clients["page"],
+            llm_client=llm,
+            ror_client=clients["ror"],
             lei_client=clients["lei"],
-            cache=BatchCache(), settings=test_settings,
+            cache=BatchCache(),
+            settings=test_settings,
         )
 
         assert grounded.name1 is not None
@@ -713,7 +842,9 @@ class TestGuardsAtTheLane:
 
     @pytest.mark.asyncio
     async def test_a_registry_in_another_country_is_refused(
-        self, test_settings, clients,
+        self,
+        test_settings,
+        clients,
     ):
         """Country consistency, on what the registry actually STATED.
 
@@ -724,25 +855,34 @@ class TestGuardsAtTheLane:
         """
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Ames Research Center",
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Ames Research Center",
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 0},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "GRC",
-            name1="Ames Research Center", name2=None,
-            street=None, city="Moffett Field", state=None,
-            country="Germany", country_code=None,
-            routing_type="research_institution", domain=None,
+            name1="Ames Research Center",
+            name2=None,
+            street=None,
+            city="Moffett Field",
+            state=None,
+            country="Germany",
+            country_code=None,
+            routing_type="research_institution",
+            domain=None,
             search_client=_EvidenceStating("Ames Research Center"),
             page_fetcher=_EvidenceStating("Ames Research Center"),
-            llm_client=llm, ror_client=clients["ror"],
+            llm_client=llm,
+            ror_client=clients["ror"],
             lei_client=clients["lei"],
-            cache=BatchCache(), settings=test_settings,
+            cache=BatchCache(),
+            settings=test_settings,
         )
 
         # No registry proposal: ROR matched, and the country comparison threw
@@ -753,7 +893,9 @@ class TestGuardsAtTheLane:
 
     @pytest.mark.asyncio
     async def test_an_out_of_range_evidence_index_is_not_evidence(
-        self, test_settings, clients,
+        self,
+        test_settings,
+        clients,
     ):
         """An index the model invented points at nothing.
 
@@ -764,24 +906,34 @@ class TestGuardsAtTheLane:
         """
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Kelvin Bridge Instruments Ltd",
-            "name2_canonical": None,
-            "name2_kind": None,
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 99},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Kelvin Bridge Instruments Ltd",
+                "name2_canonical": None,
+                "name2_kind": None,
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 99},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "GRD",
-            name1="Kelvin Bridge Instruments", name2=None,
-            street=None, city="Glasgow", state=None,
-            country="GB", country_code="GB",
-            routing_type="company", domain=None,
-            search_client=clients["search"], page_fetcher=clients["page"],
-            llm_client=llm, ror_client=clients["ror"],
+            name1="Kelvin Bridge Instruments",
+            name2=None,
+            street=None,
+            city="Glasgow",
+            state=None,
+            country="GB",
+            country_code="GB",
+            routing_type="company",
+            domain=None,
+            search_client=clients["search"],
+            page_fetcher=clients["page"],
+            llm_client=llm,
+            ror_client=clients["ror"],
             lei_client=clients["lei"],
-            cache=BatchCache(), settings=test_settings,
+            cache=BatchCache(),
+            settings=test_settings,
         )
 
         assert grounded.name1.origin == ORIGIN_LLM
@@ -810,19 +962,25 @@ class _EvidenceStating:
 
     async def search(self, query, num_results=5, *, country=None):
         from search.base import SearchResult
-        return [SearchResult(
-            title=" | ".join(self._phrases),
-            url="https://www.example.org/about/",
-            snippet=". ".join(self._phrases) + ".",
-        )]
+
+        return [
+            SearchResult(
+                title=" | ".join(self._phrases),
+                url="https://www.example.org/about/",
+                snippet=". ".join(self._phrases) + ".",
+            )
+        ]
 
     async def fetch_page_content(self, url, **kwargs):
         from search.page_fetcher import PageContent
+
         return PageContent(
-            url=url, url_path="/about/",
+            url=url,
+            url_path="/about/",
             page_title=" | ".join(self._phrases),
             h1=self._phrases[0] if self._phrases else "",
-            breadcrumb="", body_text=". ".join(self._phrases) + ".",
+            breadcrumb="",
+            body_text=". ".join(self._phrases) + ".",
         )
 
     async def aclose(self):
@@ -835,6 +993,7 @@ class _ReddingSearch:
 
     async def search(self, query, num_results=5, *, country=None):
         from search.base import SearchResult
+
         return [
             SearchResult(
                 title="Redding VA Clinic | VA Northern California Health Care",
@@ -858,6 +1017,7 @@ class _ReddingPages:
 
     async def fetch_page_content(self, url, **kwargs):
         from search.page_fetcher import PageContent
+
         return PageContent(
             url=url,
             url_path="/northern-california-health-care/locations/redding-va-clinic/",
@@ -893,24 +1053,33 @@ class TestAProposalMustAppearInTheEvidence:
     @staticmethod
     def _in(value, haystack):
         from enrichment.grounded_resolver import (
-            _appears_in, _flatten_for_containment,
+            _appears_in,
+            _flatten_for_containment,
         )
+
         return _appears_in(value, _flatten_for_containment(haystack))
 
     def test_a_composed_name_is_not_in_the_evidence(self):
-        assert self._in(
-            "Veterans Affairs Medical Center Redding", self.HAYSTACK,
-        ) is False
+        assert (
+            self._in(
+                "Veterans Affairs Medical Center Redding",
+                self.HAYSTACK,
+            )
+            is False
+        )
 
     def test_the_name_the_evidence_states_is_kept(self):
         assert self._in("Redding VA Clinic", self.HAYSTACK) is True
 
-    @pytest.mark.parametrize("value", [
-        "REDDING VA CLINIC",            # case
-        "redding va clinic",            # case
-        "Redding V.A. Clinic",          # punctuation
-        "Redding  VA   Clinic",         # whitespace
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "REDDING VA CLINIC",  # case
+            "redding va clinic",  # case
+            "Redding V.A. Clinic",  # punctuation
+            "Redding  VA   Clinic",  # whitespace
+        ],
+    )
     def test_case_and_punctuation_differences_are_still_verbatim(self, value):
         # The model may recase, repunctuate or rewrap what it copied. It may
         # not add a word.
@@ -918,24 +1087,32 @@ class TestAProposalMustAppearInTheEvidence:
 
     @pytest.mark.asyncio
     async def test_the_lane_drops_it_and_keeps_it_as_a_suggestion(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Veterans Affairs Medical Center Redding",
-            "name2_kind": "none",
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Veterans Affairs Medical Center Redding",
+                "name2_kind": "none",
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 0},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "13336733",
             name1="VAMC Redding Visn 21",
             name2=None,
-            street=None, city="Redding", state="CA",
-            country="US", country_code="US",
-            routing_type="government", domain=None,
+            street=None,
+            city="Redding",
+            state="CA",
+            country="US",
+            country_code="US",
+            routing_type="government",
+            domain=None,
             search_client=_ReddingSearch(),
             page_fetcher=_ReddingPages(),
             llm_client=llm,
@@ -948,30 +1125,36 @@ class TestAProposalMustAppearInTheEvidence:
         assert grounded.dropped.get("name1") == "not_in_evidence"
         assert grounded.name1 is None
         # Kept, so the flag can carry what was refused.
-        assert grounded.suggestions["name1"] == (
-            "Veterans Affairs Medical Center Redding"
-        )
+        assert grounded.suggestions["name1"] == ("Veterans Affairs Medical Center Redding")
 
     @pytest.mark.asyncio
     async def test_the_evidence_backed_name_survives(
-        self, test_settings, mock_clients,
+        self,
+        test_settings,
+        mock_clients,
     ):
         from utils.cache import BatchCache
 
-        llm = StubLLM({
-            "name1_canonical": "Redding VA Clinic",
-            "name2_kind": "none",
-            "per_field_confidence": {"name1": "high"},
-            "evidence_index": {"name1": 0},
-            "reasoning": "",
-        })
+        llm = StubLLM(
+            {
+                "name1_canonical": "Redding VA Clinic",
+                "name2_kind": "none",
+                "per_field_confidence": {"name1": "high"},
+                "evidence_index": {"name1": 0},
+                "reasoning": "",
+            }
+        )
         grounded = await run_grounded_resolver(
             "13336690",
             name1="VAMC REDDING VISN 21",
             name2=None,
-            street=None, city="Redding", state="CA",
-            country="US", country_code="US",
-            routing_type="government", domain=None,
+            street=None,
+            city="Redding",
+            state="CA",
+            country="US",
+            country_code="US",
+            routing_type="government",
+            domain=None,
             search_client=_ReddingSearch(),
             page_fetcher=_ReddingPages(),
             llm_client=llm,
@@ -984,6 +1167,3 @@ class TestAProposalMustAppearInTheEvidence:
         assert "name1" not in grounded.dropped
         assert grounded.name1 is not None
         assert grounded.name1.value == "Redding VA Clinic"
-
-
-

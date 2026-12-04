@@ -30,7 +30,12 @@ from api.models import EnrichmentRecord
 from api.routes import _norm_header
 from vat.lookup import AGREEMENT_COLUMN, BLANK_COLUMNS, agreement, grounded_compare_columns
 from vat.lookup import (
-    COMPARE_COLUMNS, FOUND_VS_SAP, GROUNDED_VS_SAP, LOOKUP_COLUMNS, SCOPE_ALL, SCOPE_MISSING,
+    COMPARE_COLUMNS,
+    FOUND_VS_SAP,
+    GROUNDED_VS_SAP,
+    LOOKUP_COLUMNS,
+    SCOPE_ALL,
+    SCOPE_MISSING,
     vs_sap,
 )
 from vat.costs import COST_COLUMNS, cost_columns
@@ -38,10 +43,18 @@ from vat.lookup_log import LOG_COLUMNS, log_columns as research_log
 from vat.review_columns import REVIEW_COLUMNS, review_columns
 from vat.entity_match import NAME_EXACT, SAP_VAT_OUTDATED, TRUSTED_CLASSES
 from vat.lookup import DIFFERS_FROM_SAP, FoundResult
-from vat.lookup import (LookupEngine, LookupInput, in_scope, lookup_kpis, reject_invalid_number,
-                        reject_other_name_other_town, run_lookups)
+from vat.lookup import (
+    LookupEngine,
+    LookupInput,
+    in_scope,
+    lookup_kpis,
+    reject_invalid_number,
+    reject_other_name_other_town,
+    run_lookups,
+)
 from vat.name_match import NameMatch, match_name
 from vat.normalize import VatFormat, assess_format
+
 #: VAT_VIES_Status for a row VIES was not asked about (not FORMAT_OK, or VIES
 #: switched off). Defined in vies_client; re-exported here for its importers.
 from vat.vies_client import ERROR, NOT_CHECKED, SERVICE_UNAVAILABLE, VIESClient, ViesResult
@@ -103,8 +116,13 @@ _EXTRA_HEADERS = {
     "email": ("E-Mail Address",),
     "email_2": ("Clrk's internet add.",),
     "register_number": (
-        "Commercial Register Number", "Commercial Register No.", "Register Number",
-        "Handelsregisternummer", "Handelsregister", "Registernummer", "HRB",
+        "Commercial Register Number",
+        "Commercial Register No.",
+        "Register Number",
+        "Handelsregisternummer",
+        "Handelsregister",
+        "Registernummer",
+        "HRB",
     ),
 }
 
@@ -119,7 +137,8 @@ def _accepted_headers(field: str) -> set[str]:
 
 
 def resolve_columns(
-    headers: Iterable[str], roles: Mapping[str, str] = _ROLE_FIELDS,
+    headers: Iterable[str],
+    roles: Mapping[str, str] = _ROLE_FIELDS,
 ) -> dict[str, str | None]:
     """The input header that carries each role, matched the way the upload
     reader matches (case, spacing and punctuation ignored). First match wins."""
@@ -152,15 +171,20 @@ def _sap_outdated(result: FoundResult | None, sap_normalized: str | None, countr
     """The result, with ``SAP_VAT_OUTDATED`` when SAP's VAT ID is not the one
     found: a different, VIES-valid number from a class A / B source naming
     the exact entity. Only scope ``all`` compares with SAP."""
-    if (result is None or vs_sap(result.value, sap_normalized, country) != DIFFERS_FROM_SAP
-            or result.validation_status != "VALID" or result.name_match != NAME_EXACT
-            or result.source_class not in TRUSTED_CLASSES):
+    if (
+        result is None
+        or vs_sap(result.value, sap_normalized, country) != DIFFERS_FROM_SAP
+        or result.validation_status != "VALID"
+        or result.name_match != NAME_EXACT
+        or result.source_class not in TRUSTED_CLASSES
+    ):
         return result
     return replace(result, issues=(*result.issues, SAP_VAT_OUTDATED))
 
 
 def _conflicting_customers(
-    customers: list[str | None], formats: list[VatFormat],
+    customers: list[str | None],
+    formats: list[VatFormat],
 ) -> set[str]:
     values: dict[str, set[str | None]] = defaultdict(set)
     for customer, fmt in zip(customers, formats):
@@ -170,7 +194,10 @@ def _conflicting_customers(
 
 
 def _flags(
-    fmt: VatFormat, vies: ViesResult | None, name: NameMatch, conflict: bool,
+    fmt: VatFormat,
+    vies: ViesResult | None,
+    name: NameMatch,
+    conflict: bool,
 ) -> str | None:
     flags = list(fmt.flags)
     if fmt.format_error:
@@ -184,7 +211,10 @@ def _flags(
 
 
 def _result_columns(
-    fmt: VatFormat, vies: ViesResult | None, names: list[str | None], conflict: bool,
+    fmt: VatFormat,
+    vies: ViesResult | None,
+    names: list[str | None],
+    conflict: bool,
 ) -> dict[str, Any]:
     vies_status = vies.status if vies else NOT_CHECKED
     name = match_name(vies_status, vies.name if vies else None, names[0], names[1:])
@@ -211,8 +241,13 @@ def _email(*values: str | None) -> str | None:
     return next((v for v in given if company_domain(None, v)), given[0] if given else None)
 
 
-def _lookup_input(row: Mapping[str, Any], cols: dict[str, str | None], lcols: dict[str, str | None],
-                  customer: str | None, fmt: Any) -> LookupInput:
+def _lookup_input(
+    row: Mapping[str, Any],
+    cols: dict[str, str | None],
+    lcols: dict[str, str | None],
+    customer: str | None,
+    fmt: Any,
+) -> LookupInput:
     """The lookup's view of one row: names and address, never the VAT ID."""
     return LookupInput(
         customer=customer,
@@ -229,7 +264,9 @@ def _lookup_input(row: Mapping[str, Any], cols: dict[str, str | None], lcols: di
     )
 
 
-def row_groups(rows: list[Mapping[str, Any]], scope: str = SCOPE_MISSING) -> tuple[list[list[int]], int]:
+def row_groups(
+    rows: list[Mapping[str, Any]], scope: str = SCOPE_MISSING
+) -> tuple[list[list[int]], int]:
     """Rows that must be validated together, as lists of row indexes in
     input order: one group per set of rows linked by a Customer or a legal
     entity (:func:`vat.lookup.entity_key`; also the rows with a VAT ID, the
@@ -265,7 +302,10 @@ def row_groups(rows: list[Mapping[str, Any]], scope: str = SCOPE_MISSING) -> tup
         entity = entity_key(inp)
         if in_scope(fmt, scope):
             entities.add(("entity", entity) if entity else ("row", i))
-        for key in (("customer", customer) if customer else None, ("entity", entity) if entity else None):
+        for key in (
+            ("customer", customer) if customer else None,
+            ("entity", entity) if entity else None,
+        ):
             if key is None:
                 continue
             if key in first:
@@ -279,7 +319,8 @@ def row_groups(rows: list[Mapping[str, Any]], scope: str = SCOPE_MISSING) -> tup
 
 
 async def validate_rows(
-    rows: list[Mapping[str, Any]], client: VIESClient,
+    rows: list[Mapping[str, Any]],
+    client: VIESClient,
     lookup: LookupEngine | None = None,
     compare_lookup: LookupEngine | None = None,
     scope: str = SCOPE_MISSING,
@@ -349,12 +390,15 @@ async def validate_rows(
 
     if lookup is not None:
         lcols = resolve_columns(headers, _LOOKUP_ROLE_FIELDS)
-        inputs = [_lookup_input(row, cols, lcols, customer, fmt) if in_scope(fmt, scope) else None
-                  for row, customer, fmt in zip(rows, customers, formats)]
+        inputs = [
+            _lookup_input(row, cols, lcols, customer, fmt) if in_scope(fmt, scope) else None
+            for row, customer, fmt in zip(rows, customers, formats)
+        ]
         if compare_lookup is not None:
             # Independent of each other: run side by side, not one after the other.
             found, second = await asyncio.gather(
-                run_lookups(lookup, inputs), run_lookups(compare_lookup, inputs),
+                run_lookups(lookup, inputs),
+                run_lookups(compare_lookup, inputs),
             )
         else:
             found, second = await run_lookups(lookup, inputs), None
@@ -366,29 +410,40 @@ async def validate_rows(
                 second = _valid_numbers_only(second, inputs)
         if reject_other_town is None:
             from config import get_settings
+
             reject_other_town = get_settings().vat_reject_other_name_other_town
         if reject_other_town:
             # Step AL: another company's number in another town is withdrawn
             # (and the agent pass, below, looks again), here and after the pass.
             found = [reject_other_name_other_town(r) if r is not None else r for r in found]
         agent_summary = None
-        siblings = (_siblings(rows, cols, lcols, customers, formats, inputs)
-                    if agent is not None or log_columns else {})
+        siblings = (
+            _siblings(rows, cols, lcols, customers, formats, inputs)
+            if agent is not None or log_columns
+            else {}
+        )
         if agent is not None:
             from vat.lookup_agent import agent_pass
+
             found, agent_summary = await agent_pass(
-                agent, inputs, found, sap=[f.normalized if scope == SCOPE_ALL else None for f in formats],
-                siblings={c: sorted({v for _, v in pairs}) for c, pairs in siblings.items()})
+                agent,
+                inputs,
+                found,
+                sap=[f.normalized if scope == SCOPE_ALL else None for f in formats],
+                siblings={c: sorted({v for _, v in pairs}) for c, pairs in siblings.items()},
+            )
             if reject_other_town:
                 found = [reject_other_name_other_town(r) if r is not None else r for r in found]
         if scope == SCOPE_ALL:
             found = [_sap_outdated(r, f.normalized, f.country_key) for r, f in zip(found, formats)]
             if second is not None:
-                second = [_sap_outdated(r, f.normalized, f.country_key)
-                          for r, f in zip(second, formats)]
+                second = [
+                    _sap_outdated(r, f.normalized, f.country_key) for r, f in zip(second, formats)
+                ]
         queued = 0
         if client.enabled and not client.frozen:
             from vat.vies_retry import ViesRetryQueue, enqueue
+
             queue = ViesRetryQueue.for_client(client)
             queued = enqueue(queue, [*found, *(second or [])])
             if queued:
@@ -396,23 +451,33 @@ async def validate_rows(
         priced = any(r is not None and "costs" in (r.usage or {}) for r in found)
         for row, result, inp in zip(out, found, inputs):
             row.update(result.columns() if result else BLANK_COLUMNS)
-            row.update(review_columns(
-                result, " ".join(n for n in inp.names if n) if inp is not None else None,
-                inp.postal_code if inp is not None else None, inp.city if inp is not None else None))
+            row.update(
+                review_columns(
+                    result,
+                    " ".join(n for n in inp.names if n) if inp is not None else None,
+                    inp.postal_code if inp is not None else None,
+                    inp.city if inp is not None else None,
+                )
+            )
             if priced:  # the engine reports cost lines (llm_web): every row gets the columns
                 row.update(cost_columns((result.usage or {}).get("costs") if result else None))
         if log_columns:
             for row, inp, fmt, result in zip(out, inputs, formats, found):
-                row.update(research_log(
-                    result, siblings.get(str(inp.customer)) if inp is not None else None,
-                    deleted=inp is not None and inp.deleted,
-                    sap_vat=fmt.normalized if scope == SCOPE_ALL else None,
-                    names=inp.names if inp is not None else ()))
+                row.update(
+                    research_log(
+                        result,
+                        siblings.get(str(inp.customer)) if inp is not None else None,
+                        deleted=inp is not None and inp.deleted,
+                        sap_vat=fmt.normalized if scope == SCOPE_ALL else None,
+                        names=inp.names if inp is not None else (),
+                    )
+                )
         if scope == SCOPE_ALL:
             for row, inp, fmt, a in zip(out, inputs, formats, found):
                 row[FOUND_VS_SAP] = (
                     vs_sap(a.value if a else None, fmt.normalized, inp.country)
-                    if inp is not None else None
+                    if inp is not None
+                    else None
                 )
         summary["lookup"] = {
             "mode": lookup.mode,
@@ -427,39 +492,49 @@ async def validate_rows(
             summary["lookup"]["agent_pass"] = agent_summary
             summary["lookup"]["agent_cost"] = agent.stats()
         if scope == SCOPE_ALL:
-            summary["lookup"]["vs_sap"] = dict(Counter(r[FOUND_VS_SAP] for r in out if r[FOUND_VS_SAP]))
+            summary["lookup"]["vs_sap"] = dict(
+                Counter(r[FOUND_VS_SAP] for r in out if r[FOUND_VS_SAP])
+            )
         if compare_lookup is not None:
             for row, inp, fmt, a, b in zip(out, inputs, formats, found, second):
                 row.update(grounded_compare_columns(b))
                 row[AGREEMENT_COLUMN] = (
                     agreement(a.value if a else None, b.value if b else None, inp.country)
-                    if inp is not None else None
+                    if inp is not None
+                    else None
                 )
                 if scope == SCOPE_ALL:
                     row[GROUNDED_VS_SAP] = (
                         vs_sap(b.value if b else None, fmt.normalized, inp.country)
-                        if inp is not None else None
+                        if inp is not None
+                        else None
                     )
             summary["compare_lookup"] = {
                 "mode": compare_lookup.mode,
-                "status": dict(Counter(r["VAT_Grounded_Status"] for r in out if r["VAT_Grounded_Status"])),
+                "status": dict(
+                    Counter(r["VAT_Grounded_Status"] for r in out if r["VAT_Grounded_Status"])
+                ),
                 "agreement": dict(Counter(r[AGREEMENT_COLUMN] for r in out if r[AGREEMENT_COLUMN])),
                 "kpis": lookup_kpis(second),
                 "cost": compare_lookup.stats(),
             }
             if scope == SCOPE_ALL:
                 summary["compare_lookup"]["vs_sap"] = dict(
-                    Counter(r[GROUNDED_VS_SAP] for r in out if r[GROUNDED_VS_SAP]))
+                    Counter(r[GROUNDED_VS_SAP] for r in out if r[GROUNDED_VS_SAP])
+                )
     # After the lookup: its writes go through the same cache and counter.
     summary["cache_write_failures"] = client.write_failures.count
     return select_output(out, output_columns), summary
 
 
-def _valid_numbers_only(found: list[FoundResult | None],
-                        inputs: list[LookupInput | None]) -> list[FoundResult | None]:
+def _valid_numbers_only(
+    found: list[FoundResult | None], inputs: list[LookupInput | None]
+) -> list[FoundResult | None]:
     """:func:`vat.lookup.reject_invalid_number` on each row's result."""
-    return [reject_invalid_number(r, inp.country) if r is not None and inp is not None else r
-            for r, inp in zip(found, inputs)]
+    return [
+        reject_invalid_number(r, inp.country) if r is not None and inp is not None else r
+        for r, inp in zip(found, inputs)
+    ]
 
 
 def _siblings(rows, cols, lcols, customers, formats, inputs) -> dict[str, list[tuple[str, str]]]:
@@ -476,19 +551,32 @@ def _siblings(rows, cols, lcols, customers, formats, inputs) -> dict[str, list[t
     for row, customer, fmt in zip(rows, customers, formats):
         if not (fmt.vies_eligible and fmt.normalized):
             continue
-        key = entity_key(LookupInput(
-            customer=customer, names=tuple(_cell(row, cols[f"name_{n}"]) for n in range(1, 5)),
-            street=None, house_number=None, postal_code=None,
-            city=_cell(row, lcols["city"]), country=fmt.country_key))
+        key = entity_key(
+            LookupInput(
+                customer=customer,
+                names=tuple(_cell(row, cols[f"name_{n}"]) for n in range(1, 5)),
+                street=None,
+                house_number=None,
+                postal_code=None,
+                city=_cell(row, lcols["city"]),
+                country=fmt.country_key,
+            )
+        )
         if key:
             by_key.setdefault(key, set()).add((str(customer), fmt.normalized))
-    return {c: sorted({(o, v) for o, v in by_key.get(k, ()) if o != c}) for c, k in wanted.items() if k}
+    return {
+        c: sorted({(o, v) for o, v in by_key.get(k, ()) if o != c}) for c, k in wanted.items() if k
+    }
 
 
 #: Every result column, in output order. Which of them a result carries
 #: depends on the run (lookup mode, side-by-side, scope).
 _TECHNICAL_COLUMNS: list[str] = (
-    VAT_COLUMNS + LOOKUP_COLUMNS + list(COST_COLUMNS.values()) + [FOUND_VS_SAP] + LOG_COLUMNS
+    VAT_COLUMNS
+    + LOOKUP_COLUMNS
+    + list(COST_COLUMNS.values())
+    + [FOUND_VS_SAP]
+    + LOG_COLUMNS
     + COMPARE_COLUMNS
     + [GROUNDED_VS_SAP]
 )
@@ -516,16 +604,24 @@ def select_output(out: list[dict[str, Any]], mode: str = OUTPUT_FULL) -> list[di
     keep = [c for c in dict.fromkeys(REVIEW_COLUMNS + list(COST_COLUMNS.values()) + _REVIEW_EXTRAS)]
     results = set(ALL_RESULT_COLUMNS)
     # The input as it came, then the kept result columns in the reviewer's order.
-    return [{**{k: v for k, v in row.items() if k not in results}, **{c: row[c] for c in keep if c in row}}
-            for row in out]
+    return [
+        {
+            **{k: v for k, v in row.items() if k not in results},
+            **{c: row[c] for c in keep if c in row},
+        }
+        for row in out
+    ]
 
 
 def result_columns(out: list[dict[str, Any]]) -> list[str]:
     """The result columns these rows carry, in output order."""
     present = set(out[0]) if out else set()
     # The reviewer's layout: their columns first, the rest in the usual order.
-    order = (list(dict.fromkeys(REVIEW_COLUMNS + ALL_RESULT_COLUMNS)) if "VAT_Proposed" in present
-             else ALL_RESULT_COLUMNS)
+    order = (
+        list(dict.fromkeys(REVIEW_COLUMNS + ALL_RESULT_COLUMNS))
+        if "VAT_Proposed" in present
+        else ALL_RESULT_COLUMNS
+    )
     return [c for c in order if c in present]
 
 
@@ -565,16 +661,18 @@ def summarize(
             u["rows"] for u in unanswered if u["status"] == SERVICE_UNAVAILABLE
         ),
         "vies_unanswered": unanswered,
-        "customers_with_vat_conflict": len({
-            c for c, row in zip(customers, out)
-            if row["VAT_Flags"] and CUSTOMER_VAT_CONFLICT in row["VAT_Flags"]
-        }),
+        "customers_with_vat_conflict": len(
+            {
+                c
+                for c, row in zip(customers, out)
+                if row["VAT_Flags"] and CUSTOMER_VAT_CONFLICT in row["VAT_Flags"]
+            }
+        ),
         "format_status": dict(Counter(r["VAT_Format_Status"] for r in out)),
         "vies_status": dict(Counter(r["VAT_VIES_Status"] for r in out)),
         "name_match": dict(Counter(r["VAT_Name_Match"] for r in out)),
         "by_country": {
-            k: {kind: dict(c) for kind, c in v.items()}
-            for k, v in sorted(by_country.items())
+            k: {kind: dict(c) for kind, c in v.items()} for k, v in sorted(by_country.items())
         },
         "columns": cols,
     }

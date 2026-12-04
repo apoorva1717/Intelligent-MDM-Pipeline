@@ -36,7 +36,11 @@ from llm.openai_client import LLMUnavailableFrozen
 from vat.llm_cache import VatLLM
 from vat.lookup import LLM_ONLY, LOOKUP_INCOMPLETE, FoundResult, LookupInput, today
 from vat.normalize import FORMAT_OK, assess_format
-from vat.prompts import LLM_ONLY_PROMPT_VERSION, LLM_ONLY_SYSTEM_PROMPT, LLM_ONLY_USER_PROMPT_TEMPLATE
+from vat.prompts import (
+    LLM_ONLY_PROMPT_VERSION,
+    LLM_ONLY_SYSTEM_PROMPT,
+    LLM_ONLY_USER_PROMPT_TEMPLATE,
+)
 from vat.validate import NOT_CHECKED
 from vat.vies_client import VIESClient
 
@@ -85,9 +89,14 @@ class LlmOnlyLookup:
         names = list(inp.names) + [None] * (4 - len(inp.names))
         street = " ".join(p for p in (inp.street, inp.house_number) if p)
         return LLM_ONLY_USER_PROMPT_TEMPLATE.format(
-            name_1=names[0] or "", name_2=names[1] or "", name_3=names[2] or "",
-            name_4=names[3] or "", street=street, postal_code=inp.postal_code or "",
-            city=inp.city or "", country=inp.country or "",
+            name_1=names[0] or "",
+            name_2=names[1] or "",
+            name_3=names[2] or "",
+            name_4=names[3] or "",
+            street=street,
+            postal_code=inp.postal_code or "",
+            city=inp.city or "",
+            country=inp.country or "",
         )
 
     async def lookup(self, inp: LookupInput) -> FoundResult:
@@ -96,14 +105,18 @@ class LlmOnlyLookup:
             # Reasoning models (gpt-6-sol) count their reasoning against this
             # cap: at 200 they spent all of it thinking and returned "".
             raw = await self._llm.extract_json(
-                LLM_ONLY_SYSTEM_PROMPT, self.prompt(inp), max_tokens=4000,
+                LLM_ONLY_SYSTEM_PROMPT,
+                self.prompt(inp),
+                max_tokens=4000,
             )
         except LLMUnavailableFrozen:
-            return FoundResult(LLM_ONLY, LOOKUP_INCOMPLETE,
-                               flags=(EXPERIMENT_FLAG, "FROZEN_CACHE_MISS"))
+            return FoundResult(
+                LLM_ONLY, LOOKUP_INCOMPLETE, flags=(EXPERIMENT_FLAG, "FROZEN_CACHE_MISS")
+            )
         except (RuntimeError, ValueError):
-            return FoundResult(LLM_ONLY, LOOKUP_INCOMPLETE,
-                               flags=(EXPERIMENT_FLAG, "LLM_UNAVAILABLE"))
+            return FoundResult(
+                LLM_ONLY, LOOKUP_INCOMPLETE, flags=(EXPERIMENT_FLAG, "LLM_UNAVAILABLE")
+            )
 
         raw = raw if isinstance(raw, dict) else {}
         guess = _clean(raw.get("vat_id"))

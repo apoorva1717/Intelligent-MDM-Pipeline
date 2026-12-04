@@ -23,20 +23,26 @@ class _FakeLLM:
 
 
 class TestPrefixDowngradeGuard:
-    @pytest.mark.parametrize("original,cleaned", [
-        ("Department of Biology", "Biology"),
-        ("Division of Cardiology", "Cardiology"),
-        ("Dept of Chemistry", "Chemistry"),
-        ("School of Medicine", "Medicine"),
-    ])
+    @pytest.mark.parametrize(
+        "original,cleaned",
+        [
+            ("Department of Biology", "Biology"),
+            ("Division of Cardiology", "Cardiology"),
+            ("Dept of Chemistry", "Chemistry"),
+            ("School of Medicine", "Medicine"),
+        ],
+    )
     def test_downgrade_detected(self, original, cleaned):
         assert _is_prefix_downgrade(original, cleaned) is True
 
-    @pytest.mark.parametrize("original,cleaned", [
-        ("Biology", "Department of Biology"),        # correct direction
-        ("Department of Biology", "Department of Molecular Biology"),
-        ("Chemistry", "Chemistry"),
-    ])
+    @pytest.mark.parametrize(
+        "original,cleaned",
+        [
+            ("Biology", "Department of Biology"),  # correct direction
+            ("Department of Biology", "Department of Molecular Biology"),
+            ("Chemistry", "Chemistry"),
+        ],
+    )
     def test_non_downgrade(self, original, cleaned):
         assert _is_prefix_downgrade(original, cleaned) is False
 
@@ -45,8 +51,10 @@ class TestPrefixDowngradeGuard:
         # LLM returns the bare subject — must be rejected, not accepted.
         llm = _FakeLLM({"official_name": "Biology", "confidence": "high", "reasoning": ""})
         r = await run_tier2_canonical(
-            record_id="x", institution="Scripps College",
-            name2="Department of Biology", llm_client=llm,
+            record_id="x",
+            institution="Scripps College",
+            name2="Department of Biology",
+            llm_client=llm,
         )
         assert r.success is False
         assert r.name2_enriched is None
@@ -54,10 +62,14 @@ class TestPrefixDowngradeGuard:
     @pytest.mark.asyncio
     async def test_upgrade_accepted(self):
         # Correct direction (bare → Department of X) is accepted.
-        llm = _FakeLLM({"official_name": "Department of Biology", "confidence": "high", "reasoning": ""})
+        llm = _FakeLLM(
+            {"official_name": "Department of Biology", "confidence": "high", "reasoning": ""}
+        )
         r = await run_tier2_canonical(
-            record_id="x", institution="Scripps College",
-            name2="Biology", llm_client=llm,
+            record_id="x",
+            institution="Scripps College",
+            name2="Biology",
+            llm_client=llm,
         )
         assert r.success is True
         assert r.name2_enriched == "Department of Biology"

@@ -19,28 +19,44 @@ REQUEST_DATE = "2026-10-15T13:41:07.759Z"
 def valid_undisclosed(country: str, number: str) -> dict[str, Any]:
     """A VALID German/Spanish answer: VIES confirms, discloses nothing."""
     return {
-        "countryCode": country, "vatNumber": number, "requestDate": REQUEST_DATE,
-        "valid": True, "requestIdentifier": "", "name": "---", "address": "---",
+        "countryCode": country,
+        "vatNumber": number,
+        "requestDate": REQUEST_DATE,
+        "valid": True,
+        "requestIdentifier": "",
+        "name": "---",
+        "address": "---",
     }
 
 
 def valid_disclosed(
-    country: str, number: str, *,
+    country: str,
+    number: str,
+    *,
     name: str = "EXAMPLE TRADING SA",
     address: str = "1 RUE D'EXEMPLE\n75000 PARIS",
     request_identifier: str = "",
 ) -> dict[str, Any]:
     return {
-        "countryCode": country, "vatNumber": number, "requestDate": REQUEST_DATE,
-        "valid": True, "requestIdentifier": request_identifier,
-        "name": name, "address": address,
+        "countryCode": country,
+        "vatNumber": number,
+        "requestDate": REQUEST_DATE,
+        "valid": True,
+        "requestIdentifier": request_identifier,
+        "name": name,
+        "address": address,
     }
 
 
 def invalid(country: str, number: str) -> dict[str, Any]:
     return {
-        "countryCode": country, "vatNumber": number, "requestDate": REQUEST_DATE,
-        "valid": False, "requestIdentifier": "", "name": "---", "address": "---",
+        "countryCode": country,
+        "vatNumber": number,
+        "requestDate": REQUEST_DATE,
+        "valid": False,
+        "requestIdentifier": "",
+        "name": "---",
+        "address": "---",
     }
 
 
@@ -64,10 +80,15 @@ class ViesStub:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/check-status"):
             self.status_requests += 1
-            return httpx.Response(200, json={
-                "vow": {"available": True},
-                "countries": [{"countryCode": c, "availability": a} for c, a in self.status.items()],
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "vow": {"available": True},
+                    "countries": [
+                        {"countryCode": c, "availability": a} for c, a in self.status.items()
+                    ],
+                },
+            )
         self.requests.append(json.loads(request.content or b"{}"))
         reply = self.replies[min(len(self.requests), len(self.replies)) - 1]
         if callable(reply) and not isinstance(reply, httpx.Response):
@@ -86,4 +107,3 @@ class ViesStub:
 def echo_valid_undisclosed(body: dict[str, Any]) -> dict[str, Any]:
     """Reply builder: VALID-undisclosed for whatever number was asked."""
     return valid_undisclosed(body["countryCode"], body["vatNumber"])
-

@@ -192,8 +192,7 @@ CONF_LOW = "LOW_CONFIDENCE"
 CONF_NOT_VERIFIED = "NOT_VERIFIED"
 CONF_NOT_FOUND = "NOT_FOUND"
 CONF_CONFLICT = "CONFLICT"
-CONFIDENCES = (CONF_VERIFIED, CONF_HIGH, CONF_MEDIUM, CONF_LOW, CONF_NOT_FOUND,
-               CONF_CONFLICT)
+CONFIDENCES = (CONF_VERIFIED, CONF_HIGH, CONF_MEDIUM, CONF_LOW, CONF_NOT_FOUND, CONF_CONFLICT)
 #: The review tiers, strongest first.
 REVIEW_TIERS = (CONF_HIGH, CONF_MEDIUM, CONF_LOW)
 
@@ -238,7 +237,7 @@ class LookupInput:
     """What a lookup may read about one customer."""
 
     customer: str | None
-    names: tuple[str | None, ...]       # Name, Name 2, Name 3, Name 4
+    names: tuple[str | None, ...]  # Name, Name 2, Name 3, Name 4
     street: str | None
     house_number: str | None
     postal_code: str | None
@@ -253,10 +252,17 @@ class LookupInput:
 
     def missing_mandatory(self) -> tuple[str, ...]:
         """The design paper's mandatory inputs (§2) this record lacks."""
-        return tuple(k for k, v in (
-            ("name", self.name_1), ("street", self.street), ("postal_code", self.postal_code),
-            ("city", self.city), ("country", self.country),
-        ) if not v)
+        return tuple(
+            k
+            for k, v in (
+                ("name", self.name_1),
+                ("street", self.street),
+                ("postal_code", self.postal_code),
+                ("city", self.city),
+                ("country", self.country),
+            )
+            if not v
+        )
 
     @property
     def name_1(self) -> str | None:
@@ -351,8 +357,13 @@ class FoundResult:
 
 
 def _is_candidate(r: FoundResult) -> bool:
-    return bool(r.value) and r.status not in (NOT_RUN, NOT_FOUND, NO_VAT_STATED, NO_VAT_INFERRED,
-                                              LOOKUP_INCOMPLETE)
+    return bool(r.value) and r.status not in (
+        NOT_RUN,
+        NOT_FOUND,
+        NO_VAT_STATED,
+        NO_VAT_INFERRED,
+        LOOKUP_INCOMPLETE,
+    )
 
 
 #: Codes that keep a contained name from counting as the entity's own:
@@ -368,8 +379,12 @@ def name_contained_ok(r: FoundResult) -> bool:
     name counts as matched for AUTO_ACCEPT. On the AD 50 / FINAL 50 reviews,
     12 of the 13 such records with a SAP number had SAP's own number."""
     codes = {issue_code(i) for i in r.issues}
-    return (NAME_CONTAINED in codes and r.source_class == "A" and r.address_match in ACCEPTED_ADDRESS
-            and not codes & _NOT_WITH_CONTAINED)
+    return (
+        NAME_CONTAINED in codes
+        and r.source_class == "A"
+        and r.address_match in ACCEPTED_ADDRESS
+        and not codes & _NOT_WITH_CONTAINED
+    )
 
 
 def issues_of(r: FoundResult) -> tuple[str, ...]:
@@ -405,8 +420,11 @@ def issues_of(r: FoundResult) -> tuple[str, ...]:
         issues.append(ADDRESS_NOT_EXACT)
     if not r.source_url:
         issues.append(EVIDENCE_NOT_VERIFIED)
-    unmet = ((r.name_match != NAME_EXACT and not contained) or r.address_match not in ACCEPTED_ADDRESS
-             or r.source_class not in TRUSTED_CLASSES)
+    unmet = (
+        (r.name_match != NAME_EXACT and not contained)
+        or r.address_match not in ACCEPTED_ADDRESS
+        or r.source_class not in TRUSTED_CLASSES
+    )
     if unmet and not any(is_blocking(i) for i in issues):
         # A condition no specific code covers (no name or address was read).
         issues.append(EVIDENCE_NOT_VERIFIED)
@@ -445,16 +463,28 @@ def confidence_of(r: FoundResult) -> str | None:
 
 
 #: Step AF-2: each of these makes a review candidate MEDIUM.
-MEDIUM_ISSUES = frozenset({
-    SECONDARY_SOURCE, LEGAL_FORM_DIFFERS, PARENT_ENTITY_CANDIDATE, SUCCESSOR_CANDIDATE,
-    ADDRESS_NOT_ON_PAGE, VIES_UNAVAILABLE, VIES_PENDING,
-})
+MEDIUM_ISSUES = frozenset(
+    {
+        SECONDARY_SOURCE,
+        LEGAL_FORM_DIFFERS,
+        PARENT_ENTITY_CANDIDATE,
+        SUCCESSOR_CANDIDATE,
+        ADDRESS_NOT_ON_PAGE,
+        VIES_UNAVAILABLE,
+        VIES_PENDING,
+    }
+)
 #: NAME_PARTIAL together with one of these is LOW.
 _LOW_WITH_PARTIAL = frozenset({ADDRESS_MISMATCH, SECONDARY_SOURCE, OTHER_VAT_IDS_ON_PAGE})
 
 
-def review_tier(name_match: str | None, address_match: str | None, source_class: str | None,
-                issues: Any, evidence: str | None = None) -> str:
+def review_tier(
+    name_match: str | None,
+    address_match: str | None,
+    source_class: str | None,
+    issues: Any,
+    evidence: str | None = None,
+) -> str:
     """A MANUAL_REVIEW candidate's tier (Step AF-2), from the columns a row
     carries, so the VIES queue can recompute it on a written row:
 
@@ -469,14 +499,20 @@ def review_tier(name_match: str | None, address_match: str | None, source_class:
 
     The order keeps the tier monotone: another issue never raises it."""
     codes = {issue_code(i) for i in issues or ()}
-    if ((ISSUE_NAME_PARTIAL in codes and codes & _LOW_WITH_PARTIAL)
-            or (EXTRACTED_BY_PATTERN in codes and not (evidence or "").strip())
-            or VIES_INVALID in codes or EVIDENCE_NOT_VERIFIED in codes):
+    if (
+        (ISSUE_NAME_PARTIAL in codes and codes & _LOW_WITH_PARTIAL)
+        or (EXTRACTED_BY_PATTERN in codes and not (evidence or "").strip())
+        or VIES_INVALID in codes
+        or EVIDENCE_NOT_VERIFIED in codes
+    ):
         return CONF_LOW
     if codes & MEDIUM_ISSUES:
         return CONF_MEDIUM
-    if (name_match == NAME_EXACT and address_match in ACCEPTED_ADDRESS
-            and source_class in TRUSTED_CLASSES):
+    if (
+        name_match == NAME_EXACT
+        and address_match in ACCEPTED_ADDRESS
+        and source_class in TRUSTED_CLASSES
+    ):
         return CONF_HIGH
     return CONF_MEDIUM
 
@@ -490,8 +526,14 @@ def vies_pending(r: FoundResult) -> FoundResult:
     if not _is_candidate(r) or r.validation_status in VIES_ANSWERED or decide(r) == CONFLICT:
         return r
     status = FOUND_PENDING if r.status.startswith(f"{FOUND_UNVERIFIED}:VIES_") else r.status
-    return replace(r, status=status, validation_status=VALIDATION_PENDING, validation_date=None,
-                   entity_decision=None, entity_confidence=None)
+    return replace(
+        r,
+        status=status,
+        validation_status=VALIDATION_PENDING,
+        validation_date=None,
+        entity_decision=None,
+        entity_confidence=None,
+    )
 
 
 #: A number found on a page that cannot be the record's VAT ID: python-stdnum
@@ -514,10 +556,19 @@ def reject_invalid_number(r: FoundResult, country: str | None) -> FoundResult:
     fmt = assess_format(r.value, country)
     if fmt.status == FORMAT_OK and PREFIX_COUNTRY_MISMATCH not in fmt.flags:
         return r
-    why = fmt.format_error or (PREFIX_COUNTRY_MISMATCH if PREFIX_COUNTRY_MISMATCH in fmt.flags else NON_EU_PREFIX)
-    return replace(r, status=f"{NOT_FOUND}:{INVALID_NUMBER}", value=None, validation_status=None,
-                   validation_date=None, entity_decision=None, entity_confidence=None,
-                   flags=(*r.flags, f"{INVALID_NUMBER}:{fmt.normalized or r.value}:{why}"))
+    why = fmt.format_error or (
+        PREFIX_COUNTRY_MISMATCH if PREFIX_COUNTRY_MISMATCH in fmt.flags else NON_EU_PREFIX
+    )
+    return replace(
+        r,
+        status=f"{NOT_FOUND}:{INVALID_NUMBER}",
+        value=None,
+        validation_status=None,
+        validation_date=None,
+        entity_decision=None,
+        entity_confidence=None,
+        flags=(*r.flags, f"{INVALID_NUMBER}:{fmt.normalized or r.value}:{why}"),
+    )
 
 
 #: Step AL (2026-11-11): the only number found is another company's — a
@@ -554,20 +605,39 @@ def _same_entity_office(r: FoundResult) -> bool:
     found = key(r.attributed_to)
     usage = r.usage or {}
     names = [usage.get("entity"), *(usage.get("acceptable_names") or [])]
-    return bool(found) and any(key(name_up_to_form(n)) == found for n in names if name_up_to_form(n))
+    return bool(found) and any(
+        key(name_up_to_form(n)) == found for n in names if name_up_to_form(n)
+    )
 
 
 def withdraw(r: FoundResult, reason: str = ONLY_OTHER_COMPANY_FOUND) -> FoundResult:
     """*r* as NOT_FOUND:<reason>, its number kept in ``usage["withdrawn"]``
     (number, the page's name, source URL, whether it looked like a parent)."""
     fmt = assess_format(r.value, r.value[:2] if r.value else None)
-    usage = dict(r.usage or {}, withdrawn={
-        "number": fmt.normalized or r.value, "found_name": r.attributed_to, "source_url": r.source_url,
-        "found_address": r.published_address, "address_text": r.address_text,
-        "parent": any(issue_code(i) in (PARENT_ENTITY_CANDIDATE, PARENT_ENTITY) for i in r.issues)})
-    return replace(r, status=f"{NOT_FOUND}:{reason}", value=None, validation_status=None, validation_date=None,
-                   entity_decision=None, entity_confidence=None,
-                   flags=(*r.flags, f"{WITHDRAWN}:{fmt.normalized or r.value}"), usage=usage)
+    usage = dict(
+        r.usage or {},
+        withdrawn={
+            "number": fmt.normalized or r.value,
+            "found_name": r.attributed_to,
+            "source_url": r.source_url,
+            "found_address": r.published_address,
+            "address_text": r.address_text,
+            "parent": any(
+                issue_code(i) in (PARENT_ENTITY_CANDIDATE, PARENT_ENTITY) for i in r.issues
+            ),
+        },
+    )
+    return replace(
+        r,
+        status=f"{NOT_FOUND}:{reason}",
+        value=None,
+        validation_status=None,
+        validation_date=None,
+        entity_decision=None,
+        entity_confidence=None,
+        flags=(*r.flags, f"{WITHDRAWN}:{fmt.normalized or r.value}"),
+        usage=usage,
+    )
 
 
 def reject_other_name_other_town(r: FoundResult) -> FoundResult:
@@ -598,18 +668,21 @@ AGREEMENT_COLUMN = "VAT_LLM_vs_Grounded"
 COMPARE_COLUMNS: list[str] = GROUNDED_COMPARE_COLUMNS + [AGREEMENT_COLUMN]
 
 #: VAT_LLM_vs_Grounded values.
-SAME = "SAME"                    # both proposed the same VAT ID
-DIFFERENT = "DIFFERENT"          # both proposed one, and they differ
-LLM_ONLY_VALUE = "LLM_ONLY"      # only the LLM-only experiment proposed one
+SAME = "SAME"  # both proposed the same VAT ID
+DIFFERENT = "DIFFERENT"  # both proposed one, and they differ
+LLM_ONLY_VALUE = "LLM_ONLY"  # only the LLM-only experiment proposed one
 GROUNDED_ONLY = "GROUNDED_ONLY"  # only the grounded lookup proposed one
-NEITHER = "NEITHER"              # neither proposed one
+NEITHER = "NEITHER"  # neither proposed one
 
 
 def grounded_compare_columns(result: "FoundResult | None") -> dict[str, Any]:
     if result is None:
         return dict.fromkeys(GROUNDED_COMPARE_COLUMNS)
-    return {c.replace("VAT_Found_", "VAT_Grounded_"): v
-            for c, v in result.columns().items() if c.startswith("VAT_Found_")}
+    return {
+        c.replace("VAT_Found_", "VAT_Grounded_"): v
+        for c, v in result.columns().items()
+        if c.startswith("VAT_Found_")
+    }
 
 
 def _canon(value: str | None, country: str | None) -> str | None:
@@ -619,7 +692,9 @@ def _canon(value: str | None, country: str | None) -> str | None:
 
     if not value:
         return None
-    return assess_format(value, country).normalized or re.sub(r"[^0-9A-Z]", "", value.upper()) or None
+    return (
+        assess_format(value, country).normalized or re.sub(r"[^0-9A-Z]", "", value.upper()) or None
+    )
 
 
 def agreement(llm_value: str | None, grounded_value: str | None, country: str | None) -> str:
@@ -673,10 +748,10 @@ def in_scope(fmt: VatFormat, scope: str = SCOPE_MISSING) -> bool:
 # ── Proposal vs the SAP value (scope "all") ─────────────────────────────────
 FOUND_VS_SAP = "VAT_Found_vs_SAP"
 GROUNDED_VS_SAP = "VAT_Grounded_vs_SAP"
-MATCHES_SAP = "MATCHES_SAP"            # the proposal is the SAP VAT ID
+MATCHES_SAP = "MATCHES_SAP"  # the proposal is the SAP VAT ID
 DIFFERS_FROM_SAP = "DIFFERS_FROM_SAP"  # a proposal, and it is not the SAP VAT ID
-NO_PROPOSAL = "NO_PROPOSAL"            # SAP has a VAT ID, the lookup proposed none
-SAP_BLANK = "SAP_BLANK"                # SAP has no VAT ID to compare with
+NO_PROPOSAL = "NO_PROPOSAL"  # SAP has a VAT ID, the lookup proposed none
+SAP_BLANK = "SAP_BLANK"  # SAP has no VAT ID to compare with
 
 
 def vs_sap(proposal: str | None, sap_normalized: str | None, country: str | None) -> str:
@@ -712,7 +787,8 @@ def lookup_kpis(results: list[FoundResult | None]) -> dict[str, Any]:
         "auto_accept_rate": rate(decisions[AUTO_ACCEPT]),
         # AUTO_ACCEPT and VIES VALID: what a controlled update may write.
         "sap_update_eligible": sum(
-            1 for r in researched if sap_update_eligible(r.decision, r.validation_status)),
+            1 for r in researched if sap_update_eligible(r.decision, r.validation_status)
+        ),
         "vies_pending": sum(1 for r in researched if r.validation_status == VALIDATION_PENDING),
         "manual_review_rate": rate(decisions[MANUAL_REVIEW]),
         "not_found_rate": rate(decisions[DECISION_NOT_FOUND]),
@@ -720,18 +796,30 @@ def lookup_kpis(results: list[FoundResult | None]) -> dict[str, Any]:
         "no_vat_stated": sum(1 for r in researched if r.status == NO_VAT_STATED),
         "no_vat_inferred": sum(1 for r in researched if r.status == NO_VAT_INFERRED),
         # Step AH: why the NOT_FOUND ones are (``NOT_FOUND:<reason>``).
-        "not_found_reasons": dict(Counter(
-            r.status.split(":", 1)[1] for r in researched if r.status.startswith(f"{NOT_FOUND}:"))),
+        "not_found_reasons": dict(
+            Counter(
+                r.status.split(":", 1)[1]
+                for r in researched
+                if r.status.startswith(f"{NOT_FOUND}:")
+            )
+        ),
         "avg_seconds_per_customer": round(sum(seconds) / len(seconds), 2) if seconds else None,
         "decision": {d: decisions[d] for d in DECISIONS if decisions[d]},
         "confidence": dict(Counter(r.confidence for r in researched if r.confidence)),
-        "conflicts_by_source_type": dict(Counter(
-            r.source_type or "(none)" for r in researched if r.decision == CONFLICT)),
+        "conflicts_by_source_type": dict(
+            Counter(r.source_type or "(none)" for r in researched if r.decision == CONFLICT)
+        ),
         "issues": {
-            d: dict(sorted(Counter(
-                issue_code(i) for r in researched if r.decision == d for i in r.all_issues
-            ).items(), key=lambda kv: ISSUE_ORDER.index(kv[0])))
-            for d in DECISIONS if decisions[d]
+            d: dict(
+                sorted(
+                    Counter(
+                        issue_code(i) for r in researched if r.decision == d for i in r.all_issues
+                    ).items(),
+                    key=lambda kv: ISSUE_ORDER.index(kv[0]),
+                )
+            )
+            for d in DECISIONS
+            if decisions[d]
         },
     }
 
@@ -764,13 +852,20 @@ def for_record(entity: FoundResult, inp: LookupInput) -> FoundResult:
     if _is_candidate(entity) and any(has_department(n) for n in inp.names[1:]):
         issues = (*issues, DEPARTMENT)
     if entity.address_text and entity.address_match in ACCEPTED_ADDRESS:
-        own, _ = _address_match(entity.address_text, inp.street, inp.house_number,
-                                inp.postal_code, inp.city)
+        own, _ = _address_match(
+            entity.address_text, inp.street, inp.house_number, inp.postal_code, inp.city
+        )
         # Only between the two accepted levels: the decision is the entity's.
         if own in ACCEPTED_ADDRESS:
             address = own
-    return replace(entity, flags=flags, issues=issues, address_match=address,
-                   entity_decision=entity.decision, entity_confidence=entity.confidence)
+    return replace(
+        entity,
+        flags=flags,
+        issues=issues,
+        address_match=address,
+        entity_decision=entity.decision,
+        entity_confidence=entity.confidence,
+    )
 
 
 async def run_lookups(
@@ -804,14 +899,25 @@ async def run_lookups(
         async with semaphore:
             started = time.perf_counter()
             result = vies_pending(await engine.lookup(inp))
-            return replace(result, agent_version=result.agent_version or version,
-                           entity=repr(key), seconds=round(time.perf_counter() - started, 3))
+            return replace(
+                result,
+                agent_version=result.agent_version or version,
+                entity=repr(key),
+                seconds=round(time.perf_counter() - started, 3),
+            )
 
     results = await asyncio.gather(*(one(k, inp) for k, inp in first.items()))
     by_key = dict(zip(first, results))
-    return [(_not_shared(by_key[k]) if _aggregator_only(by_key[k]) and inp is not first[k]
-             else for_record(by_key[k], inp)) if k is not None else None
-            for k, inp in zip(keys, inputs)]
+    return [
+        (
+            _not_shared(by_key[k])
+            if _aggregator_only(by_key[k]) and inp is not first[k]
+            else for_record(by_key[k], inp)
+        )
+        if k is not None
+        else None
+        for k, inp in zip(keys, inputs)
+    ]
 
 
 #: Flags: the number was read on a directory entry (unternehmensverzeichnis.org,
@@ -827,5 +933,10 @@ def _aggregator_only(result: FoundResult) -> bool:
 def _not_shared(result: FoundResult) -> FoundResult:
     """A directory's candidate stays with the record it was looked up for;
     the entity's other records get NOT_FOUND (Step AF rule 17)."""
-    return FoundResult(result.mode, NOT_FOUND, flags=(AGGREGATOR_NOT_SHARED,), agent_version=result.agent_version,
-                       entity=result.entity)
+    return FoundResult(
+        result.mode,
+        NOT_FOUND,
+        flags=(AGGREGATOR_NOT_SHARED,),
+        agent_version=result.agent_version,
+        entity=result.entity,
+    )

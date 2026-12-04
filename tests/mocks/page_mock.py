@@ -138,6 +138,7 @@ class MockPageFetcher(PageFetcher):
         # the page title / h1, and the whole thing is body text.
         approx_title = text.split(".")[0][:200]
         from urllib.parse import urlparse
+
         return PageContent(
             url=url,
             url_path=urlparse(url).path or "",

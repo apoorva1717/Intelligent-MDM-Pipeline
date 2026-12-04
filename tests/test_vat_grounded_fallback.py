@@ -27,18 +27,35 @@ from vat.lookup_grounded import LLM_UNAVAILABLE, GroundedLookup
 from vat.lookup_web import WebSearchLookup
 from vat.vies_client import VIESClient
 
-ACME = LookupInput(customer="1", names=("Acme GmbH", None, None, None), street=None,
-                   house_number=None, postal_code=None, city=None, country="DE")
+ACME = LookupInput(
+    customer="1",
+    names=("Acme GmbH", None, None, None),
+    street=None,
+    house_number=None,
+    postal_code=None,
+    city=None,
+    country="DE",
+)
 
 
 def _settings(flag: bool):
-    return replace(get_settings(), vat_web_query_mode="model", vies_backoff_seconds=0.0, vies_min_interval_ms=0,
-                   vies_requester_vat="", cache_frozen=False, vat_grounded_fallback=flag)
+    return replace(
+        get_settings(),
+        vat_web_query_mode="model",
+        vies_backoff_seconds=0.0,
+        vies_min_interval_ms=0,
+        vies_requester_vat="",
+        cache_frozen=False,
+        vat_grounded_fallback=flag,
+    )
 
 
 def _vies(tmp_path, settings):
-    return VIESClient(settings, cache=EvidenceCache(tmp_path),
-                      transport=ViesStub(vies_mock.echo_valid_undisclosed).transport)
+    return VIESClient(
+        settings,
+        cache=EvidenceCache(tmp_path),
+        transport=ViesStub(vies_mock.echo_valid_undisclosed).transport,
+    )
 
 
 class _Fixed:
@@ -82,22 +99,31 @@ class TestFlag:
 class TestFallback:
     @pytest.mark.asyncio
     async def test_runs_only_when_the_web_search_was_unavailable(self):
-        unavailable = FoundResult("llm_web", LOOKUP_INCOMPLETE, flags=("LLM_WEB_SEARCH", LLM_UNAVAILABLE))
+        unavailable = FoundResult(
+            "llm_web", LOOKUP_INCOMPLETE, flags=("LLM_WEB_SEARCH", LLM_UNAVAILABLE)
+        )
         web = _Fixed("llm_web", unavailable)
         grounded = _Fixed("grounded", FoundResult("grounded", FOUND_VERIFIED, value="DE811128135"))
         engine = WithGroundedFallback(web, grounded)
         result = await engine.lookup(ACME)
-        assert (result.mode, result.status, result.value) == ("grounded", FOUND_VERIFIED, "DE811128135")
+        assert (result.mode, result.status, result.value) == (
+            "grounded",
+            FOUND_VERIFIED,
+            "DE811128135",
+        )
         assert GROUNDED_FALLBACK in result.flags and LLM_UNAVAILABLE in result.flags
         assert result.agent_version == "grounded|v"
         assert engine.stats()["grounded_fallbacks"] == 1 and engine.stats()["fallback_calls"] == 1
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("result", [
-        FoundResult("llm_web", NOT_FOUND, flags=("LLM_WEB_NO_ANSWER",)),
-        FoundResult("llm_web", FOUND_VERIFIED, value="DE811128135"),
-        FoundResult("llm_web", LOOKUP_INCOMPLETE, flags=("FROZEN_CACHE_MISS",)),
-    ])
+    @pytest.mark.parametrize(
+        "result",
+        [
+            FoundResult("llm_web", NOT_FOUND, flags=("LLM_WEB_NO_ANSWER",)),
+            FoundResult("llm_web", FOUND_VERIFIED, value="DE811128135"),
+            FoundResult("llm_web", LOOKUP_INCOMPLETE, flags=("FROZEN_CACHE_MISS",)),
+        ],
+    )
     async def test_any_other_answer_is_final(self, result):
         grounded = _Fixed("grounded", FoundResult("grounded", FOUND_VERIFIED))
         engine = WithGroundedFallback(_Fixed("llm_web", result), grounded)
@@ -117,18 +143,29 @@ class TestEndpoints:
     async def client(self, tmp_path, monkeypatch):
         monkeypatch.delenv("VAT_GROUNDED_FALLBACK", raising=False)
         settings = _settings(False)
-        monkeypatch.setattr(vat_routes, "_get_vies_client", lambda _s=None: _vies(tmp_path, settings))
+        monkeypatch.setattr(
+            vat_routes, "_get_vies_client", lambda _s=None: _vies(tmp_path, settings)
+        )
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
             yield c
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("url", [
-        "/api/validate/vat?lookup_missing=grounded",
-        "/api/validate/vat/llm-only-experiment?with_grounded=true",
-    ])
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "/api/validate/vat?lookup_missing=grounded",
+            "/api/validate/vat/llm-only-experiment?with_grounded=true",
+        ],
+    )
     async def test_grounded_while_off_is_400(self, client, url):
-        rows = [{"Customer": "1", "Name": "Acme GmbH", "Country/Region Key": "DE",
-                 "VAT Registration No.": None}]
+        rows = [
+            {
+                "Customer": "1",
+                "Name": "Acme GmbH",
+                "Country/Region Key": "DE",
+                "VAT Registration No.": None,
+            }
+        ]
         resp = await client.post(url, json={"rows": rows})
         assert resp.status_code == 400
         assert "VAT_GROUNDED_FALLBACK" in resp.json()["detail"]

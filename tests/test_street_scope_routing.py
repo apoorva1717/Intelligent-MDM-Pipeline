@@ -41,15 +41,22 @@ class _EmptyLLM:
 
 def _orch():
     st = Settings()
-    return Orchestrator(st, mock_clients={
-        "ror": MockRORClient(st), "lei": MockLEIClient(st),
-        "search": _NoSearch(), "page_fetcher": MockPageFetcher(), "llm": _EmptyLLM(),
-    })
+    return Orchestrator(
+        st,
+        mock_clients={
+            "ror": MockRORClient(st),
+            "lei": MockLEIClient(st),
+            "search": _NoSearch(),
+            "page_fetcher": MockPageFetcher(),
+            "llm": _EmptyLLM(),
+        },
+    )
 
 
 async def _run(street):
-    rec = EnrichmentRecord(record_id="t", name1=None, name2=None,
-                           street1=street, city="X", country="US")
+    rec = EnrichmentRecord(
+        record_id="t", name1=None, name2=None, street1=street, city="X", country="US"
+    )
     resp = await _orch().enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
     return resp.results[0]
 

@@ -127,14 +127,10 @@ def load_scored_rows(path: str | Path) -> List[dict]:
             continue
         record["row_id"] = str(record["row_id"]).strip()
         record["expected_cluster"] = _clean(record["expected_cluster"])
-        record["expected_routing"] = (
-            (_clean(record["expected_routing"]) or "").casefold() or None
-        )
+        record["expected_routing"] = (_clean(record["expected_routing"]) or "").casefold() or None
         record["cluster_id"] = _clean(record["cluster_id"])
         record["routing"] = (_clean(record["routing"]) or "").casefold() or None
-        record["election_status"] = (
-            (_clean(record["election_status"]) or "").casefold() or None
-        )
+        record["election_status"] = (_clean(record["election_status"]) or "").casefold() or None
         record["is_golden_record"] = _as_bool(record["is_golden_record"])
         record["score_final"] = _as_float(record["score_final"])
         record["weights_version"] = _clean(record["weights_version"])
@@ -159,9 +155,7 @@ def _pairs_by_key(rows: List[dict], key: str) -> set:
 
 def pairwise_metrics(rows: List[dict]) -> dict:
     """TP/FP/FN + precision/recall/F1 for predicted vs ground-truth pairs."""
-    truth_rows = [
-        r for r in rows if r["expected_routing"] in _CLUSTER_ROUTINGS
-    ]
+    truth_rows = [r for r in rows if r["expected_routing"] in _CLUSTER_ROUTINGS]
     gt = _pairs_by_key(truth_rows, "expected_cluster")
     pred = _pairs_by_key(rows, "cluster_id")
 
@@ -170,11 +164,7 @@ def pairwise_metrics(rows: List[dict]) -> dict:
     fn = len(gt - pred)
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
-    f1 = (
-        2 * precision * recall / (precision + recall)
-        if (precision + recall)
-        else 0.0
-    )
+    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
     return {
         "true_positives": tp,
         "false_positives": fp,
@@ -190,17 +180,17 @@ def pairwise_metrics(rows: List[dict]) -> dict:
 def business_risk_metrics(rows: List[dict]) -> dict:
     """The three named, auditable failure counts — each with offending ids."""
     wrongful_block = [
-        r["row_id"] for r in rows
+        r["row_id"]
+        for r in rows
         if r["expected_routing"] == "unique" and r["is_golden_record"] is False
     ]
     competing_goldens = [
-        r["row_id"] for r in rows
-        if r["expected_routing"] == "cluster" and r["routing"] == "unique"
+        r["row_id"] for r in rows if r["expected_routing"] == "cluster" and r["routing"] == "unique"
     ]
     uncertainty_upgrades = [
-        r["row_id"] for r in rows
-        if r["expected_routing"] == "manual_review"
-        and r["routing"] == "cluster"
+        r["row_id"]
+        for r in rows
+        if r["expected_routing"] == "manual_review" and r["routing"] == "cluster"
     ]
 
     def _entry(ids: List[str]) -> dict:

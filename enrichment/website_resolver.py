@@ -47,12 +47,25 @@ trace_logger = logging.getLogger("enrichment.trace.website")
 # Domains to exclude from SERP candidate selection — directories,
 # social networks, review sites, employment aggregators. The official
 # institution / company site is never one of these.
-DOMAIN_BLACKLIST: frozenset[str] = frozenset({
-    "wikipedia.org", "linkedin.com", "facebook.com", "twitter.com",
-    "x.com", "instagram.com", "youtube.com", "ratemyprofessors.com",
-    "glassdoor.com", "yelp.com", "bbb.org", "crunchbase.com",
-    "bloomberg.com", "indeed.com", "ziprecruiter.com",
-})
+DOMAIN_BLACKLIST: frozenset[str] = frozenset(
+    {
+        "wikipedia.org",
+        "linkedin.com",
+        "facebook.com",
+        "twitter.com",
+        "x.com",
+        "instagram.com",
+        "youtube.com",
+        "ratemyprofessors.com",
+        "glassdoor.com",
+        "yelp.com",
+        "bbb.org",
+        "crunchbase.com",
+        "bloomberg.com",
+        "indeed.com",
+        "ziprecruiter.com",
+    }
+)
 
 # TLDs we treat as authoritative for research-institution / public
 # bodies. An on-blacklist match is rejected before this is consulted.
@@ -71,9 +84,10 @@ class WebsiteResolution:
     sets ``flag_for_review``.
     ``confidence='none'`` → orchestrator leaves the field empty.
     """
+
     url: str | None = None
     confidence: str = "none"  # "high" | "low" | "none"
-    source: str = "none"      # "serp" | "llm" | "none"
+    source: str = "none"  # "serp" | "llm" | "none"
     # Title of the SERP result the URL came from. Read-only evidence for the
     # domain ownership guard's on-domain condition (utils/domain_resolver.py);
     # it never influences selection here.
@@ -92,6 +106,7 @@ class WebsiteResolution:
 # ---------------------------------------------------------------------------
 # Path B — SERP-based resolution
 # ---------------------------------------------------------------------------
+
 
 def _is_blacklisted(url: str) -> bool:
     domain = extract_domain(url) or ""
@@ -118,13 +133,38 @@ def _name_overlap(name1: str, candidate: SearchResult) -> bool:
 # Generic industry words that do NOT distinctively identify an organisation —
 # a stranger's domain must not be validated just because it shares one of these
 # (§7a / W1). Mirrors the distinctive-token guard ROR applies upstream.
-_GENERIC_NAME_TOKENS: frozenset[str] = frozenset({
-    "research", "therapeutics", "diagnostics", "medical", "instruments",
-    "sciences", "science", "laboratories", "laboratory", "labs",
-    "technologies", "technology", "solutions", "systems", "group", "holdings",
-    "international", "global", "pharma", "pharmaceutical", "bio", "biotech",
-    "health", "healthcare", "services", "consulting", "partners", "associates",
-})
+_GENERIC_NAME_TOKENS: frozenset[str] = frozenset(
+    {
+        "research",
+        "therapeutics",
+        "diagnostics",
+        "medical",
+        "instruments",
+        "sciences",
+        "science",
+        "laboratories",
+        "laboratory",
+        "labs",
+        "technologies",
+        "technology",
+        "solutions",
+        "systems",
+        "group",
+        "holdings",
+        "international",
+        "global",
+        "pharma",
+        "pharmaceutical",
+        "bio",
+        "biotech",
+        "health",
+        "healthcare",
+        "services",
+        "consulting",
+        "partners",
+        "associates",
+    }
+)
 
 
 def _distinctive_tokens(name1: str) -> set[str]:
@@ -165,12 +205,43 @@ def _acronym_in_host(name1: str, url: str) -> bool:
 # of the domain ("emservicesllc.com"), but they identify a company's *form*,
 # never the company — so they may close out a host label without being what
 # matched it.
-_LEGAL_FORM_TOKENS: frozenset[str] = frozenset({
-    "llc", "llp", "lp", "inc", "incorporated", "corp", "corporation", "co",
-    "company", "ltd", "limited", "plc", "gmbh", "mbh", "ag", "kg", "bv", "nv",
-    "sa", "sas", "srl", "spa", "ab", "as", "oy", "aps", "pte", "pty", "pvt",
-    "kk", "kft", "zrt", "doo",
-})
+_LEGAL_FORM_TOKENS: frozenset[str] = frozenset(
+    {
+        "llc",
+        "llp",
+        "lp",
+        "inc",
+        "incorporated",
+        "corp",
+        "corporation",
+        "co",
+        "company",
+        "ltd",
+        "limited",
+        "plc",
+        "gmbh",
+        "mbh",
+        "ag",
+        "kg",
+        "bv",
+        "nv",
+        "sa",
+        "sas",
+        "srl",
+        "spa",
+        "ab",
+        "as",
+        "oy",
+        "aps",
+        "pte",
+        "pty",
+        "pvt",
+        "kk",
+        "kft",
+        "zrt",
+        "doo",
+    }
+)
 
 # Contractions a company routinely uses in its own domain. These are NOT
 # prefixes of the word they stand for ("mfg" ← "manufacturing"), so no amount
@@ -178,20 +249,31 @@ _LEGAL_FORM_TOKENS: frozenset[str] = frozenset({
 _TOKEN_ABBREVIATIONS: dict[str, tuple[str, ...]] = {
     "manufacturing": ("mfg", "mfr", "manu"),
     "manufacturers": ("mfrs", "mfg"),
-    "technology": ("tech",), "technologies": ("tech",),
-    "services": ("svcs", "svc", "serv"), "service": ("svc", "serv"),
+    "technology": ("tech",),
+    "technologies": ("tech",),
+    "services": ("svcs", "svc", "serv"),
+    "service": ("svc", "serv"),
     "international": ("intl",),
-    "engineering": ("engr", "eng"), "engineers": ("engr", "eng"),
-    "laboratories": ("labs", "lab"), "laboratory": ("lab",),
-    "association": ("assoc", "assn"), "associates": ("assoc",),
+    "engineering": ("engr", "eng"),
+    "engineers": ("engr", "eng"),
+    "laboratories": ("labs", "lab"),
+    "laboratory": ("lab",),
+    "association": ("assoc", "assn"),
+    "associates": ("assoc",),
     "management": ("mgmt", "mgt"),
-    "industries": ("inds", "ind"), "industrial": ("ind",),
-    "systems": ("sys",), "solutions": ("soln", "sol"),
+    "industries": ("inds", "ind"),
+    "industrial": ("ind",),
+    "systems": ("sys",),
+    "solutions": ("soln", "sol"),
     "group": ("grp",),
-    "pharmaceuticals": ("pharma",), "pharmaceutical": ("pharma",),
-    "equipment": ("equip",), "products": ("prods", "prod"),
-    "construction": ("constr",), "development": ("dev",),
-    "instruments": ("instr",), "resources": ("res",),
+    "pharmaceuticals": ("pharma",),
+    "pharmaceutical": ("pharma",),
+    "equipment": ("equip",),
+    "products": ("prods", "prod"),
+    "construction": ("constr",),
+    "development": ("dev",),
+    "instruments": ("instr",),
+    "resources": ("res",),
 }
 
 
@@ -241,7 +323,7 @@ def _host_label_covered_by_name(name1: str, url: str) -> bool:
                     hit = token[:n]
                     break
         if hit:
-            rest = rest[len(hit):]
+            rest = rest[len(hit) :]
             matched_any = True
 
     # A legal form may close out the label even when the name omitted it
@@ -249,7 +331,7 @@ def _host_label_covered_by_name(name1: str, url: str) -> bool:
     while rest:
         for form in _LEGAL_FORM_TOKENS:
             if rest.startswith(form):
-                rest = rest[len(form):]
+                rest = rest[len(form) :]
                 break
         else:
             break
@@ -273,7 +355,6 @@ def _has_host_match(name1: str, url: str, record_type: str | None) -> bool:
     if _host_label_covered_by_name(name1, url):
         return True
     return False
-
 
 
 # ── Region / country evidence ──────────────────────────────────────────────
@@ -325,6 +406,7 @@ def _name_phrase_in_title(name1: str, title: str | None) -> bool:
     what tells "UTEP: The University of Texas at El Paso" from "Texas Colleges
     and Universities".
     """
+
     def _flat(text: str) -> str:
         return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text.lower())).strip()
 
@@ -485,9 +567,7 @@ def _sort_key(
          outright. utexas.edu was the #1 result and lost to the #2.
       6. ``_candidate_key`` — unchanged, and still what makes ties reproducible.
     """
-    authoritative = (
-        record_type == "research_institution" and _tld(sr.url) in _OFFICIAL_TLDS
-    )
+    authoritative = record_type == "research_institution" and _tld(sr.url) in _OFFICIAL_TLDS
     return (
         -rank,
         0 if authoritative else 1,
@@ -525,8 +605,10 @@ def _evaluate_candidates(
     trust ('scup.org' for 'Bayfront Research'); the caller defers to Path C.
     """
     valid = [
-        sr for sr in results
-        if sr.url and _URL_RE.match(sr.url)
+        sr
+        for sr in results
+        if sr.url
+        and _URL_RE.match(sr.url)
         and not _is_blacklisted(sr.url)
         and _name_overlap(name1, sr)
         and not _wrong_country(sr.url, country)
@@ -538,19 +620,20 @@ def _evaluate_candidates(
     ranks: dict[int, int] = {}
     for sr in valid:
         if not _has_host_match(name1, sr.url, record_type):
-            ranks[id(sr)] = (
-                2 if _geo_rescues_host_miss(name1, sr, city, record_type) else 0
-            )
+            ranks[id(sr)] = 2 if _geo_rescues_host_miss(name1, sr, city, record_type) else 0
         else:
             ranks[id(sr)] = 1 if _domain_introduces_foreign_brand(name1, sr.url) else 2
 
-    best = min(valid, key=lambda sr: _sort_key(
-        sr,
-        ranks[id(sr)],
-        position.get(id(sr), len(results)),
-        record_type=record_type,
-        city=city,
-    ))
+    best = min(
+        valid,
+        key=lambda sr: _sort_key(
+            sr,
+            ranks[id(sr)],
+            position.get(id(sr), len(results)),
+            record_type=record_type,
+            city=city,
+        ),
+    )
     return valid, ranks, (best if ranks[id(best)] != 0 else None)
 
 
@@ -569,8 +652,11 @@ def _root_url(url: str) -> str:
 # Diagnostic trace assembly (read-only — never affects resolution)
 # ---------------------------------------------------------------------------
 
+
 def _overlap_detail(
-    name1: str, candidate: SearchResult, host: str,
+    name1: str,
+    candidate: SearchResult,
+    host: str,
 ) -> tuple[str | None, str | None]:
     """Re-derive which Name 1 token satisfied ``_name_overlap`` and where.
 
@@ -639,7 +725,11 @@ def _assemble_path_b_trace(
     # the per-candidate `chosen`/`rank` fields cannot drift from the real
     # decision.
     _valid, ranks, chosen_sr = _evaluate_candidates(
-        name1, results, record_type, country=country, city=city,
+        name1,
+        results,
+        record_type,
+        country=country,
+        city=city,
     )
 
     candidates: list[dict] = []
@@ -758,7 +848,11 @@ def select_website_from_serp(
       * 0 = the name only overlaps the title, not the host → rejected
     """
     _valid, ranks, best = _evaluate_candidates(
-        name1, results, record_type, country=country, city=city,
+        name1,
+        results,
+        record_type,
+        country=country,
+        city=city,
     )
     if best is None:
         return WebsiteResolution()
@@ -792,10 +886,7 @@ def select_website_from_serp(
         high = (
             best_rank == 2
             and _tld(best.url) in _OFFICIAL_TLDS
-            and (
-                _name_phrase_in_title(name1, best.title)
-                or _acronym_in_host(name1, best.url)
-            )
+            and (_name_phrase_in_title(name1, best.title) or _acronym_in_host(name1, best.url))
         )
     else:
         high = best_rank == 2
@@ -808,10 +899,16 @@ def select_website_from_serp(
     chosen_root = _root_url(best.url)
     seen_hosts = {extract_domain(best.url)}
     alternates: list[str] = []
-    for sr in sorted(_valid, key=lambda c: _sort_key(
-        c, ranks[id(c)], _positions(results).get(id(c), len(results)),
-        record_type=record_type, city=city,
-    )):
+    for sr in sorted(
+        _valid,
+        key=lambda c: _sort_key(
+            c,
+            ranks[id(c)],
+            _positions(results).get(id(c), len(results)),
+            record_type=record_type,
+            city=city,
+        ),
+    ):
         if ranks[id(sr)] == 0:
             continue
         host = extract_domain(sr.url)
@@ -918,20 +1015,35 @@ async def resolve_website_via_serp(
 
     if prefetched_results is not None:
         chosen = select_website_from_serp(
-            name1, prefetched_results, record_type, country=gate_country,
+            name1,
+            prefetched_results,
+            record_type,
+            country=gate_country,
             city=city,
         )
         logger.info(
             "[%s] website Path B (reused SERP): url=%s confidence=%s",
-            record_id, chosen.url, chosen.confidence,
+            record_id,
+            chosen.url,
+            chosen.confidence,
         )
         if trace:
-            trace_logger.info(json.dumps(_assemble_path_b_trace(
-                record_id=record_id, name1=name1, record_type=record_type,
-                query="(reused Tier 2B SERP results)", num_results=num_results,
-                results=prefetched_results, chosen=chosen, attempt="quoted",
-                country=gate_country, city=city,
-            )))
+            trace_logger.info(
+                json.dumps(
+                    _assemble_path_b_trace(
+                        record_id=record_id,
+                        name1=name1,
+                        record_type=record_type,
+                        query="(reused Tier 2B SERP results)",
+                        num_results=num_results,
+                        results=prefetched_results,
+                        chosen=chosen,
+                        attempt="quoted",
+                        country=gate_country,
+                        city=city,
+                    )
+                )
+            )
         return chosen
 
     async def _run(query: str, attempt: str) -> WebsiteResolution:
@@ -942,33 +1054,65 @@ async def resolve_website_via_serp(
         # results it exists to escape.
         try:
             results = await cached_serp(
-                cache, search_client, query,
-                num_results=num_results, country=country,
+                cache,
+                search_client,
+                query,
+                num_results=num_results,
+                country=country,
             )
         except Exception as exc:
             logger.info("[%s] website Path B: SERP call failed: %s", record_id, exc)
             if trace:
-                trace_logger.info(json.dumps(_assemble_path_b_trace(
-                    record_id=record_id, name1=name1, record_type=record_type,
-                    query=query, num_results=num_results, results=[],
-                    chosen=WebsiteResolution(), error=f"serp_call_failed: {exc}",
-                    attempt=attempt, country=gate_country, city=city,
-                )))
+                trace_logger.info(
+                    json.dumps(
+                        _assemble_path_b_trace(
+                            record_id=record_id,
+                            name1=name1,
+                            record_type=record_type,
+                            query=query,
+                            num_results=num_results,
+                            results=[],
+                            chosen=WebsiteResolution(),
+                            error=f"serp_call_failed: {exc}",
+                            attempt=attempt,
+                            country=gate_country,
+                            city=city,
+                        )
+                    )
+                )
             return WebsiteResolution()
         chosen = select_website_from_serp(
-            name1, results, record_type, country=gate_country, city=city,
+            name1,
+            results,
+            record_type,
+            country=gate_country,
+            city=city,
         )
         logger.info(
             "[%s] website Path B (%s): query=%r url=%s confidence=%s",
-            record_id, attempt, query[:80], chosen.url, chosen.confidence,
+            record_id,
+            attempt,
+            query[:80],
+            chosen.url,
+            chosen.confidence,
         )
         if trace:
-            trace_logger.info(json.dumps(_assemble_path_b_trace(
-                record_id=record_id, name1=name1, record_type=record_type,
-                query=query, num_results=num_results, results=results,
-                chosen=chosen, attempt=attempt, country=gate_country,
-                city=city,
-            )))
+            trace_logger.info(
+                json.dumps(
+                    _assemble_path_b_trace(
+                        record_id=record_id,
+                        name1=name1,
+                        record_type=record_type,
+                        query=query,
+                        num_results=num_results,
+                        results=results,
+                        chosen=chosen,
+                        attempt=attempt,
+                        country=gate_country,
+                        city=city,
+                    )
+                )
+            )
         return chosen
 
     quoted_query = _build_serp_query(name1, city, state, country, record_type)
@@ -980,7 +1124,12 @@ async def resolve_website_via_serp(
     # candidate — the site may brand itself slightly differently ("…Labs" vs
     # "…Laboratories"). Only runs on a first-pass miss; one retry maximum.
     unquoted_query = _build_serp_query(
-        name1, city, state, country, record_type, quoted=False,
+        name1,
+        city,
+        state,
+        country,
+        record_type,
+        quoted=False,
     )
     if unquoted_query != quoted_query:
         return await _run(unquoted_query, "unquoted_retry")
@@ -990,6 +1139,7 @@ async def resolve_website_via_serp(
 # ---------------------------------------------------------------------------
 # Path C — LLM inference (Path B fallback)
 # ---------------------------------------------------------------------------
+
 
 def _looks_like_url(value: str | None) -> bool:
     """Cheap shape check — must start with http(s):// and have a host."""
@@ -1060,14 +1210,22 @@ async def infer_website_via_llm(
 
     try:
         payload = await llm_client.extract_json(
-            WEBSITE_INFERENCE_SYSTEM_PROMPT, user_prompt,
+            WEBSITE_INFERENCE_SYSTEM_PROMPT,
+            user_prompt,
         )
     except Exception as exc:
         logger.info(
-            "[%s] website Path C: LLM call failed: %s", record_id, exc,
+            "[%s] website Path C: LLM call failed: %s",
+            record_id,
+            exc,
         )
-        _emit(llm_error=str(exc), raw_response=None, treated_as_sentinel=None,
-              url_shape_ok=False, final_value=None)
+        _emit(
+            llm_error=str(exc),
+            raw_response=None,
+            treated_as_sentinel=None,
+            url_shape_ok=False,
+            final_value=None,
+        )
         return WebsiteResolution()
 
     raw_response = payload.get("website_url") if isinstance(payload, dict) else None
@@ -1082,10 +1240,15 @@ async def infer_website_via_llm(
     if not _looks_like_url(raw):
         logger.info(
             "[%s] website Path C: LLM returned no usable URL for %r",
-            record_id, name1[:60],
+            record_id,
+            name1[:60],
         )
-        _emit(raw_response=raw_response, treated_as_sentinel=treated_as_sentinel,
-              url_shape_ok=False, final_value=None)
+        _emit(
+            raw_response=raw_response,
+            treated_as_sentinel=treated_as_sentinel,
+            url_shape_ok=False,
+            final_value=None,
+        )
         return WebsiteResolution()
 
     claimed = _wrong_country(raw, country) if country_gate else None
@@ -1093,17 +1256,32 @@ async def infer_website_via_llm(
         logger.info(
             "[%s] website Path C: LLM proposed %s for %r — rejected, its ccTLD "
             "places it in %s and the record is in %s",
-            record_id, raw, name1[:60], claimed, country,
+            record_id,
+            raw,
+            name1[:60],
+            claimed,
+            country,
         )
-        _emit(raw_response=raw_response, treated_as_sentinel=treated_as_sentinel,
-              url_shape_ok=True, final_value=None,
-              rejected_by="country_mismatch", domain_country=claimed)
+        _emit(
+            raw_response=raw_response,
+            treated_as_sentinel=treated_as_sentinel,
+            url_shape_ok=True,
+            final_value=None,
+            rejected_by="country_mismatch",
+            domain_country=claimed,
+        )
         return WebsiteResolution()
 
     logger.info(
         "[%s] website Path C: LLM proposed %s for %r",
-        record_id, raw, name1[:60],
+        record_id,
+        raw,
+        name1[:60],
     )
-    _emit(raw_response=raw_response, treated_as_sentinel=treated_as_sentinel,
-          url_shape_ok=True, final_value=raw)
+    _emit(
+        raw_response=raw_response,
+        treated_as_sentinel=treated_as_sentinel,
+        url_shape_ok=True,
+        final_value=raw,
+    )
     return WebsiteResolution(url=raw, confidence="low", source="llm")

@@ -53,7 +53,7 @@ def numbers_on_page(text: str) -> list[tuple[str, str]]:
     for vat in vat_candidates(text):
         hit = _number_re(vat).search(text)
         if hit:
-            out.append((vat, _squash(text[max(0, hit.start() - BEFORE):hit.end() + AFTER])))
+            out.append((vat, _squash(text[max(0, hit.start() - BEFORE) : hit.end() + AFTER])))
     return out
 
 
@@ -62,9 +62,9 @@ def block_before(text: str, vat: str) -> str:
     hit = _number_re(vat).search(text)
     if not hit:
         return ""
-    region = text[max(0, hit.start() - BLOCK):hit.start()]
+    region = text[max(0, hit.start() - BLOCK) : hit.start()]
     ends = [m.end() for v in vat_candidates(region) for m in _number_re(v).finditer(region)]
-    return region[max(ends):] if ends else region
+    return region[max(ends) :] if ends else region
 
 
 def quote_on_page(quote: str, text: str) -> bool:
@@ -89,14 +89,23 @@ def record_text(names, street: str | None, postal_code: str | None, city: str | 
 
 
 def limits(model: str, retry_backoff: float = 10.0) -> SearchLimits:
-    return SearchLimits(max_searches=0, max_opens=0, max_output_tokens=MAX_OUTPUT_TOKENS, schema=CONFLICT_SCHEMA,
-                        cache_key="vat_conflict", retry_backoff=retry_backoff, model=model)
+    return SearchLimits(
+        max_searches=0,
+        max_opens=0,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        schema=CONFLICT_SCHEMA,
+        cache_key="vat_conflict",
+        retry_backoff=retry_backoff,
+        model=model,
+    )
 
 
 def prompt(record: str, url: str, numbers: list[tuple[str, str]]) -> tuple[str, str]:
     """``(system, user)`` for one row."""
     listed = "\n".join(f"{i}. {vat}: …{ctx}…" for i, (vat, ctx) in enumerate(numbers, start=1))
-    return CONFLICT_SYSTEM_PROMPT, CONFLICT_USER_PROMPT_TEMPLATE.format(record=record, url=url, numbers=listed)
+    return CONFLICT_SYSTEM_PROMPT, CONFLICT_USER_PROMPT_TEMPLATE.format(
+        record=record, url=url, numbers=listed
+    )
 
 
 def verdict_of(answer: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -108,12 +117,17 @@ def verdict_of(answer: dict[str, Any] | None) -> dict[str, Any] | None:
     except (TypeError, ValueError):
         return None
     number = re.sub(r"[\s./-]", "", str(answer.get("number") or "")).upper() or None
-    return {"number": number, "quote": _squash(answer.get("quote")) or None, "confidence": confidence,
-            "reason": str(answer.get("reason") or "")[:200]}
+    return {
+        "number": number,
+        "quote": _squash(answer.get("quote")) or None,
+        "confidence": confidence,
+        "reason": str(answer.get("reason") or "")[:200],
+    }
 
 
-def outcome(verdict: dict[str, Any] | None, text: str, numbers: list[tuple[str, str]],
-            names) -> tuple[str, str]:
+def outcome(
+    verdict: dict[str, Any] | None, text: str, numbers: list[tuple[str, str]], names
+) -> tuple[str, str]:
     """``(PICKED / NONE / UNSURE, why)`` of one answer on one page; *names*:
     the acceptable names of the customer (a NamePlan's)."""
     if verdict is None:
@@ -133,6 +147,9 @@ def outcome(verdict: dict[str, Any] | None, text: str, numbers: list[tuple[str, 
         return UNSURE, "quote does not hold the number"
     # strict: every distinctive word, as block_numbers on group pages; a
     # sister or parent shares the first word ("Musterwerk Holding AG").
-    if name_on_page(block_before(text, verdict["number"]), names, strict=True) not in ("EXACT", "ABBREVIATED"):
+    if name_on_page(block_before(text, verdict["number"]), names, strict=True) not in (
+        "EXACT",
+        "ABBREVIATED",
+    ):
         return UNSURE, "customer's name not next to the number"
     return PICKED, "number next to the customer's name"

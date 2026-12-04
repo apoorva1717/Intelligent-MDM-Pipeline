@@ -41,7 +41,11 @@ SKIP_KEYS = {
     "HTTPS_PROXY": "corporate network only",
     "NO_PROXY": "corporate network only",
 }
-SKIP_PREFIXES = {"AzureWebJobs": "set by Azure", "FUNCTIONS_": "set by Azure", "WEBSITE_": "set by Azure"}
+SKIP_PREFIXES = {
+    "AzureWebJobs": "set by Azure",
+    "FUNCTIONS_": "set by Azure",
+    "WEBSITE_": "set by Azure",
+}
 _WINDOWS_PATH_RE = re.compile(r"^[A-Za-z]:[\\/]")
 _LOCALHOST_RE = re.compile(r"localhost|127\.0\.0\.1|UseDevelopmentStorage", re.IGNORECASE)
 
@@ -60,7 +64,9 @@ def why_skipped(key: str, value: str) -> str | None:
     return None
 
 
-def split(values: dict[str, str | None], include: set[str]) -> tuple[dict[str, str], dict[str, str]]:
+def split(
+    values: dict[str, str | None], include: set[str]
+) -> tuple[dict[str, str], dict[str, str]]:
     """``(sent, skipped)``: the settings for Azure, and key → reason for the rest.
     A key with no value is skipped."""
     sent, skipped = {}, {}
@@ -77,10 +83,14 @@ def split(values: dict[str, str | None], include: set[str]) -> tuple[dict[str, s
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--env", default=str(_ROOT / ".env"))
     ap.add_argument("--out", default=None, help="The JSON file (default: the system temp folder).")
-    ap.add_argument("--include", action="append", default=[], help="Send this key even if it would be left out.")
+    ap.add_argument(
+        "--include", action="append", default=[], help="Send this key even if it would be left out."
+    )
     args = ap.parse_args()
 
     from dotenv import dotenv_values
@@ -89,11 +99,21 @@ def main() -> int:
     if not env.is_file():
         raise SystemExit(f"No such file: {env}")
     sent, skipped = split(dotenv_values(env), set(args.include))
-    out = Path(args.out) if args.out else Path(tempfile.gettempdir()) / f"appsettings_{date.today():%Y%m%d}.json"
+    out = (
+        Path(args.out)
+        if args.out
+        else Path(tempfile.gettempdir()) / f"appsettings_{date.today():%Y%m%d}.json"
+    )
     if _ROOT in out.resolve().parents:
-        raise SystemExit(f"{out} is inside the repo; the file holds secrets. Choose a path outside it.")
-    out.write_text(json.dumps([{"name": k, "value": v, "slotSetting": False} for k, v in sent.items()],
-                              indent=1), encoding="utf-8")
+        raise SystemExit(
+            f"{out} is inside the repo; the file holds secrets. Choose a path outside it."
+        )
+    out.write_text(
+        json.dumps(
+            [{"name": k, "value": v, "slotSetting": False} for k, v in sent.items()], indent=1
+        ),
+        encoding="utf-8",
+    )
 
     print(f"Sent to Azure ({len(sent)} keys, values not shown):")
     for key in sent:
@@ -102,7 +122,9 @@ def main() -> int:
     for key, why in skipped.items():
         print(f"  {key}: {why}")
     print(f"\nWrote {out}  (holds secrets: delete it after the upload)")
-    print(f'Next: az functionapp config appsettings set -g <resource-group> -n mdm-pipeline-api --settings "@{out}"')
+    print(
+        f'Next: az functionapp config appsettings set -g <resource-group> -n mdm-pipeline-api --settings "@{out}"'
+    )
     return 0
 
 

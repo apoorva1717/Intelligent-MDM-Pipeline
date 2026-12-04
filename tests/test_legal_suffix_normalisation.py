@@ -56,9 +56,9 @@ class TestNormaliseHelper:
     @pytest.mark.parametrize(
         "raw",
         [
-            "Carl Zeiss AG",          # already short — unchanged
+            "Carl Zeiss AG",  # already short — unchanged
             "Acme Inc",
-            "Limited Brands",         # ambiguous bare word — left alone
+            "Limited Brands",  # ambiguous bare word — left alone
             "The Walt Disney Company",
             "University of Stuttgart",
         ],

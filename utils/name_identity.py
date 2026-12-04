@@ -73,31 +73,107 @@ DIFFERENT = "different"
 #: is what lets "VA Greater Los Angeles Healthcare System" read as an
 #: elaboration of "VA MC …" rather than as a different body.
 _ORG_TYPE_WORDS = {
-    "university", "universities", "college", "colleges", "school", "schools",
-    "institute", "institutes", "institution", "laboratory", "laboratories",
-    "foundation", "center", "centre", "centers", "centres", "hospital",
-    "hospitals", "clinic", "clinics", "academy", "conservatory", "seminary",
-    "polytechnic", "system", "systems", "network", "healthcare",
-    "medical", "medicine", "services", "service", "organization",
-    "organisation", "administration", "agency", "authority", "department",
-    "division", "office", "bureau", "board", "trust", "association",
-    "society", "council", "district", "campus", "branch", "facility",
+    "university",
+    "universities",
+    "college",
+    "colleges",
+    "school",
+    "schools",
+    "institute",
+    "institutes",
+    "institution",
+    "laboratory",
+    "laboratories",
+    "foundation",
+    "center",
+    "centre",
+    "centers",
+    "centres",
+    "hospital",
+    "hospitals",
+    "clinic",
+    "clinics",
+    "academy",
+    "conservatory",
+    "seminary",
+    "polytechnic",
+    "system",
+    "systems",
+    "network",
+    "healthcare",
+    "medical",
+    "medicine",
+    "services",
+    "service",
+    "organization",
+    "organisation",
+    "administration",
+    "agency",
+    "authority",
+    "department",
+    "division",
+    "office",
+    "bureau",
+    "board",
+    "trust",
+    "association",
+    "society",
+    "council",
+    "district",
+    "campus",
+    "branch",
+    "facility",
 }
 
 #: Compass, scope and locality qualifiers. Dropping or adding one of these
 #: relocates a description of the same body; it does not name a different one.
 #: "West LA" → "Greater Los Angeles" turns on this set.
 _LOCALITY_WORDS = {
-    "north", "south", "east", "west", "northern", "southern", "eastern",
-    "western", "northeast", "northwest", "southeast", "southwest",
-    "central", "greater", "metropolitan", "metro", "upper", "lower",
-    "national", "international", "regional", "local", "global",
+    "north",
+    "south",
+    "east",
+    "west",
+    "northern",
+    "southern",
+    "eastern",
+    "western",
+    "northeast",
+    "northwest",
+    "southeast",
+    "southwest",
+    "central",
+    "greater",
+    "metropolitan",
+    "metro",
+    "upper",
+    "lower",
+    "national",
+    "international",
+    "regional",
+    "local",
+    "global",
 }
 
 #: Connectors carrying no identity.
 _CONNECTORS = {
-    "the", "of", "and", "for", "in", "at", "on", "to", "de",
-    "des", "du", "von", "van", "der", "den", "a", "an", "&",
+    "the",
+    "of",
+    "and",
+    "for",
+    "in",
+    "at",
+    "on",
+    "to",
+    "de",
+    "des",
+    "du",
+    "von",
+    "van",
+    "der",
+    "den",
+    "a",
+    "an",
+    "&",
 }
 
 #: Closed multi-token expansions. The acronym resolver below already derives
@@ -119,31 +195,119 @@ _MULTI_TOKEN_EXPANSIONS: dict[str, tuple[str, ...]] = {
 #: one IS a contradiction even though it is under the length floor. Keeps the
 #: substantive test honest without shipping a dictionary.
 _SHORT_REAL_WORDS = {
-    "paper", "water", "power", "steel", "glass", "wood", "food", "gas",
-    "oil", "air", "sea", "bank", "farm", "gene", "cell", "bone", "eye",
-    "ear", "skin", "hair", "milk", "corn", "rice", "seed", "fish", "bird",
-    "iron", "gold", "coal", "salt", "silk", "wine", "beer", "toys", "arts",
-    "law", "tax", "gift", "home", "park", "lake", "hill", "rock", "sand",
-    "star", "moon", "sun", "sky", "fire", "ice", "snow", "rain", "wind",
-    "heat", "life", "mind", "body", "care", "aid", "help", "hope", "peace",
-    "youth", "child", "women", "men", "boys", "girls", "kids", "baby",
+    "paper",
+    "water",
+    "power",
+    "steel",
+    "glass",
+    "wood",
+    "food",
+    "gas",
+    "oil",
+    "air",
+    "sea",
+    "bank",
+    "farm",
+    "gene",
+    "cell",
+    "bone",
+    "eye",
+    "ear",
+    "skin",
+    "hair",
+    "milk",
+    "corn",
+    "rice",
+    "seed",
+    "fish",
+    "bird",
+    "iron",
+    "gold",
+    "coal",
+    "salt",
+    "silk",
+    "wine",
+    "beer",
+    "toys",
+    "arts",
+    "law",
+    "tax",
+    "gift",
+    "home",
+    "park",
+    "lake",
+    "hill",
+    "rock",
+    "sand",
+    "star",
+    "moon",
+    "sun",
+    "sky",
+    "fire",
+    "ice",
+    "snow",
+    "rain",
+    "wind",
+    "heat",
+    "life",
+    "mind",
+    "body",
+    "care",
+    "aid",
+    "help",
+    "hope",
+    "peace",
+    "youth",
+    "child",
+    "women",
+    "men",
+    "boys",
+    "girls",
+    "kids",
+    "baby",
 }
 
 #: Mailroom and desk vocabulary. These name a FUNCTION the record routed mail
 #: to, never the organisation, so a canonical name that omits them contradicts
 #: nothing — the slot router moves them to a department slot instead.
 _ROLE_NOISE_WORDS = {
-    "accounts", "account", "payable", "payables", "receivable", "receivables",
-    "attn", "attention", "invoice", "invoices", "billing", "purchasing",
-    "procurement", "payment", "payments", "remittance", "mailroom",
-    "shipping", "receiving", "warehouse", "dept", "care",
+    "accounts",
+    "account",
+    "payable",
+    "payables",
+    "receivable",
+    "receivables",
+    "attn",
+    "attention",
+    "invoice",
+    "invoices",
+    "billing",
+    "purchasing",
+    "procurement",
+    "payment",
+    "payments",
+    "remittance",
+    "mailroom",
+    "shipping",
+    "receiving",
+    "warehouse",
+    "dept",
+    "care",
 }
 
 #: Generic organisational descriptors `_GENERIC_COMPANY_WORDS` does not carry.
 #: "3M Corporate" and "3M Company" are one entity described two ways.
 _GENERIC_EXTRA = {
-    "corporate", "worldwide", "enterprises", "enterprise", "industries",
-    "international", "global", "holdings", "partners", "ventures",
+    "corporate",
+    "worldwide",
+    "enterprises",
+    "enterprise",
+    "industries",
+    "international",
+    "global",
+    "holdings",
+    "partners",
+    "ventures",
 }
 
 #: Connectors a name never ends on. A value that does was cut off by the
@@ -154,9 +318,21 @@ _DANGLING_TAIL = {"of", "for", "and", "the", "at", "in", "on", "to", "&", "de"}
 #: "laboratory"/"laboratories" and "science"/"sciences" belong together;
 #: "thermal"/"thermo" and "national"/"nations" do not.
 _INFLECTIONS: list[set[str]] = [
-    {"", "s"}, {"", "es"}, {"y", "ies"}, {"e", "es"}, {"", "d"},
-    {"", "ed"}, {"", "ing"}, {"e", "ing"}, {"um", "a"}, {"us", "i"},
-    {"is", "es"}, {"", "al"}, {"", "es"}, {"on", "a"}, {"ex", "ices"},
+    {"", "s"},
+    {"", "es"},
+    {"y", "ies"},
+    {"e", "es"},
+    {"", "d"},
+    {"", "ed"},
+    {"", "ing"},
+    {"e", "ing"},
+    {"um", "a"},
+    {"us", "i"},
+    {"is", "es"},
+    {"", "al"},
+    {"", "es"},
+    {"on", "a"},
+    {"ex", "ices"},
 ]
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9&]+")
@@ -185,7 +361,8 @@ def _normalise(text: str | None) -> str:
 def _tokens(text: str | None) -> list[str]:
     """Identity-bearing tokens of *text*, in order, lower-cased."""
     return [
-        t.lower() for t in _TOKEN_RE.findall(_normalise(text))
+        t.lower()
+        for t in _TOKEN_RE.findall(_normalise(text))
         if t.lower() not in _CONNECTORS
         and t.lower() not in _GENERIC_COMPANY_WORDS
         and t.lower() not in _GENERIC_EXTRA
@@ -222,10 +399,7 @@ def _covers(a: str, b: str) -> bool:
         ends = {a[stem:], b[stem:]}
         if ends in _INFLECTIONS:
             return True
-    return (
-        min(len(a), len(b)) >= 4
-        and fuzz.ratio(a, b) >= _SPELLING_VARIANT_TOKEN_RATIO
-    )
+    return min(len(a), len(b)) >= 4 and fuzz.ratio(a, b) >= _SPELLING_VARIANT_TOKEN_RATIO
 
 
 def _acronym_expansion(acronym: str, proposal: list[str], start: int) -> int:
@@ -256,7 +430,7 @@ def _acronym_expansion(acronym: str, proposal: list[str], start: int) -> int:
         token = proposal[i]
         # The proposal spells a whole leading chunk of the acronym.
         if len(token) >= 2 and rest.startswith(token):
-            nxt = walk(rest[len(token):], i + 1)
+            nxt = walk(rest[len(token) :], i + 1)
             if nxt is not None:
                 return 1 + nxt
         if not token.startswith(rest[0]):
@@ -382,10 +556,7 @@ def classify_name_change(
         # 3. A declared multi-token expansion ("us" → "united states").
         expansion = _MULTI_TOKEN_EXPANSIONS.get(token)
         if expansion:
-            idx = [
-                i for i, u in enumerate(prop)
-                if any(_covers(w, u) for w in expansion)
-            ]
+            idx = [i for i, u in enumerate(prop) if any(_covers(w, u) for w in expansion)]
             if idx:
                 derived.update(idx)
                 continue
@@ -398,10 +569,7 @@ def classify_name_change(
     if _is_truncated(original) and derived:
         tail_from = max(derived) + 1
 
-    novel = [
-        u for i, u in enumerate(prop)
-        if i not in derived and i < tail_from
-    ]
+    novel = [u for i, u in enumerate(prop) if i not in derived and i < tail_from]
 
     # A substantive word on either side that the other cannot account for is
     # the contradiction — this is the hallucination wall.
@@ -409,12 +577,9 @@ def classify_name_change(
         return any(_covers(token, w) for w in place)
 
     dropped_substantive = [
-        t for t in unmatched
-        if (_is_substantive(t) or _is_parent_org(t)) and not _is_place(t)
+        t for t in unmatched if (_is_substantive(t) or _is_parent_org(t)) and not _is_place(t)
     ]
-    novel_substantive = [
-        u for u in novel if _is_substantive(u) and not _is_place(u)
-    ]
+    novel_substantive = [u for u in novel if _is_substantive(u) and not _is_place(u)]
     if dropped_substantive or novel_substantive:
         return DIFFERENT
 
@@ -432,10 +597,7 @@ def _full_tokens(text: str | None) -> list[str]:
     the record, and calling it a repair is what would let a substantive
     rewrite ship unflagged.
     """
-    return [
-        t.lower() for t in _TOKEN_RE.findall(_normalise(text))
-        if t.lower() not in _CONNECTORS
-    ]
+    return [t.lower() for t in _TOKEN_RE.findall(_normalise(text)) if t.lower() not in _CONNECTORS]
 
 
 def is_pure_repair(original: str | None, proposal: str | None) -> bool:
@@ -474,10 +636,7 @@ def is_pure_repair(original: str | None, proposal: str | None) -> bool:
             continue
         expansion = _MULTI_TOKEN_EXPANSIONS.get(token)
         if expansion:
-            idx = [
-                i for i, u in enumerate(p)
-                if any(_covers(w, u) for w in expansion)
-            ]
+            idx = [i for i, u in enumerate(p) if any(_covers(w, u) for w in expansion)]
             if idx:
                 derived.update(idx)
                 continue
@@ -493,7 +652,8 @@ def is_pure_repair(original: str | None, proposal: str | None) -> bool:
 #: which is a different claim from completing the name. Deliberately not a
 #: gazetteer — a place missing here costs one flagged write a reviewer sees,
 #: and a place listed here costs nothing but a suggestion left as it was.
-_SITE_WORDS: frozenset[str] = frozenset("""
+_SITE_WORDS: frozenset[str] = frozenset(
+    """
 alabama alaska arizona arkansas california colorado connecticut delaware
 florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana
 maine maryland massachusetts michigan minnesota mississippi missouri montana
@@ -522,7 +682,8 @@ worcester
 canada germany france england scotland ireland india china japan korea
 australia europe asia africa america americas london paris berlin munich
 tokyo toronto montreal vancouver
-""".split())
+""".split()
+)
 
 #: Connectors that introduce a site: "X at Dallas", "Mayo Clinic in Florida".
 _SITE_CONNECTORS = {"at", "in"}
@@ -577,10 +738,7 @@ def is_additive_completion(
             continue
         expansion = _MULTI_TOKEN_EXPANSIONS.get(token)
         if expansion:
-            idx = [
-                i for i, u in enumerate(p)
-                if any(_covers(w, u) for w in expansion)
-            ]
+            idx = [i for i, u in enumerate(p) if any(_covers(w, u) for w in expansion)]
             if idx:
                 derived.update(idx)
                 continue
@@ -594,9 +752,7 @@ def is_additive_completion(
     # The record's own city or region is not an addition that needs an
     # anchor: the record states it. "UMASS" in Amherst is "University of
     # Massachusetts Amherst" on the record's own evidence.
-    novel = [
-        u for i, u in enumerate(p) if i not in derived and not own_place(u)
-    ]
+    novel = [u for i, u in enumerate(p) if i not in derived and not own_place(u)]
     if not novel:
         return True
     if len(o) < 2 or len(novel) > len(o):
@@ -604,9 +760,7 @@ def is_additive_completion(
 
     # A word that follows "at"/"in" is a site whatever it is called.
     raw = [t.lower() for t in _TOKEN_RE.findall(_normalise(proposal))]
-    after_site_connector = {
-        raw[i + 1] for i, t in enumerate(raw[:-1]) if t in _SITE_CONNECTORS
-    }
+    after_site_connector = {raw[i + 1] for i, t in enumerate(raw[:-1]) if t in _SITE_CONNECTORS}
     for u in novel:
         if u.isdigit() or u in _SITE_WORDS or u in after_site_connector:
             return False
@@ -645,10 +799,7 @@ def introduces_nothing_new(original: str | None, proposal: str | None) -> bool:
             derived.update(i for i, u in enumerate(p) if _covers(token, u))
             expansion = _MULTI_TOKEN_EXPANSIONS.get(token)
             if expansion:
-                derived.update(
-                    i for i, u in enumerate(p)
-                    if any(_covers(w, u) for w in expansion)
-                )
+                derived.update(i for i, u in enumerate(p) if any(_covers(w, u) for w in expansion))
     return len(derived) == len(p)
 
 
@@ -662,7 +813,8 @@ def verdict_detail(original: str | None, proposal: str | None) -> str:
 
 
 def any_verdict(
-    original: str | None, proposals: Iterable[str | None],
+    original: str | None,
+    proposals: Iterable[str | None],
 ) -> str:
     """The most permissive verdict across *proposals* — used where a stage
     offers several forms of the same answer."""

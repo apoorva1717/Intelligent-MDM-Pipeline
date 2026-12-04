@@ -38,7 +38,10 @@ def _put(ws, r: int, cells: list) -> None:
 
 
 def _take(ws, r: int, width: int) -> list:
-    return [(ws.cell(row=r, column=j).value, ws.cell(row=r, column=j)._style) for j in range(1, width + 1)]
+    return [
+        (ws.cell(row=r, column=j).value, ws.cell(row=r, column=j)._style)
+        for j in range(1, width + 1)
+    ]
 
 
 def main() -> int:
@@ -55,8 +58,12 @@ def main() -> int:
         if COLUMN not in h:
             cell = ws.cell(row=1, column=len(h) + 1, value=COLUMN)
             src = ws.cell(row=1, column=len(h))
-            cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill),
-                                                                 copy(src.alignment), copy(src.border))
+            cell.font, cell.fill, cell.alignment, cell.border = (
+                copy(src.font),
+                copy(src.fill),
+                copy(src.alignment),
+                copy(src.border),
+            )
             h.append(COLUMN)
         col, width = h.index(COLUMN) + 1, len(h)
         keep, move = [], []
@@ -70,7 +77,9 @@ def main() -> int:
             (keep if group == SEARCH else move).append(_take(ws, r, width))
 
         # The moved rows get their own sheet, laid out like Not found.
-        new = wb.create_sheet(ws.title[:-len(NOT_FOUND)] + NO_VAT, index=wb.sheetnames.index(ws.title) + 1)
+        new = wb.create_sheet(
+            ws.title[: -len(NOT_FOUND)] + NO_VAT, index=wb.sheetnames.index(ws.title) + 1
+        )
         _put(new, 1, _take(ws, 1, width))
         for i, cells in enumerate(move, start=2):
             _put(new, i, cells)

@@ -42,31 +42,34 @@ def _finalised(inputs: dict[str, str | None], enriched: dict[str, str | None]):
 
 
 class TestOrderedUnitWord:
-    @pytest.mark.parametrize("value,expected", [
-        ("Division of Animal Health", "Division"),
-        ("Div Of Animal Health", "Division"),
-        ("Div. of Cardiology", "Division"),
-        ("Animal Health Division", "Division"),
-        ("Department of Agriculture", "Department"),
-        ("Dept Of Agriculture", "Department"),
-        ("Agriculture Dept", "Department"),
-        # Neither construction — not ordered by this rule.
-        ("Bioanalytical Methods Branch", None),
-        ("Office of the Director", None),
-        ("State Of Ohio", None),
-        ("Animal Health", None),
-        (None, None),
-        ("   ", None),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("Division of Animal Health", "Division"),
+            ("Div Of Animal Health", "Division"),
+            ("Div. of Cardiology", "Division"),
+            ("Animal Health Division", "Division"),
+            ("Department of Agriculture", "Department"),
+            ("Dept Of Agriculture", "Department"),
+            ("Agriculture Dept", "Department"),
+            # Neither construction — not ordered by this rule.
+            ("Bioanalytical Methods Branch", None),
+            ("Office of the Director", None),
+            ("State Of Ohio", None),
+            ("Animal Health", None),
+            (None, None),
+            ("   ", None),
+        ],
+    )
     def test_construction_is_recognised(self, value, expected):
         assert ordered_unit_word(value) == expected
 
     def test_the_leading_construction_wins(self):
         """A slot holding a whole hierarchy answers for the unit it opens
         with, so it orders as that unit rather than as neither."""
-        assert ordered_unit_word(
-            "Department of Agriculture Division of Animal Health"
-        ) == "Department"
+        assert (
+            ordered_unit_word("Department of Agriculture Division of Animal Health") == "Department"
+        )
 
 
 class TestDivisionIsWrittenAboveDepartment:
@@ -160,7 +163,8 @@ class TestDivisionIsWrittenAboveDepartment:
             },
         )
         assert {out["name2_enriched"], out["name3_enriched"]} == {
-            "Division of Animal Health", "Department of Agriculture",
+            "Division of Animal Health",
+            "Department of Agriculture",
         }
         # A moved value still carries the provenance of whatever produced it,
         # so it survives the admissibility gate in its new slot.

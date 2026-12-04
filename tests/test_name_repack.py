@@ -59,6 +59,7 @@ from tests.mocks.ror_mock import MockRORClient
 # Harness
 # ---------------------------------------------------------------------------
 
+
 class _NoSearch:
     async def search(self, q, num_results=5, *, country=None):
         return []
@@ -76,8 +77,7 @@ class _SplitLLM:
         if "overflow" not in system.lower() and "one continuous" not in system.lower():
             return {}
         if self.pairs is not None and not any(
-            f"{upper}:" in user and f"{lower}:" in user
-            for upper, lower in self.pairs
+            f"{upper}:" in user and f"{lower}:" in user for upper, lower in self.pairs
         ):
             return {"is_overflow": False, "confidence": "high"}
         return {
@@ -112,13 +112,16 @@ class _RecordingROR(MockRORClient):
 
 def _orch(llm=None, ror=None):
     st = Settings()
-    return Orchestrator(st, mock_clients={
-        "ror": ror if ror is not None else _RecordingROR(st),
-        "lei": MockLEIClient(st),
-        "search": _NoSearch(),
-        "page_fetcher": MockPageFetcher(),
-        "llm": llm if llm is not None else _SplitLLM(),
-    })
+    return Orchestrator(
+        st,
+        mock_clients={
+            "ror": ror if ror is not None else _RecordingROR(st),
+            "lei": MockLEIClient(st),
+            "search": _NoSearch(),
+            "page_fetcher": MockPageFetcher(),
+            "llm": llm if llm is not None else _SplitLLM(),
+        },
+    )
 
 
 async def _run(orch, **record_kw):
@@ -135,6 +138,7 @@ def _block(result) -> list[str | None]:
 # The cut
 # ---------------------------------------------------------------------------
 
+
 class TestChunkName:
     def test_a_name_that_fits_is_one_piece(self):
         assert chunk_name("US Army Corps of Engineers") == [
@@ -147,13 +151,12 @@ class TestChunkName:
         # cut now falls where the real SAP column ends rather than eight
         # characters early.
         assert chunk_name("Lawrence Livermore National Security, LLC") == [
-            "Lawrence Livermore National Security,", "LLC",
+            "Lawrence Livermore National Security,",
+            "LLC",
         ]
 
     def test_no_piece_exceeds_the_width(self):
-        value = (
-            "Navy Medicine Readiness and Training Command Jacksonville Florida"
-        )
+        value = "Navy Medicine Readiness and Training Command Jacksonville Florida"
         assert all(len(p) <= NAME_FIELD_WIDTH for p in chunk_name(value))
 
     def test_a_piece_may_end_exactly_on_the_width(self):
@@ -174,16 +177,11 @@ class TestChunkName:
         # There is no word boundary to retreat to. Cutting mid-word is the
         # only option left, and it beats dropping the tail.
         pieces = chunk_name("Donaudampfschifffahrtsgesellschaftskapitaen eV")
-        assert pieces[0] == (
-            "Donaudampfschifffahrtsgesellschaftskapitaen"[:NAME_FIELD_WIDTH]
-        )
+        assert pieces[0] == ("Donaudampfschifffahrtsgesellschaftskapitaen"[:NAME_FIELD_WIDTH])
         assert pieces[1] == (
-            "Donaudampfschifffahrtsgesellschaftskapitaen"[NAME_FIELD_WIDTH:]
-            + " eV"
+            "Donaudampfschifffahrtsgesellschaftskapitaen"[NAME_FIELD_WIDTH:] + " eV"
         )
-        assert "".join(pieces).replace(" ", "") == (
-            "DonaudampfschifffahrtsgesellschaftskapitaeneV"
-        )
+        assert "".join(pieces).replace(" ", "") == ("DonaudampfschifffahrtsgesellschaftskapitaeneV")
 
     def test_whitespace_is_normalised_and_a_blank_yields_nothing(self):
         assert chunk_name("  US   Army  ") == ["US Army"]
@@ -194,6 +192,7 @@ class TestChunkName:
 # ---------------------------------------------------------------------------
 # The merge
 # ---------------------------------------------------------------------------
+
 
 class TestMergeSplitRuns:
     def _names(self, *values):
@@ -251,15 +250,24 @@ class TestMergeSplitRuns:
 # The rewrite
 # ---------------------------------------------------------------------------
 
+
 class TestRepackNameBlock:
     def test_the_name_takes_the_slots_it_needs_and_the_unit_moves_down(self):
-        packed, dropped, _ = repack_name_block([
-            "Lawrence Livermore National Security, LLC",
-            "Department of Chemistry", None, None, None,
-        ])
+        packed, dropped, _ = repack_name_block(
+            [
+                "Lawrence Livermore National Security, LLC",
+                "Department of Chemistry",
+                None,
+                None,
+                None,
+            ]
+        )
         assert packed == [
-            "Lawrence Livermore National Security,", "LLC",
-            "Department of Chemistry", None, None,
+            "Lawrence Livermore National Security,",
+            "LLC",
+            "Department of Chemistry",
+            None,
+            None,
         ]
         assert dropped == []
 
@@ -274,13 +282,16 @@ class TestRepackNameBlock:
         assert packed[1] == "Research Division"
 
     def test_a_piece_with_no_slot_is_returned_rather_than_dropped(self):
-        packed, dropped, _ = repack_name_block([
-            "United States Department of Energy National Renewable Energy "
-            "Laboratory Golden Colorado",
-            "Center for Advanced Materials Research",
-            "Photovoltaic Devices Group",
-            None, None,
-        ])
+        packed, dropped, _ = repack_name_block(
+            [
+                "United States Department of Energy National Renewable Energy "
+                "Laboratory Golden Colorado",
+                "Center for Advanced Materials Research",
+                "Photovoltaic Devices Group",
+                None,
+                None,
+            ]
+        )
         assert all(packed)
         # At the real column width the block has room for one more piece
         # than it did at 32, so this value now lands instead of overflowing.
@@ -289,10 +300,15 @@ class TestRepackNameBlock:
         assert dropped == []
 
     def test_the_origin_map_names_the_slot_each_piece_came_from(self):
-        _, _, origin = repack_name_block([
-            "Lawrence Livermore National Security, LLC",
-            "Department of Chemistry", None, None, None,
-        ])
+        _, _, origin = repack_name_block(
+            [
+                "Lawrence Livermore National Security, LLC",
+                "Department of Chemistry",
+                None,
+                None,
+                None,
+            ]
+        )
         # Both halves of Name 1 came from Name 1; the department from Name 2.
         assert origin == {0: 0, 1: 0, 2: 1}
 
@@ -300,6 +316,7 @@ class TestRepackNameBlock:
 # ---------------------------------------------------------------------------
 # End to end
 # ---------------------------------------------------------------------------
+
 
 class TestSplitRecordsAreEnriched:
     @pytest.mark.asyncio
@@ -310,7 +327,8 @@ class TestSplitRecordsAreEnriched:
         ror = _RecordingROR(st)
         r = await _run(
             _orch(ror=ror),
-            name1="Massachusetts Institute", name2="of Technology",
+            name1="Massachusetts Institute",
+            name2="of Technology",
         )
         assert "Massachusetts Institute of Technology" in ror.queries
         assert r.ror_id == "https://ror.org/042nb2s44"
@@ -335,13 +353,15 @@ class TestSplitRecordsAreEnriched:
     async def test_the_department_below_the_split_survives_the_rewrite(self):
         r = await _run(
             _orch(llm=_SplitLLM(pairs={("Name 1", "Name 2")})),
-            name1="Lawrence Livermore", name2="National Securities, LLC",
+            name1="Lawrence Livermore",
+            name2="National Securities, LLC",
             name3="Department of Chemistry",
         )
         # The comma is removed on the way out (name standardisation), and the
         # name is still one character too long for a single column.
         assert _block(r)[:3] == [
-            "Lawrence Livermore National Securities", "LLC",
+            "Lawrence Livermore National Securities",
+            "LLC",
             "Department of Chemistry",
         ]
 
@@ -387,6 +407,7 @@ class TestSplitRecordsAreEnriched:
 # What the record STATES, once a run has been merged
 # ---------------------------------------------------------------------------
 
+
 class TestTheMergedNameIsWhatTheRecordStates:
     """`{slot}_original` is the SAP column, and after a merge that is half a
     name. Anything asking "what does this record state" must see the joined
@@ -405,17 +426,25 @@ class TestTheMergedNameIsWhatTheRecordStates:
 
     def _merged(self):
         """The record as it stands after the UC 0 branch has merged it."""
-        result = _init_result(EnrichmentRecord(
-            record_id="13044976", country="US",
-            name1="University of Texas", name2="Health Science Center",
-            name3="Central Receiving", city="San Antonio", state="TX",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="13044976",
+                country="US",
+                name1="University of Texas",
+                name2="Health Science Center",
+                name3="Central Receiving",
+                city="San Antonio",
+                state="TX",
+            )
+        )
         result["_uc0_merged"] = {
             "runs": [["name1", "name2"]],
             "names": {
                 "name1": "University of Texas Health Science Center",
                 "name2": "Central Receiving",
-                "name3": None, "name4": None, "name5": None,
+                "name3": None,
+                "name4": None,
+                "name5": None,
             },
         }
         return result
@@ -426,9 +455,13 @@ class TestTheMergedNameIsWhatTheRecordStates:
         )
 
     def test_a_record_that_arrived_whole_reads_its_column(self):
-        result = _init_result(EnrichmentRecord(
-            record_id="t", country="US", name1="University of Texas",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="t",
+                country="US",
+                name1="University of Texas",
+            )
+        )
         assert _stated_name(result, "name1") == "University of Texas"
         assert _stated_name(result, "name2") is None
 
@@ -440,18 +473,20 @@ class TestTheMergedNameIsWhatTheRecordStates:
         wording and the identity question is not re-asked."""
         result = self._merged()
         written = _write_registry_name(
-            result, "name1", "North Canyon Medical Center", "ROR",
+            result,
+            "name1",
+            "North Canyon Medical Center",
+            "ROR",
             match_tier=FUZZY_TIER,
         )
         assert written is False
-        assert result["name1_enriched"] == (
-            "University of Texas Health Science Center"
-        )
+        assert result["name1_enriched"] == ("University of Texas Health Science Center")
 
 
 # ---------------------------------------------------------------------------
 # What the origin map says
 # ---------------------------------------------------------------------------
+
 
 class TestClassifySlots:
     def test_a_block_left_one_piece_per_slot_says_nothing(self):
@@ -483,6 +518,7 @@ class TestClassifySlots:
 # ---------------------------------------------------------------------------
 # The flags the rewrite leaves behind
 # ---------------------------------------------------------------------------
+
 
 def _flagged(**state: Any) -> dict[str, Any]:
     """A record carrying rendered flags, as `finalise` holds one: a dict."""
@@ -542,9 +578,15 @@ class TestResettleSlots:
             flag_scopes={"unverified-inference": ["name2"]},
             flag_low_confidence=[],
         )
-        assert resettle_slots(
-            result, {}, ["name3"], {"name2": ["name3"]},
-        ) is True
+        assert (
+            resettle_slots(
+                result,
+                {},
+                ["name3"],
+                {"name2": ["name3"]},
+            )
+            is True
+        )
         assert result["flag_codes"] == ["unverified-inference"]
         assert result["flagged_fields"] == ["name2"]
         assert (
@@ -580,7 +622,10 @@ class TestResettleSlots:
         flag on it does not acquire one by being moved, silenced or cut."""
         result = _flagged(flag_scopes={}, flag_low_confidence=[])
         resettle_slots(
-            result, {"name2": "name3"}, ["name2"], {"name1": ["name2"]},
+            result,
+            {"name2": "name3"},
+            ["name2"],
+            {"name1": ["name2"]},
         )
         assert not result.get("flag_codes")
 
@@ -589,13 +634,14 @@ class TestResettleSlots:
 # End to end — the corpus rows the rule was written from
 # ---------------------------------------------------------------------------
 
+
 def _audit(result, **kw) -> list[str]:
     """The audit path over an enriched record — what `/issues` would say."""
     return detect_issues(
         EnrichmentRecord(
-            record_id="t", country="US",
-            **{f"name_{i}": getattr(result, f"name{i}_enriched")
-               for i in range(1, 6)},
+            record_id="t",
+            country="US",
+            **{f"name_{i}": getattr(result, f"name{i}_enriched") for i in range(1, 6)},
         ),
         **kw,
     )
@@ -627,7 +673,8 @@ class TestContinuationSlotsAreNotDefects:
         # not read as a research group at all, so both audits are quiet.
         assert "G2-NAME-009" not in _audit(r)
         assert "G2-NAME-009" not in _audit(
-            r, continuation_slots=r.uc0_continuation_slots,
+            r,
+            continuation_slots=r.uc0_continuation_slots,
         )
 
     @pytest.mark.asyncio
@@ -650,18 +697,20 @@ class TestContinuationSlotsAreNotDefects:
         cell holding its first half."""
         st = Settings()
         r = await _run(
-            _orch(ror=_NoROR(st), llm=_SplitLLM(
-                pairs={("Name 1", "Name 2"), ("Name 2", "Name 3")},
-            )),
+            _orch(
+                ror=_NoROR(st),
+                llm=_SplitLLM(
+                    pairs={("Name 1", "Name 2"), ("Name 2", "Name 3")},
+                ),
+            ),
             name1="University of Michigan",
             name2="Dept of Nuclear Engineering &",
             name3="Radiological Science",
         )
         assert r.uc0_continuation_slots == ["name3"]
         assert "name2" in (r.flagged_fields or [])
-        assert (
-            "Name 2 holds the first part only; the value continues in Name 3"
-            in (r.flag_reason or "")
+        assert "Name 2 holds the first part only; the value continues in Name 3" in (
+            r.flag_reason or ""
         )
 
     @pytest.mark.asyncio
@@ -680,7 +729,8 @@ class TestContinuationSlotsAreNotDefects:
         # which the assertion below is.
         assert _block(r)[:2] == ["University of Michigan", "Smith Laboratory"]
         assert "G2-NAME-009" in _audit(
-            r, continuation_slots=r.uc0_continuation_slots,
+            r,
+            continuation_slots=r.uc0_continuation_slots,
         )
 
     @pytest.mark.asyncio

@@ -25,6 +25,7 @@ class SearchUnavailable(RuntimeError):
 @dataclass
 class SearchResult:
     """One organic search result."""
+
     title: str
     url: str
     snippet: str

@@ -12,6 +12,7 @@ from utils.text_utils import strip_address_fragments
 
 # ── Trailing location-suffix stripping (no street/zip present) ───────────────
 
+
 def test_trailing_city_suffix_stripped_when_city_matches():
     # "HCA Florida University Hospital, Davie" with City "Davie" → drop ", Davie".
     assert (
@@ -24,7 +25,8 @@ def test_trailing_city_and_state_suffix_peeled():
     assert (
         strip_address_fragments(
             "HCA Florida University Hospital, Davie, FL",
-            city="Davie", state="FL",
+            city="Davie",
+            state="FL",
         )
         == "HCA Florida University Hospital"
     )
@@ -40,6 +42,7 @@ def test_trailing_city_not_stripped_when_city_unknown():
 
 # ── Safety: interior words and word-bounded state codes are untouched ────────
 
+
 def test_interior_state_word_not_stripped():
     # "Florida" is part of the org name, not a trailing suffix.
     assert (
@@ -49,10 +52,7 @@ def test_interior_state_word_not_stripped():
 
 
 def test_state_code_word_bounded():
-    assert (
-        strip_address_fragments("University of Florida", state="FL")
-        == "University of Florida"
-    )
+    assert strip_address_fragments("University of Florida", state="FL") == "University of Florida"
 
 
 def test_no_address_fields_is_noop():

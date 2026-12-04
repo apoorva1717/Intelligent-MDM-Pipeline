@@ -55,6 +55,7 @@ def test_no_shared_cache_means_per_batch_only():
 # The record's country reaches the PROVIDER, not just the cache key
 # ---------------------------------------------------------------------------
 
+
 class _RecordingSearch:
     """Captures the kwargs `cached_serp` hands the provider."""
 

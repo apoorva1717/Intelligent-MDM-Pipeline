@@ -141,8 +141,10 @@ class JobStore:
     def ids(self) -> list[str]:
         if not self.root.is_dir():
             return []
-        return sorted((p.name for p in self.root.iterdir() if (p / "job.json").is_file()),
-                      key=lambda i: (self.path(i) / "job.json").stat().st_mtime)
+        return sorted(
+            (p.name for p in self.root.iterdir() if (p / "job.json").is_file()),
+            key=lambda i: (self.path(i) / "job.json").stat().st_mtime,
+        )
 
     def delete(self, job_id: str) -> None:
         shutil.rmtree(self.path(job_id), ignore_errors=True)
@@ -163,7 +165,9 @@ def _input_rows(contents: bytes) -> list[dict[str, Any]]:
     return [r for _, r in rows]
 
 
-def plan_chunks(rows: list[dict[str, Any]], scope: str, chunk_rows: int) -> tuple[list[list[int]], int]:
+def plan_chunks(
+    rows: list[dict[str, Any]], scope: str, chunk_rows: int
+) -> tuple[list[list[int]], int]:
     """Row indexes per chunk (whole :func:`vat.validate.row_groups`, about
     *chunk_rows* each) and the number of legal entities to look up."""
     from vat.validate import row_groups
@@ -177,8 +181,14 @@ def plan_chunks(rows: list[dict[str, Any]], scope: str, chunk_rows: int) -> tupl
     return [c for c in chunks if c], entities
 
 
-def create_job(store: JobStore, contents: bytes, filename: str, options: dict[str, Any],
-               chunk_rows: int, max_cost_usd: float | None = None) -> dict[str, Any]:
+def create_job(
+    store: JobStore,
+    contents: bytes,
+    filename: str,
+    options: dict[str, Any],
+    chunk_rows: int,
+    max_cost_usd: float | None = None,
+) -> dict[str, Any]:
     """A new QUEUED job for the upload *contents*. Raises ``ValueError`` for
     an unreadable workbook, no data rows or no VAT column."""
     rows = _input_rows(contents)
@@ -188,14 +198,29 @@ def create_job(store: JobStore, contents: bytes, filename: str, options: dict[st
     (folder / "chunks").mkdir(parents=True, exist_ok=True)
     (folder / "input.xlsx").write_bytes(contents)
     job = {
-        "id": job_id, "status": QUEUED, "filename": filename, "options": options,
-        "created_at": _iso(_now()), "started_at": None, "finished_at": None,
-        "rows": len(rows), "unique_companies": entities,
+        "id": job_id,
+        "status": QUEUED,
+        "filename": filename,
+        "options": options,
+        "created_at": _iso(_now()),
+        "started_at": None,
+        "finished_at": None,
+        "rows": len(rows),
+        "unique_companies": entities,
         "estimated_cost_usd": round(entities * COST_PER_COMPANY_USD, 2),
         "max_cost_usd": max_cost_usd or None,
-        "chunks": [{"n": i, "rows": idx, "status": "pending", "attempts": 0} for i, idx in enumerate(chunks)],
-        "spent_usd": 0.0, "companies_done": 0, "http_retries": 0, "rate_limit_wait_s": 0.0,
-        "lease": None, "error": None, "cancel": False, "summary": None,
+        "chunks": [
+            {"n": i, "rows": idx, "status": "pending", "attempts": 0}
+            for i, idx in enumerate(chunks)
+        ],
+        "spent_usd": 0.0,
+        "companies_done": 0,
+        "http_retries": 0,
+        "rate_limit_wait_s": 0.0,
+        "lease": None,
+        "error": None,
+        "cancel": False,
+        "summary": None,
     }
     store.write(job)
     return job
@@ -211,10 +236,13 @@ def progress(job: dict[str, Any]) -> dict[str, Any]:
     per_row = elapsed / rows_done if rows_done else None
     out = {k: v for k, v in job.items() if k not in ("chunks", "lease", "cancel")}
     out.update(
-        chunks_total=len(chunks), chunks_done=len(done), rows_done=rows_done,
+        chunks_total=len(chunks),
+        chunks_done=len(done),
+        rows_done=rows_done,
         companies_per_minute=round(job["companies_done"] / elapsed * 60, 1) if elapsed else None,
-        estimated_seconds_left=round(per_row * rows_left) if per_row is not None and job["status"] in (
-            QUEUED, RUNNING) else None,
+        estimated_seconds_left=round(per_row * rows_left)
+        if per_row is not None and job["status"] in (QUEUED, RUNNING)
+        else None,
         statuses=dict(sum((Counter(c.get("statuses") or {}) for c in done), Counter())),
         worker=(job.get("lease") or {}).get("worker"),
     )
@@ -222,6 +250,7 @@ def progress(job: dict[str, Any]) -> dict[str, Any]:
 
 
 # ── the worker ─────────────────────────────────────────────────────────────
+
 
 def _lease_free(job: dict[str, Any], worker: str) -> bool:
     lease = job.get("lease")
@@ -236,7 +265,9 @@ def _take_lease(store: JobStore, job_id: str, worker: str, seconds: int) -> dict
         return None
     job["lease"] = {"worker": worker, "until": _now() + seconds}
     store.write(job)
-    again = store.read(job_id)  # another worker writing at the same moment: last one wins, the other backs off
+    again = store.read(
+        job_id
+    )  # another worker writing at the same moment: last one wins, the other backs off
     return again if (again.get("lease") or {}).get("worker") == worker else None
 
 
@@ -259,7 +290,12 @@ def _chunk_stats(summary: dict[str, Any], engines: Engines) -> dict[str, Any]:
     if engines.agent is not None:
         spent += float(((summary.get("lookup") or {}).get("agent_cost") or {}).get("cost_usd") or 0)
     log = getattr(engines.lookup, "usage_log", None) or []
-    calls = [c for e in log for c in (e.get("calls") or []) if isinstance(c, dict) and not c.get("from_cache")]
+    calls = [
+        c
+        for e in log
+        for c in (e.get("calls") or [])
+        if isinstance(c, dict) and not c.get("from_cache")
+    ]
     return {
         "statuses": lookup.get("status") or {},
         "spent_usd": round(spent, 4),
@@ -269,8 +305,13 @@ def _chunk_stats(summary: dict[str, Any], engines: Engines) -> dict[str, Any]:
     }
 
 
-async def _run_chunk(store: JobStore, job: dict[str, Any], chunk: dict[str, Any],
-                     rows: list[dict[str, Any]], make_engines: EngineFactory) -> dict[str, Any]:
+async def _run_chunk(
+    store: JobStore,
+    job: dict[str, Any],
+    chunk: dict[str, Any],
+    rows: list[dict[str, Any]],
+    make_engines: EngineFactory,
+) -> dict[str, Any]:
     from vat.validate import validate_rows
 
     opts = job["options"]
@@ -278,9 +319,15 @@ async def _run_chunk(store: JobStore, job: dict[str, Any], chunk: dict[str, Any]
     started = time.perf_counter()
     try:
         out, summary = await validate_rows(
-            [rows[i] for i in chunk["rows"]], engines.client, lookup=engines.lookup,
-            compare_lookup=engines.compare, scope=opts.get("scope") or "missing", agent=engines.agent,
-            log_columns=bool(opts.get("log_columns")), output_columns=opts.get("output_columns") or "review")
+            [rows[i] for i in chunk["rows"]],
+            engines.client,
+            lookup=engines.lookup,
+            compare_lookup=engines.compare,
+            scope=opts.get("scope") or "missing",
+            agent=engines.agent,
+            log_columns=bool(opts.get("log_columns")),
+            output_columns=opts.get("output_columns") or "review",
+        )
         stats = _chunk_stats(summary, engines)
     finally:
         await engines.aclose()
@@ -290,7 +337,9 @@ async def _run_chunk(store: JobStore, job: dict[str, Any], chunk: dict[str, Any]
     return stats
 
 
-async def _assemble(store: JobStore, job: dict[str, Any], make_engines: EngineFactory) -> dict[str, Any]:
+async def _assemble(
+    store: JobStore, job: dict[str, Any], make_engines: EngineFactory
+) -> dict[str, Any]:
     """The whole upload through ``/file``'s code, answered from the cache."""
     from openpyxl import load_workbook
 
@@ -302,14 +351,24 @@ async def _assemble(store: JobStore, job: dict[str, Any], make_engines: EngineFa
     engines = make_engines(opts)
     try:
         summary = await validate_workbook(
-            wb, engines.client, source=job["filename"], lookup=engines.lookup, compare_lookup=engines.compare,
-            scope=opts.get("scope") or "missing", agent=engines.agent,
-            log_columns=bool(opts.get("log_columns")), output_columns=opts.get("output_columns") or "review")
+            wb,
+            engines.client,
+            source=job["filename"],
+            lookup=engines.lookup,
+            compare_lookup=engines.compare,
+            scope=opts.get("scope") or "missing",
+            agent=engines.agent,
+            log_columns=bool(opts.get("log_columns")),
+            output_columns=opts.get("output_columns") or "review",
+        )
         if opts.get("vies_after", True) and engines.client.enabled:
             from vat.vies_retry import apply_to_workbook, drain
 
             queue, asked = await drain(engines.client)
-            summary["vies_after"] = {"asked": len(asked), "rows_changed": apply_to_workbook(wb, queue.answers())}
+            summary["vies_after"] = {
+                "asked": len(asked),
+                "rows_changed": apply_to_workbook(wb, queue.answers()),
+            }
         assembly = _chunk_stats(summary, engines)
     finally:
         await engines.aclose()
@@ -328,8 +387,14 @@ _RUNNING: dict[str, asyncio.Task[Any]] = {}
 _WORKER = f"{os.getenv('WEBSITE_INSTANCE_ID', 'local')[:12]}-{os.getpid()}-{uuid.uuid4().hex[:6]}"
 
 
-async def run_job(store: JobStore, job_id: str, make_engines: EngineFactory, *, lease_seconds: int = 900,
-                  worker: str = _WORKER) -> dict[str, Any] | None:
+async def run_job(
+    store: JobStore,
+    job_id: str,
+    make_engines: EngineFactory,
+    *,
+    lease_seconds: int = 900,
+    worker: str = _WORKER,
+) -> dict[str, Any] | None:
     """Work *job_id* to the end (or to a stop: cancel, budget, error). None
     when another worker holds its lease or it is finished."""
     job = _take_lease(store, job_id, worker, lease_seconds)
@@ -350,8 +415,12 @@ async def run_job(store: JobStore, job_id: str, make_engines: EngineFactory, *, 
 
 
 async def _work(store: JobStore, job_id: str, make_engines: EngineFactory) -> dict[str, Any]:
-    job = store.update(job_id, status=RUNNING, started_at=store.read(job_id).get("started_at") or _iso(_now()),
-                       error=None)
+    job = store.update(
+        job_id,
+        status=RUNNING,
+        started_at=store.read(job_id).get("started_at") or _iso(_now()),
+        error=None,
+    )
     rows = _input_rows((store.path(job_id) / "input.xlsx").read_bytes())
     for chunk in job["chunks"]:
         if chunk["status"] == "done":
@@ -384,8 +453,15 @@ async def _work(store: JobStore, job_id: str, make_engines: EngineFactory) -> di
         job["http_retries"] += stats["http_retries"]
         job["rate_limit_wait_s"] = round(job["rate_limit_wait_s"] + stats["rate_limit_wait_s"], 1)
         store.write(job)
-        logger.info("VAT job %s: chunk %d/%d done (%d rows, $%.2f, %d retries)", job_id, chunk["n"] + 1,
-                    len(job["chunks"]), len(chunk["rows"]), stats["spent_usd"], stats["http_retries"])
+        logger.info(
+            "VAT job %s: chunk %d/%d done (%d rows, $%.2f, %d retries)",
+            job_id,
+            chunk["n"] + 1,
+            len(job["chunks"]),
+            len(chunk["rows"]),
+            stats["spent_usd"],
+            stats["http_retries"],
+        )
     store.update(job_id, status=ASSEMBLING)
     try:
         done = await _assemble(store, store.read(job_id), make_engines)
@@ -399,8 +475,13 @@ async def _work(store: JobStore, job_id: str, make_engines: EngineFactory) -> di
         store.write(job)
         return job
     job = store.read(job_id)
-    job.update(status=DONE, finished_at=_iso(_now()), summary=done["summary"], error=None,
-               spent_usd=round(job["spent_usd"] + done["assembly_spent_usd"], 4))
+    job.update(
+        status=DONE,
+        finished_at=_iso(_now()),
+        summary=done["summary"],
+        error=None,
+        spent_usd=round(job["spent_usd"] + done["assembly_spent_usd"], 4),
+    )
     store.write(job)
     return job
 
@@ -417,8 +498,9 @@ def _next_job(store: JobStore) -> str | None:
     return None
 
 
-async def _work_queue(store: JobStore, make_engines: EngineFactory, lease_seconds: int,
-                      first: str | None) -> None:
+async def _work_queue(
+    store: JobStore, make_engines: EngineFactory, lease_seconds: int, first: str | None
+) -> None:
     """Work *first*, then every other waiting job, one after another."""
     job_id = first
     while job_id is not None:
@@ -435,8 +517,9 @@ def busy() -> bool:
     return any(not t.done() for t in _RUNNING.values())
 
 
-def start(store: JobStore, make_engines: EngineFactory, lease_seconds: int,
-          job_id: str | None = None) -> str | None:
+def start(
+    store: JobStore, make_engines: EngineFactory, lease_seconds: int, job_id: str | None = None
+) -> str | None:
     """Work *job_id* (else the next waiting job), then the rest of the queue,
     in the background of this process. Called on upload and by the timer
     trigger (:func:`resume_jobs`). Nothing when this process already works on
@@ -448,7 +531,8 @@ def start(store: JobStore, make_engines: EngineFactory, lease_seconds: int,
         return None
     _RUNNING.clear()
     _RUNNING["worker"] = asyncio.get_running_loop().create_task(
-        _work_queue(store, make_engines, lease_seconds, job_id))
+        _work_queue(store, make_engines, lease_seconds, job_id)
+    )
     return job_id
 
 

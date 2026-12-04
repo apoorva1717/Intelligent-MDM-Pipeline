@@ -78,14 +78,35 @@ _CATEGORY_TYPE: dict[str, str] = {
 # MIT is 8888 with other="INSTITUTE"; Brigham and Women's is 8888 with
 # other="Hospital"; Pfizer Canada is 8888 with other="INCORPORATED / INCORPOREE".
 _OTHER_NON_COMMERCIAL = (
-    "institute", "institut", "university", "universit", "college", "school",
-    "hospital", "clinic", "foundation", "stiftung", "academy", "akademie",
-    "non-profit", "nonprofit", "not-for-profit", "charity", "charitable",
+    "institute",
+    "institut",
+    "university",
+    "universit",
+    "college",
+    "school",
+    "hospital",
+    "clinic",
+    "foundation",
+    "stiftung",
+    "academy",
+    "akademie",
+    "non-profit",
+    "nonprofit",
+    "not-for-profit",
+    "charity",
+    "charitable",
     "research",
 )
 _OTHER_COMMERCIAL = (
-    "incorporated", "incorporee", "corporation", "company", "limited",
-    "partnership", "gmbh", "aktiengesellschaft", "proprietary",
+    "incorporated",
+    "incorporee",
+    "corporation",
+    "company",
+    "limited",
+    "partnership",
+    "gmbh",
+    "aktiengesellschaft",
+    "proprietary",
 )
 
 
@@ -109,6 +130,7 @@ class TypeEvidence:
         ``entity.category``, ``entity.legalForm.id`` and ``entity.legalForm.other``
         from that GLEIF record.
     """
+
     name1: str | None = None
     ror_is_research: bool | None = None
     lei_id: str | None = None

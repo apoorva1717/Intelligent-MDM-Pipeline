@@ -243,9 +243,7 @@ def _parse_xlsx(contents: bytes) -> tuple[list[str], list[dict[str, str]]]:
     for raw_header in rows:
         if raw_header is None:
             continue
-        candidate = [
-            str(cell).strip() if cell is not None else "" for cell in raw_header
-        ]
+        candidate = [str(cell).strip() if cell is not None else "" for cell in raw_header]
         if any(candidate):
             headers = candidate
             break
@@ -271,9 +269,7 @@ def _parse_xlsx(contents: bytes) -> tuple[list[str], list[dict[str, str]]]:
     workbook.close()
 
     if not row_dicts:
-        raise HTTPException(
-            status_code=400, detail="No data rows found in uploaded XLSX."
-        )
+        raise HTTPException(status_code=400, detail="No data rows found in uploaded XLSX.")
 
     return headers, row_dicts
 
@@ -480,7 +476,8 @@ async def _audit_upload(file: UploadFile) -> dict[str, list[str]]:
         issue_map.setdefault(
             rid,
             detect_issues(
-                record, present,
+                record,
+                present,
                 flag_for_review=_flag_for_review(row, headers),
                 flag_codes=_flag_codes(row, headers),
             ),
@@ -583,13 +580,15 @@ def _build_comparison_xlsx(
         code_before.update(bset)
         code_after.update(aset)
 
-        per_record_rows.append([
-            rid,
-            "; ".join(before),
-            "; ".join(after),
-            "; ".join(resolved),
-            "; ".join(introduced),
-        ])
+        per_record_rows.append(
+            [
+                rid,
+                "; ".join(before),
+                "; ".join(after),
+                "; ".join(resolved),
+                "; ".join(introduced),
+            ]
+        )
 
     reduced_before = seg_before["Reduced"]
     reduced_after = seg_after["Reduced"]
@@ -620,38 +619,42 @@ def _build_comparison_xlsx(
     summary.append([])
 
     # --- Block 2: remedy = steward, where persistence is the correct outcome ---
-    summary.append([
-        "Expected to persist — remedy is a data steward"
-    ])
-    summary.append([
-        "These codes have no automated remediation path. They are routed to a "
-        "data steward, and their survival to the enriched file is correct "
-        "behaviour — not an unreduced defect. Excluded from the reduction %."
-    ])
+    summary.append(["Expected to persist — remedy is a data steward"])
+    summary.append(
+        [
+            "These codes have no automated remediation path. They are routed to a "
+            "data steward, and their survival to the enriched file is correct "
+            "behaviour — not an unreduced defect. Excluded from the reduction %."
+        ]
+    )
     summary.append(["Expected to persist: issues before", seg_before["Expected to persist"]])
     summary.append(["Expected to persist: issues after", seg_after["Expected to persist"]])
-    summary.append([
-        "Expected to persist: persisted as expected",
-        seg_before["Expected to persist"] - seg_resolved["Expected to persist"],
-    ])
-    summary.append([
-        "Expected to persist: newly raised after enrichment",
-        seg_introduced["Expected to persist"],
-    ])
+    summary.append(
+        [
+            "Expected to persist: persisted as expected",
+            seg_before["Expected to persist"] - seg_resolved["Expected to persist"],
+        ]
+    )
+    summary.append(
+        [
+            "Expected to persist: newly raised after enrichment",
+            seg_introduced["Expected to persist"],
+        ]
+    )
     summary.append([])
 
     # --- Block 3: raised only after enrichment, never part of any reduction figure ---
-    summary.append([
-        "Verification — raised only after enrichment (reported separately)"
-    ])
-    summary.append([
-        "Raised BY enrichment so DATAshaper can assign the record to a "
-        "steward — G6 to confirm a value the pipeline wrote, G7 where it "
-        "could not establish one. A raw file cannot carry them, so absent "
-        "before and present after is normal rather than a regression. Not "
-        "quality issues and never counted in the reduction metric; see the "
-        "Flag Reason column for the per-record trigger."
-    ])
+    summary.append(["Verification — raised only after enrichment (reported separately)"])
+    summary.append(
+        [
+            "Raised BY enrichment so DATAshaper can assign the record to a "
+            "steward — G6 to confirm a value the pipeline wrote, G7 where it "
+            "could not establish one. A raw file cannot carry them, so absent "
+            "before and present after is normal rather than a regression. Not "
+            "quality issues and never counted in the reduction metric; see the "
+            "Flag Reason column for the per-record trigger."
+        ]
+    )
     summary.append(["Verification: records requiring verification", seg_after["Verification"]])
     summary.append([])
 
@@ -660,15 +663,20 @@ def _build_comparison_xlsx(
         before_count = code_before.get(code, 0)
         after_count = code_after.get(code, 0)
         if before_count or after_count:
-            summary.append([
-                code, entry.name, entry.group, segment(code),
-                before_count, after_count, after_count - before_count,
-            ])
+            summary.append(
+                [
+                    code,
+                    entry.name,
+                    entry.group,
+                    segment(code),
+                    before_count,
+                    after_count,
+                    after_count - before_count,
+                ]
+            )
 
     per_record = wb.create_sheet("Per Record")
-    per_record.append(
-        ["record_id", "Issues Before", "Issues After", "Resolved", "Introduced"]
-    )
+    per_record.append(["record_id", "Issues Before", "Issues After", "Resolved", "Introduced"])
     for row in per_record_rows:
         per_record.append(row)
 
@@ -747,9 +755,7 @@ async def enrich_file(
     out_name = f"{stem}_enriched.xlsx"
     return StreamingResponse(
         io.BytesIO(output_bytes),
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
     )
 
@@ -774,7 +780,8 @@ def _audit_rows(
     present = _present_fields(headers)
     issues_per_row = [
         detect_issues(
-            record, present,
+            record,
+            present,
             flag_for_review=_flag_for_review(row, headers),
             flag_codes=_flag_codes(row, headers),
         )
@@ -783,9 +790,7 @@ def _audit_rows(
     return records, issues_per_row
 
 
-def _json_rows(
-    records: list[dict[str, Any]]
-) -> tuple[list[str], list[dict[str, str]]]:
+def _json_rows(records: list[dict[str, Any]]) -> tuple[list[str], list[dict[str, str]]]:
     """Turn JSON record objects into the (headers, row dicts) shape the audit
     helpers already speak.
 
@@ -868,9 +873,7 @@ async def detect_file_issues(
     out_name = f"{stem}_issues.xlsx"
     return StreamingResponse(
         io.BytesIO(output_bytes),
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
     )
 
@@ -938,12 +941,8 @@ async def compare_file_issues(
     output_bytes = _build_comparison_xlsx(before_map, after_map)
     return StreamingResponse(
         io.BytesIO(output_bytes),
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
-        headers={
-            "Content-Disposition": 'attachment; filename="issue_reduction_report.xlsx"'
-        },
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        headers={"Content-Disposition": 'attachment; filename="issue_reduction_report.xlsx"'},
     )
 
 
@@ -958,29 +957,26 @@ async def compare_file_issues(
     # The example is also on the models, but Swagger UI renders a media-type
     # example unconditionally — and an endpoint whose body is a list of
     # free-form dicts is exactly the one a caller cannot guess from the schema.
-    responses={
-        200: {
-            "content": {
-                "application/json": {"example": CONSOLIDATE_EXAMPLE_RESPONSE}
-            }
-        }
-    },
+    responses={200: {"content": {"application/json": {"example": CONSOLIDATE_EXAMPLE_RESPONSE}}}},
 )
 async def preprocess_consolidate(
-    request: ConsolidateRequest = Body(..., openapi_examples={
-        "one_customer_three_rows": {
-            "summary": "One customer over three row-grain rows",
-            "description": (
-                "Shows the whole contract in three rows: '0013119338' and "
-                "'13119338' group as ONE customer; all three company codes "
-                "land on EVERY row; the two blank sales orgs are dropped "
-                "rather than padded, so the sales-org list has one entry, not "
-                "three; and 'Name 1' — a column this stage never reads — is "
-                "echoed back untouched."
-            ),
-            "value": CONSOLIDATE_EXAMPLE_REQUEST,
+    request: ConsolidateRequest = Body(
+        ...,
+        openapi_examples={
+            "one_customer_three_rows": {
+                "summary": "One customer over three row-grain rows",
+                "description": (
+                    "Shows the whole contract in three rows: '0013119338' and "
+                    "'13119338' group as ONE customer; all three company codes "
+                    "land on EVERY row; the two blank sales orgs are dropped "
+                    "rather than padded, so the sales-org list has one entry, not "
+                    "three; and 'Name 1' — a column this stage never reads — is "
+                    "echoed back untouched."
+                ),
+                "value": CONSOLIDATE_EXAMPLE_REQUEST,
+            },
         },
-    }),
+    ),
 ) -> ConsolidateResponse:
     """Consolidate company codes and sales orgs to customer grain (JSON).
 
@@ -1068,9 +1064,7 @@ async def preprocess_consolidate_file(
     out_name = f"{stem}_consolidated.xlsx"
     return StreamingResponse(
         io.BytesIO(output_bytes),
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
     )
 
@@ -1182,7 +1176,8 @@ def _rows_to_dedup_rows(row_dicts: list[dict[str, str]]) -> list[DedupRow]:
             "dedup file: %d column header(s) matched no DedupRow field and "
             "were not used for adjudication (passed through to the output "
             "unchanged): %s",
-            len(unrecognised), ", ".join(repr(h) for h in unrecognised),
+            len(unrecognised),
+            ", ".join(repr(h) for h in unrecognised),
         )
 
     if errors:
@@ -1206,10 +1201,19 @@ _DEDUP_DEBUG_COLUMNS = ["row_id", "Cluster ID", "Block ID", "Signature ID"]
 # because a reader comparing the two is asking the question the pair exists to
 # answer — same record, or merely same organisation?
 _DEDUP_RESULT_COLUMNS_V2 = [
-    "Cluster ID", "Link ID", "Routing", "LLM Flag", "Confidence", "Reasoning",
+    "Cluster ID",
+    "Link ID",
+    "Routing",
+    "LLM Flag",
+    "Confidence",
+    "Reasoning",
 ]
 _DEDUP_DEBUG_COLUMNS_V2 = [
-    "row_id", "Cluster ID", "Link ID", "Block ID", "Signature ID",
+    "row_id",
+    "Cluster ID",
+    "Link ID",
+    "Block ID",
+    "Signature ID",
 ]
 
 #: Written to every dedup workbook, v1 and v2 alike.
@@ -1300,20 +1304,26 @@ def _build_dedup_xlsx(
         if res is None:
             ws.append([*values, *([""] * len(result_columns))])
             continue
-        ws.append([
-            *values,
-            res.cluster_id,
-            *([res.link_id] if linked else []),
-            res.routing,
-            res.llm_flag,
-            res.confidence,
-            res.reasoning,
-        ])
-        debug_ws.append([
-            res.row_id, res.cluster_id,
-            *([res.link_id] if linked else []),
-            res.block_id, res.signature_id,
-        ])
+        ws.append(
+            [
+                *values,
+                res.cluster_id,
+                *([res.link_id] if linked else []),
+                res.routing,
+                res.llm_flag,
+                res.confidence,
+                res.reasoning,
+            ]
+        )
+        debug_ws.append(
+            [
+                res.row_id,
+                res.cluster_id,
+                *([res.link_id] if linked else []),
+                res.block_id,
+                res.signature_id,
+            ]
+        )
 
     if source_contents is not None:
         _copy_extra_sheets(source_contents, wb)
@@ -1383,9 +1393,7 @@ async def dedup_file(
     settings = get_settings()
     llm = _get_dedup_llm(settings)
 
-    logger.info(
-        "Dedup file request received: %s, %d rows", filename, len(rows)
-    )
+    logger.info("Dedup file request received: %s, %d rows", filename, len(rows))
 
     try:
         response = await cluster_blocks(rows, llm, settings=settings)
@@ -1397,9 +1405,7 @@ async def dedup_file(
             except Exception as exc:  # noqa: BLE001
                 logger.info("Dedup LLM aclose failed (non-fatal): %s", exc)
 
-    output_bytes = _build_dedup_xlsx(
-        headers, row_dicts, rows, response, source_contents=contents
-    )
+    output_bytes = _build_dedup_xlsx(headers, row_dicts, rows, response, source_contents=contents)
 
     stem = filename.rsplit("/", 1)[-1].rsplit(".", 1)[0] or "records"
     out_name = f"{stem}_dedup.xlsx"
@@ -1410,9 +1416,7 @@ async def dedup_file(
     run = dict(_dedup_run_metadata(response))
     return StreamingResponse(
         io.BytesIO(output_bytes),
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         headers={
             "Content-Disposition": f'attachment; filename="{out_name}"',
             "X-Dedup-Prompt-Version": run["prompt_version"],
@@ -1452,9 +1456,7 @@ async def dedup_score(request: ScoringRequest) -> ScoringResponse:
     weights = None
     request_warnings: list[str] = []
     if request.weights is not None:
-        weights, reason = coerce_weights(
-            request.weights, load_weights(), source="Weights payload"
-        )
+        weights, reason = coerce_weights(request.weights, load_weights(), source="Weights payload")
         if weights is None:
             request_warnings.append(reason)
             logger.warning("scoring request: %s", reason)
@@ -1530,9 +1532,7 @@ async def dedup_score_file(
     out_name = f"{stem}_scored.xlsx"
     return StreamingResponse(
         io.BytesIO(output_bytes),
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
     )
 
@@ -1554,6 +1554,7 @@ async def diag_llm() -> dict:
     }
     try:
         from llm.openai_client import call_openai
+
         raw = await call_openai(
             system_prompt="Return valid JSON only.",
             user_prompt='Return {"ok": true}',

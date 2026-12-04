@@ -35,7 +35,9 @@ INPUT = _ROOT / "data" / "VAT" / "DE_VAT_FINAL_einvoicing_ALL_review_ready.xlsx"
 OUT = _ROOT / "data" / "VAT" / "DE_VAT_FINAL_einvoicing_ALL_review_ready_v2.xlsx"
 COLUMN = "Page_DE_Numbers"
 NOT_READABLE = "page not readable now"
-_SENTENCE_RE = re.compile(r"The page lists several VAT IDs; check that the proposed one belongs to '.*?'\.")
+_SENTENCE_RE = re.compile(
+    r"The page lists several VAT IDs; check that the proposed one belongs to '.*?'\."
+)
 
 
 def one_number(flags: str | None, why: str | None) -> tuple[str | None, str | None]:
@@ -45,11 +47,15 @@ def one_number(flags: str | None, why: str | None) -> tuple[str | None, str | No
     from vat.review_columns import NOT_CONFIRMED_WHY, NUMBER_NOT_CONFIRMED, SEVERAL_NUMBERS_ON_PAGE
 
     parts = [f.strip() for f in str(flags or "").split(";") if f.strip()]
-    parts = [NUMBER_NOT_CONFIRMED if p.split(":")[0] == SEVERAL_NUMBERS_ON_PAGE else p for p in parts]
+    parts = [
+        NUMBER_NOT_CONFIRMED if p.split(":")[0] == SEVERAL_NUMBERS_ON_PAGE else p for p in parts
+    ]
     return "; ".join(parts) or None, _SENTENCE_RE.sub(NOT_CONFIRMED_WHY, why) if why else why
 
 
-async def page_numbers(engine, urls: list[str], concurrency: int = 10) -> dict[str, list[str] | None]:
+async def page_numbers(
+    engine, urls: list[str], concurrency: int = 10
+) -> dict[str, list[str] | None]:
     """The DE numbers on each page as it reads now; None when it does not open."""
     from enrichment.page_corroborator import _readable_text
     from vat.entity_match import vat_candidates
@@ -73,7 +79,9 @@ async def page_numbers(engine, urls: list[str], concurrency: int = 10) -> dict[s
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--cache-dir", default=r"C:\vatc\conflict")
     args = ap.parse_args()
     logging.basicConfig(level=logging.ERROR)
@@ -106,25 +114,37 @@ def main() -> int:
         if COLUMN not in h:
             cell = ws.cell(row=1, column=len(h) + 1, value=COLUMN)
             src = ws.cell(row=1, column=len(h))
-            cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill),
-                                                                 copy(src.alignment), copy(src.border))
+            cell.font, cell.fill, cell.alignment, cell.border = (
+                copy(src.font),
+                copy(src.fill),
+                copy(src.alignment),
+                copy(src.border),
+            )
             h.append(COLUMN)
-        col = {name: h.index(name) + 1
-               for name in (COLUMN, "Issue_Flags", "VAT_Why", "VAT_Found_Source_URL", "VAT_Proposed")}
+        col = {
+            name: h.index(name) + 1
+            for name in (COLUMN, "Issue_Flags", "VAT_Why", "VAT_Found_Source_URL", "VAT_Proposed")
+        }
         for r in range(2, ws.max_row + 1):
             if not any(ws.cell(row=r, column=j).value is not None for j in range(1, len(h))):
                 continue
             url = ws.cell(row=r, column=col["VAT_Found_Source_URL"]).value
             flags = ws.cell(row=r, column=col["Issue_Flags"]).value
             numbers = found.get(url)
-            ws.cell(row=r, column=col[COLUMN], value=NOT_READABLE if numbers is None else "; ".join(numbers) or "none")
+            ws.cell(
+                row=r,
+                column=col[COLUMN],
+                value=NOT_READABLE if numbers is None else "; ".join(numbers) or "none",
+            )
             if SEVERAL_NUMBERS_ON_PAGE not in str(flags or ""):
                 counts["no several-numbers flag (unchanged)"] += 1
             elif numbers is None:
                 counts["flag kept: page not readable now"] += 1
             elif len(numbers) >= 2:
                 counts["flag kept: page shows 2+ numbers"] += 1
-            elif numbers != [re.sub(r"\s", "", str(ws.cell(row=r, column=col["VAT_Proposed"]).value or ""))]:
+            elif numbers != [
+                re.sub(r"\s", "", str(ws.cell(row=r, column=col["VAT_Proposed"]).value or ""))
+            ]:
                 counts["flag kept: page shows no number or another one now"] += 1
             else:
                 new_flags, new_why = one_number(flags, ws.cell(row=r, column=col["VAT_Why"]).value)

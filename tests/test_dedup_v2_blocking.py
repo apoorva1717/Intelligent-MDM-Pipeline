@@ -48,11 +48,21 @@ from tests.dedup_v2_support import (  # noqa: E402
 )
 
 
-def _row(street: str = "", house_no: str = "", postal: str = "12345",
-         city: str = "Town", country: str = "US", row_id: str = "r") -> DedupRow:
+def _row(
+    street: str = "",
+    house_no: str = "",
+    postal: str = "12345",
+    city: str = "Town",
+    country: str = "US",
+    row_id: str = "r",
+) -> DedupRow:
     return DedupRow(
-        row_id=row_id, street=street or None, house_no=house_no or None,
-        postal_code=postal or None, city=city or None, country=country or None,
+        row_id=row_id,
+        street=street or None,
+        house_no=house_no or None,
+        postal_code=postal or None,
+        city=city or None,
+        country=country or None,
     )
 
 
@@ -76,23 +86,24 @@ def blocking_only(monkeypatch: pytest.MonkeyPatch) -> None:
 
 #: (Street 1, expected house, expected street_core, expected house_hint).
 STREET_CASES = [
-    ("35 Landsdowne St",         "35",    "landsdowne street",        ""),
-    ("N. Stemmons Freeway",      "",      "north stemmons freeway",   ""),
-    ("4500 S. Lancaster Rd 113", "4500",  "south lancaster road",     ""),
-    ("1 Hoag Dr Truck 2",        "1",     "hoag drive",               ""),
-    ("7777 Forest Ln",           "7777",  "forest lane",              ""),
-    ("Middlesex TPK",            "",      "middlesex turnpike",       ""),
-    ("1855 Folsom St.",          "1855",  "folsom street",            ""),
-    ("FM 521 Rd",                "",      "fm 521 road",              ""),
-    ("47-111 Monroe St",         "47111", "monroe street",            ""),
-    ("2550 SR Mary Columbia Dr", "2550",  "sr mary columbia drive",   ""),
-    ("38",                       "",      "38",                       "38"),
-    ("Technology",               "",      "technology",               ""),
+    ("35 Landsdowne St", "35", "landsdowne street", ""),
+    ("N. Stemmons Freeway", "", "north stemmons freeway", ""),
+    ("4500 S. Lancaster Rd 113", "4500", "south lancaster road", ""),
+    ("1 Hoag Dr Truck 2", "1", "hoag drive", ""),
+    ("7777 Forest Ln", "7777", "forest lane", ""),
+    ("Middlesex TPK", "", "middlesex turnpike", ""),
+    ("1855 Folsom St.", "1855", "folsom street", ""),
+    ("FM 521 Rd", "", "fm 521 road", ""),
+    ("47-111 Monroe St", "47111", "monroe street", ""),
+    ("2550 SR Mary Columbia Dr", "2550", "sr mary columbia drive", ""),
+    ("38", "", "38", "38"),
+    ("Technology", "", "technology", ""),
 ]
 
 
 @pytest.mark.parametrize(
-    ("street", "house", "core", "hint"), STREET_CASES,
+    ("street", "house", "core", "hint"),
+    STREET_CASES,
     ids=[case[0] for case in STREET_CASES],
 )
 def test_parse_address_street_line(street, house, core, hint) -> None:
@@ -101,7 +112,7 @@ def test_parse_address_street_line(street, house, core, hint) -> None:
 
 
 def test_a_bare_number_is_not_a_house_number() -> None:
-    """"38" in the street line names no door, and must not act like one.
+    """ "38" in the street line names no door, and must not act like one.
 
     The row it comes from (PAVIR, 94304) sits in a zip that also holds a real
     house 38's worth of neighbours; treating the fragment as a house number
@@ -117,7 +128,9 @@ def test_a_bare_number_is_not_a_house_number() -> None:
 def test_a_number_with_a_street_beside_it_is_a_house_number() -> None:
     parsed = parse_address(_row(street="3801 Miranda Ave"))
     assert (parsed.house, parsed.street_core, parsed.house_less) == (
-        "3801", "miranda avenue", False,
+        "3801",
+        "miranda avenue",
+        False,
     )
 
 
@@ -155,6 +168,7 @@ def test_a_non_us_postcode_keeps_its_whole_normalised_value() -> None:
 # 2. Compatibility and block keys
 # ---------------------------------------------------------------------------
 
+
 def test_streets_compatible_accepts_a_missing_leading_word() -> None:
     """Jaro-Winkler reads this pair at 0.72 because it is prefix-weighted.
 
@@ -180,16 +194,30 @@ def test_streets_compatible_accepts_a_dropped_street_type() -> None:
     ("left", "right", "expected"),
     [
         (_row(street="Manning Rd", house_no="40"), _row(street="40 Manning Rd"), "exact"),
-        (_row(street="Folsom St", house_no="1855", postal="94103"),
-         _row(street="1855 Folsom St.", postal="94143"), "fuzzy"),
-        (_row(street="Manning Rd", house_no="40"),
-         _row(street="Fortune Dr", house_no="15"), "incompatible"),
-        (_row(street="Technology", postal="90003"),
-         _row(street="", postal="90030"), "partial"),
-        (_row(street="Qume Dr", house_no="2372", postal="95131"),
-         _row(street="Monroe St", house_no="2372", postal="92201"), "incompatible"),
+        (
+            _row(street="Folsom St", house_no="1855", postal="94103"),
+            _row(street="1855 Folsom St.", postal="94143"),
+            "fuzzy",
+        ),
+        (
+            _row(street="Manning Rd", house_no="40"),
+            _row(street="Fortune Dr", house_no="15"),
+            "incompatible",
+        ),
+        (_row(street="Technology", postal="90003"), _row(street="", postal="90030"), "partial"),
+        (
+            _row(street="Qume Dr", house_no="2372", postal="95131"),
+            _row(street="Monroe St", house_no="2372", postal="92201"),
+            "incompatible",
+        ),
     ],
-    ids=["same door", "zip typo", "different house", "no house either side", "different zip and street"],
+    ids=[
+        "same door",
+        "zip typo",
+        "different house",
+        "no house either side",
+        "different zip and street",
+    ],
 )
 def test_address_compatible(left, right, expected) -> None:
     assert address_compatible(parse_address(left), parse_address(right)) == expected
@@ -219,8 +247,11 @@ def test_street_match_never_says_incompatible() -> None:
 
 
 def test_a_house_bearing_row_emits_the_zip_and_city_keys() -> None:
-    keys = block_keys(parse_address(_row(street="Folsom St", house_no="1855",
-                                         postal="94103", city="San Francisco")))
+    keys = block_keys(
+        parse_address(
+            _row(street="Folsom St", house_no="1855", postal="94103", city="San Francisco")
+        )
+    )
     assert keys == ["z:US|94103|1855", "c:US|san francisco|1855"]
 
 
@@ -231,15 +262,14 @@ def test_a_house_less_row_emits_only_its_fallback_key() -> None:
     rows — it is enforced by the key, before any similarity is computed, so
     nothing downstream can undo it.
     """
-    assert block_keys(parse_address(_row(street="Mark Ave", postal="94035"))) == [
-        "f:US|94035"
-    ]
+    assert block_keys(parse_address(_row(street="Mark Ave", postal="94035"))) == ["f:US|94035"]
     assert block_keys(parse_address(_row(postal="94035"))) == ["f:US|94035"]
 
 
 # ---------------------------------------------------------------------------
 # 3. Over the fixture
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def fixture() -> dict:
@@ -248,9 +278,7 @@ def fixture() -> dict:
 
 def _blocks_of(rows) -> dict[str, str]:
     return {
-        row.row_id: block_id
-        for block_id, block in build_blocks(rows).items()
-        for row in block.rows
+        row.row_id: block_id for block_id, block in build_blocks(rows).items() for row in block.rows
     }
 
 
@@ -329,9 +357,7 @@ async def test_a_cluster_of_house_less_rows_routes_to_review(flags_on, fixture) 
     a door. Both halves matter: dropping the id would lose the finding, and
     routing it "cluster" would assert something no address supports.
     """
-    results, _summary = await run_clustering(
-        fixture_dedup_rows(fixture), SpecOracleLLM(fixture)
-    )
+    results, _summary = await run_clustering(fixture_dedup_rows(fixture), SpecOracleLLM(fixture))
     left, right = results["13345790"], results["13345937"]
     assert left.cluster_id is not None and left.cluster_id == right.cluster_id
     assert left.routing == right.routing == "manual_review"
@@ -344,9 +370,7 @@ async def test_a_lone_house_less_row_is_still_just_unique(flags_on, fixture) -> 
 
     A singleton makes no claim, so there is nothing for a reviewer to check.
     """
-    results, _summary = await run_clustering(
-        fixture_dedup_rows(fixture), SpecOracleLLM(fixture)
-    )
+    results, _summary = await run_clustering(fixture_dedup_rows(fixture), SpecOracleLLM(fixture))
     assert results["13046339"].routing == "unique"
 
 
@@ -354,10 +378,10 @@ async def test_a_lone_house_less_row_is_still_just_unique(flags_on, fixture) -> 
 # Determinism
 # ---------------------------------------------------------------------------
 
+
 def _assignments(results) -> dict[str, tuple]:
     return {
-        row_id: (r.cluster_id, r.routing, r.llm_flag, r.reasoning)
-        for row_id, r in results.items()
+        row_id: (r.cluster_id, r.routing, r.llm_flag, r.reasoning) for row_id, r in results.items()
     }
 
 
@@ -417,9 +441,7 @@ def test_two_runs_produce_a_byte_identical_workbook(flags_on, fixture) -> None:
 
     def build() -> dict[str, bytes]:
         rows = _rows_to_dedup_rows(row_dicts)
-        response = asyncio.run(
-            cluster_blocks(rows, SpecOracleLLM(fixture), settings=Settings())
-        )
+        response = asyncio.run(cluster_blocks(rows, SpecOracleLLM(fixture), settings=Settings()))
         raw = _build_dedup_xlsx(headers, row_dicts, rows, response)
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             return {name: archive.read(name) for name in archive.namelist()}
@@ -477,9 +499,7 @@ def test_link_ids_are_stable_across_runs_and_input_order(flags_on, fixture) -> N
     assert [r.row_id for r in shuffled] != [r.row_id for r in rows]
 
     def links(source) -> dict[str, str]:
-        results, _summary = asyncio.run(
-            run_clustering(source, SpecOracleLLM(fixture))
-        )
+        results, _summary = asyncio.run(run_clustering(source, SpecOracleLLM(fixture)))
         return {row_id: r.link_id for row_id, r in results.items() if r.link_id}
 
     first, second, reordered = links(rows), links(rows), links(shuffled)
@@ -492,6 +512,7 @@ def test_link_ids_are_stable_across_runs_and_input_order(flags_on, fixture) -> N
 # Identical names on different streets
 # ---------------------------------------------------------------------------
 
+
 class _NeverCalledLLM:
     """A block whose rows share one signature never reaches the model."""
 
@@ -501,10 +522,17 @@ class _NeverCalledLLM:
         raise AssertionError("the model must not be called for one signature")
 
 
-def _named(row_id: str, house: str, street: str, name: str = "University of Massachusetts Amherst") -> DedupRow:
+def _named(
+    row_id: str, house: str, street: str, name: str = "University of Massachusetts Amherst"
+) -> DedupRow:
     return DedupRow(
-        row_id=row_id, name1=name, house_no=house, street=street,
-        postal_code="01003", city="Amherst", country="US",
+        row_id=row_id,
+        name1=name,
+        house_no=house,
+        street=street,
+        postal_code="01003",
+        city="Amherst",
+        country="US",
     )
 
 
@@ -535,9 +563,11 @@ async def test_a_street_spelling_variant_still_merges(flags_on) -> None:
     from tests.dedup_v2_support import run_clustering
 
     results, _ = await run_clustering(
-        [_named("a", "5215", "Hellyer Ave", "Ges Inc"),
-         _named("b", "5215", "Hellyer Avenue", "Ges Inc"),
-         _named("c", "5215", "Helyer Av", "Ges Inc")],
+        [
+            _named("a", "5215", "Hellyer Ave", "Ges Inc"),
+            _named("b", "5215", "Hellyer Avenue", "Ges Inc"),
+            _named("c", "5215", "Helyer Av", "Ges Inc"),
+        ],
         _NeverCalledLLM(),
     )
     assert results["a"].cluster_id is not None

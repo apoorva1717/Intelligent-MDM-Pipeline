@@ -29,15 +29,34 @@ OUT = _ROOT / "data" / "VAT" / "DE_VAT_FINAL_einvoicing_ALL_review_groups.xlsx"
 NEW = ["Review_Group", "Review_Group_Why"]
 SAMPLE = 20
 SHEET = "Sample to check"
-SAMPLE_COLUMNS = ["Review_Group", "Review_Group_Why", "Sheet", "Customer", "Name", "Name 2", "Street",
-                  "House Number", "Postal Code", "City", "VAT_Proposed", "Found_Name", "Found_Address",
-                  "Name_Check", "Address_Check", "Issue_Flags", "VAT_Found_Source_URL", "VAT_Found_Evidence",
-                  "VAT_Why"]
+SAMPLE_COLUMNS = [
+    "Review_Group",
+    "Review_Group_Why",
+    "Sheet",
+    "Customer",
+    "Name",
+    "Name 2",
+    "Street",
+    "House Number",
+    "Postal Code",
+    "City",
+    "VAT_Proposed",
+    "Found_Name",
+    "Found_Address",
+    "Name_Check",
+    "Address_Check",
+    "Issue_Flags",
+    "VAT_Found_Source_URL",
+    "VAT_Found_Evidence",
+    "VAT_Why",
+]
 VERDICT = ["Your verdict (right / wrong / unsure)", "Your note"]
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--seed", type=int, default=20261112)
     args = ap.parse_args()
 
@@ -59,8 +78,12 @@ def main() -> int:
             if name not in h:
                 cell = ws.cell(row=1, column=len(h) + 1, value=name)
                 src = ws.cell(row=1, column=len(h))
-                cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill),
-                                                                     copy(src.alignment), copy(src.border))
+                cell.font, cell.fill, cell.alignment, cell.border = (
+                    copy(src.font),
+                    copy(src.fill),
+                    copy(src.alignment),
+                    copy(src.border),
+                )
                 h.append(name)
             cols[name] = h.index(name) + 1
         for r in range(2, ws.max_row + 1):
@@ -71,7 +94,9 @@ def main() -> int:
             ws.cell(row=r, column=cols["Review_Group"], value=group)
             ws.cell(row=r, column=cols["Review_Group_Why"], value=why)
             counts[(ws.title, group)] += 1
-            by_group[group].append(dict(row, Review_Group=group, Review_Group_Why=why, Sheet=ws.title))
+            by_group[group].append(
+                dict(row, Review_Group=group, Review_Group_Why=why, Sheet=ws.title)
+            )
         if ws.auto_filter.ref:
             ws.auto_filter.ref = ws.dimensions
 
@@ -87,8 +112,12 @@ def main() -> int:
     src = wb.worksheets[0].cell(row=1, column=1)
     for j in range(len(SAMPLE_COLUMNS) + len(VERDICT)):
         cell = ss.cell(row=1, column=j + 1)
-        cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill), copy(src.alignment),
-                                                             copy(src.border))
+        cell.font, cell.fill, cell.alignment, cell.border = (
+            copy(src.font),
+            copy(src.fill),
+            copy(src.alignment),
+            copy(src.border),
+        )
     for r in sample:
         ss.append([r.get(c) for c in SAMPLE_COLUMNS] + [None, None])
     ss.freeze_panes = "A2"

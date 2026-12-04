@@ -44,60 +44,108 @@ NAME_MISMATCH = "MISMATCH"
 NAME_FUZZY_THRESHOLD = 88.0
 
 # ── Address match (VAT_Found_Address_Match) ─────────────────────────────────
-ADDRESS_EXACT = "EXACT"                    # street + house number, postcode, city
-ADDRESS_SAME_TOWN = "SAME_TOWN"            # the town matches, the rest need not
+ADDRESS_EXACT = "EXACT"  # street + house number, postcode, city
+ADDRESS_SAME_TOWN = "SAME_TOWN"  # the town matches, the rest need not
 ADDRESS_DIFFERENT_TOWN = "DIFFERENT_TOWN"  # the page's address is in another town
-ADDRESS_NO_ADDRESS = "NO_ADDRESS"          # the page states no address
+ADDRESS_NO_ADDRESS = "NO_ADDRESS"  # the page states no address
 ADDRESS_LEVELS = (ADDRESS_EXACT, ADDRESS_SAME_TOWN, ADDRESS_DIFFERENT_TOWN, ADDRESS_NO_ADDRESS)
 ACCEPTED_ADDRESS = frozenset({ADDRESS_EXACT, ADDRESS_SAME_TOWN})
 
 # ── Source type (VAT_Found_Source_Type) and class (VAT_Found_Source_Class) ──
-SOURCE_COMPANY_IMPRESSUM = "COMPANY_IMPRESSUM"      # the entity's legal notice
-SOURCE_COMPANY_WEBSITE = "COMPANY_WEBSITE"          # another page / PDF on its domain
-SOURCE_PEPPOL_DIRECTORY = "PEPPOL_DIRECTORY"        # its Peppol participant (9930 = DE VAT)
+SOURCE_COMPANY_IMPRESSUM = "COMPANY_IMPRESSUM"  # the entity's legal notice
+SOURCE_COMPANY_WEBSITE = "COMPANY_WEBSITE"  # another page / PDF on its domain
+SOURCE_PEPPOL_DIRECTORY = "PEPPOL_DIRECTORY"  # its Peppol participant (9930 = DE VAT)
 SOURCE_PROCUREMENT_PROFILE = "PROCUREMENT_PROFILE"  # its buyer profile on a Vergabeportal
-SOURCE_OFFICIAL_FILING = "OFFICIAL_FILING"          # Bundesanzeiger / Unternehmensregister
-SOURCE_AGGREGATOR = "AGGREGATOR"                    # a directory, or a page nothing ties to it
-SOURCE_WEB_ARCHIVE = "WEB_ARCHIVE"                  # an archive snapshot (deleted records only)
+SOURCE_OFFICIAL_FILING = "OFFICIAL_FILING"  # Bundesanzeiger / Unternehmensregister
+SOURCE_AGGREGATOR = "AGGREGATOR"  # a directory, or a page nothing ties to it
+SOURCE_WEB_ARCHIVE = "WEB_ARCHIVE"  # an archive snapshot (deleted records only)
 CLASS_A, CLASS_B, CLASS_C = "A", "B", "C"
 SOURCE_CLASS: dict[str, str] = {
-    SOURCE_COMPANY_IMPRESSUM: CLASS_A, SOURCE_COMPANY_WEBSITE: CLASS_A,
+    SOURCE_COMPANY_IMPRESSUM: CLASS_A,
+    SOURCE_COMPANY_WEBSITE: CLASS_A,
     SOURCE_PEPPOL_DIRECTORY: CLASS_A,
-    SOURCE_PROCUREMENT_PROFILE: CLASS_B, SOURCE_OFFICIAL_FILING: CLASS_B,
-    SOURCE_AGGREGATOR: CLASS_C, SOURCE_WEB_ARCHIVE: CLASS_C,
+    SOURCE_PROCUREMENT_PROFILE: CLASS_B,
+    SOURCE_OFFICIAL_FILING: CLASS_B,
+    SOURCE_AGGREGATOR: CLASS_C,
+    SOURCE_WEB_ARCHIVE: CLASS_C,
 }
 TRUSTED_CLASSES = frozenset({CLASS_A, CLASS_B})
 
 #: Registrable domains per kind of host.
-OFFICIAL_FILING_DOMAINS: frozenset[str] = frozenset({"bundesanzeiger.de", "unternehmensregister.de"})
+OFFICIAL_FILING_DOMAINS: frozenset[str] = frozenset(
+    {"bundesanzeiger.de", "unternehmensregister.de"}
+)
 #: Entity confirmation only (legal name, HRB): they publish no VAT IDs.
 REGISTER_DOMAINS: frozenset[str] = frozenset({"handelsregister.de", "e-justice.europa.eu"})
-PROCUREMENT_DOMAINS: frozenset[str] = frozenset({
-    "bund.de", "dtvp.de", "evergabe.de", "evergabe-online.de", "subreport.de",
-    "vergabe.nrw.de", "vergabemarktplatz.de", "deutsche-evergabe.de", "staatsanzeiger-eservices.de",
-})
+PROCUREMENT_DOMAINS: frozenset[str] = frozenset(
+    {
+        "bund.de",
+        "dtvp.de",
+        "evergabe.de",
+        "evergabe-online.de",
+        "subreport.de",
+        "vergabe.nrw.de",
+        "vergabemarktplatz.de",
+        "deutsche-evergabe.de",
+        "staatsanzeiger-eservices.de",
+    }
+)
 PEPPOL_DOMAINS: frozenset[str] = frozenset({"peppol.eu"})
 ARCHIVE_DOMAINS: frozenset[str] = frozenset({"archive.org", "archive.today", "archive.ph"})
 #: Aggregator hosts, matched against the host's labels (``northdata`` covers
 #: northdata.de and northdata.com; entries of six characters or more also
 #: match inside a label, so ``branchenbuch`` covers branchenbuch-deutschland).
-AGGREGATOR_LABELS: frozenset[str] = frozenset({
-    "northdata", "firmenwissen", "wlw", "dnb", "companyhouse", "implisense",
-    "creditreform", "kompass", "wer-zu-wem", "werzuwem", "yellowpages", "gelbeseiten",
-    "dasoertliche", "11880", "cylex", "firmenabc", "meinestadt", "werliefertwas",
-    "firmeneintrag", "branchenbuch", "unternehmensverzeichnis",
-})
+AGGREGATOR_LABELS: frozenset[str] = frozenset(
+    {
+        "northdata",
+        "firmenwissen",
+        "wlw",
+        "dnb",
+        "companyhouse",
+        "implisense",
+        "creditreform",
+        "kompass",
+        "wer-zu-wem",
+        "werzuwem",
+        "yellowpages",
+        "gelbeseiten",
+        "dasoertliche",
+        "11880",
+        "cylex",
+        "firmenabc",
+        "meinestadt",
+        "werliefertwas",
+        "firmeneintrag",
+        "branchenbuch",
+        "unternehmensverzeichnis",
+    }
+)
 #: Marketplaces and social networks: never a source; a candidate there is dropped.
-REJECTED_LABELS: frozenset[str] = frozenset({
-    "amazon", "ebay", "etsy", "alibaba", "facebook", "linkedin", "xing", "instagram",
-    "twitter", "youtube", "tiktok", "pinterest", "kununu", "indeed", "stepstone",
-})
+REJECTED_LABELS: frozenset[str] = frozenset(
+    {
+        "amazon",
+        "ebay",
+        "etsy",
+        "alibaba",
+        "facebook",
+        "linkedin",
+        "xing",
+        "instagram",
+        "twitter",
+        "youtube",
+        "tiktok",
+        "pinterest",
+        "kununu",
+        "indeed",
+        "stepstone",
+    }
+)
 
 # ── Issue codes (VAT_Found_Issues), all of them ─────────────────────────────
-ADDRESS_DIFFERS = "ADDRESS_DIFFERS"            # SAME_TOWN
-ADDRESS_MISMATCH = "ADDRESS_MISMATCH"          # DIFFERENT_TOWN
-ADDRESS_NOT_ON_PAGE = "ADDRESS_NOT_ON_PAGE"    # NO_ADDRESS
-LEGAL_FORM_DIFFERS = "LEGAL_FORM_DIFFERS"      # prefix: ``LEGAL_FORM_DIFFERS:<sap>/<page>``
+ADDRESS_DIFFERS = "ADDRESS_DIFFERS"  # SAME_TOWN
+ADDRESS_MISMATCH = "ADDRESS_MISMATCH"  # DIFFERENT_TOWN
+ADDRESS_NOT_ON_PAGE = "ADDRESS_NOT_ON_PAGE"  # NO_ADDRESS
+LEGAL_FORM_DIFFERS = "LEGAL_FORM_DIFFERS"  # prefix: ``LEGAL_FORM_DIFFERS:<sap>/<page>``
 LEGAL_FORM_MISSING_IN_SAP = "LEGAL_FORM_MISSING_IN_SAP"
 BRANCH = "BRANCH"
 ISSUE_NAME_PARTIAL = "NAME_PARTIAL"
@@ -145,23 +193,55 @@ SUCCESSOR_CANDIDATE = "SUCCESSOR_CANDIDATE"
 #: never AUTO (2026-11-08 sample: "Zentrum für Werkstoffanalytik Lauf GmbH i.L.").
 IN_LIQUIDATION = "IN_LIQUIDATION"
 ISSUE_ORDER: tuple[str, ...] = (
-    ADDRESS_DIFFERS, ADDRESS_MISMATCH, ADDRESS_NOT_ON_PAGE, ADDRESS_NOT_EXACT,
-    LEGAL_FORM_DIFFERS, LEGAL_FORM_MISSING_IN_SAP, BRANCH, ISSUE_NAME_PARTIAL, NAME_CONTAINED,
-    SUCCESSOR_CANDIDATE, IN_LIQUIDATION, SISTER_ENTITY_ON_PAGE, DEPARTMENT, SUB_ENTITY, PARENT_ENTITY, PARENT_ENTITY_CANDIDATE,
+    ADDRESS_DIFFERS,
+    ADDRESS_MISMATCH,
+    ADDRESS_NOT_ON_PAGE,
+    ADDRESS_NOT_EXACT,
+    LEGAL_FORM_DIFFERS,
+    LEGAL_FORM_MISSING_IN_SAP,
+    BRANCH,
+    ISSUE_NAME_PARTIAL,
+    NAME_CONTAINED,
+    SUCCESSOR_CANDIDATE,
+    IN_LIQUIDATION,
+    SISTER_ENTITY_ON_PAGE,
+    DEPARTMENT,
+    SUB_ENTITY,
+    PARENT_ENTITY,
+    PARENT_ENTITY_CANDIDATE,
     EXTRACTED_BY_PATTERN,
-    SECONDARY_SOURCE, OTHER_VAT_IDS_ON_PAGE, VIES_INVALID, VIES_UNAVAILABLE, VIES_PENDING,
-    CONFLICTING_SOURCES, REGISTER_MISMATCH, EVIDENCE_NOT_VERIFIED,
+    SECONDARY_SOURCE,
+    OTHER_VAT_IDS_ON_PAGE,
+    VIES_INVALID,
+    VIES_UNAVAILABLE,
+    VIES_PENDING,
+    CONFLICTING_SOURCES,
+    REGISTER_MISMATCH,
+    EVIDENCE_NOT_VERIFIED,
     SAP_VAT_OUTDATED,
 )
 #: Any of these keeps a row out of AUTO_ACCEPT.
-BLOCKING_ISSUES = frozenset({
-    LEGAL_FORM_DIFFERS, ISSUE_NAME_PARTIAL, SISTER_ENTITY_ON_PAGE, SECONDARY_SOURCE,
-    VIES_INVALID, CONFLICTING_SOURCES, ADDRESS_MISMATCH, ADDRESS_NOT_ON_PAGE,
-    REGISTER_MISMATCH, EVIDENCE_NOT_VERIFIED, PARENT_ENTITY_CANDIDATE, ADDRESS_NOT_EXACT,
-    SUCCESSOR_CANDIDATE, IN_LIQUIDATION,
-})
+BLOCKING_ISSUES = frozenset(
+    {
+        LEGAL_FORM_DIFFERS,
+        ISSUE_NAME_PARTIAL,
+        SISTER_ENTITY_ON_PAGE,
+        SECONDARY_SOURCE,
+        VIES_INVALID,
+        CONFLICTING_SOURCES,
+        ADDRESS_MISMATCH,
+        ADDRESS_NOT_ON_PAGE,
+        REGISTER_MISMATCH,
+        EVIDENCE_NOT_VERIFIED,
+        PARENT_ENTITY_CANDIDATE,
+        ADDRESS_NOT_EXACT,
+        SUCCESSOR_CANDIDATE,
+        IN_LIQUIDATION,
+    }
+)
 ADDRESS_ISSUE = {
-    ADDRESS_SAME_TOWN: ADDRESS_DIFFERS, ADDRESS_DIFFERENT_TOWN: ADDRESS_MISMATCH,
+    ADDRESS_SAME_TOWN: ADDRESS_DIFFERS,
+    ADDRESS_DIFFERENT_TOWN: ADDRESS_MISMATCH,
     ADDRESS_NO_ADDRESS: ADDRESS_NOT_ON_PAGE,
 }
 
@@ -191,7 +271,12 @@ INPUT_INCOMPLETE = "INPUT_INCOMPLETE"
 
 #: Indicative weights, in percent.
 WEIGHTS: dict[str, int] = {
-    "name": 30, "street": 25, "postal_code": 15, "city": 10, "domain": 10, "register": 10,
+    "name": 30,
+    "street": 25,
+    "postal_code": 15,
+    "city": 10,
+    "domain": 10,
+    "register": 10,
 }
 _NAME_CREDIT = {NAME_EXACT: 1.0, NAME_PARTIAL: 0.5, NAME_MISMATCH: 0.0}
 
@@ -246,7 +331,7 @@ _LONG_FORMS: tuple[tuple[str, str], ...] = (
     ("anstalt oeffentlichen rechts", "adoer"),
     ("aoer", "adoer"),  # AöR (2026-11-08; about 170 records in the DE export)
     ("koer", "kdoer"),  # KöR
-    ("e kfr", "ek"),    # e. Kfr. (eingetragene Kauffrau); e. K. joins to "ek"
+    ("e kfr", "ek"),  # e. Kfr. (eingetragene Kauffrau); e. K. joins to "ek"
     ("ekfr", "ek"),
     ("partgmbb", "partg"),
     ("societas europaea", "se"),
@@ -259,26 +344,69 @@ _LONG_FORMS: tuple[tuple[str, str], ...] = (
     ("incorporated", "inc"),
 )
 #: Canonical legal-form tokens.
-_FORMS = frozenset({
-    "gmbh", "ggmbh", "ag", "kgaa", "kg", "ohg", "se", "ug", "ev", "eg", "kdoer", "adoer",
-    "gbr", "ltd", "inc", "llc", "plc", "bv", "nv", "sa", "sarl", "sas", "spa", "srl",
-    "ek", "gag", "partg",
-})
+_FORMS = frozenset(
+    {
+        "gmbh",
+        "ggmbh",
+        "ag",
+        "kgaa",
+        "kg",
+        "ohg",
+        "se",
+        "ug",
+        "ev",
+        "eg",
+        "kdoer",
+        "adoer",
+        "gbr",
+        "ltd",
+        "inc",
+        "llc",
+        "plc",
+        "bv",
+        "nv",
+        "sa",
+        "sarl",
+        "sas",
+        "spa",
+        "srl",
+        "ek",
+        "gag",
+        "partg",
+    }
+)
 #: Abbreviated words read as the word, wherever a name is split into words
 #: (2026-11-08, from the DE export's 27,442 records: Inst. 2,683, Fak. 619,
 #: u. 492, Abt. 397, f. 352, RWTH 178, Dez. 174, LMU 152, TU 114 …). Only
 #: abbreviations that stand for nothing else in a customer name; the page
 #: side is read the same way, so "TU" on a page still equals "TU" in SAP.
 _ABBREVIATIONS: dict[str, str] = {
-    "inst": "institut", "fak": "fakultaet", "abt": "abteilung", "abtlg": "abteilung", "abtl": "abteilung",
-    "dez": "dezernat", "zentr": "zentrum", "f": "fuer", "u": "und",
-    "univ": "universitaet", "uni": "universitaet", "tu": "technische universitaet",
-    "th": "technische hochschule", "fh": "fachhochschule", "hs": "hochschule",
+    "inst": "institut",
+    "fak": "fakultaet",
+    "abt": "abteilung",
+    "abtlg": "abteilung",
+    "abtl": "abteilung",
+    "dez": "dezernat",
+    "zentr": "zentrum",
+    "f": "fuer",
+    "u": "und",
+    "univ": "universitaet",
+    "uni": "universitaet",
+    "tu": "technische universitaet",
+    "th": "technische hochschule",
+    "fh": "fachhochschule",
+    "hs": "hochschule",
     "lmu": "ludwig maximilians universitaet",
     "rwth": "rheinisch westfaelische technische hochschule",
-    "mpi": "max planck institut", "mpg": "max planck gesellschaft",
-    "ges": "gesellschaft", "gebr": "gebrueder", "nachf": "nachfolger", "st": "sankt",
-    "techn": "technische", "angew": "angewandte", "intl": "international",
+    "mpi": "max planck institut",
+    "mpg": "max planck gesellschaft",
+    "ges": "gesellschaft",
+    "gebr": "gebrueder",
+    "nachf": "nachfolger",
+    "st": "sankt",
+    "techn": "technische",
+    "angew": "angewandte",
+    "intl": "international",
 }
 #: "& Co." between two forms; never part of the name.
 _CONNECTORS = frozenset({"co", "cie"})
@@ -387,17 +515,34 @@ def legal_forms_differ(page_name: str | None, record_name: str | None) -> tuple[
 #: A site of the entity: stripped with everything after it. A branch of a
 #: German company has no VAT ID of its own, so the entity's number is its.
 SITE_WORDS: tuple[str, ...] = (
-    "werk", "niederlassung", "zweigniederlassung", "standort", "betriebsstaette", "filiale",
+    "werk",
+    "niederlassung",
+    "zweigniederlassung",
+    "standort",
+    "betriebsstaette",
+    "filiale",
 )
 #: A department of the entity (usually in Name 2–4): the entity is Name 1.
-DEPARTMENT_WORDS: tuple[tuple[str, ...], ...] = tuple(tuple(w.split()) for w in (
-    "institut", "lehrstuhl", "fakultaet", "fachbereich", "klinik fuer", "abteilung",
-    "zentrum", "labor", "professur", "arbeitsgruppe", "dezernat",
-))
+DEPARTMENT_WORDS: tuple[tuple[str, ...], ...] = tuple(
+    tuple(w.split())
+    for w in (
+        "institut",
+        "lehrstuhl",
+        "fakultaet",
+        "fachbereich",
+        "klinik fuer",
+        "abteilung",
+        "zentrum",
+        "labor",
+        "professur",
+        "arbeitsgruppe",
+        "dezernat",
+    )
+)
 
 
 def _starts_with(tokens: tuple[str, ...], i: int, words: tuple[str, ...]) -> bool:
-    return tuple(tokens[i:i + len(words)]) == words
+    return tuple(tokens[i : i + len(words)]) == words
 
 
 def _split_at(tokens: tuple[str, ...], phrases) -> tuple[str, ...] | None:
@@ -415,9 +560,9 @@ def has_department(text: str | None) -> bool:
 
 @dataclass(frozen=True)
 class NameVerdict:
-    match: str                     # NAME_EXACT / NAME_PARTIAL / NAME_MISMATCH
+    match: str  # NAME_EXACT / NAME_PARTIAL / NAME_MISMATCH
     issues: tuple[str, ...] = ()
-    core: tuple[str, ...] = ()     # the record's entity name, as compared
+    core: tuple[str, ...] = ()  # the record's entity name, as compared
     record_form: str | None = None
     page_form: str | None = None
 
@@ -429,10 +574,21 @@ _MATCH_RANK = {NAME_EXACT: 0, NAME_PARTIAL: 1, NAME_MISMATCH: 2}
 _CONTAINED_JOINERS = frozenset({"und", "and"})
 #: An extra page word that makes the page's name another company's (a
 #: holding, a group, the general partner), never the record's own.
-_CONTAINED_OTHER_ENTITY = frozenset({
-    "holding", "holdings", "group", "gruppe", "konzern", "verwaltung", "verwaltungs", "beteiligung",
-    "beteiligungs", "beteiligungsgesellschaft", "management",
-})
+_CONTAINED_OTHER_ENTITY = frozenset(
+    {
+        "holding",
+        "holdings",
+        "group",
+        "gruppe",
+        "konzern",
+        "verwaltung",
+        "verwaltungs",
+        "beteiligung",
+        "beteiligungs",
+        "beteiligungsgesellschaft",
+        "management",
+    }
+)
 #: A last SAP word cut at 35 characters matches a page word it begins, from this length.
 _CONTAINED_PREFIX_MIN = 6
 
@@ -452,8 +608,12 @@ def name_contained(record: tuple[str, ...], page: tuple[str, ...]) -> bool:
     i, extra = 0, []
     for w in words:
         a = rec[i] if i < len(rec) else None
-        if a is not None and (w == a or w == a + "s" or a == w + "s"
-                              or (i == len(rec) - 1 and len(a) >= _CONTAINED_PREFIX_MIN and w.startswith(a))):
+        if a is not None and (
+            w == a
+            or w == a + "s"
+            or a == w + "s"
+            or (i == len(rec) - 1 and len(a) >= _CONTAINED_PREFIX_MIN and w.startswith(a))
+        ):
             i += 1
         else:
             extra.append(w)
@@ -461,8 +621,29 @@ def name_contained(record: tuple[str, ...], page: tuple[str, ...]) -> bool:
 
 
 #: Small words a leading acronym skips ("ZOEK" = Zentrum für Organische Elektronik Köln).
-_ACRONYM_SKIP = frozenset({"fuer", "und", "der", "die", "das", "des", "den", "dem", "am", "an", "im", "in",
-                           "zu", "zur", "zum", "of", "for", "and", "the"})
+_ACRONYM_SKIP = frozenset(
+    {
+        "fuer",
+        "und",
+        "der",
+        "die",
+        "das",
+        "des",
+        "den",
+        "dem",
+        "am",
+        "an",
+        "im",
+        "in",
+        "zu",
+        "zur",
+        "zum",
+        "of",
+        "for",
+        "and",
+        "the",
+    }
+)
 
 
 def leading_acronym(core: tuple[str, ...]) -> bool:
@@ -479,10 +660,14 @@ def _compare(page: EntityName, record: EntityName, extra: tuple[str, ...]) -> Na
     issues = list(extra)
     if set(page.core) == set(record.core):
         match = NAME_EXACT
-    elif set(page.core) & set(record.core) or fuzz.token_sort_ratio(
-            " ".join(page.core), " ".join(record.core)) >= NAME_FUZZY_THRESHOLD:
+    elif (
+        set(page.core) & set(record.core)
+        or fuzz.token_sort_ratio(" ".join(page.core), " ".join(record.core)) >= NAME_FUZZY_THRESHOLD
+    ):
         match = NAME_PARTIAL
-        issues.append(NAME_CONTAINED if name_contained(record.core, page.core) else ISSUE_NAME_PARTIAL)
+        issues.append(
+            NAME_CONTAINED if name_contained(record.core, page.core) else ISSUE_NAME_PARTIAL
+        )
     else:
         match, issues = NAME_MISMATCH, [*issues, ISSUE_NAME_PARTIAL]
     if page.form and record.form and page.form != record.form:
@@ -523,8 +708,10 @@ def name_match(page_name: str | None, names: tuple[str | None, ...]) -> NameVerd
     joined = parse_name(" ".join(parts), sap=True) if extra else None
     # Name 2-4 with a department word still describe the entity when Name 1
     # is only their acronym ("ZOEK gGmbH" + "Zentrum für Organische Elektronik Köln").
-    if joined and (not any(has_department(p) for p in extra)
-                   or (len(records[0].core) == 1 and leading_acronym(joined.core))):
+    if joined and (
+        not any(has_department(p) for p in extra)
+        or (len(records[0].core) == 1 and leading_acronym(joined.core))
+    ):
         records.append(joined)
     verdicts = [
         _compare(p, r, p_extra + r_extra)
@@ -532,13 +719,18 @@ def name_match(page_name: str | None, names: tuple[str | None, ...]) -> NameVerd
         for r, r_extra in _variants(record, departments=True)
         for p, p_extra in _variants(page, departments=False)
     ]
-    best = min(verdicts, key=lambda v: (_MATCH_RANK[v.match], NAME_CONTAINED not in v.issues, len(v.issues)))
+    best = min(
+        verdicts,
+        key=lambda v: (_MATCH_RANK[v.match], NAME_CONTAINED not in v.issues, len(v.issues)),
+    )
     if in_liquidation(page_name):
         best = replace(best, issues=sort_issues((*best.issues, IN_LIQUIDATION)))
     return best
 
 
-_LIQUIDATION_RE = re.compile(r"\bi\.\s?L\.|\bin\s+(?:Liquidation|Abwicklung)\b|\bi\.\s?Abw\.", re.IGNORECASE)
+_LIQUIDATION_RE = re.compile(
+    r"\bi\.\s?L\.|\bin\s+(?:Liquidation|Abwicklung)\b|\bi\.\s?Abw\.", re.IGNORECASE
+)
 
 
 def in_liquidation(name: str | None) -> bool:
@@ -554,10 +746,12 @@ def forms_on_page(page_text: str | None, core: tuple[str, ...]) -> set[str]:
     if not n:
         return found
     for i in range(len(tokens) - n + 1):
-        if tuple(tokens[i:i + n]) != core:
+        if tuple(tokens[i : i + n]) != core:
             continue
         forms, j = [], i + n
-        while j < len(tokens) and j < i + n + 4 and (tokens[j] in _FORMS or tokens[j] in _CONNECTORS):
+        while (
+            j < len(tokens) and j < i + n + 4 and (tokens[j] in _FORMS or tokens[j] in _CONNECTORS)
+        ):
             if tokens[j] in _FORMS:
                 forms.append(tokens[j])
             j += 1
@@ -580,7 +774,7 @@ def entity_name_on_page(page_text: str | None, names: tuple[str | None, ...]) ->
     tokens = _form_tokens(page_text or "")
     for variant, _ in _variants(record, departments=True):
         core, n = variant.core, len(variant.core)
-        if not n or not any(tuple(tokens[i:i + n]) == core for i in range(len(tokens) - n + 1)):
+        if not n or not any(tuple(tokens[i : i + n]) == core for i in range(len(tokens) - n + 1)):
             continue
         forms = forms_on_page(page_text, core)
         if record.form and not forms:
@@ -591,7 +785,8 @@ def entity_name_on_page(page_text: str | None, names: tuple[str | None, ...]) ->
 
 
 _GENERAL_PARTNER_RE = re.compile(
-    r"komplementaer|persoenlich haftende[rn]? gesellschafter", re.IGNORECASE)
+    r"komplementaer|persoenlich haftende[rn]? gesellschafter", re.IGNORECASE
+)
 
 
 def sister_entity_on_page(page_text: str | None, verdict: NameVerdict) -> bool:
@@ -605,8 +800,11 @@ def sister_entity_on_page(page_text: str | None, verdict: NameVerdict) -> bool:
     if forms - {verdict.page_form}:
         return True
     partner = bool(_GENERAL_PARTNER_RE.search(fold(page_text)))
-    return partner and verdict.page_form in ("gmbh", "ag", "se", "ug") and "kg" in _form_tokens(
-        page_text or "")
+    return (
+        partner
+        and verdict.page_form in ("gmbh", "ag", "se", "ug")
+        and "kg" in _form_tokens(page_text or "")
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -636,7 +834,10 @@ def street_on_page(page_text: str, street: str | None, house_number: str | None)
         return None
     # "Amalienbadstrasse 41 // Bau 53", "Im Neuenheimer Feld 280, Stockwerk":
     # what follows // or a comma is a building or floor note.
-    wanted, number = _street_norm(re.split(r"//|,", street, maxsplit=1)[0]), _street_norm(house_number)
+    wanted, number = (
+        _street_norm(re.split(r"//|,", street, maxsplit=1)[0]),
+        _street_norm(house_number),
+    )
     # The SAP export often carries the number in Street as well ("Im
     # Altenschemel 49" + House Number "49"): it is not looked for twice.
     if number and not f" {wanted} ".endswith(f" {number} "):
@@ -654,8 +855,13 @@ def postal_code_on_page(page_text: str, postal_code: str | None) -> bool | None:
 
 
 #: English names of German towns, as English pages write them ("D-80539 Munich", lmu.de).
-_EXONYMS = {"munich": "München", "cologne": "Köln", "nuremberg": "Nürnberg", "hanover": "Hannover",
-            "brunswick": "Braunschweig"}
+_EXONYMS = {
+    "munich": "München",
+    "cologne": "Köln",
+    "nuremberg": "Nürnberg",
+    "hanover": "Hannover",
+    "brunswick": "Braunschweig",
+}
 _EXONYM_RE = re.compile(r"\b(?:" + "|".join(_EXONYMS) + r")\b", re.IGNORECASE)
 
 
@@ -697,8 +903,11 @@ def town_match(page_text: str, postal_code: str | None, city: str | None) -> boo
 
 
 def address_match(
-    page_text: str, street: str | None, house_number: str | None,
-    postal_code: str | None, city: str | None,
+    page_text: str,
+    street: str | None,
+    house_number: str | None,
+    postal_code: str | None,
+    city: str | None,
 ) -> tuple[str, dict[str, bool | None]]:
     """The address level and the per-element results (None: no input)."""
     parts = {
@@ -727,8 +936,11 @@ def address_text(page_text: str | None, window: int = 160) -> str | None:
     text = page_text or ""
     if len(text) <= 4 * window:
         return text or None
-    spans = [(max(0, m.start() - window), m.end() + 40)
-             for rx in (ADDRESS_BLOCK_RE, _POSTFACH_RE) for m in rx.finditer(text)]
+    spans = [
+        (max(0, m.start() - window), m.end() + 40)
+        for rx in (ADDRESS_BLOCK_RE, _POSTFACH_RE)
+        for m in rx.finditer(text)
+    ]
     if not spans:
         return None
     merged: list[list[int]] = []
@@ -745,11 +957,25 @@ def address_text(page_text: str | None, window: int = 160) -> str | None:
 # ---------------------------------------------------------------------------
 
 #: Mailbox providers: an email address there says nothing about the company.
-_MAIL_PROVIDERS = frozenset({
-    "gmail.com", "googlemail.com", "web.de", "gmx.de", "gmx.net", "t-online.de",
-    "outlook.com", "hotmail.com", "yahoo.com", "yahoo.de", "icloud.com", "aol.com",
-    "freenet.de", "posteo.de", "mail.de",
-})
+_MAIL_PROVIDERS = frozenset(
+    {
+        "gmail.com",
+        "googlemail.com",
+        "web.de",
+        "gmx.de",
+        "gmx.net",
+        "t-online.de",
+        "outlook.com",
+        "hotmail.com",
+        "yahoo.com",
+        "yahoo.de",
+        "icloud.com",
+        "aol.com",
+        "freenet.de",
+        "posteo.de",
+        "mail.de",
+    }
+)
 
 
 def registrable_domain(host_or_url: str | None) -> str | None:
@@ -783,11 +1009,33 @@ def domain_match(page_url: str, domain: str | None) -> bool | None:
 
 
 #: Name words that say nothing about whose domain it is.
-_GENERIC_WORDS = frozenset({
-    "deutschland", "germany", "gruppe", "group", "holding", "service", "services",
-    "international", "und", "der", "die", "das", "des", "fuer", "von", "zu", "am",
-    "an", "im", "in", "the", "and", "of",
-})
+_GENERIC_WORDS = frozenset(
+    {
+        "deutschland",
+        "germany",
+        "gruppe",
+        "group",
+        "holding",
+        "service",
+        "services",
+        "international",
+        "und",
+        "der",
+        "die",
+        "das",
+        "des",
+        "fuer",
+        "von",
+        "zu",
+        "am",
+        "an",
+        "im",
+        "in",
+        "the",
+        "and",
+        "of",
+    }
+)
 
 
 def domain_resembles(url: str, core: tuple[str, ...]) -> bool:
@@ -806,7 +1054,9 @@ def domain_resembles(url: str, core: tuple[str, ...]) -> bool:
     return len(initials) >= 2 and initials in re.split(r"[^a-z0-9]+", label)
 
 
-_REGISTER_RE = re.compile(r"\b(HRA|HRB|GnR|PR|VR|GsR)\s*[.:]?\s*(\d{1,7})\s*([A-Z]{0,2})\b", re.IGNORECASE)
+_REGISTER_RE = re.compile(
+    r"\b(HRA|HRB|GnR|PR|VR|GsR)\s*[.:]?\s*(\d{1,7})\s*([A-Z]{0,2})\b", re.IGNORECASE
+)
 
 
 def register_key(text: str | None) -> tuple[str, str] | None:
@@ -824,8 +1074,10 @@ def register_match(page_text: str, register_number: str | None) -> bool | None:
     ours = register_key(register_number)
     if ours is None:
         return None
-    seen = {(m.group(1).upper(), m.group(2).lstrip("0") or "0")
-            for m in _REGISTER_RE.finditer(page_text or "")}
+    seen = {
+        (m.group(1).upper(), m.group(2).lstrip("0") or "0")
+        for m in _REGISTER_RE.finditer(page_text or "")
+    }
     if ours in seen:
         return True
     return False if any(kind == ours[0] for kind, _ in seen) else None
@@ -834,6 +1086,7 @@ def register_match(page_text: str, register_number: str | None) -> bool | None:
 # ---------------------------------------------------------------------------
 # Score and source
 # ---------------------------------------------------------------------------
+
 
 def match_score(name: str, elements: dict[str, bool | None]) -> int:
     """The weighted score, 0–100, over the elements the record carries (an
@@ -889,8 +1142,14 @@ def is_procurement_host(url: str) -> bool:
 
 def is_third_party_host(url: str) -> bool:
     """Not the entity's own website, whatever the page says."""
-    return (is_aggregator_host(url) or is_register_host(url) or is_archive_host(url)
-            or is_procurement_host(url) or _on(url, PEPPOL_DOMAINS) or is_rejected_host(url))
+    return (
+        is_aggregator_host(url)
+        or is_register_host(url)
+        or is_archive_host(url)
+        or is_procurement_host(url)
+        or _on(url, PEPPOL_DOMAINS)
+        or is_rejected_host(url)
+    )
 
 
 _ARCHIVE_DATE_RE = re.compile(r"/web/(\d{4})(\d{2})(\d{2})\d*")
@@ -903,7 +1162,11 @@ def archive_snapshot_date(url: str) -> str | None:
 
 
 def source_type(
-    url: str, *, impressum: bool, own_domain: bool | None, core: tuple[str, ...] = (),
+    url: str,
+    *,
+    impressum: bool,
+    own_domain: bool | None,
+    core: tuple[str, ...] = (),
 ) -> str:
     """Who published the number on the page at *url*. *own_domain*: the page
     is on the customer's website / email domain (None: no such input);

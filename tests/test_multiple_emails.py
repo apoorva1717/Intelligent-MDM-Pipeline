@@ -34,18 +34,22 @@ from utils.domain_resolver import (
 
 # ── The column format ────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("value,expected", [
-    ("a@x.com; b@y.com", ["a@x.com", "b@y.com"]),
-    ("a@x.com, b@y.com", ["a@x.com", "b@y.com"]),
-    ("a@x.com b@y.com", ["a@x.com", "b@y.com"]),
-    ("<a@x.com>, b@y.com", ["a@x.com", "b@y.com"]),
-    ("a@x.com", ["a@x.com"]),
-    # A label the source wrote beside the address is not an address.
-    ("email invoices to:  USG5-Invoices@Shell.com", ["USG5-Invoices@Shell.com"]),
-    ("no email here", []),
-    ("", []),
-    (None, []),
-])
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ("a@x.com; b@y.com", ["a@x.com", "b@y.com"]),
+        ("a@x.com, b@y.com", ["a@x.com", "b@y.com"]),
+        ("a@x.com b@y.com", ["a@x.com", "b@y.com"]),
+        ("<a@x.com>, b@y.com", ["a@x.com", "b@y.com"]),
+        ("a@x.com", ["a@x.com"]),
+        # A label the source wrote beside the address is not an address.
+        ("email invoices to:  USG5-Invoices@Shell.com", ["USG5-Invoices@Shell.com"]),
+        ("no email here", []),
+        ("", []),
+        (None, []),
+    ],
+)
 def test_split_emails(value, expected):
     assert split_emails(value) == expected
 
@@ -58,6 +62,7 @@ def test_a_two_address_column_still_resolves_one_domain():
 
 
 # ── Accumulating ─────────────────────────────────────────────────────────────
+
 
 class TestAddEmail:
     def test_the_first_address_populates_an_empty_column(self):
@@ -90,6 +95,7 @@ class TestAddEmail:
 
 # ── The record ───────────────────────────────────────────────────────────────
 
+
 class TestShellRecord:
     """13047466 — two invoice addresses across three fields."""
 
@@ -99,16 +105,20 @@ class TestShellRecord:
             name2="Accounts Payable Dept",
             name3="USE6-INVOICES@SHELL.COM",
             name4="USG5-INVOICES@SHELL.COM",
-            contact=None, email=None,
+            contact=None,
+            email=None,
             street1="PO BOX 4282",
             street2="email invoices to:  USG5-Invoices@Shell.com",
-            street3=None, city="HOUSTON", region="TX",
+            street3=None,
+            city="HOUSTON",
+            region="TX",
         )
 
     def test_both_addresses_ship_in_the_email_column(self):
         res = self._run()
         assert split_emails(res.email) == [
-            "USE6-INVOICES@SHELL.COM", "USG5-INVOICES@SHELL.COM",
+            "USE6-INVOICES@SHELL.COM",
+            "USG5-INVOICES@SHELL.COM",
         ]
 
     def test_the_repeated_address_is_not_added_twice(self):
@@ -130,8 +140,14 @@ class TestShellRecord:
 
 def test_two_addresses_in_one_field_are_both_taken():
     res = preprocess_record(
-        "Acme Corp", "Dept", "Invoices ap@acme.com / ap2@acme.com",
-        None, None, None, None, None,
+        "Acme Corp",
+        "Dept",
+        "Invoices ap@acme.com / ap2@acme.com",
+        None,
+        None,
+        None,
+        None,
+        None,
     )
     assert split_emails(res.email) == ["ap@acme.com", "ap2@acme.com"]
     assert "email-conflict" in res.flags
@@ -143,8 +159,14 @@ def test_a_column_that_arrives_with_two_addresses_is_flagged():
     Email column calls `add_email` for neither, so it shipped two addresses
     and asked nobody which one the mail is for."""
     res = preprocess_record(
-        "Acme Corp", "Dept", None, None, "ap@acme.com; ap2@acme.com",
-        None, None, None,
+        "Acme Corp",
+        "Dept",
+        None,
+        None,
+        "ap@acme.com; ap2@acme.com",
+        None,
+        None,
+        None,
     )
     assert split_emails(res.email) == ["ap@acme.com", "ap2@acme.com"]
     assert "email-conflict" in res.flags
@@ -155,16 +177,28 @@ def test_the_same_address_written_twice_is_one_address():
     mailbox in two casings states one address, and there is nothing for a
     steward to choose between."""
     res = preprocess_record(
-        "Acme Corp", "Dept", None, None, "ap@acme.com; AP@ACME.COM",
-        None, None, None,
+        "Acme Corp",
+        "Dept",
+        None,
+        None,
+        "ap@acme.com; AP@ACME.COM",
+        None,
+        None,
+        None,
     )
     assert "email-conflict" not in res.flags
 
 
 def test_one_address_raises_no_conflict():
     res = preprocess_record(
-        "Acme Corp", "Dept", "Research Lab jsmith@acme.com",
-        None, None, None, None, None,
+        "Acme Corp",
+        "Dept",
+        "Research Lab jsmith@acme.com",
+        None,
+        None,
+        None,
+        None,
+        None,
     )
     assert res.email == "jsmith@acme.com"
     assert res.name3 == "Research Lab"

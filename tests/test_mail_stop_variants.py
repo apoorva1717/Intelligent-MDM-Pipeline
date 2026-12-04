@@ -15,25 +15,38 @@ from enrichment.address_processing import process_address
 
 async def _addr(street, street_2=None):
     return await process_address(
-        record_id="t", name1="Acme Inc", name2=None, name3=None,
-        street=street, street_2=street_2, street_3=None,
-        city="Gainesville", state="FL", zip_code="32601", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
+        record_id="t",
+        name1="Acme Inc",
+        name2=None,
+        name3=None,
+        street=street,
+        street_2=street_2,
+        street_3=None,
+        city="Gainesville",
+        state="FL",
+        zip_code="32601",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
 
 
-@pytest.mark.parametrize("street,expected", [
-    ("123 Main St MS 456", "456"),
-    ("123 Main St MS-456", "456"),
-    ("123 Main St MS: 456", "456"),
-    ("123 Main St MS#456", "456"),
-    ("123 Main St MS. 456", "456"),
-    ("123 Main St M/S 456", "456"),
-    ("123 Main St Mailstop 456", "456"),
-    ("123 Main St Mail Stop 456", "456"),
-    ("500 TECH DR STE 210 MS-4", "4"),
-    ("1 Cyclotron Rd, MS 50A-4119", "50A-4119"),
-])
+@pytest.mark.parametrize(
+    "street,expected",
+    [
+        ("123 Main St MS 456", "456"),
+        ("123 Main St MS-456", "456"),
+        ("123 Main St MS: 456", "456"),
+        ("123 Main St MS#456", "456"),
+        ("123 Main St MS. 456", "456"),
+        ("123 Main St M/S 456", "456"),
+        ("123 Main St Mailstop 456", "456"),
+        ("123 Main St Mail Stop 456", "456"),
+        ("500 TECH DR STE 210 MS-4", "4"),
+        ("1 Cyclotron Rd, MS 50A-4119", "50A-4119"),
+    ],
+)
 @pytest.mark.asyncio
 async def test_marker_variants_route_to_mail_stop(street, expected):
     r = await _addr(street)

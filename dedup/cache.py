@@ -89,23 +89,26 @@ class CachedDedupLLM:
         # deployment rejects one (dedup/llm.py:255-280) — a recording made
         # with seed suppressed answers a different question from one made with
         # it sent, and the key has to say so.
-        return _digest({
-            "deployment": getattr(inner, "_deployment", None) or inner.model,
-            "system": system_prompt,
-            "user": user_prompt,
-            "max_completion_tokens": max_tokens,
-            "reasoning_effort": (
-                getattr(inner, "_reasoning_effort", None)
-                if getattr(inner, "_use_reasoning_effort", False) else None
-            ),
-            "temperature": (
-                getattr(inner, "TEMPERATURE", None)
-                if getattr(inner, "_use_temperature", False)
-                and not getattr(inner, "_use_reasoning_effort", False)
-                else None
-            ),
-            "seed": 42 if getattr(inner, "_use_seed", False) else None,
-        })
+        return _digest(
+            {
+                "deployment": getattr(inner, "_deployment", None) or inner.model,
+                "system": system_prompt,
+                "user": user_prompt,
+                "max_completion_tokens": max_tokens,
+                "reasoning_effort": (
+                    getattr(inner, "_reasoning_effort", None)
+                    if getattr(inner, "_use_reasoning_effort", False)
+                    else None
+                ),
+                "temperature": (
+                    getattr(inner, "TEMPERATURE", None)
+                    if getattr(inner, "_use_temperature", False)
+                    and not getattr(inner, "_use_reasoning_effort", False)
+                    else None
+                ),
+                "seed": 42 if getattr(inner, "_use_seed", False) else None,
+            }
+        )
 
     def _path(self, key: str) -> Path:
         return self._dir / f"{key}.json"
@@ -139,24 +142,27 @@ class CachedDedupLLM:
                 f"--- user ---\\n{user_prompt[:800]}"
             )
 
-        result = await self._inner.adjudicate(
-            system_prompt, user_prompt, max_tokens=max_tokens
-        )
+        result = await self._inner.adjudicate(system_prompt, user_prompt, max_tokens=max_tokens)
         if result.error is None and result.raw:
             # The prompts are stored beside the answer. They cost space and
             # earn it: without them a cache entry is an unreadable hash, and
             # nobody can review what the model was actually asked.
             path.write_text(
-                json.dumps({
-                    "raw": result.raw,
-                    "prompt_tokens": result.prompt_tokens,
-                    "completion_tokens": result.completion_tokens,
-                    "latency_ms": result.latency_ms,
-                    "model_version": result.model_version,
-                    "system_prompt": system_prompt,
-                    "user_prompt": user_prompt,
-                    "max_completion_tokens": max_tokens,
-                }, indent=2, ensure_ascii=False) + "\n",
+                json.dumps(
+                    {
+                        "raw": result.raw,
+                        "prompt_tokens": result.prompt_tokens,
+                        "completion_tokens": result.completion_tokens,
+                        "latency_ms": result.latency_ms,
+                        "model_version": result.model_version,
+                        "system_prompt": system_prompt,
+                        "user_prompt": user_prompt,
+                        "max_completion_tokens": max_tokens,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+                + "\n",
                 encoding="utf-8",
             )
         return result

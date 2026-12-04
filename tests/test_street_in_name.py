@@ -27,10 +27,21 @@ from enrichment.search_terms import derive_search_terms
 async def _run(**kw):
     base = dict(
         record_id="x",
-        name1="University of Florida", name2=None, name3=None,
-        street=None, street_2=None, street_3=None, street_4=None, street_5=None,
-        city="Gainesville", state="FL", zip_code="32611", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
+        name1="University of Florida",
+        name2=None,
+        name3=None,
+        street=None,
+        street_2=None,
+        street_3=None,
+        street_4=None,
+        street_5=None,
+        city="Gainesville",
+        state="FL",
+        zip_code="32611",
+        country="US",
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
     base.update(kw)
     return await process_address(**base)
@@ -80,8 +91,7 @@ class TestStreetInName:
 
     @pytest.mark.asyncio
     async def test_address_in_name3_moves(self):
-        res = await _run(name2="Department of Chemistry", name3="104 Rhines Hall",
-                         street=None)
+        res = await _run(name2="Department of Chemistry", name3="104 Rhines Hall", street=None)
         assert res.street_cleaned == "104 Rhines Hall"
         assert res.name_overrides == {"name3": None}
 
@@ -105,25 +115,53 @@ def _finalise_dict(**overrides):
     base = {
         f: None
         for f in (
-            "name1_enriched", "name2_enriched", "name3_enriched", "name4_enriched",
-            "name1_original", "name2_original", "name3_original", "name4_original",
-            "care_of_enriched", "contact_enriched", "email_enriched",
-            "street1_enriched", "street2_enriched", "street3_enriched",
-            "street4_enriched", "street5_enriched",
-            "care_of_original", "contact_original", "email_original",
-            "street1_original", "street2_original", "street3_original",
-            "street4_original", "street5_original",
-            "street_cleaned", "street_2_cleaned", "street_3_cleaned",
-            "street_4_cleaned", "street_5_cleaned",
-            "department_domain", "_search_term_1_original", "_ror_acronym",
-            "website_url", "domain",
+            "name1_enriched",
+            "name2_enriched",
+            "name3_enriched",
+            "name4_enriched",
+            "name1_original",
+            "name2_original",
+            "name3_original",
+            "name4_original",
+            "care_of_enriched",
+            "contact_enriched",
+            "email_enriched",
+            "street1_enriched",
+            "street2_enriched",
+            "street3_enriched",
+            "street4_enriched",
+            "street5_enriched",
+            "care_of_original",
+            "contact_original",
+            "email_original",
+            "street1_original",
+            "street2_original",
+            "street3_original",
+            "street4_original",
+            "street5_original",
+            "street_cleaned",
+            "street_2_cleaned",
+            "street_3_cleaned",
+            "street_4_cleaned",
+            "street_5_cleaned",
+            "department_domain",
+            "_search_term_1_original",
+            "_ror_acronym",
+            "website_url",
+            "domain",
         )
     }
-    base.update({
-        "record_id": "X", "record_type": "research_institution",
-        "search_term_1": None, "search_term_2": None,
-        "flag_for_review": False, "flag_reason": None, "address_issues": [],
-    })
+    base.update(
+        {
+            "record_id": "X",
+            "record_type": "research_institution",
+            "search_term_1": None,
+            "search_term_2": None,
+            "flag_for_review": False,
+            "flag_reason": None,
+            "address_issues": [],
+        }
+    )
     base.update(overrides)
     return make_record(**base)
 
@@ -133,12 +171,15 @@ class TestFinaliseSafetyNet:
         # name2_enriched is None but the original (an address) is restored by
         # finalise's passthrough — the safety net must then move it to a
         # street slot and leave Name 2 empty.
-        out = finalise(_finalise_dict(
-            name1_enriched="University of Florida",
-            name1_original="University of Florida",
-            name2_original="104 Rhines Hall",
-            street_cleaned="549 Gale Lemerand Dr",
-        ), time.monotonic())
+        out = finalise(
+            _finalise_dict(
+                name1_enriched="University of Florida",
+                name1_original="University of Florida",
+                name2_original="104 Rhines Hall",
+                street_cleaned="549 Gale Lemerand Dr",
+            ),
+            time.monotonic(),
+        )
         assert out["name2_enriched"] is None
         assert out["street_cleaned"] == "549 Gale Lemerand Dr"
         assert out["street_2_cleaned"] == "104 Rhines Hall"
@@ -146,18 +187,24 @@ class TestFinaliseSafetyNet:
         assert out["search_term_2"] is None
 
     def test_tier_written_address_in_name2_is_moved(self):
-        out = finalise(_finalise_dict(
-            name1_enriched="University of Florida",
-            name2_enriched="104 Rhines Hall",
-        ), time.monotonic())
+        out = finalise(
+            _finalise_dict(
+                name1_enriched="University of Florida",
+                name2_enriched="104 Rhines Hall",
+            ),
+            time.monotonic(),
+        )
         assert out["name2_enriched"] is None
         assert out["street_cleaned"] == "104 Rhines Hall"
 
     def test_real_department_in_name2_is_kept(self):
-        out = finalise(_finalise_dict(
-            name1_enriched="University of Florida",
-            name2_enriched="Department of Chemistry",
-        ), time.monotonic())
+        out = finalise(
+            _finalise_dict(
+                name1_enriched="University of Florida",
+                name2_enriched="Department of Chemistry",
+            ),
+            time.monotonic(),
+        )
         assert out["name2_enriched"] == "Department of Chemistry"
         assert out["street_cleaned"] is None
 
@@ -165,20 +212,26 @@ class TestFinaliseSafetyNet:
         # "Annex D Pod 2" is a pure address sub-location, not a department —
         # _extract_addresses misses it, so the location-fragment branch must
         # catch it and move it to a street slot.
-        out = finalise(_finalise_dict(
-            name1_enriched="University of Florida",
-            name3_enriched="Annex D Pod 2",
-            street_cleaned="549 Gale Lemerand Dr",
-        ), time.monotonic())
+        out = finalise(
+            _finalise_dict(
+                name1_enriched="University of Florida",
+                name3_enriched="Annex D Pod 2",
+                street_cleaned="549 Gale Lemerand Dr",
+            ),
+            time.monotonic(),
+        )
         assert out["name3_enriched"] is None
         assert out["street_cleaned"] == "549 Gale Lemerand Dr"
         assert out["street_2_cleaned"] == "Annex D Pod 2"
 
     def test_location_fragment_in_name2_fills_empty_street(self):
-        out = finalise(_finalise_dict(
-            name1_enriched="University of Florida",
-            name2_enriched="Wing C",
-        ), time.monotonic())
+        out = finalise(
+            _finalise_dict(
+                name1_enriched="University of Florida",
+                name2_enriched="Wing C",
+            ),
+            time.monotonic(),
+        )
         assert out["name2_enriched"] is None
         assert out["street_cleaned"] == "Wing C"
 
@@ -193,25 +246,31 @@ class TestSearchTermAddressGuard:
     """
 
     def test_original_never_used_as_unit_handle(self):
-        st1, st2 = derive_search_terms({
-            "name1_enriched": "University of Florida",
-            "name2_enriched": None,
-            "name2_original": "104 Rhines Hall",
-        })
+        st1, st2 = derive_search_terms(
+            {
+                "name1_enriched": "University of Florida",
+                "name2_enriched": None,
+                "name2_original": "104 Rhines Hall",
+            }
+        )
         assert st2 is None
 
     def test_department_original_not_used_when_enrichment_cleared_it(self):
-        st1, st2 = derive_search_terms({
-            "name1_enriched": "University of Florida",
-            "name2_enriched": None,
-            "name2_original": "Department of Chemistry",
-        })
+        st1, st2 = derive_search_terms(
+            {
+                "name1_enriched": "University of Florida",
+                "name2_enriched": None,
+                "name2_original": "Department of Chemistry",
+            }
+        )
         assert st2 is None
 
     def test_real_department_used_from_the_enriched_slot(self):
-        st1, st2 = derive_search_terms({
-            "name1_enriched": "University of Florida",
-            "name2_enriched": "Department of Chemistry",
-            "name2_original": "Department of Chemistry",
-        })
+        st1, st2 = derive_search_terms(
+            {
+                "name1_enriched": "University of Florida",
+                "name2_enriched": "Department of Chemistry",
+                "name2_original": "Department of Chemistry",
+            }
+        )
         assert st2 == "CHEMISTRY"

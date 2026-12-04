@@ -78,15 +78,18 @@ def _patch_lei(monkeypatch, handler) -> None:
 # Key construction
 # ---------------------------------------------------------------------------
 
+
 class TestKeyConstruction:
-    @pytest.mark.parametrize("a,b", [
-        ("Coastal Diagnostics Inc", "Coastal Diagnostics, Inc."),
-        ("Lockheed Martin Corp", "LOCKHEED MARTIN CORP."),
-        ("MIT", "mit"),
-        ("Universität Stuttgart", "Universitat  Stuttgart"),
-        ("St. Jude Children's Research Hospital",
-         "St Jude Children's  Research Hospital"),
-    ])
+    @pytest.mark.parametrize(
+        "a,b",
+        [
+            ("Coastal Diagnostics Inc", "Coastal Diagnostics, Inc."),
+            ("Lockheed Martin Corp", "LOCKHEED MARTIN CORP."),
+            ("MIT", "mit"),
+            ("Universität Stuttgart", "Universitat  Stuttgart"),
+            ("St. Jude Children's Research Hospital", "St Jude Children's  Research Hospital"),
+        ],
+    )
     def test_spelling_variants_share_one_key(self, a, b):
         assert lookup_key(a, "US") == lookup_key(b, "US")
 
@@ -101,8 +104,7 @@ class TestKeyConstruction:
         legal forms or expand abbreviations, so genuinely different names stay
         apart."""
         assert lookup_key("Bruker GmbH", "DE") != lookup_key("Bruker AG", "DE")
-        assert lookup_key("Uni Stuttgart", "DE") != lookup_key(
-            "University of Stuttgart", "DE")
+        assert lookup_key("Uni Stuttgart", "DE") != lookup_key("University of Stuttgart", "DE")
 
     def test_quoted_and_unquoted_serp_queries_stay_distinct(self):
         """website_resolver §8 issues an unquoted retry when the exact-phrase
@@ -110,17 +112,19 @@ class TestKeyConstruction:
         extra key component the retry would be served the very phrase results
         it exists to get away from."""
         quoted = '"Vanguard Sciences" official website'
-        unquoted = 'Vanguard Sciences official website'
+        unquoted = "Vanguard Sciences official website"
         assert serp_key(quoted, "US") != serp_key(unquoted, "US")
 
     def test_serp_key_still_collapses_punctuation(self):
-        assert serp_key('"Coastal Diagnostics, Inc." official website', "US") == \
-               serp_key('"Coastal Diagnostics Inc" official website', "US")
+        assert serp_key('"Coastal Diagnostics, Inc." official website', "US") == serp_key(
+            '"Coastal Diagnostics Inc" official website', "US"
+        )
 
 
 # ---------------------------------------------------------------------------
 # The API payload is never the cache key
 # ---------------------------------------------------------------------------
+
 
 class TestUnnormalisedQueryReachesTheAPI:
     """Condition 2 of the cache-key contract, pinned.
@@ -174,6 +178,7 @@ class TestUnnormalisedQueryReachesTheAPI:
 # ---------------------------------------------------------------------------
 # One entity, one API call
 # ---------------------------------------------------------------------------
+
 
 class TestOneEntityOneCall:
     @pytest.mark.asyncio
@@ -231,7 +236,8 @@ class TestOneEntityOneCall:
 
     @pytest.mark.asyncio
     async def test_the_three_stuttgart_forms_and_what_actually_collapses(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The Stuttgart trio does NOT collapse to a single ROR call, and this
         test pins that rather than pretending otherwise.
@@ -255,14 +261,12 @@ class TestOneEntityOneCall:
             return httpx.Response(200, json={"items": []})
 
         _patch_ror(monkeypatch, handler)
-        for name in ("Universität Stuttgart", "University of Stuttgart",
-                     "Uni Stuttgart"):
+        for name in ("Universität Stuttgart", "University of Stuttgart", "Uni Stuttgart"):
             await call_ror(name, country_code="DE")
 
         distinct_keys = {
             lookup_key(n, "DE")
-            for n in ("Universität Stuttgart", "University of Stuttgart",
-                      "Uni Stuttgart")
+            for n in ("Universität Stuttgart", "University of Stuttgart", "Uni Stuttgart")
         }
         assert len(distinct_keys) == 3
         # A same-spelling repeat is free, which is the part the cache can fix.
@@ -288,10 +292,8 @@ class TestOneEntityOneCall:
 class TestSerpCacheNormalisation:
     def test_punctuation_variants_share_one_serp_entry(self):
         cache = BatchCache()
-        cache.set_serp('"Coastal Diagnostics, Inc." official website',
-                       ["r1"], "US")
-        assert cache.get_serp('"Coastal Diagnostics Inc" official website',
-                              "US") == ["r1"]
+        cache.set_serp('"Coastal Diagnostics, Inc." official website', ["r1"], "US")
+        assert cache.get_serp('"Coastal Diagnostics Inc" official website', "US") == ["r1"]
         assert cache.normalised_hits == 1
 
     def test_unquoted_retry_is_not_served_the_quoted_results(self):
@@ -316,6 +318,7 @@ class TestSerpCacheNormalisation:
 # Step 2 — Tier 1 re-lookup after canonicalisation
 # ---------------------------------------------------------------------------
 
+
 def _orchestrator(mock_clients) -> Orchestrator:
     return Orchestrator(Settings(), mock_clients=mock_clients)
 
@@ -328,8 +331,7 @@ class _StubROR:
         self.calls: list[str] = []
         self.country_guard_fails = country_guard_fails
 
-    async def call(self, name, country_code=None, country=None, city=None,
-                   state=None, **_ctx):
+    async def call(self, name, country_code=None, country=None, city=None, state=None, **_ctx):
         self.calls.append(name)
         if self.country_guard_fails:
             # What the real client returns when the only candidate is in the
@@ -345,15 +347,15 @@ class _StubLEI:
 
     async def call(self, name, country_code=None, **_ctx):
         self.calls.append(name)
-        return self.answers.get(name, {"matched": False, "strategy": "fuzzy",
-                                       "score": 0.0})
+        return self.answers.get(name, {"matched": False, "strategy": "fuzzy", "score": 0.0})
 
 
 @pytest.mark.asyncio
 class TestTier1Retry:
     async def _run_retry(self, orch, result, record=None):
         record = record or EnrichmentRecord(
-            record_id="R1", name1="MASSACHUSETTS INSITUTE OF TECHNOLOGY",
+            record_id="R1",
+            name1="MASSACHUSETTS INSITUTE OF TECHNOLOGY",
             country="US",
         )
         await orch._retry_tier1_after_canonicalisation(record, result)
@@ -372,14 +374,16 @@ class TestTier1Retry:
     async def test_canonical_name_recovers_the_ror_id(self):
         """Row 24: ROR misses the typo'd input, Tier 3 produces the real name,
         and nothing used to look that name up."""
-        ror = _StubROR({
-            "Massachusetts Institute of Technology": {
-                "matched": True,
-                "ror_id": "https://ror.org/042nb2s44",
-                "is_research_institution": True,
-                "website": "https://web.mit.edu",
-            },
-        })
+        ror = _StubROR(
+            {
+                "Massachusetts Institute of Technology": {
+                    "matched": True,
+                    "ror_id": "https://ror.org/042nb2s44",
+                    "is_research_institution": True,
+                    "website": "https://web.mit.edu",
+                },
+            }
+        )
         orch = _orchestrator({"ror": ror, "lei": _StubLEI({})})
         result = self._base_result(
             "MASSACHUSETTS INSITUTE OF TECHNOLOGY",
@@ -399,14 +403,16 @@ class TestTier1Retry:
         condition 1, so a record that lost its domain to the guard gets one
         back — and the earlier rejection is cleared before finalise would
         raise `domain-unverified`."""
-        ror = _StubROR({
-            "Massachusetts Institute of Technology": {
-                "matched": True,
-                "ror_id": "https://ror.org/042nb2s44",
-                "is_research_institution": True,
-                "website": "https://web.mit.edu/research/index.html",
-            },
-        })
+        ror = _StubROR(
+            {
+                "Massachusetts Institute of Technology": {
+                    "matched": True,
+                    "ror_id": "https://ror.org/042nb2s44",
+                    "is_research_institution": True,
+                    "website": "https://web.mit.edu/research/index.html",
+                },
+            }
+        )
         orch = _orchestrator({"ror": ror, "lei": _StubLEI({})})
         result = self._base_result(
             "MASSACHUSETTS INSITUTE OF TECHNOLOGY",
@@ -416,7 +422,7 @@ class TestTier1Retry:
         result["_domain_unverified"] = True
         await self._run_retry(orch, result)
 
-        assert result["domain"] == "mit.edu"          # deep link canonicalised
+        assert result["domain"] == "mit.edu"  # deep link canonicalised
         assert result["website_url"] == "https://mit.edu"
         assert result["domain_verified_by"] == "registry"
         assert result["domain_rejected"] is False
@@ -459,8 +465,7 @@ class TestTier1Retry:
         not buy an API call."""
         ror = _StubROR({})
         orch = _orchestrator({"ror": ror, "lei": _StubLEI({})})
-        result = self._base_result("Coastal Diagnostics Inc",
-                                   "Coastal Diagnostics, Inc.")
+        result = self._base_result("Coastal Diagnostics Inc", "Coastal Diagnostics, Inc.")
         await self._run_retry(orch, result)
 
         assert ror.calls == []
@@ -487,17 +492,18 @@ class TestTier1Retry:
 
     async def test_company_branch_falls_through_to_lei(self):
         ror = _StubROR({})
-        lei = _StubLEI({
-            "Lockheed Martin Corporation": {
-                "matched": True,
-                "lei_id": "DPRBOZP0K5RM2YE8UU08",
-                "strategy": "exact",
-                "legal_name": "Lockheed Martin Corporation",
-            },
-        })
+        lei = _StubLEI(
+            {
+                "Lockheed Martin Corporation": {
+                    "matched": True,
+                    "lei_id": "DPRBOZP0K5RM2YE8UU08",
+                    "strategy": "exact",
+                    "legal_name": "Lockheed Martin Corporation",
+                },
+            }
+        )
         orch = _orchestrator({"ror": ror, "lei": lei})
-        result = self._base_result("Lockheed Martin Corp",
-                                   "Lockheed Martin Corporation")
+        result = self._base_result("Lockheed Martin Corp", "Lockheed Martin Corporation")
         await self._run_retry(orch, result)
 
         assert result["lei_id"] == "DPRBOZP0K5RM2YE8UU08"
@@ -526,17 +532,18 @@ class TestTier1Retry:
         evidence first. What the retry leaves behind is the evidence plus the
         routing mismatch, so the wrong-branch run stays visible.
         """
-        ror = _StubROR({
-            "Bayfront Research Institute": {
-                "matched": True,
-                "ror_id": "https://ror.org/fakebayfront",
-                "is_research_institution": True,
-                "website": "https://bayfront.org",
-            },
-        })
+        ror = _StubROR(
+            {
+                "Bayfront Research Institute": {
+                    "matched": True,
+                    "ror_id": "https://ror.org/fakebayfront",
+                    "is_research_institution": True,
+                    "website": "https://bayfront.org",
+                },
+            }
+        )
         orch = _orchestrator({"ror": ror, "lei": _StubLEI({})})
-        result = self._base_result("Bayfront Research",
-                                   "Bayfront Research Institute")
+        result = self._base_result("Bayfront Research", "Bayfront Research Institute")
         result["routing_type"] = "company"
         await self._run_retry(orch, result)
 
@@ -555,19 +562,20 @@ class TestTier1Retry:
         retry then looks that form up, and the cache means only the first of
         them costs an API call.
         """
-        ror = _StubROR({
-            "University of Stuttgart": {
-                "matched": True,
-                "ror_id": STUTTGART,
-                "is_research_institution": True,
-                "website": "http://www.uni-stuttgart.de/home/index.en.html",
-            },
-        })
+        ror = _StubROR(
+            {
+                "University of Stuttgart": {
+                    "matched": True,
+                    "ror_id": STUTTGART,
+                    "is_research_institution": True,
+                    "website": "http://www.uni-stuttgart.de/home/index.en.html",
+                },
+            }
+        )
         orch = _orchestrator({"ror": ror, "lei": _StubLEI({})})
 
         ids = []
-        for original in ("Universität Stuttgart", "Uni Stuttgart",
-                         "Univ Stuttgart"):
+        for original in ("Universität Stuttgart", "Uni Stuttgart", "Univ Stuttgart"):
             result = self._base_result(original, "University of Stuttgart")
             result["routing_type"] = "research_institution"
             await self._run_retry(orch, result)

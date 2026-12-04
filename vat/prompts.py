@@ -59,7 +59,7 @@ IMPRESSUM_READ_USER_PROMPT_TEMPLATE = (
     "If the number on the page is incomplete or unreadable, vat_id is null.\n"
     "7. published_address is the postal address the page gives for the "
     "organisation in attributed_to (street, house number, postal code, "
-    "city), copied from the page; separate its lines with \", \". null if "
+    'city), copied from the page; separate its lines with ", ". null if '
     "the page gives none."
 )
 
@@ -138,7 +138,7 @@ LLM_WEB_USER_PROMPT_TEMPLATE = (
     "6. attributed_to is the organisation name, exactly as written on that "
     "page, that the page says the number belongs to.\n"
     "7. published_address is the postal address that page gives for that "
-    "organisation, copied from the page; separate its lines with \", \".\n"
+    'organisation, copied from the page; separate its lines with ", ".\n'
     "8. Never complete, correct, derive or guess digits, and never fill in "
     "a number you remember. If no page states it, every field is null.\n\n"
     "Organisation (from our customer master data):\n"
@@ -160,8 +160,10 @@ LLM_WEB_ANSWER_SCHEMA: dict = {
     "type": "object",
     "additionalProperties": False,
     "required": ["vat_id", "source_url", "evidence_quote", "attributed_to", "published_address"],
-    "properties": {k: {"type": ["string", "null"]} for k in (
-        "vat_id", "source_url", "evidence_quote", "attributed_to", "published_address")},
+    "properties": {
+        k: {"type": ["string", "null"]}
+        for k in ("vat_id", "source_url", "evidence_quote", "attributed_to", "published_address")
+    },
 }
 
 # ── Mode B — LLM_ONLY. EXPERIMENT ONLY. ─────────────────────────────────────
@@ -195,8 +197,10 @@ LLM_ONLY_PROMPT_VERSION = prompt_version(
     # the experiment measures what the model proposes, including when unsure.
     # v3 — no null escape: gpt-6-sol took v2's "null only if you have no
     # candidate" on 31 of 38 rows; with it removed it guesses, at "low".
-    "vat_llm_only_experiment", "v3",
-    LLM_ONLY_SYSTEM_PROMPT, LLM_ONLY_USER_PROMPT_TEMPLATE,
+    "vat_llm_only_experiment",
+    "v3",
+    LLM_ONLY_SYSTEM_PROMPT,
+    LLM_ONLY_USER_PROMPT_TEMPLATE,
 )
 
 LLM_WEB_PROMPT_VERSION = prompt_version(
@@ -210,13 +214,18 @@ LLM_WEB_PROMPT_VERSION = prompt_version(
     # snapshots for deleted records only; the record status input. The
     # search budget sentence; static instructions first, customer data last.
     # v4 — the budget counts searches only; page opens have their own cap.
-    "vat_llm_web", "v4", LLM_WEB_SYSTEM_PROMPT, LLM_WEB_USER_PROMPT_TEMPLATE,
+    "vat_llm_web",
+    "v4",
+    LLM_WEB_SYSTEM_PROMPT,
+    LLM_WEB_USER_PROMPT_TEMPLATE,
 )
 
 IMPRESSUM_READ_PROMPT_VERSION = prompt_version(
     # v2 — published_address; W-IdNr. / LEI / GLN / D-U-N-S excluded.
-    "vat_impressum_read", "v2",
-    IMPRESSUM_READ_SYSTEM_PROMPT, IMPRESSUM_READ_USER_PROMPT_TEMPLATE,
+    "vat_impressum_read",
+    "v2",
+    IMPRESSUM_READ_SYSTEM_PROMPT,
+    IMPRESSUM_READ_USER_PROMPT_TEMPLATE,
 )
 
 
@@ -233,21 +242,32 @@ LLM_WEB_RUN_SYSTEM_PROMPT = (
 LLM_WEB_RUN_USER_PROMPT_TEMPLATE = (
     "Run exactly one web search with this query, character for character, "
     "and nothing else. Do not open any result. Then return JSON with "
-    '"query_run" (the query you ran) and "results". ' + '"results" lists every result the search returned, in order: "url" exactly as shown, "title" as shown, and "website": when the result is a company-directory or register entry whose title or snippet names the organisation\'s own website, that website\'s URL; else null.' + "\n"
+    '"query_run" (the query you ran) and "results". '
+    + '"results" lists every result the search returned, in order: "url" exactly as shown, "title" as shown, and "website": when the result is a company-directory or register entry whose title or snippet names the organisation\'s own website, that website\'s URL; else null.'
+    + "\n"
     "Query: {query}"
 )
 
 #: One search result as the model saw it (the API itself reports URLs only).
 _RESULT_ITEM: dict = {
-    "type": "object", "additionalProperties": False, "required": ["url", "title", "website"],
-    "properties": {"url": {"type": "string"}, "title": {"type": ["string", "null"]},
-                   "website": {"type": ["string", "null"]}},
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["url", "title", "website"],
+    "properties": {
+        "url": {"type": "string"},
+        "title": {"type": ["string", "null"]},
+        "website": {"type": ["string", "null"]},
+    },
 }
 
 LLM_WEB_RUN_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False, "required": ["query_run", "results"],
-    "properties": {"query_run": {"type": "string"},
-                   "results": {"type": "array", "items": _RESULT_ITEM}},
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["query_run", "results"],
+    "properties": {
+        "query_run": {"type": "string"},
+        "results": {"type": "array", "items": _RESULT_ITEM},
+    },
 }
 
 LLM_WEB_SECOND_SYSTEM_PROMPT = (
@@ -277,9 +297,11 @@ LLM_WEB_SECOND_USER_PROMPT_TEMPLATE = (
     "(the organisation name in it, as you wrote it), why_this_query (one "
     "sentence: why this finds the website when the first search did not), "
     "domain_hint (the organisation's official website domain, e.g. "
-    "\"uni-heidelberg.de\", only if you know it; else null; our pipeline "
+    '"uni-heidelberg.de", only if you know it; else null; our pipeline '
     "checks it and never takes it on trust), "
-    "and results. " + '"results" lists every result the search returned, in order: "url" exactly as shown, "title" as shown, and "website": when the result is a company-directory or register entry whose title or snippet names the organisation\'s own website, that website\'s URL; else null.' + "\n\n"
+    "and results. "
+    + '"results" lists every result the search returned, in order: "url" exactly as shown, "title" as shown, and "website": when the result is a company-directory or register entry whose title or snippet names the organisation\'s own website, that website\'s URL; else null.'
+    + "\n\n"
     "First search: {query_1}\n"
     "What it returned (none of it is this organisation's own website):\n{results_1}\n\n"
     "Organisation (from our customer master data):\n"
@@ -292,11 +314,14 @@ LLM_WEB_SECOND_USER_PROMPT_TEMPLATE = (
 )
 
 LLM_WEB_SECOND_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False,
+    "type": "object",
+    "additionalProperties": False,
     "required": ["query", "name_used", "why_this_query", "domain_hint", "results"],
-    "properties": {**{k: {"type": "string"} for k in ("query", "name_used", "why_this_query")},
-                   "domain_hint": {"type": ["string", "null"]},
-                   "results": {"type": "array", "items": _RESULT_ITEM}},
+    "properties": {
+        **{k: {"type": "string"} for k in ("query", "name_used", "why_this_query")},
+        "domain_hint": {"type": ["string", "null"]},
+        "results": {"type": "array", "items": _RESULT_ITEM},
+    },
 }
 
 # ── Helper calls on the small model (Step AF): no tools, reasoning "none" ───
@@ -330,17 +355,37 @@ LLM_WEB_RANK_USER_PROMPT_TEMPLATE = (
 )
 
 LLM_WEB_RANK_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False, "required": ["ranked"],
-    "properties": {"ranked": {"type": "array", "items": {
-        "type": "object", "additionalProperties": False,
-        "required": ["url", "type", "belongs_to_entity", "reason"],
-        "properties": {
-            "url": {"type": "string"},
-            "type": {"type": "string",
-                     "enum": ["impressum", "own_site", "directory_pointer", "parent_site", "other"]},
-            "belongs_to_entity": {"type": "string", "enum": ["yes", "likely", "no", "unknown"]},
-            "reason": {"type": "string"},
-        }}}},
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["ranked"],
+    "properties": {
+        "ranked": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["url", "type", "belongs_to_entity", "reason"],
+                "properties": {
+                    "url": {"type": "string"},
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "impressum",
+                            "own_site",
+                            "directory_pointer",
+                            "parent_site",
+                            "other",
+                        ],
+                    },
+                    "belongs_to_entity": {
+                        "type": "string",
+                        "enum": ["yes", "likely", "no", "unknown"],
+                    },
+                    "reason": {"type": "string"},
+                },
+            },
+        }
+    },
 }
 
 NAME2_SYSTEM_PROMPT = (
@@ -353,38 +398,85 @@ NAME2_SYSTEM_PROMPT = (
 
 #: Ten records from the DE export (CMD_DE_2026-10-21), labelled by hand.
 NAME2_EXAMPLES = (
-    ("Chemisches und Veterinaer | Untersuchungsamt Sigmaringen | SIGMARINGEN",
-     "CONTINUATION", "Chemisches und Veterinäruntersuchungsamt Sigmaringen", 0.95,
-     "Name 2 completes the authority's name"),
-    ("Landesuntersuchungsanstalt für das | Gesundheits-und Veterinärwesen | Standort Chemnitz | CHEMNITZ",
-     "CONTINUATION", "Landesuntersuchungsanstalt für das Gesundheits- und Veterinärwesen", 0.9,
-     "Name 1 ends on 'für das'; Name 3 is a site"),
-    ("Polizeiinspektion Zentrale Dienste | Sachsen-Anhalt | MAGDEBURG",
-     "CONTINUATION", "Polizeiinspektion Zentrale Dienste Sachsen-Anhalt", 0.85,
-     "the state is part of the authority's name"),
-    ("Pfizer Manufacturing Deutschland | Grundbesitz GmbH & Co KG | FREIBURG",
-     "CONTINUATION", "Pfizer Manufacturing Deutschland Grundbesitz GmbH & Co. KG", 0.95,
-     "Name 2 ends the company name with its legal form"),
-    ("Eberhard Karls Universität Tübingen | Proteom Centrum Tübingen | TÜBINGEN",
-     "DEPARTMENT", None, 0.9, "a research centre of the university"),
-    ("Charité-Universitätsmedizin Berlin | Medizintechnik | BERLIN",
-     "DEPARTMENT", None, 0.9, "the hospital's medical-technology department"),
-    ("WIKA Alexander Wiegand SE & Co. KG | Wika Retoure für Wareneingang WIKA | WÖRTH",
-     "DEPARTMENT", None, 0.95, "a returns / goods-in desk of the company"),
-    ("Gemeinschaftslabor Nanomaterialien | FZ Karlsruhe / TU Darmstadt | DARMSTADT",
-     "OTHER", None, 0.6, "a joint lab of two institutions; no single legal entity"),
-    ("NMI Naturwissenschaftliches und | und Medizinisches Institut an der | Universität Tübingen | REUTLINGEN",
-     "CONTINUATION", "NMI Naturwissenschaftliches und Medizinisches Institut an der Universität Tübingen", 0.95,
-     "the institute's name runs on over Name 2 and 3"),
-    ("Albert-Ludwigs-Universität Freiburg | Dez 4 Bau und Infrastruktur | D4.5 Zentrale Beschaffung | FREIBURG",
-     "DEPARTMENT", None, 0.95, "a Dezernat and its procurement office"),
+    (
+        "Chemisches und Veterinaer | Untersuchungsamt Sigmaringen | SIGMARINGEN",
+        "CONTINUATION",
+        "Chemisches und Veterinäruntersuchungsamt Sigmaringen",
+        0.95,
+        "Name 2 completes the authority's name",
+    ),
+    (
+        "Landesuntersuchungsanstalt für das | Gesundheits-und Veterinärwesen | Standort Chemnitz | CHEMNITZ",
+        "CONTINUATION",
+        "Landesuntersuchungsanstalt für das Gesundheits- und Veterinärwesen",
+        0.9,
+        "Name 1 ends on 'für das'; Name 3 is a site",
+    ),
+    (
+        "Polizeiinspektion Zentrale Dienste | Sachsen-Anhalt | MAGDEBURG",
+        "CONTINUATION",
+        "Polizeiinspektion Zentrale Dienste Sachsen-Anhalt",
+        0.85,
+        "the state is part of the authority's name",
+    ),
+    (
+        "Pfizer Manufacturing Deutschland | Grundbesitz GmbH & Co KG | FREIBURG",
+        "CONTINUATION",
+        "Pfizer Manufacturing Deutschland Grundbesitz GmbH & Co. KG",
+        0.95,
+        "Name 2 ends the company name with its legal form",
+    ),
+    (
+        "Eberhard Karls Universität Tübingen | Proteom Centrum Tübingen | TÜBINGEN",
+        "DEPARTMENT",
+        None,
+        0.9,
+        "a research centre of the university",
+    ),
+    (
+        "Charité-Universitätsmedizin Berlin | Medizintechnik | BERLIN",
+        "DEPARTMENT",
+        None,
+        0.9,
+        "the hospital's medical-technology department",
+    ),
+    (
+        "WIKA Alexander Wiegand SE & Co. KG | Wika Retoure für Wareneingang WIKA | WÖRTH",
+        "DEPARTMENT",
+        None,
+        0.95,
+        "a returns / goods-in desk of the company",
+    ),
+    (
+        "Gemeinschaftslabor Nanomaterialien | FZ Karlsruhe / TU Darmstadt | DARMSTADT",
+        "OTHER",
+        None,
+        0.6,
+        "a joint lab of two institutions; no single legal entity",
+    ),
+    (
+        "NMI Naturwissenschaftliches und | und Medizinisches Institut an der | Universität Tübingen | REUTLINGEN",
+        "CONTINUATION",
+        "NMI Naturwissenschaftliches und Medizinisches Institut an der Universität Tübingen",
+        0.95,
+        "the institute's name runs on over Name 2 and 3",
+    ),
+    (
+        "Albert-Ludwigs-Universität Freiburg | Dez 4 Bau und Infrastruktur | D4.5 Zentrale Beschaffung | FREIBURG",
+        "DEPARTMENT",
+        None,
+        0.95,
+        "a Dezernat and its procurement office",
+    ),
 )
 
 
 def _name2_example(record, cls, name, conf, why) -> str:
     import json
 
-    answer = json.dumps({"class": cls, "legal_name": name, "confidence": conf, "reason": why}, ensure_ascii=False)
+    answer = json.dumps(
+        {"class": cls, "legal_name": name, "confidence": conf, "reason": why}, ensure_ascii=False
+    )
     # Braces doubled: the template is filled with str.format.
     return f"Record: {record}\nAnswer: {answer}".replace("{", "{{").replace("}", "}}")
 
@@ -401,7 +493,8 @@ NAME2_USER_PROMPT_TEMPLATE = (
 )
 
 NAME2_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False,
+    "type": "object",
+    "additionalProperties": False,
     "required": ["class", "legal_name", "confidence", "reason"],
     "properties": {
         "class": {"type": "string", "enum": ["CONTINUATION", "DEPARTMENT", "SUB_ENTITY", "OTHER"]},
@@ -413,7 +506,10 @@ NAME2_SCHEMA: dict = {
 
 NAME2_PROMPT_VERSION = prompt_version(
     # v1 — Step AF rule 10b: ten hand-labelled export records as few-shot examples.
-    "vat_name2_classifier", "v1", NAME2_SYSTEM_PROMPT, NAME2_USER_PROMPT_TEMPLATE,
+    "vat_name2_classifier",
+    "v1",
+    NAME2_SYSTEM_PROMPT,
+    NAME2_USER_PROMPT_TEMPLATE,
 )
 
 PERSON_SYSTEM_PROMPT = (
@@ -426,29 +522,80 @@ PERSON_SYSTEM_PROMPT = (
 
 #: Invented records (no customer data), labelled by hand.
 PERSON_EXAMPLES = (
-    ("Thomas Brenner | MÜNCHEN", "PERSON", "Thomas Brenner", 0.95, "a first name and a surname, nothing else"),
+    (
+        "Thomas Brenner | MÜNCHEN",
+        "PERSON",
+        "Thomas Brenner",
+        0.95,
+        "a first name and a surname, nothing else",
+    ),
     ("Li Wei | Zhang Hao | BERLIN", "PERSON", "Li Wei", 0.9, "Chinese personal names"),
-    ("Herrn Dr. Mehmet Yıldız | KÖLN", "PERSON", "Mehmet Yıldız", 0.95, "salutation, title and a Turkish name"),
-    ("Priya Raghunathan | c/o Institut für Chemie | AACHEN", "PERSON", "Priya Raghunathan", 0.9,
-     "a person reached through an institute"),
-    ("Karl Obermeier Elektrotechnik | PASSAU", "PERSON_BUSINESS", "Karl Obermeier", 0.9,
-     "a person's name with a trade"),
-    ("Dr. med. Anna Vogelsang | Praxis für Allgemeinmedizin | KIEL", "PERSON_BUSINESS", "Anna Vogelsang", 0.95,
-     "a doctor's own practice"),
-    ("Löwen-Apotheke | Inhaber Jan Petersen | HUSUM", "ORGANISATION", None, 0.85,
-     "the pharmacy is the customer; the owner is a contact"),
-    ("Stadtverwaltung Musterstadt | Ordnungsamt | MUSTERSTADT", "ORGANISATION", None, 0.95, "a public authority"),
+    (
+        "Herrn Dr. Mehmet Yıldız | KÖLN",
+        "PERSON",
+        "Mehmet Yıldız",
+        0.95,
+        "salutation, title and a Turkish name",
+    ),
+    (
+        "Priya Raghunathan | c/o Institut für Chemie | AACHEN",
+        "PERSON",
+        "Priya Raghunathan",
+        0.9,
+        "a person reached through an institute",
+    ),
+    (
+        "Karl Obermeier Elektrotechnik | PASSAU",
+        "PERSON_BUSINESS",
+        "Karl Obermeier",
+        0.9,
+        "a person's name with a trade",
+    ),
+    (
+        "Dr. med. Anna Vogelsang | Praxis für Allgemeinmedizin | KIEL",
+        "PERSON_BUSINESS",
+        "Anna Vogelsang",
+        0.95,
+        "a doctor's own practice",
+    ),
+    (
+        "Löwen-Apotheke | Inhaber Jan Petersen | HUSUM",
+        "ORGANISATION",
+        None,
+        0.85,
+        "the pharmacy is the customer; the owner is a contact",
+    ),
+    (
+        "Stadtverwaltung Musterstadt | Ordnungsamt | MUSTERSTADT",
+        "ORGANISATION",
+        None,
+        0.95,
+        "a public authority",
+    ),
     ("Steinfeld Analytik | LEIPZIG", "ORGANISATION", None, 0.7, "a company name, no person named"),
-    ("Hansen & Partner Ingenieure | HAMBURG", "ORGANISATION", None, 0.8, "a firm of several partners"),
-    ("Dres. med. Karin Holm und Peter Lindqvist | Gemeinschaftspraxis | ROSTOCK", "ORGANISATION", None, 0.85,
-     "a joint practice of several doctors"),
+    (
+        "Hansen & Partner Ingenieure | HAMBURG",
+        "ORGANISATION",
+        None,
+        0.8,
+        "a firm of several partners",
+    ),
+    (
+        "Dres. med. Karin Holm und Peter Lindqvist | Gemeinschaftspraxis | ROSTOCK",
+        "ORGANISATION",
+        None,
+        0.85,
+        "a joint practice of several doctors",
+    ),
 )
 
 
 def _person_example(record, cls, name, conf, why) -> str:
     import json
 
-    answer = json.dumps({"class": cls, "person_name": name, "confidence": conf, "reason": why}, ensure_ascii=False)
+    answer = json.dumps(
+        {"class": cls, "person_name": name, "confidence": conf, "reason": why}, ensure_ascii=False
+    )
     return f"Record: {record}\nAnswer: {answer}".replace("{", "{{").replace("}", "}}")
 
 
@@ -464,7 +611,8 @@ PERSON_USER_PROMPT_TEMPLATE = (
 )
 
 PERSON_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False,
+    "type": "object",
+    "additionalProperties": False,
     "required": ["class", "person_name", "confidence", "reason"],
     "properties": {
         "class": {"type": "string", "enum": ["PERSON", "PERSON_BUSINESS", "ORGANISATION"]},
@@ -477,7 +625,10 @@ PERSON_SCHEMA: dict = {
 PERSON_PROMPT_VERSION = prompt_version(
     # v1 — person-name classifier: ten invented records as few-shot examples.
     # v2 — an eleventh: a joint practice of several doctors is an ORGANISATION.
-    "vat_person_classifier", "v2", PERSON_SYSTEM_PROMPT, PERSON_USER_PROMPT_TEMPLATE,
+    "vat_person_classifier",
+    "v2",
+    PERSON_SYSTEM_PROMPT,
+    PERSON_USER_PROMPT_TEMPLATE,
 )
 
 CONFLICT_SYSTEM_PROMPT = (
@@ -500,7 +651,8 @@ CONFLICT_USER_PROMPT_TEMPLATE = (
 )
 
 CONFLICT_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False,
+    "type": "object",
+    "additionalProperties": False,
     "required": ["number", "quote", "confidence", "reason"],
     "properties": {
         "number": {"type": ["string", "null"]},
@@ -512,7 +664,10 @@ CONFLICT_SCHEMA: dict = {
 
 CONFLICT_PROMPT_VERSION = prompt_version(
     # v1 — the Conflict picker: which of a page's numbers is the customer's.
-    "vat_conflict_picker", "v1", CONFLICT_SYSTEM_PROMPT, CONFLICT_USER_PROMPT_TEMPLATE,
+    "vat_conflict_picker",
+    "v1",
+    CONFLICT_SYSTEM_PROMPT,
+    CONFLICT_USER_PROMPT_TEMPLATE,
 )
 
 #: Search 2's extra rule when search 1 returned nothing.
@@ -564,20 +719,41 @@ LLM_WEB_READ_USER_PROMPT_TEMPLATE = (
 )
 
 _CANDIDATE: dict = {
-    "type": "object", "additionalProperties": False,
+    "type": "object",
+    "additionalProperties": False,
     "required": ["vat_id", "source_url", "attributed_to"],
-    "properties": {"vat_id": {"type": "string"}, "source_url": {"type": ["string", "null"]},
-                   "attributed_to": {"type": ["string", "null"]}},
+    "properties": {
+        "vat_id": {"type": "string"},
+        "source_url": {"type": ["string", "null"]},
+        "attributed_to": {"type": ["string", "null"]},
+    },
 }
 
 LLM_WEB_READ_SCHEMA: dict = {
-    "type": "object", "additionalProperties": False,
-    "required": ["vat_id", "source_url", "evidence_quote", "attributed_to", "published_address",
-                 "other_vat_ids_on_page", "no_vat_statement", "candidates"],
+    "type": "object",
+    "additionalProperties": False,
+    "required": [
+        "vat_id",
+        "source_url",
+        "evidence_quote",
+        "attributed_to",
+        "published_address",
+        "other_vat_ids_on_page",
+        "no_vat_statement",
+        "candidates",
+    ],
     "properties": {
-        **{k: {"type": ["string", "null"]} for k in (
-            "vat_id", "source_url", "evidence_quote", "attributed_to", "published_address",
-            "no_vat_statement")},
+        **{
+            k: {"type": ["string", "null"]}
+            for k in (
+                "vat_id",
+                "source_url",
+                "evidence_quote",
+                "attributed_to",
+                "published_address",
+                "no_vat_statement",
+            )
+        },
         "other_vat_ids_on_page": {"type": "array", "items": {"type": "string"}},
         "candidates": {"type": "array", "items": _CANDIDATE},
     },
@@ -591,9 +767,14 @@ LLM_WEB_HYBRID_PROMPT_VERSION = prompt_version(
     # entity's own website and may use Impressum / USt-IdNr / Steuernummer.
     # v3 — Step AC: the reader lists every VAT ID with its company (candidates).
     # v4 — Step AF: search 2 returns domain_hint; the ranking call on the helper model.
-    "vat_llm_web_hybrid", "v4",
-    LLM_WEB_RUN_SYSTEM_PROMPT, LLM_WEB_RUN_USER_PROMPT_TEMPLATE,
-    LLM_WEB_SECOND_SYSTEM_PROMPT, LLM_WEB_SECOND_USER_PROMPT_TEMPLATE,
-    LLM_WEB_READ_SYSTEM_PROMPT, LLM_WEB_READ_USER_PROMPT_TEMPLATE,
-    LLM_WEB_RANK_SYSTEM_PROMPT, LLM_WEB_RANK_USER_PROMPT_TEMPLATE,
+    "vat_llm_web_hybrid",
+    "v4",
+    LLM_WEB_RUN_SYSTEM_PROMPT,
+    LLM_WEB_RUN_USER_PROMPT_TEMPLATE,
+    LLM_WEB_SECOND_SYSTEM_PROMPT,
+    LLM_WEB_SECOND_USER_PROMPT_TEMPLATE,
+    LLM_WEB_READ_SYSTEM_PROMPT,
+    LLM_WEB_READ_USER_PROMPT_TEMPLATE,
+    LLM_WEB_RANK_SYSTEM_PROMPT,
+    LLM_WEB_RANK_USER_PROMPT_TEMPLATE,
 )

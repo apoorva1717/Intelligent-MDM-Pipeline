@@ -238,8 +238,11 @@ def tier3_evidence():
     from enrichment.provenance import llm_evidence
 
     return llm_evidence(
-        ("llm_tier3",), tier=3, prompt_version=TIER3_PROMPT_VERSION,
-        deployment="test-deployment", self_reported="high",
+        ("llm_tier3",),
+        tier=3,
+        prompt_version=TIER3_PROMPT_VERSION,
+        deployment="test-deployment",
+        self_reported="high",
     )
 
 

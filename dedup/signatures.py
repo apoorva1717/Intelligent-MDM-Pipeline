@@ -55,8 +55,7 @@ def derive_block_id(row: DedupRow) -> str:
     derived id compact and safe to embed in a ``cluster_id``.
     """
     joined = "|".join(
-        normalize_key(part)
-        for part in (row.country, row.postal_code, row.street, row.house_no)
+        normalize_key(part) for part in (row.country, row.postal_code, row.street, row.house_no)
     )
     digest = hashlib.sha1(joined.encode("utf-8")).hexdigest()[:12]
     return f"blk-{digest}"
@@ -69,10 +68,7 @@ def department_text(row: DedupRow) -> str:
     This is what both the signature key and the LLM see as "Name 2" — the
     unit the row names, wherever the SAP entry happened to put it.
     """
-    parts = [
-        str(getattr(row, slot, None) or "").strip()
-        for slot in DEPT_SLOTS
-    ]
+    parts = [str(getattr(row, slot, None) or "").strip() for slot in DEPT_SLOTS]
     return " / ".join(p for p in parts if p)
 
 
@@ -271,9 +267,7 @@ def build_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
 def group_rows_by_block(rows: List[DedupRow]) -> "OrderedDict[str, List[DedupRow]]":
     """Group rows by block id. Kept as the plain-mapping view of
     :func:`build_blocks` for callers that do not care about verification."""
-    return OrderedDict(
-        (block_id, block.rows) for block_id, block in build_blocks(rows).items()
-    )
+    return OrderedDict((block_id, block.rows) for block_id, block in build_blocks(rows).items())
 
 
 def _resolve_slots(row: DedupRow, block_name1s: List[str]):
@@ -298,7 +292,11 @@ def _resolve_slots(row: DedupRow, block_name1s: List[str]):
     from dedup.name_slots import classify_slots
 
     return classify_slots(
-        row.name1, row.name2, row.name3, row.name4, row.name5,
+        row.name1,
+        row.name2,
+        row.name3,
+        row.name4,
+        row.name5,
         block_name1s=block_name1s,
     )
 

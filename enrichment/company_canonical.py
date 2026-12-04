@@ -79,7 +79,8 @@ async def run_company_canonical(
 
     try:
         extraction = await llm_client.extract_json(
-            COMPANY_CANONICAL_SYSTEM_PROMPT, user_prompt,
+            COMPANY_CANONICAL_SYSTEM_PROMPT,
+            user_prompt,
         )
     except Exception as exc:
         logger.info("[%s] Company canonical: LLM failed: %s", record_id, exc)
@@ -113,7 +114,9 @@ async def run_company_canonical(
         logger.warning(
             "[%s] Company canonical: REJECTED '%s' → '%s' "
             "(different entity — identity not preserved)",
-            record_id, name1, cleaned,
+            record_id,
+            name1,
+            cleaned,
         )
         # Surfaced so the orchestrator can re-verify a plausible spelling
         # correction against GLEIF, and so the flag can name the proposal
@@ -126,7 +129,9 @@ async def run_company_canonical(
         # Legacy acceptance policy, kept for the A/B baseline.
         logger.info(
             "[%s] Company canonical: rejecting '%s' (confidence=%s, legacy)",
-            record_id, cleaned, confidence,
+            record_id,
+            cleaned,
+            confidence,
         )
         return result
 
@@ -143,6 +148,10 @@ async def run_company_canonical(
 
     logger.info(
         "[%s] Company canonical: '%s' → '%s' (%s, %s)",
-        record_id, name1, cleaned, confidence, verdict,
+        record_id,
+        name1,
+        cleaned,
+        confidence,
+        verdict,
     )
     return result

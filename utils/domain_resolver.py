@@ -52,24 +52,54 @@ from utils.text_utils import country_to_iso_code, extract_domain
 # Flag code raised when a candidate domain fails every ownership condition.
 DOMAIN_UNVERIFIED_CODE = "domain-unverified"
 DOMAIN_UNVERIFIED_REASON = (
-    "domain-unverified: website could not be verified as belonging to this "
-    "organisation — verify"
+    "domain-unverified: website could not be verified as belonging to this organisation — verify"
 )
 
 # Free / consumer mailbox providers. An address at one of these says nothing
 # about which organisation the record belongs to, so it can never corroborate a
 # candidate domain. Matched on the registrable domain's LABEL so every country
 # variant is covered (``yahoo.co.uk``, ``live.de``, …).
-_GENERIC_EMAIL_LABELS: frozenset[str] = frozenset({
-    "gmail", "googlemail", "outlook", "hotmail", "live", "yahoo", "ymail",
-    "aol", "icloud", "me", "mac", "gmx", "protonmail", "proton", "mail",
-    "msn", "zoho", "yandex", "fastmail", "hushmail", "inbox", "email",
-})
+_GENERIC_EMAIL_LABELS: frozenset[str] = frozenset(
+    {
+        "gmail",
+        "googlemail",
+        "outlook",
+        "hotmail",
+        "live",
+        "yahoo",
+        "ymail",
+        "aol",
+        "icloud",
+        "me",
+        "mac",
+        "gmx",
+        "protonmail",
+        "proton",
+        "mail",
+        "msn",
+        "zoho",
+        "yandex",
+        "fastmail",
+        "hushmail",
+        "inbox",
+        "email",
+    }
+)
 # Providers whose label is too generic to blocklist on its own.
-_GENERIC_EMAIL_DOMAINS: frozenset[str] = frozenset({
-    "web.de", "t-online.de", "freenet.de", "orange.fr", "wanadoo.fr",
-    "libero.it", "bt.com", "comcast.net", "verizon.net", "sbcglobal.net",
-})
+_GENERIC_EMAIL_DOMAINS: frozenset[str] = frozenset(
+    {
+        "web.de",
+        "t-online.de",
+        "freenet.de",
+        "orange.fr",
+        "wanadoo.fr",
+        "libero.it",
+        "bt.com",
+        "comcast.net",
+        "verizon.net",
+        "sbcglobal.net",
+    }
+)
 
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://")
 _EMAIL_SPLIT_RE = re.compile(r"[;,\s]+")
@@ -83,6 +113,7 @@ _SIGNIFICANT_TOKEN_LEN = 4
 # ---------------------------------------------------------------------------
 # Canonical form
 # ---------------------------------------------------------------------------
+
 
 def _with_scheme(url: str) -> str:
     """``extract_domain`` parses via urlparse, which only exposes a hostname
@@ -179,10 +210,26 @@ def domain_label(domain: str | None) -> str | None:
 #: where an organisation sits. `.io` is the British Indian Ocean Territory and
 #: `.ai` is Anguilla on paper; rejecting a US company's `.ai` site as foreign
 #: would be a false positive on one of the most common TLDs it could pick.
-_GENERIC_USE_CCTLDS: frozenset[str] = frozenset({
-    "io", "ai", "co", "me", "tv", "cc", "ly", "sh", "gg", "fm", "to",
-    "ac", "su", "st", "am", "im",
-})
+_GENERIC_USE_CCTLDS: frozenset[str] = frozenset(
+    {
+        "io",
+        "ai",
+        "co",
+        "me",
+        "tv",
+        "cc",
+        "ly",
+        "sh",
+        "gg",
+        "fm",
+        "to",
+        "ac",
+        "su",
+        "st",
+        "am",
+        "im",
+    }
+)
 
 #: ccTLDs whose letters differ from the ISO code of the country they serve.
 #: `.uk` is the common one — ISO 3166-1 assigns GB, which is also what
@@ -194,11 +241,37 @@ _CCTLD_TO_ISO: dict[str, str] = {"uk": "GB"}
 #: `.eu` is supranational: not neutral — a US organisation has no claim to one
 #: — but it does not name a single country either, so it is read as "any EU
 #: member state" and conflicts only with a record outside the union.
-_EU_MEMBER_STATES: frozenset[str] = frozenset({
-    "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
-    "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
-    "SI", "ES", "SE",
-})
+_EU_MEMBER_STATES: frozenset[str] = frozenset(
+    {
+        "AT",
+        "BE",
+        "BG",
+        "HR",
+        "CY",
+        "CZ",
+        "DK",
+        "EE",
+        "FI",
+        "FR",
+        "DE",
+        "GR",
+        "HU",
+        "IE",
+        "IT",
+        "LV",
+        "LT",
+        "LU",
+        "MT",
+        "NL",
+        "PL",
+        "PT",
+        "RO",
+        "SK",
+        "SI",
+        "ES",
+        "SE",
+    }
+)
 
 
 def domain_tld(domain: str | None) -> str | None:
@@ -246,6 +319,7 @@ def country_conflict(domain: str | None, country: str | None) -> str | None:
 # Evidence / decision types
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class DomainEvidence:
     """What the caller knows about the record and where the candidate came from.
@@ -287,6 +361,7 @@ class DomainEvidence:
         call, which is how ``DOMAIN_COUNTRY_GATE_ENABLED=false`` restores the
         previous behaviour exactly.
     """
+
     name1: str | None = None
     email: str | None = None
     registry: str | None = None
@@ -321,6 +396,7 @@ class DomainDecision:
     guard could not tie to the record is worth a reviewer's look, and a
     candidate in the wrong country is not.
     """
+
     domain: str | None = None
     website_url: str | None = None
     verified_by: str | None = None
@@ -362,8 +438,7 @@ def split_emails(value: str | None) -> list[str]:
     return [
         part
         for part in (
-            fragment.strip().strip("<>()[],;")
-            for fragment in _EMAIL_SPLIT_RE.split(value.strip())
+            fragment.strip().strip("<>()[],;") for fragment in _EMAIL_SPLIT_RE.split(value.strip())
         )
         if "@" in part
     ]
@@ -429,13 +504,13 @@ def _significant_tokens(name1: str | None) -> set[str]:
     if not name1:
         return set()
     return {
-        tok for tok in _normalise_for_tokens(name1).split()
-        if len(tok) >= _SIGNIFICANT_TOKEN_LEN
+        tok for tok in _normalise_for_tokens(name1).split() if len(tok) >= _SIGNIFICANT_TOKEN_LEN
     }
 
 
 def stated_website_witness(
-    evidence: DomainEvidence, domain: str | None,
+    evidence: DomainEvidence,
+    domain: str | None,
 ) -> str | None:
     """Condition 1b — an INDEPENDENT system states this very domain.
 
@@ -478,9 +553,7 @@ def has_on_domain_evidence(evidence: DomainEvidence, domain: str | None) -> bool
         return False
     if canonicalise_domain(evidence.serp_url) != domain:
         return False
-    haystack = " ".join(
-        part for part in (evidence.serp_title, evidence.serp_h1) if part
-    ).lower()
+    haystack = " ".join(part for part in (evidence.serp_title, evidence.serp_h1) if part).lower()
     if not haystack.strip():
         return False
     tokens = _significant_tokens(evidence.name1)
@@ -493,18 +566,16 @@ def has_on_domain_evidence(evidence: DomainEvidence, domain: str | None) -> bool
 # The chokepoint
 # ---------------------------------------------------------------------------
 
+
 def _settings_defaults(
     threshold: float | None,
     guard_enabled: bool | None,
     country_gate_enabled: bool | None = None,
 ):
-    if (
-        threshold is not None
-        and guard_enabled is not None
-        and country_gate_enabled is not None
-    ):
+    if threshold is not None and guard_enabled is not None and country_gate_enabled is not None:
         return threshold, guard_enabled, country_gate_enabled
     from config import get_settings  # local import — avoids an import cycle
+
     settings = get_settings()
     if threshold is None:
         threshold = settings.domain_name_match_threshold
@@ -581,11 +652,16 @@ def resolve_domain(
         return DomainDecision()
 
     threshold, guard_enabled, country_gate_enabled = _settings_defaults(
-        threshold, guard_enabled, country_gate_enabled,
+        threshold,
+        guard_enabled,
+        country_gate_enabled,
     )
 
     def accept(
-        domain: str, verified_by: str, *, witness: str | None = None,
+        domain: str,
+        verified_by: str,
+        *,
+        witness: str | None = None,
     ) -> DomainDecision:
         return DomainDecision(
             domain=domain,
@@ -611,10 +687,7 @@ def resolve_domain(
     # this record's site however well its label scores — which is the whole
     # failure: a multinational's name matches its site in every country it
     # operates in, so name similarity is the one test that cannot catch this.
-    conflict = (
-        country_conflict(candidate, evidence.country)
-        if country_gate_enabled else None
-    )
+    conflict = country_conflict(candidate, evidence.country) if country_gate_enabled else None
 
     if not conflict and name_similarity(evidence.name1, candidate) >= threshold:
         return accept(candidate, "name")
@@ -691,8 +764,10 @@ def write_domain(
     verified-by telemetry) is unscoped and written directly, exactly as before.
     """
     decision = resolve_domain(
-        candidate_url, evidence,
-        threshold=threshold, guard_enabled=guard_enabled,
+        candidate_url,
+        evidence,
+        threshold=threshold,
+        guard_enabled=guard_enabled,
         country_gate_enabled=country_gate_enabled,
     )
 
@@ -715,9 +790,9 @@ def write_domain(
             ref["witness"] = decision.witness
             ref["witness_url"] = next(
                 (
-                    url for w, url in (evidence.stated_websites or ())
-                    if w == decision.witness
-                    and canonicalise_domain(url) == decision.domain
+                    url
+                    for w, url in (evidence.stated_websites or ())
+                    if w == decision.witness and canonicalise_domain(url) == decision.domain
                 ),
                 None,
             )
@@ -728,7 +803,8 @@ def write_domain(
             ref["source_url"] = None
             ref["email_domain"] = decision.domain
         record.write(
-            "domain", decision.domain,
+            "domain",
+            decision.domain,
             Evidence(
                 producer_chain=(
                     (evidence.registry.lower(),)
@@ -753,10 +829,7 @@ def write_domain(
     elif decision.rejected:
         record["domain_rejected"] = True
         by_country = decision.rejected_by == "country"
-        conflict = (
-            country_conflict(decision.candidate, evidence.country)
-            if by_country else None
-        )
+        conflict = country_conflict(decision.candidate, evidence.country) if by_country else None
         # The rejected candidate itself, not a bare marker: the flag reason
         # names the domain a reviewer has to go and confirm, and this is the
         # only place that still knows which one it was.
@@ -773,13 +846,15 @@ def write_domain(
         if not by_country:
             record["_domain_unverified"] = decision.candidate or True
         record.reject(
-            "domain", decision.candidate, GUARD_DOMAIN_OWNERSHIP,
+            "domain",
+            decision.candidate,
+            GUARD_DOMAIN_OWNERSHIP,
             reason=(
                 f"candidate is in a different country: its ccTLD places "
                 f"{decision.candidate} in {conflict}, the record is in "
                 f"{country_to_iso_code(evidence.country)}"
-                if by_country else
-                "no ownership condition held: not from a registry, name "
+                if by_country
+                else "no ownership condition held: not from a registry, name "
                 "similarity below threshold, no non-generic email domain, "
                 "and no on-domain search evidence"
             ),
@@ -792,8 +867,7 @@ def write_domain(
                 # carrying a similarity ratio that had no part in the outcome.
                 confidence_scale=DETERMINISTIC if by_country else FUZZY_RATIO,
                 confidence_value=(
-                    1.0 if by_country
-                    else name_similarity(evidence.name1, decision.candidate)
+                    1.0 if by_country else name_similarity(evidence.name1, decision.candidate)
                 ),
                 evidence_ref={
                     "source_url": candidate_url,
@@ -806,13 +880,11 @@ def write_domain(
                                 evidence.country,
                             ),
                         }
-                        if by_country else {}
+                        if by_country
+                        else {}
                     ),
                 },
-                rule_id=(
-                    "domain-country-gate" if by_country
-                    else "domain-ownership-guard"
-                ),
+                rule_id=("domain-country-gate" if by_country else "domain-ownership-guard"),
             ),
         )
     return decision

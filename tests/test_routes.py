@@ -22,9 +22,7 @@ os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
 from api.app import app
 
-_XLSX_MIME = (
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-)
+_XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 @pytest.fixture
@@ -127,14 +125,29 @@ class TestRoutes:
         resp = await client.post("/enrich", json=payload)
         assert resp.status_code == 200
 
-    @pytest.mark.parametrize("value, expected", [
-        (True, True), ("TRUE", True), ("true", True), (1, True), ("1", True),
-        ("1.0", True), ("Yes", True), ("X", True),
-        (False, False), ("false", False), (0, False), ("0", False),
-        ("", False), (None, False), ("no", False),
-    ])
+    @pytest.mark.parametrize(
+        "value, expected",
+        [
+            (True, True),
+            ("TRUE", True),
+            ("true", True),
+            (1, True),
+            ("1", True),
+            ("1.0", True),
+            ("Yes", True),
+            ("X", True),
+            (False, False),
+            ("false", False),
+            (0, False),
+            ("0", False),
+            ("", False),
+            (None, False),
+            ("no", False),
+        ],
+    )
     def test_enriched_input_values(self, value, expected):
         from api.models import EnrichmentRecord
+
         assert EnrichmentRecord.model_validate({"Enriched": value}).enriched is expected
 
     @pytest.mark.asyncio
@@ -143,14 +156,21 @@ class TestRoutes:
         every column comes back as sent, blanks included, so the Legacy merge
         (which overwrites every column) writes back what it read."""
         record = {
-            "Customer": "SKIP_1", "Enriched": True,
-            "Name 1": "princeton university", "Name 2": "Chemistry",
-            "Street 1": "SOUTH DR", "Street 2": None,
-            "Suite": "100", "Unloading": "Loading Dock",
-            "Domain": "princeton.edu", "ROR ID": "https://ror.org/00hx57361",
-            "Record Type": "research_institution", "Flag for Review": 1,
+            "Customer": "SKIP_1",
+            "Enriched": True,
+            "Name 1": "princeton university",
+            "Name 2": "Chemistry",
+            "Street 1": "SOUTH DR",
+            "Street 2": None,
+            "Suite": "100",
+            "Unloading": "Loading Dock",
+            "Domain": "princeton.edu",
+            "ROR ID": "https://ror.org/00hx57361",
+            "Record Type": "research_institution",
+            "Flag for Review": 1,
             "Flag Codes": "domain-unverified; source-conflict",
-            "Name 1 Provenance": "ror:verified", "Terms of Payment": "Z030",
+            "Name 1 Provenance": "ror:verified",
+            "Terms of Payment": "Z030",
         }
         resp = await client.post("/enrich", json={"records": [record]})
         assert resp.status_code == 200
@@ -175,12 +195,17 @@ class TestRoutes:
 
     @pytest.mark.asyncio
     async def test_mixed_batch_enriches_only_unmarked_and_keeps_order(self, client):
-        payload = {"records": [
-            {"Customer": "A", "Name 1": "Massachusetts Institute of Technology",
-             "Enriched": "false"},
-            {"Customer": "B", "Name 1": "left alone", "Enriched": "TRUE"},
-            {"Customer": "C", "Name 1": "Pfizer Inc"},
-        ]}
+        payload = {
+            "records": [
+                {
+                    "Customer": "A",
+                    "Name 1": "Massachusetts Institute of Technology",
+                    "Enriched": "false",
+                },
+                {"Customer": "B", "Name 1": "left alone", "Enriched": "TRUE"},
+                {"Customer": "C", "Name 1": "Pfizer Inc"},
+            ]
+        }
         resp = await client.post("/enrich", json=payload)
         assert resp.status_code == 200
         data = resp.json()
@@ -205,7 +230,8 @@ class TestRoutes:
 
         monkeypatch.setattr(Orchestrator, "_enrich_single", boom)
         resp = await client.post(
-            "/enrich", json={"records": [{"Customer": "F1", "Name 1": "MIT"}]},
+            "/enrich",
+            json={"records": [{"Customer": "F1", "Name 1": "MIT"}]},
         )
         assert resp.status_code == 200
         out = resp.json()["results"][0]
@@ -217,17 +243,45 @@ class TestRoutes:
         """Re-running an enriched workbook changes nothing: every row carries
         Enriched = true, so every row is echoed back cell for cell."""
         data = self._xlsx_bytes(
-            ["Customer", "Name 1", "Name 2", "Street 1", "Street 2", "City",
-             "Region", "Postal Code", "Country/Region Key"],
-            ["RT1", "Princeton University", "Chemistry", "SOUTH DR",
-             "Loading Dock", "PRINCETON", "NJ", "08544", "US"],
-            ["RT2", "Pfizer Inc", None, "235 E 42nd St", "Suite 400",
-             "New York", "NY", "10017", "US"],
+            [
+                "Customer",
+                "Name 1",
+                "Name 2",
+                "Street 1",
+                "Street 2",
+                "City",
+                "Region",
+                "Postal Code",
+                "Country/Region Key",
+            ],
+            [
+                "RT1",
+                "Princeton University",
+                "Chemistry",
+                "SOUTH DR",
+                "Loading Dock",
+                "PRINCETON",
+                "NJ",
+                "08544",
+                "US",
+            ],
+            [
+                "RT2",
+                "Pfizer Inc",
+                None,
+                "235 E 42nd St",
+                "Suite 400",
+                "New York",
+                "NY",
+                "10017",
+                "US",
+            ],
         )
         first = await client.post("/enrich/file", files=self._xlsx_upload(data))
         assert first.status_code == 200
         second = await client.post(
-            "/enrich/file", files=self._xlsx_upload(first.content),
+            "/enrich/file",
+            files=self._xlsx_upload(first.content),
         )
         assert second.status_code == 200
 
@@ -261,6 +315,7 @@ class TestRoutes:
     def _col(header: list, field: str) -> int:
         """Index of a result field's column, resolved via its output header."""
         from api.output_columns import RESPONSE_COLUMNS
+
         return header.index(RESPONSE_COLUMNS[field])
 
     @pytest.mark.asyncio
@@ -275,9 +330,7 @@ class TestRoutes:
             [12345, "Pfizer Inc", "R&D"],  # numeric customer is coerced to str
             [None, None, None],  # blank row is skipped
         )
-        resp = await client.post(
-            "/enrich/file?max_concurrency=2", files=self._xlsx_upload(data)
-        )
+        resp = await client.post("/enrich/file?max_concurrency=2", files=self._xlsx_upload(data))
         assert resp.status_code == 200
         assert resp.headers["content-type"] == (
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -338,7 +391,13 @@ class TestRoutes:
         are blanked rather than echoed in every cleaned-street column."""
         data = self._xlsx_bytes(
             ["Customer", "Name 1", "Street 1", "Street 2", "Street 3"],
-            ["R1", "Acme Corp", "235 East 42nd Street", "235 East 42nd Street", "235 East 42nd Street"],
+            [
+                "R1",
+                "Acme Corp",
+                "235 East 42nd Street",
+                "235 East 42nd Street",
+                "235 East 42nd Street",
+            ],
         )
         resp = await client.post("/enrich/file", files=self._xlsx_upload(data))
         assert resp.status_code == 200
@@ -359,8 +418,8 @@ class TestRoutes:
             [
                 "13344992",
                 "IDEXX Reference Labs",
-                "10901 Roosevelt Blvd N",       # address living in Name 2
-                "10901 ROOSEVELT BLVD N",        # same address in Street 1
+                "10901 Roosevelt Blvd N",  # address living in Name 2
+                "10901 ROOSEVELT BLVD N",  # same address in Street 1
                 "Pinellas Bus Ctr, Ste 400D",
             ],
         )
@@ -369,7 +428,7 @@ class TestRoutes:
         ws = load_workbook(io.BytesIO(resp.content)).active
         header = [c.value for c in ws[1]]
         row = [c.value for c in ws[2]]
-        assert row[self._col(header, "street_cleaned")]            # Street 1 kept
+        assert row[self._col(header, "street_cleaned")]  # Street 1 kept
         assert row[self._col(header, "street_3_cleaned")] is None  # Name 2 dup dropped
 
     @pytest.mark.asyncio
@@ -390,10 +449,7 @@ class TestRoutes:
         assert resp.status_code == 200
         ws = load_workbook(io.BytesIO(resp.content)).active
         h = [c.value for c in ws[1]]
-        rows = {
-            r[self._col(h, "record_id")]: r
-            for r in ws.iter_rows(min_row=2, values_only=True)
-        }
+        rows = {r[self._col(h, "record_id")]: r for r in ws.iter_rows(min_row=2, values_only=True)}
         s2 = self._col(h, "street_2_cleaned")
         contact = self._col(h, "contact_enriched")
         email = self._col(h, "email_enriched")
@@ -401,12 +457,12 @@ class TestRoutes:
         # Fix 5: the street value is cased on the way out, so the assertions
         # here are the cased forms. What this test pins is the junk removal —
         # "ALSO " stripped, orphan/person/URL/email dropped — not the casing.
-        assert rows["A"][s2] == "250 Central Ave"   # connector stripped
-        assert rows["B"][s2] is None                # orphan marker dropped
-        assert rows["C"][s2] is None                # person removed...
+        assert rows["A"][s2] == "250 Central Ave"  # connector stripped
+        assert rows["B"][s2] is None  # orphan marker dropped
+        assert rows["C"][s2] is None  # person removed...
         assert rows["C"][contact] == "Dr Sarah Johnson"  # ...routed to contact
-        assert rows["D"][s2] is None                # URL removed
-        assert rows["E"][s2] is None                # email removed...
+        assert rows["D"][s2] is None  # URL removed
+        assert rows["E"][s2] is None  # email removed...
         assert rows["E"][email] == "harrisapinvoices@harris.com"  # ...to email
         assert rows["F"][s2] == "440 Nickerson Rd"  # real address kept
 
@@ -444,8 +500,8 @@ class TestRoutes:
         ``Issues`` column listing the detected codes per row."""
         data = self._xlsx_bytes(
             ["Customer", "Name 1", "Name 2", "Postal Code", "Country/Region Key"],
-            ["R1", "Acme Corp", "PO BOX 115350", "12345", "US"],   # has issues
-            ["R2", "Acme Corp", "Engineering", "12345", "US"],     # clean-ish
+            ["R1", "Acme Corp", "PO BOX 115350", "12345", "US"],  # has issues
+            ["R2", "Acme Corp", "Engineering", "12345", "US"],  # clean-ish
         )
         resp = await client.post("/issues", files=self._xlsx_upload(data))
         assert resp.status_code == 200
@@ -459,8 +515,13 @@ class TestRoutes:
         # Original headers preserved; "Issue Names" (code + catalogue name)
         # and "Issues" (codes only, last) appended.
         assert header == [
-            "Customer", "Name 1", "Name 2", "Postal Code",
-            "Country/Region Key", "Issue Names", "Issues",
+            "Customer",
+            "Name 1",
+            "Name 2",
+            "Postal Code",
+            "Country/Region Key",
+            "Issue Names",
+            "Issues",
         ]
 
         rows = [[c.value for c in row] for row in ws.iter_rows(min_row=2)]
@@ -613,9 +674,7 @@ class TestRoutes:
     async def test_issues_json_record_without_identifier_gets_empty_id(self, client):
         """No field is mandatory: a record with no customer identifier is
         audited rather than rejected."""
-        resp = await client.post(
-            "/issues/json", json={"records": [{"Name 1": "MIT"}]}
-        )
+        resp = await client.post("/issues/json", json={"records": [{"Name 1": "MIT"}]})
         assert resp.status_code == 200
         assert resp.json()["results"][0]["record_id"] == ""
 
@@ -703,10 +762,16 @@ class TestRoutes:
         resp = await client.post(
             "/issues/compare",
             files={
-                "original": ("original.xlsx", original,
-                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
-                "enriched": ("enriched.xlsx", enriched,
-                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                "original": (
+                    "original.xlsx",
+                    original,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ),
+                "enriched": (
+                    "enriched.xlsx",
+                    enriched,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ),
             },
         )
         assert resp.status_code == 200
@@ -723,9 +788,7 @@ class TestRoutes:
         assert summary["Reduced: net reduction"] >= 1
         assert summary["Reduced: issues resolved"] >= 1
 
-        per_record = [
-            [c.value for c in row] for row in wb["Per Record"].iter_rows(min_row=2)
-        ]
+        per_record = [[c.value for c in row] for row in wb["Per Record"].iter_rows(min_row=2)]
         assert per_record[0][0] == "R1"
         assert "G1-CROSS-001" in (per_record[0][3] or "")  # resolved column
 
@@ -733,18 +796,18 @@ class TestRoutes:
         # present after enrichment, naming the customer id every time.
         remaining_ws = wb["Remaining Issues"]
         assert [c.value for c in next(remaining_ws.iter_rows())] == [
-            "Code", "Name", "Group", "Segment", "Customer",
+            "Code",
+            "Name",
+            "Group",
+            "Segment",
+            "Customer",
         ]
-        remaining = [
-            [c.value for c in row]
-            for row in remaining_ws.iter_rows(min_row=2)
-        ]
+        remaining = [[c.value for c in row] for row in remaining_ws.iter_rows(min_row=2)]
         # Every data row carries a code, its segment, and the customer id
         # (R1 is the only record).
         assert all(row[0] and row[4] == "R1" for row in remaining)
         assert all(
-            row[3] in ("Reduced", "Expected to persist", "Verification")
-            for row in remaining
+            row[3] in ("Reduced", "Expected to persist", "Verification") for row in remaining
         )
         # The "Reduced" rows are exactly the after-count of the reduction block.
         reduced_rows = [row for row in remaining if row[3] == "Reduced"]
@@ -757,8 +820,15 @@ class TestRoutes:
         institution with an empty Name 2, which is what G2-NAME-012 reads, and
         the sibling required-field codes still fire."""
         data = self._xlsx_bytes(
-            ["Customer", "Name 1", "Name 2", "Tax Jurisdiction", "Language Key",
-             "Postal Code", "Country/Region Key"],
+            [
+                "Customer",
+                "Name 1",
+                "Name 2",
+                "Tax Jurisdiction",
+                "Language Key",
+                "Postal Code",
+                "Country/Region Key",
+            ],
             ["R1", "University of Florida", "", "", "", "", "US"],
         )
         resp = await client.post("/issues", files=self._xlsx_upload(data))
@@ -829,8 +899,7 @@ class TestRoutes:
         assert "G6-CONFIRM-001" in cells[1]
         assert "G7-UNCHANGED-001" in cells[2]
         # A row the pipeline flagged nothing on carries none of them.
-        for code in ("G1-NAME-013", "G3-CONTACT-010", "G6-CONFIRM-001",
-                     "G7-UNCHANGED-001"):
+        for code in ("G1-NAME-013", "G3-CONTACT-010", "G6-CONFIRM-001", "G7-UNCHANGED-001"):
             assert code not in cells[3]
 
     @pytest.mark.asyncio
@@ -860,7 +929,8 @@ class TestRoutes:
 
     @pytest.mark.asyncio
     async def test_issues_raises_nothing_when_the_flag_codes_column_is_absent(
-        self, client,
+        self,
+        client,
     ):
         """No column, no flag-derived codes — not even from a provenance
         column that is present and says `low`."""
@@ -871,7 +941,7 @@ class TestRoutes:
         resp = await client.post("/issues", files=self._xlsx_upload(data))
         assert resp.status_code == 200
         ws = load_workbook(io.BytesIO(resp.content)).active
-        issues = ([c.value for c in ws[2]][-1] or "")
+        issues = [c.value for c in ws[2]][-1] or ""
         assert "G7-UNCHANGED-001" not in issues
         assert "G6-CONFIRM-001" not in issues
 
@@ -885,14 +955,19 @@ class TestRoutes:
         from api.routes import _build_output_xlsx
         from enrichment.orchestrator import _init_result, finalise
 
-        result = _init_result(EnrichmentRecord(
-            record_id="LOW_1", country="US", name1="Wexner Med Ctr",
-            name2="Radiology", city="Columbus", region="OH",
-        ))
+        result = _init_result(
+            EnrichmentRecord(
+                record_id="LOW_1",
+                country="US",
+                name1="Wexner Med Ctr",
+                name2="Radiology",
+                city="Columbus",
+                region="OH",
+            )
+        )
         out = finalise(result, time.monotonic())
         record = (
-            out if isinstance(out, EnrichmentResult)
-            else EnrichmentResult.model_validate(dict(out))
+            out if isinstance(out, EnrichmentResult) else EnrichmentResult.model_validate(dict(out))
         )
         assert "low-confidence-unchanged" in record.flag_codes
 
@@ -914,7 +989,7 @@ class TestRoutes:
         resp = await client.post("/issues", files=self._xlsx_upload(data))
         assert resp.status_code == 200
         ws = load_workbook(io.BytesIO(resp.content)).active
-        issues = ([c.value for c in ws[2]][-1] or "")
+        issues = [c.value for c in ws[2]][-1] or ""
         for code in ("G6-RESOLVE-001", "G6-CONFIRM-001", "G7-UNCHANGED-001"):
             assert code not in issues
 
@@ -971,9 +1046,7 @@ class TestRoutes:
 
         rows = {
             row[0]: row
-            for row in (
-                [c.value for c in r] for r in wb["Summary"].iter_rows(min_row=2)
-            )
+            for row in ([c.value for c in r] for r in wb["Summary"].iter_rows(min_row=2))
             if row and isinstance(row[0], str) and row[0].startswith("G")
         }
         assert rows["G1-CROSS-001"][3] == "Reduced"
@@ -990,8 +1063,11 @@ class TestRoutes:
             "/issues/compare",
             files={
                 "original": ("a.txt", b"nope", "text/plain"),
-                "enriched": ("enriched.xlsx", good,
-                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                "enriched": (
+                    "enriched.xlsx",
+                    good,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ),
             },
         )
         assert resp.status_code == 400
@@ -1009,30 +1085,86 @@ class TestRoutes:
 #   City->city, Country/Region Key->country, ROR ID->ror_id, LEI ID->lei_id,
 #   Enriched Name->enriched_name
 _FULL_DEDUP_HEADERS = [
-    "Customer", "Block ID", "Name 1", "Name 2", "Street 1", "House Number",
-    "Postal Code", "City", "Country/Region Key", "ROR ID", "LEI ID",
+    "Customer",
+    "Block ID",
+    "Name 1",
+    "Name 2",
+    "Street 1",
+    "House Number",
+    "Postal Code",
+    "City",
+    "Country/Region Key",
+    "ROR ID",
+    "LEI ID",
     "Enriched Name",
 ]
 
 _FULL_DEDUP_ROWS = [
-    ["SAP-1", "b1", "University of Stuttgart", "Department of Chemistry",
-     "Pfaffenwaldring", "55", "70569", "Stuttgart", "DE",
-     "https://ror.org/04vnq7t77", None, "University of Stuttgart"],
-    ["SAP-2", "b1", "Universitaet Stuttgart", "Institut fuer Chemie",
-     "Pfaffenwaldring", "55", "70569", "Stuttgart", "DE",
-     "https://ror.org/04vnq7t77", None, "University of Stuttgart"],
-    ["SAP-3", "b1", "Carl Zeiss AG", None,
-     "Pfaffenwaldring", "55", "70569", "Stuttgart", "DE",
-     None, "529900W18LQJJN6SJ336", "Carl Zeiss AG"],
+    [
+        "SAP-1",
+        "b1",
+        "University of Stuttgart",
+        "Department of Chemistry",
+        "Pfaffenwaldring",
+        "55",
+        "70569",
+        "Stuttgart",
+        "DE",
+        "https://ror.org/04vnq7t77",
+        None,
+        "University of Stuttgart",
+    ],
+    [
+        "SAP-2",
+        "b1",
+        "Universitaet Stuttgart",
+        "Institut fuer Chemie",
+        "Pfaffenwaldring",
+        "55",
+        "70569",
+        "Stuttgart",
+        "DE",
+        "https://ror.org/04vnq7t77",
+        None,
+        "University of Stuttgart",
+    ],
+    [
+        "SAP-3",
+        "b1",
+        "Carl Zeiss AG",
+        None,
+        "Pfaffenwaldring",
+        "55",
+        "70569",
+        "Stuttgart",
+        "DE",
+        None,
+        "529900W18LQJJN6SJ336",
+        "Carl Zeiss AG",
+    ],
 ]
 
 # The same three rows as JSON-route payload dicts, keyed by DedupRow field.
 _FULL_DEDUP_JSON = [
-    dict(zip(
-        ["row_id", "block_id", "name1", "name2", "street", "house_no",
-         "postal_code", "city", "country", "ror_id", "lei_id", "enriched_name"],
-        row,
-    ))
+    dict(
+        zip(
+            [
+                "row_id",
+                "block_id",
+                "name1",
+                "name2",
+                "street",
+                "house_no",
+                "postal_code",
+                "city",
+                "country",
+                "ror_id",
+                "lei_id",
+                "enriched_name",
+            ],
+            row,
+        )
+    )
     for row in _FULL_DEDUP_ROWS
 ]
 
@@ -1084,14 +1216,37 @@ class TestDedupFile:
         """Accepts enriched-export headers and appends cluster columns,
         one output row per input row, with row_ids echoed."""
         data = self._xlsx_bytes(
-            ["Customer", "Name 1", "Name 2", "Street 1", "House Number",
-             "Postal Code", "City", "Country/Region Key"],
-            ["SAP-1", "University of Stuttgart", "Department of Chemistry",
-             "Pfaffenwaldring", "55", "70569", "Stuttgart", "DE"],
-            ["SAP-2", "University of Stuttgart", "Department of Chemistry",
-             "Pfaffenwaldring", "55", "70569", "Stuttgart", "DE"],
-            ["SAP-3", "Carl Zeiss", None,
-             "Carl-Zeiss-Straße", "22", "73447", "Oberkochen", "DE"],
+            [
+                "Customer",
+                "Name 1",
+                "Name 2",
+                "Street 1",
+                "House Number",
+                "Postal Code",
+                "City",
+                "Country/Region Key",
+            ],
+            [
+                "SAP-1",
+                "University of Stuttgart",
+                "Department of Chemistry",
+                "Pfaffenwaldring",
+                "55",
+                "70569",
+                "Stuttgart",
+                "DE",
+            ],
+            [
+                "SAP-2",
+                "University of Stuttgart",
+                "Department of Chemistry",
+                "Pfaffenwaldring",
+                "55",
+                "70569",
+                "Stuttgart",
+                "DE",
+            ],
+            ["SAP-3", "Carl Zeiss", None, "Carl-Zeiss-Straße", "22", "73447", "Oberkochen", "DE"],
         )
         resp = await client.post("/api/dedup/file", files=self._upload(data))
         assert resp.status_code == 200
@@ -1114,8 +1269,7 @@ class TestDedupFile:
         routing_i = header.index("Routing")
         cluster_i = header.index("Cluster ID")
         assert {r[cust_i] for r in body} == {"SAP-1", "SAP-2", "SAP-3"}
-        assert all(r[routing_i] in {"cluster", "unique", "manual_review"}
-                   for r in body)
+        assert all(r[routing_i] in {"cluster", "unique", "manual_review"} for r in body)
 
         # The two identical Stuttgart rows share a stable-hash Cluster ID;
         # the unique Carl Zeiss row has none.
@@ -1175,7 +1329,8 @@ class TestDedupFile:
         assert resp.status_code == 200
 
         warnings = [
-            r.getMessage() for r in caplog.records
+            r.getMessage()
+            for r in caplog.records
             if r.levelno == logging.WARNING and "matched no DedupRow field" in r.getMessage()
         ]
         assert len(warnings) == 1, "expected exactly one line listing all headers"
@@ -1213,11 +1368,14 @@ class TestDedupRouteEquivalence:
 
     @pytest.mark.asyncio
     async def test_json_and_file_routes_build_identical_rows(
-        self, client, monkeypatch,
+        self,
+        client,
+        monkeypatch,
     ):
         captured_json = _capture_cluster_rows(monkeypatch)
         resp = await client.post(
-            "/api/dedup/cluster-block", json={"rows": _FULL_DEDUP_JSON},
+            "/api/dedup/cluster-block",
+            json={"rows": _FULL_DEDUP_JSON},
         )
         assert resp.status_code == 200
         json_rows = captured_json["rows"]

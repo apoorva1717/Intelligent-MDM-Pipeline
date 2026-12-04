@@ -26,21 +26,52 @@ FIXTURE = Path(__file__).parent / "fixtures" / "vat" / "VAT_TEST_EXPORT_30.xlsx"
 
 # Rows 2–7: Google DE (2), Siemens (3), Bosch x2 (4, 5), Zalando (6), BASF (7).
 A_ANSWERS = {
-    "99000001": FoundResult("grounded", "FOUND_VERIFIED", value="DE811569869", tier="PROPOSED",
-                            flags=("ATTRIBUTION_MATCH", "CANDIDATE:DE811569869|Google Germany GmbH|google.de|FOUND_VERIFIED")),
-    "99000002": FoundResult("grounded", "FOUND_UNVERIFIED", value="DE129274235", tier="LIKELY",  # fake
-                            flags=("ATTRIBUTION_PARTIAL", "CANDIDATE:a", "CANDIDATE:b")),
-    "99000003": FoundResult("grounded", "FOUND_VERIFIED", value="DE129274235", tier="REVIEW",  # wrong
-                            flags=("ATTRIBUTION_MATCH",)),
+    "99000001": FoundResult(
+        "grounded",
+        "FOUND_VERIFIED",
+        value="DE811569869",
+        tier="PROPOSED",
+        flags=(
+            "ATTRIBUTION_MATCH",
+            "CANDIDATE:DE811569869|Google Germany GmbH|google.de|FOUND_VERIFIED",
+        ),
+    ),
+    "99000002": FoundResult(
+        "grounded",
+        "FOUND_UNVERIFIED",
+        value="DE129274235",
+        tier="LIKELY",  # fake
+        flags=("ATTRIBUTION_PARTIAL", "CANDIDATE:a", "CANDIDATE:b"),
+    ),
+    "99000003": FoundResult(
+        "grounded",
+        "FOUND_VERIFIED",
+        value="DE129274235",
+        tier="REVIEW",  # wrong
+        flags=("ATTRIBUTION_MATCH",),
+    ),
     "99000004": FoundResult("grounded", "NOT_FOUND", flags=("NO_IMPRESSUM_PAGE",)),
-    "99000005": FoundResult("grounded", "FOUND_UNVERIFIED", value="DE149145248", tier="REVIEW",  # bad checksum
-                            flags=("FORMAT_ERROR",)),
+    "99000005": FoundResult(
+        "grounded",
+        "FOUND_UNVERIFIED",
+        value="DE149145248",
+        tier="REVIEW",  # bad checksum
+        flags=("FORMAT_ERROR",),
+    ),
 }
 B_ANSWERS = {
-    "99000001": FoundResult("llm_only", "LLM_GUESS:FORMAT_OK:VALID", value="DE811569869", evidence="high"),
-    "99000002": FoundResult("llm_only", "LLM_GUESS:FORMAT_OK:VALID", value="DE811128135", evidence="high"),
-    "99000003": FoundResult("llm_only", "LLM_GUESS:FORMAT_ERROR:NOT_CHECKED", value="DE811128136", evidence="medium"),
-    "99000004": FoundResult("llm_only", "LLM_GUESS:FORMAT_OK:INVALID", value="DE136695976", evidence="low"),
+    "99000001": FoundResult(
+        "llm_only", "LLM_GUESS:FORMAT_OK:VALID", value="DE811569869", evidence="high"
+    ),
+    "99000002": FoundResult(
+        "llm_only", "LLM_GUESS:FORMAT_OK:VALID", value="DE811128135", evidence="high"
+    ),
+    "99000003": FoundResult(
+        "llm_only", "LLM_GUESS:FORMAT_ERROR:NOT_CHECKED", value="DE811128136", evidence="medium"
+    ),
+    "99000004": FoundResult(
+        "llm_only", "LLM_GUESS:FORMAT_OK:INVALID", value="DE136695976", evidence="low"
+    ),
     "99000005": FoundResult("llm_only", "LLM_GUESS:MISSING:NOT_CHECKED", value=None, evidence=None),
 }
 
@@ -62,17 +93,29 @@ class _Fake:
 
 @pytest_asyncio.fixture
 async def report(tmp_path):
-    settings = replace(get_settings(), vat_web_query_mode="model", vies_backoff_seconds=0.0, vies_min_interval_ms=0,
-                       vies_requester_vat="", cache_frozen=False)
+    settings = replace(
+        get_settings(),
+        vat_web_query_mode="model",
+        vies_backoff_seconds=0.0,
+        vies_min_interval_ms=0,
+        vies_requester_vat="",
+        cache_frozen=False,
+    )
     engines = {"grounded": _Fake("grounded", A_ANSWERS), "llm_only": _Fake("llm_only", B_ANSWERS)}
 
     def make_client():
-        return VIESClient(settings, cache=EvidenceCache(tmp_path),
-                          transport=ViesStub(vies_mock.echo_valid_undisclosed).transport)
+        return VIESClient(
+            settings,
+            cache=EvidenceCache(tmp_path),
+            transport=ViesStub(vies_mock.echo_valid_undisclosed).transport,
+        )
 
     wb = load_workbook(FIXTURE)
     result = await compare_tool.compare(
-        wb, settings, rows=set(range(2, 8)), make_client=make_client,
+        wb,
+        settings,
+        rows=set(range(2, 8)),
+        make_client=make_client,
         make_engine=lambda mode, s, c: engines[mode],
     )
     return wb, result, engines
@@ -85,10 +128,24 @@ class TestClassification:
         rows = {e["sheet_row"]: e for e in result["rows"]}
         a = {r: rows[r]["grounded"]["outcome"] for r in rows}
         b = {r: rows[r]["llm_only"]["outcome"] for r in rows}
-        assert a == {2: "CORRECT", 3: "WRONG_VIES_VALID", 4: "WRONG_VIES_VALID", 5: "WRONG_VIES_VALID",
-                     6: "NULL", 7: "WRONG_FORMAT", 20: "NO_TRUTH"}
-        assert b == {2: "CORRECT", 3: "WRONG_VIES_VALID", 4: "WRONG_FORMAT", 5: "WRONG_FORMAT",
-                     6: "WRONG_PLAUSIBLE", 7: "NULL", 20: "NO_TRUTH"}
+        assert a == {
+            2: "CORRECT",
+            3: "WRONG_VIES_VALID",
+            4: "WRONG_VIES_VALID",
+            5: "WRONG_VIES_VALID",
+            6: "NULL",
+            7: "WRONG_FORMAT",
+            20: "NO_TRUTH",
+        }
+        assert b == {
+            2: "CORRECT",
+            3: "WRONG_VIES_VALID",
+            4: "WRONG_FORMAT",
+            5: "WRONG_FORMAT",
+            6: "WRONG_PLAUSIBLE",
+            7: "NULL",
+            20: "NO_TRUTH",
+        }
 
     @pytest.mark.asyncio
     async def test_mode_a_attribution_and_candidates(self, report):
@@ -113,16 +170,29 @@ class TestTotals:
         assert a["customers"] == b["customers"] == 5
         assert (a["CORRECT"], a["WRONG_VIES_VALID"], a["WRONG_FORMAT"], a["NULL"]) == (1, 2, 1, 1)
         assert (a["verified"], a["verified_but_wrong"]) == (2, 1)
-        assert (b["CORRECT"], b["WRONG_VIES_VALID"], b["WRONG_PLAUSIBLE"], b["WRONG_FORMAT"], b["NULL"]) == (
-            1, 1, 1, 1, 1)
+        assert (
+            b["CORRECT"],
+            b["WRONG_VIES_VALID"],
+            b["WRONG_PLAUSIBLE"],
+            b["WRONG_FORMAT"],
+            b["NULL"],
+        ) == (1, 1, 1, 1, 1)
         assert b["wrong_passes_format"] == 2
 
     @pytest.mark.asyncio
     async def test_correctness_by_confidence(self, report):
         _, result, _ = report
         c = result["confidence"]
-        assert (c["high"]["customers"], c["high"]["CORRECT"], c["high"]["WRONG_VIES_VALID"]) == (2, 1, 1)
-        assert (c["medium"]["WRONG_FORMAT"], c["low"]["WRONG_PLAUSIBLE"], c["null"]["NULL"]) == (1, 1, 1)
+        assert (c["high"]["customers"], c["high"]["CORRECT"], c["high"]["WRONG_VIES_VALID"]) == (
+            2,
+            1,
+            1,
+        )
+        assert (c["medium"]["WRONG_FORMAT"], c["low"]["WRONG_PLAUSIBLE"], c["null"]["NULL"]) == (
+            1,
+            1,
+            1,
+        )
 
 
 class TestWorkbook:
@@ -132,12 +202,21 @@ class TestWorkbook:
         assert {"Comparison", "Cost", "Mode A rows", "Mode B rows"} <= set(wb.sheetnames)
         original = load_workbook(FIXTURE)["Data"]
         assert [r for r in wb["Data"].iter_rows(values_only=True)] == [
-            r for r in original.iter_rows(values_only=True)]
+            r for r in original.iter_rows(values_only=True)
+        ]
         text = [c for r in wb["Comparison"].iter_rows(values_only=True) for c in r if c]
         assert any("EXPERIMENT" in str(c) for c in text)
         assert any("not an independent measure" in str(c) for c in text)
-        header = next(r for r in wb["Comparison"].iter_rows(values_only=True) if r[0] == "Sheet row")
-        for col in ("A attribution", "A candidates read", "B confidence", "B check digit ok", "B correct?"):
+        header = next(
+            r for r in wb["Comparison"].iter_rows(values_only=True) if r[0] == "Sheet row"
+        )
+        for col in (
+            "A attribution",
+            "A candidates read",
+            "B confidence",
+            "B check digit ok",
+            "B correct?",
+        ):
             assert col in header
 
     def test_parse_rows(self):
@@ -146,17 +225,32 @@ class TestWorkbook:
 
 
 class TestProposals:
-    @pytest.mark.parametrize("status,flags,expected", [
-        ("FOUND_VERIFIED", "ATTRIBUTION_MATCH", True),
-        ("FOUND_UNVERIFIED:VIES_SERVICE_UNAVAILABLE", "ATTRIBUTION_QUALIFIER; VIES:MS_UNAVAILABLE", True),
-        ("FOUND_UNVERIFIED", "ATTRIBUTION_MISMATCH; CANDIDATE:x|y|z|FOUND_UNVERIFIED:ATTRIBUTION_MISMATCH", False),
-        ("FOUND_UNVERIFIED", "ATTRIBUTION_PARTIAL", False),
-        ("FOUND_UNVERIFIED", "DIRECTORY_DOMAIN; ATTRIBUTION_MATCH", False),  # a gate after attribution failed
-        ("FOUND_VERIFIED", "CANDIDATE:x|y|z|FOUND_VERIFIED", False),  # no verdict of its own
-        ("NOT_FOUND", "NO_IMPRESSUM_PAGE", False),
-        ("LOOKUP_INCOMPLETE", "PAGE_UNAVAILABLE:403", False),
-        (None, None, False),
-    ])
+    @pytest.mark.parametrize(
+        "status,flags,expected",
+        [
+            ("FOUND_VERIFIED", "ATTRIBUTION_MATCH", True),
+            (
+                "FOUND_UNVERIFIED:VIES_SERVICE_UNAVAILABLE",
+                "ATTRIBUTION_QUALIFIER; VIES:MS_UNAVAILABLE",
+                True,
+            ),
+            (
+                "FOUND_UNVERIFIED",
+                "ATTRIBUTION_MISMATCH; CANDIDATE:x|y|z|FOUND_UNVERIFIED:ATTRIBUTION_MISMATCH",
+                False,
+            ),
+            ("FOUND_UNVERIFIED", "ATTRIBUTION_PARTIAL", False),
+            (
+                "FOUND_UNVERIFIED",
+                "DIRECTORY_DOMAIN; ATTRIBUTION_MATCH",
+                False,
+            ),  # a gate after attribution failed
+            ("FOUND_VERIFIED", "CANDIDATE:x|y|z|FOUND_VERIFIED", False),  # no verdict of its own
+            ("NOT_FOUND", "NO_IMPRESSUM_PAGE", False),
+            ("LOOKUP_INCOMPLETE", "PAGE_UNAVAILABLE:403", False),
+            (None, None, False),
+        ],
+    )
     def test_is_proposal(self, status, flags, expected):
         assert compare_tool.is_proposal(status, flags) is expected
 
@@ -165,7 +259,12 @@ class TestProposals:
         _, result, _ = report
         a = result["totals"]["grounded"]
         # 99000001 verified MATCH, right; 99000003 verified MATCH, wrong; the rest no proposal.
-        assert (a["proposed"], a["proposed_correct"], a["proposed_wrong"], a["no_proposal"]) == (2, 1, 1, 3)
+        assert (a["proposed"], a["proposed_correct"], a["proposed_wrong"], a["no_proposal"]) == (
+            2,
+            1,
+            1,
+            3,
+        )
         assert (a["precision"], a["recall"]) == (0.5, 0.2)
         assert (a["any_value"], a["CORRECT"]) == (4, 1)  # old metric, kept
 
@@ -173,8 +272,12 @@ class TestProposals:
     async def test_sheet_has_proposal_block(self, report):
         wb, _, _ = report
         labels = [r[0] for r in wb["Comparison"].iter_rows(values_only=True) if r and r[0]]
-        for label in ("Proposed", "No proposal", "Precision (Correct / Proposed)",
-                      "Old metric: any value returned (gate passed or not)"):
+        for label in (
+            "Proposed",
+            "No proposal",
+            "Precision (Correct / Proposed)",
+            "Old metric: any value returned (gate passed or not)",
+        ):
             assert label in labels
 
 
@@ -186,21 +289,96 @@ class TestScoreExisting:
         wb = Workbook()
         ws = wb.active
         ws.title = "Data"
-        ws.append(["Customer", "Name", "Country/Region Key", "City", "VAT Actual", "VAT Registration No.",
-                   "VAT_Lookup_Mode", "VAT_Found_Value", "VAT_Found_Status", "VAT_Found_Flags",
-                   "VAT_Found_Evidence", "VAT_Grounded_Value", "VAT_Grounded_Status", "VAT_Grounded_Flags"])
-        ws.append(["1", "Google Germany GmbH", "DE", "HAMBURG", "DE 811569869", None, "LLM_ONLY",
-                   "DE811569869", "LLM_GUESS:FORMAT_OK:VALID", None, "high",
-                   "DE811569869", "FOUND_UNVERIFIED:VIES_SERVICE_UNAVAILABLE", "ATTRIBUTION_MATCH"])
-        ws.append(["2", "ACL GmbH", "DE", "ROTTENBURG", "DE210202605", None, "LLM_ONLY",
-                   None, "LLM_GUESS:MISSING:NOT_CHECKED", None, None,
-                   "DE191570067", "FOUND_UNVERIFIED:VIES_SERVICE_UNAVAILABLE", "ATTRIBUTION_MATCH"])
-        ws.append(["3", "Siemens AG", "DE", "MUENCHEN", "DE129274202", None, "LLM_ONLY",
-                   None, "LLM_GUESS:MISSING:NOT_CHECKED", None, None,
-                   "DE811569869", "FOUND_UNVERIFIED", "ATTRIBUTION_MISMATCH"])
-        ws.append(["4", "Nobody GmbH", "DE", "BERLIN", None, None, "LLM_ONLY",
-                   None, "LLM_GUESS:MISSING:NOT_CHECKED", None, None,
-                   None, "LOOKUP_INCOMPLETE", "PAGE_UNAVAILABLE:403"])
+        ws.append(
+            [
+                "Customer",
+                "Name",
+                "Country/Region Key",
+                "City",
+                "VAT Actual",
+                "VAT Registration No.",
+                "VAT_Lookup_Mode",
+                "VAT_Found_Value",
+                "VAT_Found_Status",
+                "VAT_Found_Flags",
+                "VAT_Found_Evidence",
+                "VAT_Grounded_Value",
+                "VAT_Grounded_Status",
+                "VAT_Grounded_Flags",
+            ]
+        )
+        ws.append(
+            [
+                "1",
+                "Google Germany GmbH",
+                "DE",
+                "HAMBURG",
+                "DE 811569869",
+                None,
+                "LLM_ONLY",
+                "DE811569869",
+                "LLM_GUESS:FORMAT_OK:VALID",
+                None,
+                "high",
+                "DE811569869",
+                "FOUND_UNVERIFIED:VIES_SERVICE_UNAVAILABLE",
+                "ATTRIBUTION_MATCH",
+            ]
+        )
+        ws.append(
+            [
+                "2",
+                "ACL GmbH",
+                "DE",
+                "ROTTENBURG",
+                "DE210202605",
+                None,
+                "LLM_ONLY",
+                None,
+                "LLM_GUESS:MISSING:NOT_CHECKED",
+                None,
+                None,
+                "DE191570067",
+                "FOUND_UNVERIFIED:VIES_SERVICE_UNAVAILABLE",
+                "ATTRIBUTION_MATCH",
+            ]
+        )
+        ws.append(
+            [
+                "3",
+                "Siemens AG",
+                "DE",
+                "MUENCHEN",
+                "DE129274202",
+                None,
+                "LLM_ONLY",
+                None,
+                "LLM_GUESS:MISSING:NOT_CHECKED",
+                None,
+                None,
+                "DE811569869",
+                "FOUND_UNVERIFIED",
+                "ATTRIBUTION_MISMATCH",
+            ]
+        )
+        ws.append(
+            [
+                "4",
+                "Nobody GmbH",
+                "DE",
+                "BERLIN",
+                None,
+                None,
+                "LLM_ONLY",
+                None,
+                "LLM_GUESS:MISSING:NOT_CHECKED",
+                None,
+                None,
+                None,
+                "LOOKUP_INCOMPLETE",
+                "PAGE_UNAVAILABLE:403",
+            ]
+        )
         return wb
 
     @pytest.mark.asyncio
@@ -209,7 +387,12 @@ class TestScoreExisting:
         result = await compare_tool.score_results(wb)
         a, b = result["totals"]["grounded"], result["totals"]["llm_only"]
         assert a["customers"] == 3  # customer 4 has no SAP VAT ID
-        assert (a["proposed"], a["proposed_correct"], a["proposed_wrong"], a["no_proposal"]) == (2, 1, 1, 1)
+        assert (a["proposed"], a["proposed_correct"], a["proposed_wrong"], a["no_proposal"]) == (
+            2,
+            1,
+            1,
+            1,
+        )
         assert (a["any_value"], a["CORRECT"]) == (3, 1)
         assert (b["CORRECT"], b["NULL"]) == (1, 2)
         assert result["costs"]["scored"]["vies_checks"] == 0
@@ -228,11 +411,28 @@ class TestTiers:
         tiers = result["totals"]["grounded"]["tiers"]
         # Customers with truth: 99000001 PROPOSED right, 99000002 LIKELY wrong,
         # 99000003 REVIEW wrong, 99000004 none, 99000005 REVIEW wrong.
-        assert tiers["PROPOSED"] == {"n": 1, "correct": 1, "wrong": 0, "precision": 1.0, "recall": 0.2}
-        assert tiers["LIKELY"] == {"n": 1, "correct": 0, "wrong": 1, "precision": 0.0, "recall": 0.0}
+        assert tiers["PROPOSED"] == {
+            "n": 1,
+            "correct": 1,
+            "wrong": 0,
+            "precision": 1.0,
+            "recall": 0.2,
+        }
+        assert tiers["LIKELY"] == {
+            "n": 1,
+            "correct": 0,
+            "wrong": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+        }
         assert (tiers["REVIEW"]["n"], tiers["REVIEW"]["correct"]) == (2, 0)
-        assert tiers["PROPOSED + LIKELY"] == {"n": 2, "correct": 1, "wrong": 1, "precision": 0.5,
-                                              "recall": 0.2}
+        assert tiers["PROPOSED + LIKELY"] == {
+            "n": 2,
+            "correct": 1,
+            "wrong": 1,
+            "precision": 0.5,
+            "recall": 0.2,
+        }
 
     @pytest.mark.asyncio
     async def test_files_without_tiers_have_no_tier_block(self):
@@ -247,7 +447,11 @@ class TestTiers:
         for row, tier in zip(range(2, 6), ("PROPOSED", "REVIEW", "REVIEW", None)):
             ws.cell(row, ws.max_column, tier)
         tiers = (await compare_tool.score_results(wb))["totals"]["grounded"]["tiers"]
-        assert (tiers["PROPOSED"]["n"], tiers["PROPOSED"]["correct"], tiers["REVIEW"]["n"]) == (1, 1, 2)
+        assert (tiers["PROPOSED"]["n"], tiers["PROPOSED"]["correct"], tiers["REVIEW"]["n"]) == (
+            1,
+            1,
+            2,
+        )
 
 
 class TestLlmWeb:
@@ -262,8 +466,10 @@ class TestLlmWeb:
         ws.cell(1, ws.max_column + 1, "VAT_Found_Tier")
         found_tier = ws.max_column
         ws.cell(1, found_tier + 1, "VAT_Grounded_Tier")
-        for row, (w, g) in zip(range(2, 6), (("PROPOSED", "PROPOSED"), (None, "REVIEW"),
-                                            (None, "REVIEW"), (None, None))):
+        for row, (w, g) in zip(
+            range(2, 6),
+            (("PROPOSED", "PROPOSED"), (None, "REVIEW"), (None, "REVIEW"), (None, None)),
+        ):
             ws.cell(row, found_tier, w)
             ws.cell(row, found_tier + 1, g)
         # Mode W's row 2 is a verified, attributed proposal of the right number.
@@ -275,5 +481,7 @@ class TestLlmWeb:
         assert (w["tiers"]["PROPOSED"]["n"], w["tiers"]["PROPOSED"]["correct"]) == (1, 1)
         assert w["proposed"] == 1 and result["confidence"] == {}
         assert "Mode W rows" in wb.sheetnames
-        header_row = next(r for r in wb["Comparison"].iter_rows(values_only=True) if r[0] == "Sheet row")
+        header_row = next(
+            r for r in wb["Comparison"].iter_rows(values_only=True) if r[0] == "Sheet row"
+        )
         assert "W tier" in header_row and "A tier" in header_row

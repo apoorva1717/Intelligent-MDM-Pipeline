@@ -40,7 +40,8 @@ def tier2a_calls(monkeypatch):
 async def _enrich(test_settings, mock_clients, record):
     orchestrator = Orchestrator(test_settings, mock_clients=mock_clients)
     response = await orchestrator.enrich_batch(
-        [record], EnrichmentOptions(max_concurrency=1),
+        [record],
+        EnrichmentOptions(max_concurrency=1),
     )
     return response.results[0]
 
@@ -48,23 +49,47 @@ async def _enrich(test_settings, mock_clients, record):
 class TestTier2AContactLookup:
     @pytest.mark.asyncio
     async def test_non_academic_research_institution_skips_lookup(
-        self, test_settings, mock_clients, tier2a_calls,
+        self,
+        test_settings,
+        mock_clients,
+        tier2a_calls,
     ):
-        result = await _enrich(test_settings, mock_clients, EnrichmentRecord(
-            record_id="T2A_AGENCY", name1=NASA, name2=None,
-            contact="Jane Smith", city="Washington", state="DC", country="US",
-        ))
+        result = await _enrich(
+            test_settings,
+            mock_clients,
+            EnrichmentRecord(
+                record_id="T2A_AGENCY",
+                name1=NASA,
+                name2=None,
+                contact="Jane Smith",
+                city="Washington",
+                state="DC",
+                country="US",
+            ),
+        )
         assert result.record_type == "research_institution"
         assert tier2a_calls == []
 
     @pytest.mark.asyncio
     async def test_university_runs_lookup(
-        self, test_settings, mock_clients, tier2a_calls,
+        self,
+        test_settings,
+        mock_clients,
+        tier2a_calls,
     ):
-        await _enrich(test_settings, mock_clients, EnrichmentRecord(
-            record_id="T2A_UNI", name1="Stanford University", name2=None,
-            contact="Jane Smith", city="Stanford", state="CA", country="US",
-        ))
+        await _enrich(
+            test_settings,
+            mock_clients,
+            EnrichmentRecord(
+                record_id="T2A_UNI",
+                name1="Stanford University",
+                name2=None,
+                contact="Jane Smith",
+                city="Stanford",
+                state="CA",
+                country="US",
+            ),
+        )
         assert len(tier2a_calls) == 1
 
 
@@ -81,33 +106,59 @@ class TestPersonAffiliationDepartment:
                     department="Department of Chemistry",
                     confidence="high",
                 )
+
             monkeypatch.setattr(orch_mod, "run_person_affiliation", _fake)
+
         return _set
 
     @pytest.mark.asyncio
     async def test_non_academic_institution_gets_no_department(
-        self, test_settings, mock_clients, tier2a_calls, affiliation,
+        self,
+        test_settings,
+        mock_clients,
+        tier2a_calls,
+        affiliation,
     ):
         """The institution is still written — only the department is not
         looked for, and the proposed one is not written."""
         affiliation(NASA)
-        result = await _enrich(test_settings, mock_clients, EnrichmentRecord(
-            record_id="PA_AGENCY", name1="Dr. Jane Smith", name2=None,
-            city="Washington", state="DC", country="US",
-        ))
+        result = await _enrich(
+            test_settings,
+            mock_clients,
+            EnrichmentRecord(
+                record_id="PA_AGENCY",
+                name1="Dr. Jane Smith",
+                name2=None,
+                city="Washington",
+                state="DC",
+                country="US",
+            ),
+        )
         assert result.name1_enriched == NASA
         assert result.name2_enriched is None
         assert tier2a_calls == []
 
     @pytest.mark.asyncio
     async def test_university_gets_department(
-        self, test_settings, mock_clients, tier2a_calls, affiliation,
+        self,
+        test_settings,
+        mock_clients,
+        tier2a_calls,
+        affiliation,
     ):
         affiliation("Stanford University")
-        result = await _enrich(test_settings, mock_clients, EnrichmentRecord(
-            record_id="PA_UNI", name1="Dr. Jane Smith", name2=None,
-            city="Stanford", state="CA", country="US",
-        ))
+        result = await _enrich(
+            test_settings,
+            mock_clients,
+            EnrichmentRecord(
+                record_id="PA_UNI",
+                name1="Dr. Jane Smith",
+                name2=None,
+                city="Stanford",
+                state="CA",
+                country="US",
+            ),
+        )
         assert result.name1_enriched == "Stanford University"
         assert len(tier2a_calls) == 1
         # Tier 2A (the spy) found nothing, so the proposed department stands.

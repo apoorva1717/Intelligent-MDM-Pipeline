@@ -84,28 +84,45 @@ class _CaptureHandler(logging.Handler):
 def _build_search_client(settings: Settings):
     if settings.serpapi_key.strip():
         from search.serpapi_client import SerpAPIClient
+
         return SerpAPIClient(settings.serpapi_key)
     from search.duckduckgo_client import DuckDuckGoClient
+
     return DuckDuckGoClient()
 
 
 async def _resolve_one(
-    name1: str, country: str, record_type: str,
-    settings: Settings, search_client, llm_client,
+    name1: str,
+    country: str,
+    record_type: str,
+    settings: Settings,
+    search_client,
+    llm_client,
 ) -> None:
     """Run Path B then (if needed) Path C for a single name, with a fresh cache."""
     cache = BatchCache()  # unshared → every query hits the wire
     rid = name1
     serp_res = await resolve_website_via_serp(
-        record_id=rid, name1=name1, city=None, state=None, country=country,
-        record_type=record_type, search_client=search_client, cache=cache,
+        record_id=rid,
+        name1=name1,
+        city=None,
+        state=None,
+        country=country,
+        record_type=record_type,
+        search_client=search_client,
+        cache=cache,
         trace=settings.website_trace,
     )
     if serp_res.url:
         return
     await infer_website_via_llm(
-        record_id=rid, name1=name1, city=None, state=None, country=country,
-        llm_client=llm_client, trace=settings.website_trace,
+        record_id=rid,
+        name1=name1,
+        city=None,
+        state=None,
+        country=country,
+        llm_client=llm_client,
+        trace=settings.website_trace,
     )
 
 
@@ -122,8 +139,10 @@ def _print_table(records: list[dict]) -> None:
         if b.get("error"):
             print(f"  ERROR           : {b['error']}")
         print("  " + "-" * 96)
-        print(f"  {'#':<2} {'rejected_by':<12} {'rank':<4} {'chosen':<6} "
-              f"{'matched(token@where)':<26} host")
+        print(
+            f"  {'#':<2} {'rejected_by':<12} {'rank':<4} {'chosen':<6} "
+            f"{'matched(token@where)':<26} host"
+        )
         print("  " + "-" * 96)
         for c in b["candidates"]:
             match = ""
@@ -134,27 +153,34 @@ def _print_table(records: list[dict]) -> None:
             rej = c["rejected_by"] or ("CHOSEN" if c["chosen"] else "-")
             rank = "" if c["rank"] is None else str(c["rank"])
             chosen = "yes" if c["chosen"] else ""
-            print(f"  {c['position']:<2} {rej:<12} {rank:<4} {chosen:<6} "
-                  f"{match:<26} {c['host']}")
+            print(f"  {c['position']:<2} {rej:<12} {rank:<4} {chosen:<6} {match:<26} {c['host']}")
             print(f"       url: {c['url']}")
         print("  " + "-" * 96)
-        print(f"  OUTCOME: chosen_url={b['chosen_url']!r} confidence={b['confidence']!r} "
-              f"flagged={b['flagged']} fell_through_to_path_c={b['fell_through_to_path_c']}")
+        print(
+            f"  OUTCOME: chosen_url={b['chosen_url']!r} confidence={b['confidence']!r} "
+            f"flagged={b['flagged']} fell_through_to_path_c={b['fell_through_to_path_c']}"
+        )
         c = by_c.get(rid)
         if c:
-            print(f"  PATH C : raw_response={c.get('raw_response')!r} "
-                  f"sentinel={c.get('treated_as_sentinel')} "
-                  f"url_shape_ok={c.get('url_shape_ok')} "
-                  f"final_value={c.get('final_value')!r}"
-                  + (f" llm_error={c.get('llm_error')!r}" if c.get('llm_error') else ""))
+            print(
+                f"  PATH C : raw_response={c.get('raw_response')!r} "
+                f"sentinel={c.get('treated_as_sentinel')} "
+                f"url_shape_ok={c.get('url_shape_ok')} "
+                f"final_value={c.get('final_value')!r}"
+                + (f" llm_error={c.get('llm_error')!r}" if c.get("llm_error") else "")
+            )
 
 
 async def _main() -> None:
     ap = argparse.ArgumentParser(description="Trace website resolution (diagnostic only).")
     ap.add_argument("--record", help="Run a single ad-hoc name instead of the default set.")
     ap.add_argument("--country", default="US", help="Country code for --record (default US).")
-    ap.add_argument("--type", default="company", dest="record_type",
-                    help="record_type for --record (default company).")
+    ap.add_argument(
+        "--type",
+        default="company",
+        dest="record_type",
+        help="record_type for --record (default company).",
+    )
     args = ap.parse_args()
 
     settings = Settings()
@@ -182,8 +208,7 @@ async def _main() -> None:
 
     try:
         for name1, country, rtype in work:
-            await _resolve_one(name1, country, rtype, settings,
-                               search_client, llm_client)
+            await _resolve_one(name1, country, rtype, settings, search_client, llm_client)
     finally:
         aclose = getattr(llm_client, "aclose", None)
         if aclose:

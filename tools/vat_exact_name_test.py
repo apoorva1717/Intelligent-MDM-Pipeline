@@ -42,10 +42,30 @@ INPUT = _ROOT / "data" / "VAT" / "DE_VAT_FINAL_einvoicing_ALL_review_ready_v2.xl
 OUT = _ROOT / "data" / "VAT" / "DE_VAT_EXACT_NAME_test.xlsx"
 SAMPLE = 20
 NAME_FIELDS = ("Name", "Name 2", "Name 3", "Name 4")
-COLUMNS = ["Sheet", "Customer", *NAME_FIELDS, "Street", "House Number", "Postal Code", "City", "Search name",
-           "Exact query", "New decision", "New number", "New found name", "New Name_Check", "New Address_Check",
-           "New Issue_Flags", "New Not_Found_Reason", "New source URL", "New evidence", "New why", "Cost USD",
-           "Your verdict (right / wrong / unsure)", "Your note"]
+COLUMNS = [
+    "Sheet",
+    "Customer",
+    *NAME_FIELDS,
+    "Street",
+    "House Number",
+    "Postal Code",
+    "City",
+    "Search name",
+    "Exact query",
+    "New decision",
+    "New number",
+    "New found name",
+    "New Name_Check",
+    "New Address_Check",
+    "New Issue_Flags",
+    "New Not_Found_Reason",
+    "New source URL",
+    "New evidence",
+    "New why",
+    "Cost USD",
+    "Your verdict (right / wrong / unsure)",
+    "Your note",
+]
 
 
 def eligible() -> list[dict[str, Any]]:
@@ -62,21 +82,29 @@ def eligible() -> list[dict[str, Any]]:
         headers = list(next(it))
         for r in it:
             d = dict(zip(headers, r), _sheet=ws.title)
-            if d.get("Not_Found_Reason") == "NO_WEBSITE_FOUND" \
-                    and legal_form_of(" ".join(str(d.get(k) or "") for k in NAME_FIELDS)):
+            if d.get("Not_Found_Reason") == "NO_WEBSITE_FOUND" and legal_form_of(
+                " ".join(str(d.get(k) or "") for k in NAME_FIELDS)
+            ):
                 out.append(d)
     wb.close()
     return out
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("mode", choices=("count", "test"))
-    ap.add_argument("--budget", type=float, default=0.0, help="Cost cap in USD (VAT_WEB_BUDGET_USD).")
+    ap.add_argument(
+        "--budget", type=float, default=0.0, help="Cost cap in USD (VAT_WEB_BUDGET_USD)."
+    )
     ap.add_argument("--cache-dir", default=r"C:\vatc\exact")
     ap.add_argument("--seed", type=int, default=20261113)
-    ap.add_argument("--extended-probes", action="store_true",
-                    help="Also VAT_WEB_EXTENDED_PROBES; output DE_VAT_EXACT_NAME_probes_test.xlsx.")
+    ap.add_argument(
+        "--extended-probes",
+        action="store_true",
+        help="Also VAT_WEB_EXTENDED_PROBES; output DE_VAT_EXACT_NAME_probes_test.xlsx.",
+    )
     args = ap.parse_args()
     global OUT
     if args.extended_probes:
@@ -103,12 +131,19 @@ def main() -> int:
 
     sample = random.Random(args.seed).sample(rows, min(SAMPLE, len(rows)))
     inputs = lookup_inputs(sample)
-    settings = replace(get_settings(), vat_web_budget_usd=args.budget, vat_vies_in_lookup=False,
-                       vat_web_query_mode="hybrid", vat_exact_name_search=True,
-                       vat_web_extended_probes=args.extended_probes)
+    settings = replace(
+        get_settings(),
+        vat_web_budget_usd=args.budget,
+        vat_vies_in_lookup=False,
+        vat_web_query_mode="hybrid",
+        vat_exact_name_search=True,
+        vat_web_extended_probes=args.extended_probes,
+    )
     engine = WebSearchLookup(settings, VIESClient(settings))
     started = datetime.now(timezone.utc).astimezone()
-    print(f"Ledger before: {costs.ledger_total():.4f} USD. Running {len(inputs)} rows, cap {args.budget} USD ...")
+    print(
+        f"Ledger before: {costs.ledger_total():.4f} USD. Running {len(inputs)} rows, cap {args.budget} USD ..."
+    )
 
     async def run():
         try:
@@ -117,13 +152,32 @@ def main() -> int:
             await engine.aclose()
 
     results = asyncio.run(run())
-    results = [reject_invalid_number(r, inp.country) if r is not None else r for r, inp in zip(results, inputs)]
+    results = [
+        reject_invalid_number(r, inp.country) if r is not None else r
+        for r, inp in zip(results, inputs)
+    ]
     run_c = costs.run_costs(engine.usage_log, engine.meter.table, engine.meter.overrides)
-    costs.append_ledger(costs.ledger_row(run_c, run_id=f"{started:%Y%m%dT%H%M%S}_exact_test",
-                                         timestamp=started.isoformat(timespec="seconds"), step="EXACT test",
-                                         input_file=INPUT.name, engine="llm_web/hybrid"))
-    (_ROOT / "logs" / ("vat_exact_probes_test_usage.json" if args.extended_probes else "vat_exact_test_usage.json")).write_text(
-        json.dumps(engine.usage_log, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    costs.append_ledger(
+        costs.ledger_row(
+            run_c,
+            run_id=f"{started:%Y%m%dT%H%M%S}_exact_test",
+            timestamp=started.isoformat(timespec="seconds"),
+            step="EXACT test",
+            input_file=INPUT.name,
+            engine="llm_web/hybrid",
+        )
+    )
+    (
+        _ROOT
+        / "logs"
+        / (
+            "vat_exact_probes_test_usage.json"
+            if args.extended_probes
+            else "vat_exact_test_usage.json"
+        )
+    ).write_text(
+        json.dumps(engine.usage_log, indent=1, ensure_ascii=False, default=str), encoding="utf-8"
+    )
     print(f"Ledger after: {costs.ledger_total():.4f} USD (this run {run_c['New_Spend_USD']:.4f})")
 
     wb = Workbook()
@@ -135,12 +189,32 @@ def main() -> int:
         plan = prepare([row.get(k) for k in NAME_FIELDS])
         cols = new_columns(res, inp, row) if res is not None else {}
         got[cols.get("VAT_Decision") or "no result"] += 1
-        ws.append([row["_sheet"], row.get("Customer"), *[row.get(k) for k in NAME_FIELDS], row.get("Street"),
-                   row.get("House Number"), row.get("Postal Code"), row.get("City"), plan.search_name,
-                   exact_name_query(plan), cols.get("VAT_Decision"), cols.get("VAT_Proposed"),
-                   cols.get("Found_Name"), cols.get("Name_Check"), cols.get("Address_Check"),
-                   cols.get("Issue_Flags"), cols.get("Not_Found_Reason"), cols.get("VAT_Found_Source_URL"),
-                   cols.get("VAT_Found_Evidence"), cols.get("VAT_Why"), cols.get("VAT_Found_Total_USD"), None, None])
+        ws.append(
+            [
+                row["_sheet"],
+                row.get("Customer"),
+                *[row.get(k) for k in NAME_FIELDS],
+                row.get("Street"),
+                row.get("House Number"),
+                row.get("Postal Code"),
+                row.get("City"),
+                plan.search_name,
+                exact_name_query(plan),
+                cols.get("VAT_Decision"),
+                cols.get("VAT_Proposed"),
+                cols.get("Found_Name"),
+                cols.get("Name_Check"),
+                cols.get("Address_Check"),
+                cols.get("Issue_Flags"),
+                cols.get("Not_Found_Reason"),
+                cols.get("VAT_Found_Source_URL"),
+                cols.get("VAT_Found_Evidence"),
+                cols.get("VAT_Why"),
+                cols.get("VAT_Found_Total_USD"),
+                None,
+                None,
+            ]
+        )
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     wb.save(OUT)

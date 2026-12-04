@@ -22,9 +22,16 @@ from enrichment.preprocess import _extract_addresses, preprocess_record
 
 def test_ucla_row_leaves_no_floor_in_name2():
     res = preprocess_record(
-        "Univ of Calif Los Angeles -", "10920 Wilshire Blvd, 5th Fl", None,
-        None, None, "10920 WILSHIRE BLVD, 5TH", None, None,
-        city="Los Angeles", region="CA",
+        "Univ of Calif Los Angeles -",
+        "10920 Wilshire Blvd, 5th Fl",
+        None,
+        None,
+        None,
+        "10920 WILSHIRE BLVD, 5TH",
+        None,
+        None,
+        city="Los Angeles",
+        region="CA",
     )
     assert res.name2 is None
     streets = [res.street2, res.street3, res.street4, res.street5]
@@ -32,9 +39,17 @@ def test_ucla_row_leaves_no_floor_in_name2():
     assert "10920 Wilshire Blvd" in streets
 
 
-@pytest.mark.parametrize("value", [
-    "5th Fl", "22nd Floor", "3 Fl", "1st Fl.", "Fl 5", "Fl. 3rd",
-])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "5th Fl",
+        "22nd Floor",
+        "3 Fl",
+        "1st Fl.",
+        "Fl 5",
+        "Fl. 3rd",
+    ],
+)
 def test_floor_forms_are_extracted(value):
     found, rest = _extract_addresses(value)
     assert found and rest == ""
@@ -46,14 +61,17 @@ def test_floor_after_department_is_split_off():
     assert rest == "Dept of Surgery"
 
 
-@pytest.mark.parametrize("value", [
-    "Univ of FL Gainesville",
-    "FL Dept of Health",
-    "Fl Atlantic Univ",
-    "Tampa, FL 33601",
-    "21st Century Fox",
-    "Area 51 Lab",
-])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Univ of FL Gainesville",
+        "FL Dept of Health",
+        "Fl Atlantic Univ",
+        "Tampa, FL 33601",
+        "21st Century Fox",
+        "Area 51 Lab",
+    ],
+)
 def test_florida_and_digit_names_are_not_floors(value):
     found, rest = _extract_addresses(value)
     assert found == []

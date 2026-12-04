@@ -61,16 +61,43 @@ from utils.text_utils import (
 
 # Stopwords excluded from acronym derivation (search_term_1 only).
 _ACRONYM_STOPWORDS = {
-    "of", "for", "the", "and", "in", "on", "at", "to",
-    "a", "an", "de", "du", "des", "la", "le", "les",
+    "of",
+    "for",
+    "the",
+    "and",
+    "in",
+    "on",
+    "at",
+    "to",
+    "a",
+    "an",
+    "de",
+    "du",
+    "des",
+    "la",
+    "le",
+    "les",
     "&",
 }
 
 # Path segments that are too generic to identify a unit.
 _GENERIC_PATH_SEGMENTS = {
-    "about", "people", "faculty", "staff", "directory",
-    "news", "contact", "departments", "dept", "home",
-    "index", "search", "page", "pages", "en", "us",
+    "about",
+    "people",
+    "faculty",
+    "staff",
+    "directory",
+    "news",
+    "contact",
+    "departments",
+    "dept",
+    "home",
+    "index",
+    "search",
+    "page",
+    "pages",
+    "en",
+    "us",
 }
 
 # Acronym in trailing parentheses: "...Computer Science (CSAIL)".
@@ -88,13 +115,23 @@ _WORD_OR_AMP_RE = re.compile(r"&|[A-Za-z][A-Za-z0-9&\-]*")
 # the set used by utils.text_utils.extract_domain so a "registrable
 # domain" produced there can be inverted back to just the name.
 _TWO_PART_TLDS = {
-    "co.uk", "ac.uk", "org.uk",
-    "ac.jp", "co.jp",
-    "com.au", "edu.au", "org.au",
-    "ac.in", "co.in",
-    "com.br", "org.br", "edu.br",
-    "ac.nz", "co.nz",
-    "ac.za", "co.za",
+    "co.uk",
+    "ac.uk",
+    "org.uk",
+    "ac.jp",
+    "co.jp",
+    "com.au",
+    "edu.au",
+    "org.au",
+    "ac.in",
+    "co.in",
+    "com.br",
+    "org.br",
+    "edu.br",
+    "ac.nz",
+    "co.nz",
+    "ac.za",
+    "co.za",
 }
 
 
@@ -116,6 +153,7 @@ def strip_tld(host: str | None) -> str | None:
     if len(parts) >= 2:
         return ".".join(parts[:-1]) or None
     return parts[0] or None
+
 
 # Generic prefixes stripped from name2 to reveal the meaningful core.
 # Matched case-insensitively at the start of the trimmed string and
@@ -278,7 +316,7 @@ def clean_name2_phrase(name2: str | None) -> str | None:
 
     for prefix in _NAME2_PREFIXES:
         if lowered.startswith(prefix + " "):
-            core = core[len(prefix):].strip()
+            core = core[len(prefix) :].strip()
             lowered = core.lower()
             break
         if lowered == prefix:
@@ -298,9 +336,7 @@ def clean_name2_phrase(name2: str | None) -> str | None:
     return _title_case_preserve_acronyms(core)
 
 
-def unit_domain_or_path(
-    source_url: str | None, base_domain: str | None
-) -> str | None:
+def unit_domain_or_path(source_url: str | None, base_domain: str | None) -> str | None:
     """Return a unit-scoped handle from *source_url* if it isn't the
     institution's bare domain.
 
@@ -349,13 +385,29 @@ def unit_domain_or_path(
 
 
 _TERM2_STOPWORDS = {
-    "of", "for", "the", "and", "in", "on", "at", "to",
-    "a", "an", "de", "du", "des", "la", "le", "les", "&",
+    "of",
+    "for",
+    "the",
+    "and",
+    "in",
+    "on",
+    "at",
+    "to",
+    "a",
+    "an",
+    "de",
+    "du",
+    "des",
+    "la",
+    "le",
+    "les",
+    "&",
 }
 
 
 def _dept_domain_to_search_term(
-    dept_domain: str | None, base_domain: str | None,
+    dept_domain: str | None,
+    base_domain: str | None,
 ) -> str | None:
     """Compact search handle derived from a *dept_domain* host.
 
@@ -374,12 +426,13 @@ def _dept_domain_to_search_term(
     # A path-based dept page arrives as a full URL — reduce to the hostname.
     if "://" in host:
         from urllib.parse import urlparse
+
         host = (urlparse(host).hostname or "").lower()
     if not host:
         return None
     for prefix in ("www.", "web."):
         if host.startswith(prefix):
-            host = host[len(prefix):]
+            host = host[len(prefix) :]
     base = (base_domain or "").lower().strip() or None
     if base and host.endswith("." + base):
         stripped = host[: -len("." + base)]
@@ -416,9 +469,30 @@ def _first_two_significant_words(text: str | None) -> str | None:
 # 3) so "Verdox, Inc." → "VERDOX", not "VERDOX INC". Industry words
 # ("Diagnostics", "Biotech") are NOT dropped — "Precision Diagnostics" keeps both.
 _ST1_LEGAL_SUFFIXES = {
-    "inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation",
-    "co", "company", "gmbh", "ag", "plc", "lp", "llp", "pllc", "sa", "srl",
-    "bv", "nv", "se", "pty", "oy", "ab", "as",
+    "inc",
+    "incorporated",
+    "llc",
+    "ltd",
+    "limited",
+    "corp",
+    "corporation",
+    "co",
+    "company",
+    "gmbh",
+    "ag",
+    "plc",
+    "lp",
+    "llp",
+    "pllc",
+    "sa",
+    "srl",
+    "bv",
+    "nv",
+    "se",
+    "pty",
+    "oy",
+    "ab",
+    "as",
 }
 
 
@@ -456,7 +530,7 @@ def _name1_text_handle(name1: str) -> str | None:
             continue
         words.append(tok)
     while words and words[-1] == "&":
-        words.pop()          # a trailing "&" joins nothing
+        words.pop()  # a trailing "&" joins nothing
     if not words:
         return None
     return " ".join(words) or None
@@ -497,27 +571,84 @@ def _truncate_word_boundary(s: str, width: int = 32) -> str:
 
 #: Words naming a building or an activity that happens inside one. Every site
 #: has receiving, stores and a headquarters; none of them says whose site it is.
-_FACILITY_WORDS: frozenset[str] = frozenset({
-    "headquarters", "headquarter", "hq", "plant", "plants", "site", "sites",
-    "works", "facility", "facilities", "campus", "warehouse", "warehousing",
-    "depot", "dock", "docks", "terminal", "interplant", "receiving",
-    "shipping", "stores", "store", "storeroom", "stockroom", "manufacturing",
-    "production", "distribution", "logistics", "maintenance", "assembly",
-    "packaging", "annex", "building", "bldg", "premises", "warehouses",
-})
+_FACILITY_WORDS: frozenset[str] = frozenset(
+    {
+        "headquarters",
+        "headquarter",
+        "hq",
+        "plant",
+        "plants",
+        "site",
+        "sites",
+        "works",
+        "facility",
+        "facilities",
+        "campus",
+        "warehouse",
+        "warehousing",
+        "depot",
+        "dock",
+        "docks",
+        "terminal",
+        "interplant",
+        "receiving",
+        "shipping",
+        "stores",
+        "store",
+        "storeroom",
+        "stockroom",
+        "manufacturing",
+        "production",
+        "distribution",
+        "logistics",
+        "maintenance",
+        "assembly",
+        "packaging",
+        "annex",
+        "building",
+        "bldg",
+        "premises",
+        "warehouses",
+    }
+)
 
 #: Corporate scaffolding and scope qualifiers. "Solutions", "Operations" and
 #: "Corporate" attach to any company at all, so they cannot pick one out.
 #: "Service"/"Services" is deliberately NOT here — it is half of real unit
 #: names ("Food Service"), and an admin service desk is already caught earlier
 #: by `is_admin_unit`.
-_GENERIC_CORPORATE_WORDS: frozenset[str] = frozenset({
-    "corporate", "central", "main", "global", "international", "worldwide",
-    "national", "regional", "operations", "operation", "solutions", "systems",
-    "partners", "holdings", "enterprises", "ventures", "group", "groups",
-    "affiliates", "subsidiary", "subsidiaries", "general", "sales",
-    "miscellaneous", "misc", "other", "various", "unknown",
-})
+_GENERIC_CORPORATE_WORDS: frozenset[str] = frozenset(
+    {
+        "corporate",
+        "central",
+        "main",
+        "global",
+        "international",
+        "worldwide",
+        "national",
+        "regional",
+        "operations",
+        "operation",
+        "solutions",
+        "systems",
+        "partners",
+        "holdings",
+        "enterprises",
+        "ventures",
+        "group",
+        "groups",
+        "affiliates",
+        "subsidiary",
+        "subsidiaries",
+        "general",
+        "sales",
+        "miscellaneous",
+        "misc",
+        "other",
+        "various",
+        "unknown",
+    }
+)
 
 #: Place words that are place words in every record. Two-letter US state codes
 #: are NOT here — "GE", "GM", "HP", "BD" and "LG" are two-letter organisations,
@@ -526,10 +657,28 @@ _GENERIC_CORPORATE_WORDS: frozenset[str] = frozenset({
 #: one when the record's own address says so (`_record_geo_tokens`).
 _GEO_WORDS: frozenset[str] = frozenset(
     {
-        "usa", "us", "america", "americas", "canada", "canadian", "mexico",
-        "europe", "european", "asia", "asian", "pacific", "africa",
-        "north", "south", "east", "west",
-        "northern", "southern", "eastern", "western", "midwest",
+        "usa",
+        "us",
+        "america",
+        "americas",
+        "canada",
+        "canadian",
+        "mexico",
+        "europe",
+        "european",
+        "asia",
+        "asian",
+        "pacific",
+        "africa",
+        "north",
+        "south",
+        "east",
+        "west",
+        "northern",
+        "southern",
+        "eastern",
+        "western",
+        "midwest",
     }
     # Full US state names are unambiguous in a way the codes are not.
     | {name.lower() for name in US_REGION_CODES.values()}
@@ -579,11 +728,36 @@ _CONNECTORS: frozenset[str] = frozenset({"&", "of", "for"})
 #: Function words that carry no identity. `_TERM2_STOPWORDS` covers the
 #: articles and conjunctions; these are the prepositions and connectives that
 #: turn up in SAP free text ("Interplant Site Off E", "Bldg 4 Per Contract").
-_FUNCTION_WORDS: frozenset[str] = frozenset({
-    "off", "out", "per", "via", "plus", "from", "with", "by", "into", "onto",
-    "over", "under", "near", "upon", "than", "then", "also", "etc", "and/or",
-    "no", "not", "new", "old", "all", "any", "its",
-})
+_FUNCTION_WORDS: frozenset[str] = frozenset(
+    {
+        "off",
+        "out",
+        "per",
+        "via",
+        "plus",
+        "from",
+        "with",
+        "by",
+        "into",
+        "onto",
+        "over",
+        "under",
+        "near",
+        "upon",
+        "than",
+        "then",
+        "also",
+        "etc",
+        "and/or",
+        "no",
+        "not",
+        "new",
+        "old",
+        "all",
+        "any",
+        "its",
+    }
+)
 
 
 def _token_key(token: str) -> str:
@@ -630,7 +804,8 @@ def is_identifying_token(
 
 
 def has_identifying_token(
-    text: str | None, geo: "frozenset[str] | None" = None,
+    text: str | None,
+    geo: "frozenset[str] | None" = None,
 ) -> bool:
     """True when *text* contains at least one token that names something.
 
@@ -644,7 +819,8 @@ def has_identifying_token(
     tokens = text.split()
     return any(
         is_identifying_token(
-            tok, geo,
+            tok,
+            geo,
             after_connector=i > 0 and _token_key(tokens[i - 1]) in ("of", "for"),
         )
         for i, tok in enumerate(tokens)
@@ -652,7 +828,8 @@ def has_identifying_token(
 
 
 def identifies_nothing(
-    text: str | None, result: "dict[str, Any] | None" = None,
+    text: str | None,
+    result: "dict[str, Any] | None" = None,
 ) -> bool:
     """True when *text* names nothing at all — every token is a qualifier, a
     facility function, a function word, or a repeat of the record's own
@@ -676,7 +853,8 @@ def identifies_nothing(
 
 
 def has_no_canonical_form(
-    text: str | None, result: "dict[str, Any] | None" = None,
+    text: str | None,
+    result: "dict[str, Any] | None" = None,
 ) -> bool:
     """True when *text* names something that HAS no official spelling.
 
@@ -707,7 +885,8 @@ def has_no_canonical_form(
 
 
 def _cap_to_two_terms(
-    text: str, geo: "frozenset[str] | None" = None,
+    text: str,
+    geo: "frozenset[str] | None" = None,
 ) -> str | None:
     """Reduce *text* to at most two terms: the head, plus the first token after
     it that identifies something.
@@ -748,7 +927,9 @@ def _cap_to_two_terms(
     for j in range(head_idx + 1, len(tokens)):
         prev = _token_key(tokens[j - 1]) if j > 0 else ""
         if not is_identifying_token(
-            tokens[j], geo, after_connector=prev in ("of", "for"),
+            tokens[j],
+            geo,
+            after_connector=prev in ("of", "for"),
         ):
             continue
         # A connector is kept only when it sits directly between the two terms
@@ -761,7 +942,8 @@ def _cap_to_two_terms(
 
 
 def _normalise_term(
-    term: str | None, geo: "frozenset[str] | None" = None,
+    term: str | None,
+    geo: "frozenset[str] | None" = None,
 ) -> str | None:
     """Terminal normalisation applied to BOTH search terms: strip, collapse
     internal whitespace, **cap at two terms**, uppercase, truncate to 32 chars
@@ -814,14 +996,43 @@ def _fill_to_width(text: str | None, width: int = 32) -> str | None:
 # not only at its edges (clean_name2_phrase only handles the edges), so a
 # mid-string "Dept"/"Div" cannot reach the output either.
 _UNIT_KEYWORDS = {
-    "department", "departments", "dept", "depts", "depart",
-    "division", "divisions", "div",
-    "section", "sections", "unit", "units", "branch", "branches",
-    "school", "schools", "college", "colleges", "faculty", "faculties",
-    "office", "offices", "institute", "institutes", "inst",
-    "center", "centre", "centers", "centres", "ctr",
-    "laboratory", "laboratories", "lab", "labs",
-    "group", "groups", "grp",
+    "department",
+    "departments",
+    "dept",
+    "depts",
+    "depart",
+    "division",
+    "divisions",
+    "div",
+    "section",
+    "sections",
+    "unit",
+    "units",
+    "branch",
+    "branches",
+    "school",
+    "schools",
+    "college",
+    "colleges",
+    "faculty",
+    "faculties",
+    "office",
+    "offices",
+    "institute",
+    "institutes",
+    "inst",
+    "center",
+    "centre",
+    "centers",
+    "centres",
+    "ctr",
+    "laboratory",
+    "laboratories",
+    "lab",
+    "labs",
+    "group",
+    "groups",
+    "grp",
 }
 
 
@@ -835,17 +1046,12 @@ def _strip_unit_keywords(text: str | None) -> str | None:
     """
     if not text:
         return None
-    kept = [
-        tok for tok in text.split()
-        if tok.strip(" .,-()").lower() not in _UNIT_KEYWORDS
-    ]
+    kept = [tok for tok in text.split() if tok.strip(" .,-()").lower() not in _UNIT_KEYWORDS]
     out = " ".join(kept).strip(" ,-.")
     if not out:
         return None
     # A residue of nothing but stopwords ("of", "for the") is no handle either.
-    if not any(
-        t.strip(" .,-()").lower() not in _TERM2_STOPWORDS for t in out.split()
-    ):
+    if not any(t.strip(" .,-()").lower() not in _TERM2_STOPWORDS for t in out.split()):
         return None
     return out
 
@@ -862,7 +1068,9 @@ def _name2_is_unit_phrase(name2: str) -> bool:
 
 
 def _subdomain_acronym(
-    dept_domain: str | None, base_domain: str | None, name2: str | None,
+    dept_domain: str | None,
+    base_domain: str | None,
+    name2: str | None,
 ) -> str | None:
     """The subdomain prefix as an acronym — only when it genuinely is one:
     2–6 chars, NOT a leading prefix of any Name 2 token, and its letters equal
@@ -879,7 +1087,7 @@ def _subdomain_acronym(
         host = (urlparse(host).hostname or "").lower()
     for pref in ("www.", "web."):
         if host.startswith(pref):
-            host = host[len(pref):]
+            host = host[len(pref) :]
     base = (base_domain or "").strip().lower() or None
     if not base or not host.endswith("." + base):
         return None
@@ -887,10 +1095,7 @@ def _subdomain_acronym(
     if not (2 <= len(prefix) <= 6):
         return None
     core = clean_name2_phrase(name2) or name2
-    tokens = [
-        t for t in re.findall(r"[A-Za-z]+", core)
-        if t.lower() not in _TERM2_STOPWORDS
-    ]
+    tokens = [t for t in re.findall(r"[A-Za-z]+", core) if t.lower() not in _TERM2_STOPWORDS]
     if any(seg_matches_needle(prefix, t) for t in tokens):
         return None  # truncated word ("chem" ← "chemistry"), not an acronym
     if not acronym_matches_name(prefix, core):
@@ -1100,9 +1305,7 @@ def _derive_search_term_2(result: dict[str, Any]) -> str | None:
     #    of dept.example.edu is not a unit handle.
     if dept_domain:
         handle = _dept_domain_to_search_term(dept_domain, domain)
-        if handle and handle.strip(" ./-").lower() not in (
-            _UNIT_KEYWORDS | _GENERIC_PATH_SEGMENTS
-        ):
+        if handle and handle.strip(" ./-").lower() not in (_UNIT_KEYWORDS | _GENERIC_PATH_SEGMENTS):
             return handle
     return None
 

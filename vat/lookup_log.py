@@ -113,12 +113,12 @@ def _cell(parts: list[str]) -> str | None:
     text = "\n".join(p for p in parts if p)
     if not text:
         return None
-    return text if len(text) <= CELL_CHARS else text[:CELL_CHARS - 1] + "…"
+    return text if len(text) <= CELL_CHARS else text[: CELL_CHARS - 1] + "…"
 
 
 def _quote(text: str | None, n: int = 240) -> str:
     text = " ".join(str(text or "").split())
-    return text if len(text) <= n else text[:n - 1] + "…"
+    return text if len(text) <= n else text[: n - 1] + "…"
 
 
 def _hybrid(usage: dict[str, Any]) -> dict[str, Any]:
@@ -174,11 +174,18 @@ def _spelling_only(found: str, names: tuple[str | None, ...]) -> bool:
     from vat.entity_match import name_match, parse_name
 
     verdict = name_match(found, tuple(names))
-    return fuzz.token_sort_ratio(" ".join(verdict.core), " ".join(parse_name(found).core)) >= SPELLING_RATIO
+    return (
+        fuzz.token_sort_ratio(" ".join(verdict.core), " ".join(parse_name(found).core))
+        >= SPELLING_RATIO
+    )
 
 
-def entity_status(result: FoundResult | None, siblings: list[tuple[str, str]] | None = None,
-                  deleted: bool = False, names: tuple[str | None, ...] = ()) -> str | None:
+def entity_status(
+    result: FoundResult | None,
+    siblings: list[tuple[str, str]] | None = None,
+    deleted: bool = False,
+    names: tuple[str | None, ...] = (),
+) -> str | None:
     """What the lookup learned about the entity, one ``CODE: detail`` per
     line: dissolved / merged / renamed (the SAP name or a fetched page says
     so), a parent's, operator's or sibling's number, a sub-unit, a stated
@@ -197,65 +204,103 @@ def entity_status(result: FoundResult | None, siblings: list[tuple[str, str]] | 
     for name in names:
         m = _DEFUNCT_RE.search(name or "")
         if m:
-            out.append(f"{_defunct_kind(m.group(0))}: the SAP name says so (\"{name}\")")
+            out.append(f'{_defunct_kind(m.group(0))}: the SAP name says so ("{name}")')
             break
     for url, p in _pages(usage).items():
         if p.get("defunct"):
-            out.append(f"{_defunct_kind(p['defunct'])}: \"{_quote(p['defunct'])}\" ({url})")
+            out.append(f'{_defunct_kind(p["defunct"])}: "{_quote(p["defunct"])}" ({url})')
             break
     relation = usage.get("agent_relation")
     if relation in ("renamed", "successor", "parent"):
         code = {"renamed": RENAMED, "successor": SUCCESSOR, "parent": VAT_FROM_PARENT}[relation]
         note = usage.get("agent_notes")
-        out.append(f"{code} (agent): {_quote(note) if note else f'the agent judged the relation {relation}'}")
+        out.append(
+            f"{code} (agent): {_quote(note) if note else f'the agent judged the relation {relation}'}"
+        )
     if "SUCCESSOR_CANDIDATE" in issues:
-        out.append(f"{SUCCESSOR}: the number's page names {result.attributed_to or 'another name'}"
-                   " — possibly a successor / renamed entity")
+        out.append(
+            f"{SUCCESSOR}: the number's page names {result.attributed_to or 'another name'}"
+            " — possibly a successor / renamed entity"
+        )
     if "PARENT_ENTITY" in issues:
         out.append(f"{VAT_FROM_PARENT}: {result.attributed_to or 'the parent'}")
     elif "PARENT_ENTITY_CANDIDATE" in issues:
-        out.append(f"{VAT_MAY_BE_PARENTS}: the page names {result.attributed_to or 'a parent / group'}, "
-                   "not the record")
-    elif result.value and result.attributed_to and result.name_match != "EXACT" \
-            and "SUCCESSOR_CANDIDATE" not in issues and not _spelling_only(result.attributed_to, names):
+        out.append(
+            f"{VAT_MAY_BE_PARENTS}: the page names {result.attributed_to or 'a parent / group'}, "
+            "not the record"
+        )
+    elif (
+        result.value
+        and result.attributed_to
+        and result.name_match != "EXACT"
+        and "SUCCESSOR_CANDIDATE" not in issues
+        and not _spelling_only(result.attributed_to, names)
+    ):
         group = _GROUP_RE.search(result.attributed_to)
-        out.append(f"{VAT_MAY_BE_PARENTS if group else OTHER_ENTITY_HOLDS_VAT}: the page gives the number to "
-                   f"{result.attributed_to}{' (a holding / group name)' if group else ''}, not the record's name")
+        out.append(
+            f"{VAT_MAY_BE_PARENTS if group else OTHER_ENTITY_HOLDS_VAT}: the page gives the number to "
+            f"{result.attributed_to}{' (a holding / group name)' if group else ''}, not the record's name"
+        )
     operator = hybrid.get("operator") or usage.get("operator")
     from_operator = bool(operator and result.value and usage.get("found_via") == "operator")
     if operator:
         if from_operator:
             out.append(f"{VAT_FROM_OPERATOR}: {operator.get('name')} ({operator.get('url')})")
         else:
-            out.append(f"{OPERATED_BY}: {operator.get('name')} ({operator.get('url')}; "
-                       f"{'read, no number for the record' if operator.get('read') else 'not readable'})")
-    if not result.value and (usage.get("not_found_reason") or hybrid.get("not_found_reason")) == "PARENT_ONLY":
-        hosts = [h for h, v in (hybrid.get("hosts") or {}).items()
-                 if v.get("kind") in ("parent", "institution") and v.get("answered")]
-        out.append(f"{ONLY_PARENT_SITE}: {', '.join(hosts) or 'a parent site'} answered, no number for the record")
-    elif result.value and not from_operator and usage.get("found_kind") in ("parent", "institution"):
-        out.append(f"{VAT_MAY_BE_PARENTS}: read on a {usage['found_kind']} site ({usage.get('source_page')})")
+            out.append(
+                f"{OPERATED_BY}: {operator.get('name')} ({operator.get('url')}; "
+                f"{'read, no number for the record' if operator.get('read') else 'not readable'})"
+            )
+    if (
+        not result.value
+        and (usage.get("not_found_reason") or hybrid.get("not_found_reason")) == "PARENT_ONLY"
+    ):
+        hosts = [
+            h
+            for h, v in (hybrid.get("hosts") or {}).items()
+            if v.get("kind") in ("parent", "institution") and v.get("answered")
+        ]
+        out.append(
+            f"{ONLY_PARENT_SITE}: {', '.join(hosts) or 'a parent site'} answered, no number for the record"
+        )
+    elif (
+        result.value and not from_operator and usage.get("found_kind") in ("parent", "institution")
+    ):
+        out.append(
+            f"{VAT_MAY_BE_PARENTS}: read on a {usage['found_kind']} site ({usage.get('source_page')})"
+        )
     name_class = str(hybrid.get("name_class") or "")
-    unit = next((c for c in _SUB_UNIT_CLASSES if name_class.startswith(c)), None) \
-        or next((c for c in _SUB_UNIT_CLASSES if c in issues), None)
+    unit = next((c for c in _SUB_UNIT_CLASSES if name_class.startswith(c)), None) or next(
+        (c for c in _SUB_UNIT_CLASSES if c in issues), None
+    )
     if unit:
-        out.append(f"{SUB_UNIT_OF}: {hybrid.get('entity') or result.attributed_to} "
-                   f"(the record is a {unit.lower().replace('_', '-')}; the legal entity was looked up)")
+        out.append(
+            f"{SUB_UNIT_OF}: {hybrid.get('entity') or result.attributed_to} "
+            f"(the record is a {unit.lower().replace('_', '-')}; the legal entity was looked up)"
+        )
     if "SISTER_ENTITY_ON_PAGE" in issues:
         out.append(f"{SISTER_ENTITY_ON_PAGE}: the page also names a sister company")
     for i in issues:
         if i.startswith("LEGAL_FORM_DIFFERS"):
-            out.append(f"{LEGAL_FORM_DIFFERS}: SAP/page {i.split(':', 1)[1] if ':' in i else ''}".rstrip()
-                       + " — possibly converted")
+            out.append(
+                f"{LEGAL_FORM_DIFFERS}: SAP/page {i.split(':', 1)[1] if ':' in i else ''}".rstrip()
+                + " — possibly converted"
+            )
             break
     if result.status == NO_VAT_STATED:
         no_vat = hybrid.get("no_vat") or {}
-        out.append(f"{NO_VAT_STATED_CODE}: \"{_quote(no_vat.get('quote') or result.evidence)}\""
-                   f" ({no_vat.get('url') or result.source_url})")
+        out.append(
+            f'{NO_VAT_STATED_CODE}: "{_quote(no_vat.get("quote") or result.evidence)}"'
+            f" ({no_vat.get('url') or result.source_url})"
+        )
     elif result.status == NO_VAT_INFERRED:
-        out.append(f"{PUBLIC_BODY_NO_VAT_INFERRED}: a public body; no page states a number (assumption)")
+        out.append(
+            f"{PUBLIC_BODY_NO_VAT_INFERRED}: a public body; no page states a number (assumption)"
+        )
     if SAP_VAT_OUTDATED in issues:
-        out.append(f"{SAP_VAT_OUTDATED}: SAP's number differs from a VIES-valid one the entity publishes")
+        out.append(
+            f"{SAP_VAT_OUTDATED}: SAP's number differs from a VIES-valid one the entity publishes"
+        )
 
     if siblings:
         value = re.sub(r"[^0-9A-Z]", "", str(result.value or "").upper())
@@ -310,20 +355,40 @@ def evidence_snippet(result: FoundResult | None) -> str | None:
         return None
     usage = result.usage or {}
     digits = re.sub(r"\D", "", result.value)
-    snippet = next((s for s in (usage.get("evidence_snippet"), _hybrid(usage).get("evidence_snippet"))
-                    if s and digits in re.sub(r"\D", "", s)), None) or result.evidence
+    snippet = (
+        next(
+            (
+                s
+                for s in (usage.get("evidence_snippet"), _hybrid(usage).get("evidence_snippet"))
+                if s and digits in re.sub(r"\D", "", s)
+            ),
+            None,
+        )
+        or result.evidence
+    )
     if not snippet:
         return None
-    return _quote(snippet, CELL_CHARS - 600) + (f" ({result.source_url})" if result.source_url else "")
+    return _quote(snippet, CELL_CHARS - 600) + (
+        f" ({result.source_url})" if result.source_url else ""
+    )
 
 
 def _hosts(hosts: dict[str, dict[str, Any]]) -> list[str]:
     lines = []
     for host, v in hosts.items():
-        state = ("blocked " + str(v["blocked"]) if v.get("blocked")
-                 else "rejected " + str(v["rejected"]) if v.get("rejected")
-                 else "answered" if v.get("answered") else "no Impressum-type page")
-        lines.append(f"{host} [{v.get('kind')}, {state}]" + (f" operator {v['operator']}" if v.get("operator") else ""))
+        state = (
+            "blocked " + str(v["blocked"])
+            if v.get("blocked")
+            else "rejected " + str(v["rejected"])
+            if v.get("rejected")
+            else "answered"
+            if v.get("answered")
+            else "no Impressum-type page"
+        )
+        lines.append(
+            f"{host} [{v.get('kind')}, {state}]"
+            + (f" operator {v['operator']}" if v.get("operator") else "")
+        )
     return lines
 
 
@@ -344,9 +409,13 @@ def _page(url: str, p: dict[str, Any]) -> str:
     return f"{url} [{'; '.join(b for b in bits if b)}]"
 
 
-def log_columns(result: FoundResult | None, siblings: list[tuple[str, str]] | None = None,
-                deleted: bool = False, sap_vat: str | None = None,
-                names: tuple[str | None, ...] = ()) -> dict[str, Any]:
+def log_columns(
+    result: FoundResult | None,
+    siblings: list[tuple[str, str]] | None = None,
+    deleted: bool = False,
+    sap_vat: str | None = None,
+    names: tuple[str | None, ...] = (),
+) -> dict[str, Any]:
     """The :data:`LOG_COLUMNS` of one row; blank for a row not looked up."""
     if result is None:
         return dict(BLANK_LOG_COLUMNS)
@@ -354,17 +423,28 @@ def log_columns(result: FoundResult | None, siblings: list[tuple[str, str]] | No
 
     usage = result.usage or {}
     h = _hybrid(usage)
-    queries = [f"{label}: {q}" for label, q in (
-        ("1", h.get("query_1_run") or h.get("query_1")), ("2", h.get("query_2_run") or h.get("query_2")),
-        ("site", (h.get("site_search") or {}).get("query")), ("aggregator", h.get("aggregator_query")),
-    ) if q]
+    queries = [
+        f"{label}: {q}"
+        for label, q in (
+            ("1", h.get("query_1_run") or h.get("query_1")),
+            ("2", h.get("query_2_run") or h.get("query_2")),
+            ("site", (h.get("site_search") or {}).get("query")),
+            ("aggregator", h.get("aggregator_query")),
+        )
+        if q
+    ]
     ranking = []
     for n in (1, 2):
         picked = h.get(f"picked_{n}")
         if picked:
-            ranking.append(f"{n} ({h.get(f'ranking_{n}') or '-'}): " + ", ".join(f"{u} [{k}]" for u, k in picked))
+            ranking.append(
+                f"{n} ({h.get(f'ranking_{n}') or '-'}): "
+                + ", ".join(f"{u} [{k}]" for u, k in picked)
+            )
     if h.get("domain_hint"):
-        ranking.append(f"domain hint {h['domain_hint']} ({'passed' if h.get('domain_hint_passed') else 'fetched' if h.get('domain_hint_fetched') else 'not fetched'})")
+        ranking.append(
+            f"domain hint {h['domain_hint']} ({'passed' if h.get('domain_hint_passed') else 'fetched' if h.get('domain_hint_fetched') else 'not fetched'})"
+        )
     name_class = h.get("name_class")
     if h.get("name2_applied"):
         name_class = f"{name_class} (Name 2 classifier: {h.get('name2_verdict')})"
@@ -381,20 +461,51 @@ def log_columns(result: FoundResult | None, siblings: list[tuple[str, str]] | No
         peppol = f"entries {h.get('peppol_entries', 0)}, {'matched' if h.get('peppol_hit') else 'no match'}"
     aggregator = None
     if h.get("aggregator_query"):
-        entries = [e.get("heading") if isinstance(e, dict) else str(e) for e in h.get("aggregator_entries") or []]
-        aggregator = f"{len(entries)} entries: " + "; ".join(str(e) for e in entries[:5]) if entries else "no entry"
+        entries = [
+            e.get("heading") if isinstance(e, dict) else str(e)
+            for e in h.get("aggregator_entries") or []
+        ]
+        aggregator = (
+            f"{len(entries)} entries: " + "; ".join(str(e) for e in entries[:5])
+            if entries
+            else "no entry"
+        )
     af = None
     if not result.value:
         cls, why = classify(h, sap_vat)
         af = f"{cls}: {why}"
     agent = None
     if "agent_relation" in usage or "agent_notes" in usage or "agent_searches" in usage:
-        agent = json.dumps({k: usage.get(f"agent_{k}") for k in (
-            "relation", "confidence", "value", "source", "notes", "searches", "opens", "pages_opened")
-            if usage.get(f"agent_{k}") not in (None, "", [])}, ensure_ascii=False)
-    counts = ", ".join(f"{k} {h.get(k)}" for k in ("searches", "fetches", "follows", "probes", "pdf_fetches",
-                                                    "archive_fetches", "operator_follows")
-                       if h.get(k))
+        agent = json.dumps(
+            {
+                k: usage.get(f"agent_{k}")
+                for k in (
+                    "relation",
+                    "confidence",
+                    "value",
+                    "source",
+                    "notes",
+                    "searches",
+                    "opens",
+                    "pages_opened",
+                )
+                if usage.get(f"agent_{k}") not in (None, "", [])
+            },
+            ensure_ascii=False,
+        )
+    counts = ", ".join(
+        f"{k} {h.get(k)}"
+        for k in (
+            "searches",
+            "fetches",
+            "follows",
+            "probes",
+            "pdf_fetches",
+            "archive_fetches",
+            "operator_follows",
+        )
+        if h.get(k)
+    )
     if usage.get("seconds") or h.get("seconds"):
         counts += f"{', ' if counts else ''}seconds {usage.get('seconds') or h.get('seconds')}"
     if usage is not h and usage.get("fetches"):
@@ -409,10 +520,18 @@ def log_columns(result: FoundResult | None, siblings: list[tuple[str, str]] | No
         "VAT_Log_Ranking": _cell(ranking),
         "VAT_Log_Hosts": _cell(_hosts(h.get("hosts") or {})),
         "VAT_Log_Pages": _cell([_page(u, p) for u, p in _pages(usage).items()]),
-        "VAT_Log_Not_Fetched": _cell([f"{n.get('url')} ({n.get('why')})" for n in h.get("not_fetched") or []]),
-        "VAT_Log_Dropped": _cell([f"{d.get('vat_id')}: {d.get('why')}" for d in h.get("dropped") or []]),
-        "VAT_Log_Operator": (f"{operator.get('name')} ({operator.get('url')}, from {operator.get('from')}; "
-                             f"{'read' if operator.get('read') else 'not read'})") if operator else None,
+        "VAT_Log_Not_Fetched": _cell(
+            [f"{n.get('url')} ({n.get('why')})" for n in h.get("not_fetched") or []]
+        ),
+        "VAT_Log_Dropped": _cell(
+            [f"{d.get('vat_id')}: {d.get('why')}" for d in h.get("dropped") or []]
+        ),
+        "VAT_Log_Operator": (
+            f"{operator.get('name')} ({operator.get('url')}, from {operator.get('from')}; "
+            f"{'read' if operator.get('read') else 'not read'})"
+        )
+        if operator
+        else None,
         "VAT_Log_Peppol": peppol,
         "VAT_Log_Aggregator": aggregator,
         "VAT_Log_No_Number_Class": af,

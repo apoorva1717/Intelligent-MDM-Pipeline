@@ -101,10 +101,17 @@ RESOLVED_ORIGINS = frozenset({ORIGIN_REGISTRY, ORIGIN_LLM, ORIGIN_GROUNDED})
 
 #: Every origin this module knows. Used to reject a typo'd origin at the door
 #: rather than let it silently read as "not resolved".
-ORIGINS = frozenset({
-    ORIGIN_INPUT, ORIGIN_SPLIT, ORIGIN_STREET, ORIGIN_MOVED,
-    ORIGIN_REGISTRY, ORIGIN_LLM, ORIGIN_GROUNDED,
-})
+ORIGINS = frozenset(
+    {
+        ORIGIN_INPUT,
+        ORIGIN_SPLIT,
+        ORIGIN_STREET,
+        ORIGIN_MOVED,
+        ORIGIN_REGISTRY,
+        ORIGIN_LLM,
+        ORIGIN_GROUNDED,
+    }
+)
 
 #: The equivalence threshold, carried over from UC 12 and finalise, which both
 #: used it and neither shared. Strict enough that "Physics" and "Physiology"
@@ -273,9 +280,7 @@ def normalise(
     the index the value occupied when the step acted on it.
     """
     if len(origins) != len(block):
-        raise ValueError(
-            f"origins has {len(origins)} entries for a block of {len(block)}"
-        )
+        raise ValueError(f"origins has {len(origins)} entries for a block of {len(block)}")
     values: list[Any] = list(block)
     origin: list[str] = list(origins)
     log: list[dict] = []
@@ -283,10 +288,15 @@ def normalise(
     # 1. Empty is empty.
     for i, val in enumerate(values):
         if val is not None and not str(val).strip():
-            log.append({
-                "step": "empty", "slot": i, "value": val,
-                "reason": "whitespace-only", "kept": None,
-            })
+            log.append(
+                {
+                    "step": "empty",
+                    "slot": i,
+                    "value": val,
+                    "reason": "whitespace-only",
+                    "kept": None,
+                }
+            )
             values[i] = None
 
     # 2. Dedup, in slot order. `kept` holds (index, value) so a replacement
@@ -301,19 +311,29 @@ def normalise(
             kept.append(i)
             continue
         if _is_fuller(val, values[match]):
-            log.append({
-                "step": "replace", "slot": match, "value": values[match],
-                "reason": f"completed-by slot {i}", "kept": val,
-            })
+            log.append(
+                {
+                    "step": "replace",
+                    "slot": match,
+                    "value": values[match],
+                    "reason": f"completed-by slot {i}",
+                    "kept": val,
+                }
+            )
             if origin[i] not in RESOLVED_ORIGINS:
                 origin[i] = origin[match]
             values[match], origin[match] = val, origin[i]
             values[i] = None
             continue
-        log.append({
-            "step": "drop", "slot": i, "value": val,
-            "reason": f"covered-by slot {match}", "kept": values[match],
-        })
+        log.append(
+            {
+                "step": "drop",
+                "slot": i,
+                "value": val,
+                "reason": f"covered-by slot {match}",
+                "kept": values[match],
+            }
+        )
         values[i] = None
 
     # 3. Pack leftward. The origin travels with its value. `dest` is the count
@@ -326,10 +346,15 @@ def normalise(
             continue
         dest = len(packed)
         if dest != i:
-            log.append({
-                "step": "pack", "slot": i, "value": val,
-                "reason": f"moved to slot {dest}", "kept": val,
-            })
+            log.append(
+                {
+                    "step": "pack",
+                    "slot": i,
+                    "value": val,
+                    "reason": f"moved to slot {dest}",
+                    "kept": val,
+                }
+            )
         packed.append((val, origin[i]))
     values = [v for v, _o in packed] + [None] * (len(block) - len(packed))
     origin = [o for _v, o in packed] + [ORIGIN_INPUT] * (len(block) - len(packed))
@@ -348,12 +373,15 @@ def normalise(
             for dest, source in enumerate(order):
                 if dest == source:
                     continue
-                log.append({
-                    "step": "order", "slot": ranked[source],
-                    "value": current[source][0],
-                    "reason": f"ranked above slot {ranked[dest]}",
-                    "kept": current[source][0],
-                })
+                log.append(
+                    {
+                        "step": "order",
+                        "slot": ranked[source],
+                        "value": current[source][0],
+                        "reason": f"ranked above slot {ranked[dest]}",
+                        "kept": current[source][0],
+                    }
+                )
             for dest, source in enumerate(order):
                 values[ranked[dest]], origin[ranked[dest]] = current[source]
 

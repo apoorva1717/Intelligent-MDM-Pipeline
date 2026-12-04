@@ -78,7 +78,10 @@ async def _run(record: bool) -> dict:
 def _oracle_run() -> dict:
     """The same fixture under the oracle, for the side-by-side."""
     from tests.dedup_v2_support import (
-        SpecOracleLLM, fixture_dedup_rows, load_fixture, run_clustering,
+        SpecOracleLLM,
+        fixture_dedup_rows,
+        load_fixture,
+        run_clustering,
     )
 
     fixture = load_fixture()
@@ -89,16 +92,26 @@ def _oracle_run() -> dict:
 
 def _score(results: dict) -> dict:
     from tests.dedup_v2_support import (
-        MODEL_JUDGEMENT, MUST_LINK, MUST_LINK_FOR_REVIEW, MUST_MERGE,
-        MUST_NOT_MERGE, XFAIL,
+        MODEL_JUDGEMENT,
+        MUST_LINK,
+        MUST_LINK_FOR_REVIEW,
+        MUST_MERGE,
+        MUST_NOT_MERGE,
+        XFAIL,
     )
 
     def cluster(row_id):
         row = results.get(row_id)
         return None if row is None else row.cluster_id
 
-    report: dict = {"merge": {}, "not_merge": {}, "link": {}, "link_for_review": {},
-                    "xfail": {}, "model_judgement": {}}
+    report: dict = {
+        "merge": {},
+        "not_merge": {},
+        "link": {},
+        "link_for_review": {},
+        "xfail": {},
+        "model_judgement": {},
+    }
 
     from tests.dedup_v2_support import ADDRESS_LESS_MERGE_GROUPS
 
@@ -124,7 +137,7 @@ def _score(results: dict) -> dict:
         sites_apart = True
         for index, site in enumerate(spec.sites):
             here = {cluster(i) for i in site} - {None}
-            for other in spec.sites[index + 1:]:
+            for other in spec.sites[index + 1 :]:
                 if here & ({cluster(i) for i in other} - {None}):
                     sites_apart = False
         links = {link(i) for i in spec.rows}
@@ -162,9 +175,11 @@ def _score(results: dict) -> dict:
 
     for label, ids, _why in MODEL_JUDGEMENT:
         report["model_judgement"][label] = {
-            i: {"cluster": cluster(i), "routing":
-                results[i].routing if i in results else None,
-                "reasoning": (results[i].reasoning if i in results else None)}
+            i: {
+                "cluster": cluster(i),
+                "routing": results[i].routing if i in results else None,
+                "reasoning": (results[i].reasoning if i in results else None),
+            }
             for i in ids
         }
     return report
@@ -172,8 +187,9 @@ def _score(results: dict) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--record", action="store_true",
-                        help="call the deployment and write the cache")
+    parser.add_argument(
+        "--record", action="store_true", help="call the deployment and write the cache"
+    )
     args = parser.parse_args()
 
     _configure(record=args.record)
@@ -185,20 +201,21 @@ def main() -> int:
 
     payload = {
         "model": real["summary"].model_dump() if hasattr(real["summary"], "model_dump") else {},
-        "cache": {"hits": real["hits"], "misses": real["misses"],
-                  "dir": str(CACHE_DIR.relative_to(_ROOT))},
+        "cache": {
+            "hits": real["hits"],
+            "misses": real["misses"],
+            "dir": str(CACHE_DIR.relative_to(_ROOT)),
+        },
         "real": real_report,
         "oracle": oracle_report,
-        "llm_calls": {"real": real["summary"].llm_calls,
-                      "oracle": oracle["summary"].llm_calls},
+        "llm_calls": {"real": real["summary"].llm_calls, "oracle": oracle["summary"].llm_calls},
         "routing": {
             "real": _routing(real["results"]),
             "oracle": _routing(oracle["results"]),
         },
         "differences": _differences(real, oracle, real_report, oracle_report),
     }
-    REPORT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-                      encoding="utf-8")
+    REPORT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     _print(payload)
     return 0
 
@@ -234,7 +251,11 @@ def _differences(real, oracle, real_report, oracle_report) -> list:
 
 def _detail(section, group, real, oracle) -> dict:
     from tests.dedup_v2_support import (
-        MUST_LINK, MUST_LINK_FOR_REVIEW, MUST_MERGE, MUST_NOT_MERGE, XFAIL,
+        MUST_LINK,
+        MUST_LINK_FOR_REVIEW,
+        MUST_MERGE,
+        MUST_NOT_MERGE,
+        XFAIL,
     )
 
     ids: list[str] = []
@@ -262,7 +283,8 @@ def _detail(section, group, real, oracle) -> dict:
         }
 
     return {
-        "section": section, "group": group,
+        "section": section,
+        "group": group,
         "real": snapshot(real["results"]),
         "oracle": snapshot(oracle["results"]),
     }
@@ -275,24 +297,31 @@ def _print(payload: dict) -> None:
         if section in ("merge", "not_merge", "xfail"):
             passed = sum(1 for v in values.values() if v)
         else:
-            passed = sum(1 for v in values.values() if all(
-                x is True for x in v.values() if isinstance(x, bool)))
+            passed = sum(
+                1
+                for v in values.values()
+                if all(x is True for x in v.values() if isinstance(x, bool))
+            )
         return f"{passed}/{total}"
 
     print("=" * 72)
     print("REAL-MODEL RUN — 200-row dedup v2 fixture")
     print("=" * 72)
-    print(f"cache: {payload['cache']['hits']} hits, {payload['cache']['misses']} misses"
-          f"  ({payload['cache']['dir']})")
-    print(f"LLM calls: real={payload['llm_calls']['real']} "
-          f"oracle={payload['llm_calls']['oracle']}")
+    print(
+        f"cache: {payload['cache']['hits']} hits, {payload['cache']['misses']} misses"
+        f"  ({payload['cache']['dir']})"
+    )
+    print(f"LLM calls: real={payload['llm_calls']['real']} oracle={payload['llm_calls']['oracle']}")
     print(f"routing real  : {payload['routing']['real']}")
     print(f"routing oracle: {payload['routing']['oracle']}")
     print()
-    for section, label in (("merge", "MUST_MERGE"), ("not_merge", "MUST_NOT_MERGE"),
-                           ("link", "MUST_LINK (sites apart)"),
-                           ("link_for_review", "MUST_LINK_FOR_REVIEW"),
-                           ("xfail", "XFAIL")):
+    for section, label in (
+        ("merge", "MUST_MERGE"),
+        ("not_merge", "MUST_NOT_MERGE"),
+        ("link", "MUST_LINK (sites apart)"),
+        ("link_for_review", "MUST_LINK_FOR_REVIEW"),
+        ("xfail", "XFAIL"),
+    ):
         print(f"{label:26} real {counts(section)}")
     print()
     print("MODEL_JUDGEMENT")

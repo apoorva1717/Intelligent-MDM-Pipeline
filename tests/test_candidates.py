@@ -29,6 +29,7 @@ def _u(index, name, *, lei=None, ror=None, n2=False, adj=True):
 # Suffix stripping
 # ---------------------------------------------------------------------------
 
+
 class TestSuffixStrip:
     def test_trailing_suffix_stripped(self):
         assert strip_legal_suffix("Pfizer AG") == "pfizer"
@@ -57,6 +58,7 @@ class TestSuffixStrip:
 # Nomination rules
 # ---------------------------------------------------------------------------
 
+
 class TestNominate:
     def test_rule1_same_lei(self):
         c = nominate(_u(0, "Pfizer AG", lei="L1"), _u(1, "Pfizer Inc.", lei="L1"), **TH)
@@ -78,7 +80,8 @@ class TestNominate:
     def test_rule3_token_word_order(self):
         c = nominate(
             _u(0, "Cancer Research Institute"),
-            _u(1, "Institute of Cancer Research"), **TH,
+            _u(1, "Institute of Cancer Research"),
+            **TH,
         )
         assert c is not None and c.rule == "token" and c.score >= 0.6
 
@@ -87,31 +90,39 @@ class TestNominate:
 
     def test_different_lei_is_not_a_convergence(self):
         # Different non-empty LEIs do not converge (and names differ) → no nom.
-        assert nominate(
-            _u(0, "Acme Metals", lei="L1"), _u(1, "Globex Systems", lei="L2"), **TH
-        ) is None
+        assert (
+            nominate(_u(0, "Acme Metals", lei="L1"), _u(1, "Globex Systems", lei="L2"), **TH)
+            is None
+        )
 
 
 # ---------------------------------------------------------------------------
 # Candidate generation: eligibility, ordering, determinism, cap priority
 # ---------------------------------------------------------------------------
 
+
 class TestGenerate:
     def test_same_bucket_both_adjudicated_not_eligible(self):
         # Already compared by Mode A/B → not residue.
-        units = [_u(0, "Pfizer AG", lei="L1", n2=False, adj=True),
-                 _u(1, "Pfizer Inc.", lei="L1", n2=False, adj=True)]
+        units = [
+            _u(0, "Pfizer AG", lei="L1", n2=False, adj=True),
+            _u(1, "Pfizer Inc.", lei="L1", n2=False, adj=True),
+        ]
         assert generate_candidate_pairs(units, **TH) == []
 
     def test_cross_boundary_is_eligible(self):
-        units = [_u(0, "Pfizer AG", lei="L1", n2=False, adj=True),
-                 _u(1, "Pfizer Inc.", lei="L1", n2=True, adj=True)]
+        units = [
+            _u(0, "Pfizer AG", lei="L1", n2=False, adj=True),
+            _u(1, "Pfizer Inc.", lei="L1", n2=True, adj=True),
+        ]
         cands = generate_candidate_pairs(units, **TH)
         assert len(cands) == 1 and cands[0].rule == "id"
 
     def test_unadjudicated_singleton_is_eligible(self):
-        units = [_u(0, "Pfizer AG", lei="L1", n2=False, adj=False),
-                 _u(1, "Pfizer Inc.", lei="L1", n2=False, adj=True)]
+        units = [
+            _u(0, "Pfizer AG", lei="L1", n2=False, adj=False),
+            _u(1, "Pfizer Inc.", lei="L1", n2=False, adj=True),
+        ]
         assert len(generate_candidate_pairs(units, **TH)) == 1
 
     def test_priority_ordering_id_then_name_then_token(self):
@@ -119,12 +130,12 @@ class TestGenerate:
             _u(0, "Cancer Research Institute", n2=True, adj=False),
             _u(1, "Institute of Cancer Research", n2=False, adj=False),  # token
             _u(2, "Pfizer AG", lei="L1", n2=True, adj=False),
-            _u(3, "Pfizer Inc.", lei="L1", n2=False, adj=False),         # id
+            _u(3, "Pfizer Inc.", lei="L1", n2=False, adj=False),  # id
             _u(4, "Roche AG", n2=True, adj=False),
-            _u(5, "Roche Inc.", n2=False, adj=False),                    # name
+            _u(5, "Roche Inc.", n2=False, adj=False),  # name
         ]
         rules = [c.rule for c in generate_candidate_pairs(units, **TH)]
-        assert rules[0] == "id"          # id-convergence first
+        assert rules[0] == "id"  # id-convergence first
         assert "token" in rules and "name" in rules
         assert rules.index("name") < rules.index("token")  # name before token
 
@@ -152,7 +163,6 @@ class TestGenerate:
                 (tuple(sorted((base[a].name, base[b].name))), r) for a, b, r in want
             )
             got_names = sorted(
-                (tuple(sorted((reindexed[c.a].name, reindexed[c.b].name))), c.rule)
-                for c in got
+                (tuple(sorted((reindexed[c.a].name, reindexed[c.b].name))), c.rule) for c in got
             )
             assert want_names == got_names

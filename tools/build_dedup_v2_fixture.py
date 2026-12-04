@@ -78,14 +78,11 @@ def build() -> dict[str, Any]:
     result_start = len(headers) - len(RESULT_COLUMNS)
     if headers[result_start:] != RESULT_COLUMNS:
         raise SystemExit(
-            f"expected the sheet to end with {RESULT_COLUMNS}; "
-            f"found {headers[result_start:]}"
+            f"expected the sheet to end with {RESULT_COLUMNS}; found {headers[result_start:]}"
         )
 
     input_indices = [
-        i
-        for i in range(result_start)
-        if headers[i] and i not in MIRRORED_OUTPUT_INDICES
+        i for i in range(result_start) if headers[i] and i not in MIRRORED_OUTPUT_INDICES
     ]
     # A repeated header is not an error: ``_parse_xlsx`` builds a dict keyed by
     # header, so the last non-empty cell under a repeated name wins and the
@@ -116,9 +113,7 @@ def build() -> dict[str, Any]:
                 )
 
         order.append(key)
-        rows[key] = {
-            headers[i]: _cell(cells[i]) for i in input_indices if _cell(cells[i])
-        }
+        rows[key] = {headers[i]: _cell(cells[i]) for i in input_indices if _cell(cells[i])}
         raw_flag = cells[result_start + 2]
         raw_conf = cells[result_start + 3]
         v1[key] = {

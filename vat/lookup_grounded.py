@@ -244,12 +244,14 @@ def unusable_source(url: str, inp: LookupInput) -> str | None:
         return ARCHIVE_NOT_USED
     return None
 
+
 _IMPRESSUM_RE = re.compile(
     r"impressum|imprint|legal[\s_-]*notice|anbieterkennzeichnung|rechtliche[\s_-]*hinweise",
     re.IGNORECASE,
 )
 _VAT_KEYWORD_RE = re.compile(
-    r"\bust\b|ust-?id|umsatzsteuer|steuer-?nummer|\bvat\b|\buid\b", re.IGNORECASE,
+    r"\bust\b|ust-?id|umsatzsteuer|steuer-?nummer|\bvat\b|\buid\b",
+    re.IGNORECASE,
 )
 _PAGE_SEPARATORS = re.compile(r"[\s.\-/ ]+")
 
@@ -286,8 +288,13 @@ def fetch_pdf(url: str, timeout: float = 15.0) -> PageFetchResult | None:
     PDF's text. Status 413 when it is larger. None when the URL does not
     serve a PDF after all (the HTML fetch then reads it)."""
     try:
-        resp = requests.get(url, timeout=timeout, stream=True, allow_redirects=True,
-                            headers={"User-Agent": "BrukerMDM-Enrichment/1.0"})
+        resp = requests.get(
+            url,
+            timeout=timeout,
+            stream=True,
+            allow_redirects=True,
+            headers={"User-Agent": "BrukerMDM-Enrichment/1.0"},
+        )
     except Exception as exc:  # noqa: BLE001 - never fail a record
         logger.debug("PDF fetch failed (%s): %s", type(exc).__name__, url)
         return PageFetchResult(url=url, error=type(exc).__name__)
@@ -303,33 +310,55 @@ def fetch_pdf(url: str, timeout: float = 15.0) -> PageFetchResult | None:
         return None
     try:
         from pypdf import PdfReader
+
         reader = PdfReader(io.BytesIO(body))
         text = " ".join((page.extract_text() or "") for page in reader.pages[:PDF_MAX_PAGES])
     except Exception as exc:  # noqa: BLE001 - a broken PDF is an unreadable page
         logger.debug("PDF text extraction failed (%s): %s", type(exc).__name__, url)
         return PageFetchResult(url=resp.url or url, status=422)
     final = resp.url or url
-    return PageFetchResult(url=final, status=resp.status_code, content=PageContent(
-        url=final, url_path=urlparse(final).path, page_title=urlparse(final).path.rsplit("/", 1)[-1],
-        h1="", breadcrumb="", body_text=re.sub(r"\s+", " ", text).strip()))
+    return PageFetchResult(
+        url=final,
+        status=resp.status_code,
+        content=PageContent(
+            url=final,
+            url_path=urlparse(final).path,
+            page_title=urlparse(final).path.rsplit("/", 1)[-1],
+            h1="",
+            breadcrumb="",
+            body_text=re.sub(r"\s+", " ", text).strip(),
+        ),
+    )
 
 
 #: The one retry of a page an own host refused (403 / 429 / 5xx).
-BROWSER_USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+)
 
 
 def fetch_as_browser(url: str, fetcher: PageFetcher, timeout: float = 15.0) -> PageFetchResult:
     try:
-        resp = requests.get(url, timeout=timeout, allow_redirects=True, headers={
-            "User-Agent": BROWSER_USER_AGENT, "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"})
+        resp = requests.get(
+            url,
+            timeout=timeout,
+            allow_redirects=True,
+            headers={
+                "User-Agent": BROWSER_USER_AGENT,
+                "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            },
+        )
     except Exception as exc:  # noqa: BLE001 - never fail a record
         return PageFetchResult(url=url, error=type(exc).__name__)
     if not (200 <= resp.status_code < 300):
         return PageFetchResult(url=resp.url or url, status=resp.status_code)
-    return PageFetchResult(url=resp.url or url, status=resp.status_code,
-                           content=fetcher._parse(resp.url or url, resp.text))
+    return PageFetchResult(
+        url=resp.url or url,
+        status=resp.status_code,
+        content=fetcher._parse(resp.url or url, resp.text),
+    )
 
 
 def is_directory_host(url: str) -> bool:
@@ -340,10 +369,14 @@ def is_directory_host(url: str) -> bool:
 
 def is_impressum(res: PageFetchResult) -> bool:
     c = res.content
-    head = " ".join([
-        urlparse(res.url).path, c.page_title if c else "", c.h1 if c else "",
-        (c.body_text[:300] if c else ""),
-    ])
+    head = " ".join(
+        [
+            urlparse(res.url).path,
+            c.page_title if c else "",
+            c.h1 if c else "",
+            (c.body_text[:300] if c else ""),
+        ]
+    )
     return bool(_IMPRESSUM_RE.search(head))
 
 
@@ -388,7 +421,9 @@ def section_first_text(text: str, limit: int) -> str:
         return text
     spans: list[tuple[int, int]] = []
     for rx in (_VAT_KEYWORD_RE, _SECTION_RE):
-        spans += [(max(0, m.start() - READER_WINDOW), m.end() + READER_WINDOW) for m in rx.finditer(text)]
+        spans += [
+            (max(0, m.start() - READER_WINDOW), m.end() + READER_WINDOW) for m in rx.finditer(text)
+        ]
     spans.append((0, limit))
     kept: list[list[int]] = []
     used = 0
@@ -424,8 +459,10 @@ def deterministic_reading(text: str, names: tuple[str | None, ...]) -> "Reading 
     m = written.search(text)
     if not m:
         return None
-    quote = text[max(0, m.start() - 80):m.end()]
-    return Reading(vat_id=ids[0], attributed_to=entity_name_on_page(text, names), evidence_quote=quote)
+    quote = text[max(0, m.start() - 80) : m.end()]
+    return Reading(
+        vat_id=ids[0], attributed_to=entity_name_on_page(text, names), evidence_quote=quote
+    )
 
 
 def _ws(text: str) -> str:
@@ -487,8 +524,12 @@ def address_on_page(address: str | None, page_text: str) -> str | None:
     return address if address and _compact(address) in _compact(page_text) else None
 
 
-_ATTR_RANK = {ATTRIBUTION_MATCH: 0, ATTRIBUTION_QUALIFIER: 1,
-              ATTRIBUTION_PARTIAL: 2, ATTRIBUTION_MISMATCH: 3}
+_ATTR_RANK = {
+    ATTRIBUTION_MATCH: 0,
+    ATTRIBUTION_QUALIFIER: 1,
+    ATTRIBUTION_PARTIAL: 2,
+    ATTRIBUTION_MISMATCH: 3,
+}
 _TIER_RANK = {TIER_PROPOSED: 0, TIER_LIKELY: 1, TIER_REVIEW: 2}
 _ADDRESS_RANK = {ADDRESS_MATCH: 0, ADDRESS_UNKNOWN: 1, ADDRESS_MISMATCH: 2}
 
@@ -517,7 +558,8 @@ def candidate_tier(flags: tuple[str, ...], status: str, page_url: str) -> str:
     if strong and address == ADDRESS_MATCH:
         return TIER_PROPOSED
     if (attr == ATTRIBUTION_PARTIAL and address == ADDRESS_MATCH) or (
-            strong and address == ADDRESS_UNKNOWN):
+        strong and address == ADDRESS_UNKNOWN
+    ):
         return TIER_LIKELY
     return TIER_REVIEW
 
@@ -565,12 +607,13 @@ def run_gates(reading: Reading, page_text: str, page_url: str, inp: LookupInput)
 # The lookup
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class _Stats:
     serp_queries: int = 0
     serp_network_calls: int = 0
     page_attempts: int = 0
-    pages_fetched: int = 0          # network
+    pages_fetched: int = 0  # network
     page_cache_hits: int = 0
     llm_reads: int = 0
     vies_checks: int = 0
@@ -603,8 +646,12 @@ def _choice_key(result: FoundResult) -> tuple[int, int, int, int]:
     """Lower is better: tier, address, attribution, then :func:`_rank`."""
     address = next((f for f in result.flags if f in _ADDRESS_RANK), ADDRESS_UNKNOWN)
     attr = next((f for f in result.flags if f in _ATTR_RANK), None)
-    return (_TIER_RANK[result.tier or TIER_REVIEW], _ADDRESS_RANK[address],
-            _ATTR_RANK.get(attr, len(_ATTR_RANK)), _rank(result))
+    return (
+        _TIER_RANK[result.tier or TIER_REVIEW],
+        _ADDRESS_RANK[address],
+        _ATTR_RANK.get(attr, len(_ATTR_RANK)),
+        _rank(result),
+    )
 
 
 def conflicting_sources(best: FoundResult, judged: list[FoundResult]) -> tuple[str, ...]:
@@ -615,9 +662,13 @@ def conflicting_sources(best: FoundResult, judged: list[FoundResult]) -> tuple[s
     numbers"). A same-name company in another town is not a conflict; the
     address already tells them apart."""
     values = {
-        r.value for r in judged
-        if r.value and r.value != best.value and r.status != FOUND_UNVERIFIED
-        and r.name_match == NAME_EXACT and r.source_class in TRUSTED_CLASSES
+        r.value
+        for r in judged
+        if r.value
+        and r.value != best.value
+        and r.status != FOUND_UNVERIFIED
+        and r.name_match == NAME_EXACT
+        and r.source_class in TRUSTED_CLASSES
         and ADDRESS_MISMATCH not in r.flags
     }
     if not values:
@@ -655,7 +706,10 @@ class GroundedLookup:
         self._unavailable = cache.namespace("vat_pages_unavailable")
         self._fetcher = fetcher or PageFetcher(
             timeout=getattr(settings, "page_fetch_timeout_seconds", 10),
-            max_chars=PAGE_MAX_CHARS, store=None, remove_tags=VAT_REMOVE_TAGS, keep_links=True,
+            max_chars=PAGE_MAX_CHARS,
+            store=None,
+            remove_tags=VAT_REMOVE_TAGS,
+            keep_links=True,
         )
         self._llm = llm or VatLLM(cache.namespace("vat_llm"))
         # One counter for every write into this cache, injected reader or not.
@@ -686,7 +740,9 @@ class GroundedLookup:
 
     # -- external answers, cached -------------------------------------------
 
-    async def _search_urls(self, inp: LookupInput, queries: tuple[str, ...] | None = None) -> list[str]:
+    async def _search_urls(
+        self, inp: LookupInput, queries: tuple[str, ...] | None = None
+    ) -> list[str]:
         per_query: list[list[str]] = []
         base = " ".join(p for p in (inp.name_1, inp.city) if p)
         for query in queries or (f"{base} Impressum", f"{base} Imprint"):
@@ -695,17 +751,24 @@ class GroundedLookup:
                 self._stats.serp_network_calls += 1
             was_recorded = self._serp.get_serp(query, "DE") is not None
             results = await cached_serp(
-                self._serp, self._search, query,
-                num_results=SERP_RESULTS_PER_QUERY, country="DE",
+                self._serp,
+                self._search,
+                query,
+                num_results=SERP_RESULTS_PER_QUERY,
+                country="DE",
             )
             if results and not was_recorded:
                 self._vies.write_failures.check(self._serp_disk, serp_disk_key(query, "DE"))
-            per_query.append([
-                u for u in (
-                    getattr(r, "url", None) or (r.get("url") if isinstance(r, dict) else None)
-                    for r in results or []
-                ) if u
-            ])
+            per_query.append(
+                [
+                    u
+                    for u in (
+                        getattr(r, "url", None) or (r.get("url") if isinstance(r, dict) else None)
+                        for r in results or []
+                    )
+                    if u
+                ]
+            )
         # Alternate: Impressum #1, Imprint #1, Impressum #2, … — so a query
         # that returned noise cannot fill all the slots on its own.
         urls: list[str] = []
@@ -737,7 +800,10 @@ class GroundedLookup:
             return res
 
     async def _fetch(
-        self, url: str, flags: set[str], budget: "_Budget | None" = None,
+        self,
+        url: str,
+        flags: set[str],
+        budget: "_Budget | None" = None,
         prefetched: "Awaitable[Any] | None" = None,
     ) -> PageFetchResult | None:
         """One page attempt through ``vat_pages``. None when nothing usable.
@@ -750,7 +816,8 @@ class GroundedLookup:
         if isinstance(recorded, dict):
             self._stats.page_cache_hits += 1
             return PageFetchResult(
-                url=recorded.get("url") or url, status=recorded.get("status"),
+                url=recorded.get("url") or url,
+                status=recorded.get("status"),
                 content=PageFetcher._content_from_json(recorded.get("content")),
             )
         if self._pages.replay_only:
@@ -766,16 +833,26 @@ class GroundedLookup:
         if 200 <= status < 300 or status in (404, 410):
             # Definitive answers only. A timeout / 5xx / transport error is
             # not recorded, so the next live run asks again.
-            self._vies.write_failures.set_checked(self._pages, url, {
-                "url": res.url, "status": res.status,
-                "content": PageFetcher._content_to_json(res.content),
-            })
+            self._vies.write_failures.set_checked(
+                self._pages,
+                url,
+                {
+                    "url": res.url,
+                    "status": res.status,
+                    "content": PageFetcher._content_to_json(res.content),
+                },
+            )
             return res
         reason = str(res.status) if res.status else (res.error or "unknown")
         flags.add(f"{PAGE_UNAVAILABLE}:{reason}")
-        self._vies.write_failures.set_checked(self._unavailable, url, {
-            "url": url, "reason": reason,
-        })
+        self._vies.write_failures.set_checked(
+            self._unavailable,
+            url,
+            {
+                "url": url,
+                "reason": reason,
+            },
+        )
         return None
 
     async def fetch_browser(self, url: str, flags: set[str]) -> PageFetchResult | None:
@@ -785,25 +862,40 @@ class GroundedLookup:
         recorded = self._pages.get(key)
         if isinstance(recorded, dict):
             self._stats.page_cache_hits += 1
-            res = PageFetchResult(url=recorded.get("url") or url, status=recorded.get("status"),
-                                  content=PageFetcher._content_from_json(recorded.get("content")))
+            res = PageFetchResult(
+                url=recorded.get("url") or url,
+                status=recorded.get("status"),
+                content=PageFetcher._content_from_json(recorded.get("content")),
+            )
             return res if res.ok and res.content else None
         if self._pages.replay_only:
             flags.add(FROZEN_CACHE_MISS)
             return None
         self._stats.page_attempts += 1
         self._stats.pages_fetched += 1
-        res = await asyncio.get_running_loop().run_in_executor(None, fetch_as_browser, url, self._fetcher)
+        res = await asyncio.get_running_loop().run_in_executor(
+            None, fetch_as_browser, url, self._fetcher
+        )
         if res.status is not None:
-            self._vies.write_failures.set_checked(self._pages, key, {
-                "url": res.url, "status": res.status, "content": PageFetcher._content_to_json(res.content)})
+            self._vies.write_failures.set_checked(
+                self._pages,
+                key,
+                {
+                    "url": res.url,
+                    "status": res.status,
+                    "content": PageFetcher._content_to_json(res.content),
+                },
+            )
         if not (res.ok and res.content):
             flags.add(f"{PAGE_UNAVAILABLE}:{res.status or res.error}")
             return None
         return res
 
     async def _impressum_for(
-        self, url: str, flags: set[str], budget: _Budget,
+        self,
+        url: str,
+        flags: set[str],
+        budget: _Budget,
     ) -> PageFetchResult | None:
         """The Impressum for one result URL: the URL itself, else the first
         fallback path on its host that is one. Directory and register hosts
@@ -826,17 +918,26 @@ class GroundedLookup:
     async def _read(self, page: PageFetchResult, text: str) -> Reading:
         self._stats.llm_reads += 1
         prompt = IMPRESSUM_READ_USER_PROMPT_TEMPLATE.format(
-            url=page.url, title=page.content.page_title if page.content else "",
+            url=page.url,
+            title=page.content.page_title if page.content else "",
             text=reader_text(text),
         )
-        return parse_reading(await self._llm.extract_json(
-            IMPRESSUM_READ_SYSTEM_PROMPT, prompt, max_tokens=600,
-        ))
+        return parse_reading(
+            await self._llm.extract_json(
+                IMPRESSUM_READ_SYSTEM_PROMPT,
+                prompt,
+                max_tokens=600,
+            )
+        )
 
     # -- one customer ---------------------------------------------------------
 
     async def lookup(
-        self, inp: LookupInput, *, query: str | None = None, max_fetches: int | None = None,
+        self,
+        inp: LookupInput,
+        *,
+        query: str | None = None,
+        max_fetches: int | None = None,
     ) -> FoundResult:
         """*query*: one SerpAPI query instead of the two default ones (the
         llm_web fallback passes its search 1); *max_fetches*: the page-fetch
@@ -905,8 +1006,9 @@ class GroundedLookup:
                     ambiguous = (f"{AMBIGUOUS_SAME_NAME}:{','.join(values)}",)
             if not ambiguous:
                 ambiguous = conflicting_sources(best, judged)
-            return replace(best, tier=tier,
-                           flags=(*best.flags, *ambiguous, *candidates, *unavailable))
+            return replace(
+                best, tier=tier, flags=(*best.flags, *ambiguous, *candidates, *unavailable)
+            )
         if unavailable or flags & {FROZEN_CACHE_MISS, LLM_UNAVAILABLE}:
             # Part of the lookup could not run — "blocked" is not "not found".
             return FoundResult(GROUNDED, LOOKUP_INCOMPLETE, flags=tuple(sorted(flags)))
@@ -915,7 +1017,11 @@ class GroundedLookup:
         return FoundResult(GROUNDED, NOT_FOUND, flags=(NO_VAT_ID_ON_PAGE,))
 
     async def judge_page(
-        self, url: str, reading: Reading, inp: LookupInput, flags: set[str],
+        self,
+        url: str,
+        reading: Reading,
+        inp: LookupInput,
+        flags: set[str],
         max_chars: int | None = None,
     ) -> tuple[FoundResult, bool] | None:
         """Gates a–f, VIES and the tier for a *reading* someone else made of the
@@ -939,7 +1045,11 @@ class GroundedLookup:
         return await self._judge(page, text, reading, inp), id_on_page(reading.vat_id, text)
 
     async def _judge(
-        self, page: PageFetchResult, text: str, reading: Reading, inp: LookupInput,
+        self,
+        page: PageFetchResult,
+        text: str,
+        reading: Reading,
+        inp: LookupInput,
     ) -> FoundResult:
         failed, fmt, extra = run_gates(reading, text, page.url, inp)
         flags = list(extra)
@@ -950,7 +1060,7 @@ class GroundedLookup:
         if others:
             flags.append(f"{OTHER_VAT_IDS_ON_PAGE}:" + ",".join(others))
         # An archive snapshot is dated by the snapshot, not by our fetch.
-        date = (archive_snapshot_date(page.url) or self._pages.fetched_at(page.url) or today())
+        date = archive_snapshot_date(page.url) or self._pages.fetched_at(page.url) or today()
         evidence, issues = self._evidence(page, text, reading, inp, flags)
         if others:
             issues.append(ISSUE_OTHER_VAT_IDS)
@@ -968,30 +1078,54 @@ class GroundedLookup:
             if failed in _EVIDENCE_GATES:
                 issues.append(EVIDENCE_NOT_VERIFIED)
             flags = [failed, *flags]
-            return FoundResult(GROUNDED, FOUND_UNVERIFIED, flags=tuple(flags),
-                               tier=candidate_tier(tuple(flags), FOUND_UNVERIFIED, page.url),
-                               validation_status=NOT_CHECKED, issues=tuple(issues), **common)
+            return FoundResult(
+                GROUNDED,
+                FOUND_UNVERIFIED,
+                flags=tuple(flags),
+                tier=candidate_tier(tuple(flags), FOUND_UNVERIFIED, page.url),
+                validation_status=NOT_CHECKED,
+                issues=tuple(issues),
+                **common,
+            )
 
         if not self._vies_in_lookup:  # Step AF-2: the queue asks VIES
-            return FoundResult(GROUNDED, FOUND_PENDING, flags=tuple(flags),
-                               tier=candidate_tier(tuple(flags), FOUND_PENDING, page.url),
-                               validation_status=VALIDATION_PENDING, issues=tuple(issues), **common)
+            return FoundResult(
+                GROUNDED,
+                FOUND_PENDING,
+                flags=tuple(flags),
+                tier=candidate_tier(tuple(flags), FOUND_PENDING, page.url),
+                validation_status=VALIDATION_PENDING,
+                issues=tuple(issues),
+                **common,
+            )
         if self._vies.enabled:
             self._stats.vies_checks += 1
         vies = await self._vies.check(fmt)  # NOT_CHECKED when VIES is off
         if vies.error_code:
             flags.append(f"VIES:{vies.error_code}")
-        status = FOUND_VERIFIED if vies.status == VALID else f"{FOUND_UNVERIFIED}:VIES_{vies.status}"
+        status = (
+            FOUND_VERIFIED if vies.status == VALID else f"{FOUND_UNVERIFIED}:VIES_{vies.status}"
+        )
         # No answer is not a "no": UNAVAILABLE, queued for re-verification.
         validation = vies.status if vies.status in (VALID, INVALID) else VALIDATION_UNAVAILABLE
-        return FoundResult(GROUNDED, status, flags=tuple(flags),
-                           tier=candidate_tier(tuple(flags), status, page.url),
-                           validation_status=validation, validation_date=vies.request_date,
-                           issues=tuple(issues), **common)
+        return FoundResult(
+            GROUNDED,
+            status,
+            flags=tuple(flags),
+            tier=candidate_tier(tuple(flags), status, page.url),
+            validation_status=validation,
+            validation_date=vies.request_date,
+            issues=tuple(issues),
+            **common,
+        )
 
     @staticmethod
     def _evidence(
-        page: PageFetchResult, text: str, reading: Reading, inp: LookupInput, flags: list[str],
+        page: PageFetchResult,
+        text: str,
+        reading: Reading,
+        inp: LookupInput,
+        flags: list[str],
     ) -> tuple[dict[str, Any], list[str]]:
         """The entity-resolution evidence and audit fields for one candidate,
         and the issues they raise (name, legal form, sister entity,
@@ -1002,7 +1136,8 @@ class GroundedLookup:
         if sister_entity_on_page(text, verdict):
             issues.append(SISTER_ENTITY_ON_PAGE)
         address, elements = address_match(
-            text, inp.street, inp.house_number, inp.postal_code, inp.city)
+            text, inp.street, inp.house_number, inp.postal_code, inp.city
+        )
         domain = company_domain(inp.website, inp.email)
         elements["domain"] = domain_match(page.url, domain)
         elements["register"] = register_match(text, inp.register_number)
@@ -1013,8 +1148,12 @@ class GroundedLookup:
             if not elements["register"]:
                 issues.append(REGISTER_MISMATCH)
         return dict(
-            source_type=source_type(page.url, impressum=is_impressum(page),
-                                    own_domain=elements["domain"], core=verdict.core),
+            source_type=source_type(
+                page.url,
+                impressum=is_impressum(page),
+                own_domain=elements["domain"],
+                core=verdict.core,
+            ),
             page_title=(page.content.page_title or None) if page.content else None,
             published_address=address_on_page(reading.published_address, text),
             name_match=verdict.match,

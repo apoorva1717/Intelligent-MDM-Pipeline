@@ -94,9 +94,7 @@ def merge_split_runs(
     if current:
         runs.append(current)
 
-    merged_values = [
-        " ".join(_norm(names.get(slot)) for slot in run) for run in runs
-    ]
+    merged_values = [" ".join(_norm(names.get(slot)) for slot in run) for run in runs]
     merged: dict[str, str | None] = {
         slot: (merged_values[i] if i < len(merged_values) else None)
         for i, slot in enumerate(NAME_SLOTS)
@@ -153,9 +151,7 @@ def repack_name_block(
     """
     pieces: list[tuple[str, int]] = []
     for source, value in enumerate(values):
-        pieces.extend(
-            (chunk, source) for chunk in chunk_name(value or "", width)
-        )
+        pieces.extend((chunk, source) for chunk in chunk_name(value or "", width))
 
     packed: list[str | None] = [None] * len(NAME_SLOTS)
     origin: dict[int, int] = {}

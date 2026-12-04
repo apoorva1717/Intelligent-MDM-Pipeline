@@ -58,14 +58,14 @@ _MOCK_RESULTS: dict[str, list[dict[str, str]]] = {
             "title": "Ames Research Center - NASA",
             "url": "https://www.nasa.gov/ames/",
             "snippet": "Ames Research Center, one of ten NASA field centers, is "
-                       "located in California's Silicon Valley.",
+            "located in California's Silicon Valley.",
         },
         {
             "title": "About NASA",
             "url": "https://www.nasa.gov/about/",
             "snippet": "The National Aeronautics and Space Administration is "
-                       "the United States government agency responsible for "
-                       "the civilian space program.",
+            "the United States government agency responsible for "
+            "the civilian space program.",
         },
     ],
     # A company with a real site and no registry entry — the "registry miss,
@@ -75,7 +75,7 @@ _MOCK_RESULTS: dict[str, list[dict[str, str]]] = {
             "title": "Kelvin Bridge Instruments - Precision Metrology",
             "url": "https://www.kelvinbridge.com/about/",
             "snippet": "Kelvin Bridge Instruments Ltd designs precision "
-                       "metrology equipment in Glasgow.",
+            "metrology equipment in Glasgow.",
         },
     ],
     "pfizer.com": [
@@ -106,7 +106,7 @@ _NAME1_RESULTS: dict[str, list[dict[str, str]]] = {
             "title": "Kelvin Bridge Instruments - Precision Metrology",
             "url": "https://www.kelvinbridge.com/about/",
             "snippet": "Kelvin Bridge Instruments Ltd designs precision "
-                       "metrology equipment in Glasgow.",
+            "metrology equipment in Glasgow.",
         },
     ],
     "comet therapeutics": [

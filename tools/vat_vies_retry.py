@@ -40,7 +40,9 @@ def _apply_to_workbook(path: Path, out: Path, answers) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--all", action="store_true", help="Ask for every pending number, due or not.")
     ap.add_argument("--workbook", help="A lookup output workbook to write the answers into.")
     ap.add_argument("--out", help="Output workbook (default: overwrite --workbook).")

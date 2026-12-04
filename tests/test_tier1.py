@@ -174,15 +174,17 @@ class TestNameScoring:
         score = _score_org("Coastal Analytical Services", anser_org)
         assert score < 0.8, f"Coastal→ANSER should be capped, got {score}"
 
-    @pytest.mark.parametrize("query,canonical", [
-        # Typos in the SAP input. The guard must not undo what fuzzy matching
-        # is for — these are covered tokens, spelled badly.
-        ("Massachusetts Insitute of Technology",
-         "Massachusetts Institute of Technology"),
-        ("Leuphana University of Lüneborg", "Leuphana University of Lüneburg"),
-        # Abbreviation → full form is a prefix relation, also covered.
-        ("Colorado State Univ", "Colorado State University"),
-    ])
+    @pytest.mark.parametrize(
+        "query,canonical",
+        [
+            # Typos in the SAP input. The guard must not undo what fuzzy matching
+            # is for — these are covered tokens, spelled badly.
+            ("Massachusetts Insitute of Technology", "Massachusetts Institute of Technology"),
+            ("Leuphana University of Lüneborg", "Leuphana University of Lüneburg"),
+            # Abbreviation → full form is a prefix relation, also covered.
+            ("Colorado State Univ", "Colorado State University"),
+        ],
+    )
     def test_guard_tolerates_typos_and_prefixes(self, query, canonical) -> None:
         """Coverage is `_fuzzy_token_covers`, not set membership."""
         from enrichment.tier1_ror import _score_org
@@ -196,8 +198,7 @@ class TestNameScoring:
         "Carrick Therapeutics" (ror.org/021n8pt68) on the shared trade word."""
         from enrichment.tier1_ror import _score_org
 
-        org = {"names": [{"value": "Carrick Therapeutics",
-                          "types": ["ror_display", "label"]}]}
+        org = {"names": [{"value": "Carrick Therapeutics", "types": ["ror_display", "label"]}]}
         assert _score_org("Belharra Therapeutics, Inc.", org) < 0.8
 
     def test_covered_distinctive_tokens_still_score_high(self) -> None:
@@ -207,8 +208,7 @@ class TestNameScoring:
 
         org = {
             "names": [
-                {"value": "Coastal Analytical Services",
-                 "types": ["ror_display", "label"]},
+                {"value": "Coastal Analytical Services", "types": ["ror_display", "label"]},
             ],
         }
         assert _score_org("Coastal Analytical Services", org) == 1.0
@@ -225,8 +225,7 @@ class TestNameScoring:
 
         jah_org = {
             "names": [
-                {"value": "James A. Haley Veterans' Hospital",
-                 "types": ["ror_display", "label"]},
+                {"value": "James A. Haley Veterans' Hospital", "types": ["ror_display", "label"]},
             ],
         }
         assert _score_org("JAH VA Hospital", jah_org) >= 0.8
@@ -237,8 +236,7 @@ class TestNameScoring:
 
         bank_org = {
             "names": [
-                {"value": "James A. Haley Veterans Bank",
-                 "types": ["ror_display", "label"]},
+                {"value": "James A. Haley Veterans Bank", "types": ["ror_display", "label"]},
             ],
         }
         # "JAH Hospital" must not resolve to a bank.
@@ -258,7 +256,10 @@ class TestNameScoring:
 
         ucla_org = {
             "names": [
-                {"value": "University of California, Los Angeles", "types": ["ror_display", "label"]},
+                {
+                    "value": "University of California, Los Angeles",
+                    "types": ["ror_display", "label"],
+                },
                 {"value": "UCLA", "types": ["alias", "acronym"]},
             ],
         }
@@ -317,10 +318,7 @@ class TestNameScoring:
         """Known institution acronyms expand for the ROR fallback request."""
         from enrichment.tier1_ror import _expand_institution_acronyms
 
-        assert (
-            _expand_institution_acronyms("HFT Stuttgart")
-            == "Hochschule für Technik Stuttgart"
-        )
+        assert _expand_institution_acronyms("HFT Stuttgart") == "Hochschule für Technik Stuttgart"
         # Unknown tokens are left untouched.
         assert _expand_institution_acronyms("Acme Corp") == "Acme Corp"
 

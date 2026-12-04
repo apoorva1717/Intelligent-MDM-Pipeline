@@ -84,10 +84,7 @@ def configure_logging(log_level: str = "INFO", log_file: str | None = None) -> N
     """
     level = getattr(logging, log_level.upper(), logging.INFO)
 
-    fmt = (
-        "%(asctime)s %(levelname)s %(name)s "
-        "[%(funcName)s] %(message)s"
-    )
+    fmt = "%(asctime)s %(levelname)s %(name)s [%(funcName)s] %(message)s"
     formatter = logging.Formatter(fmt)
 
     handlers: list[logging.Handler] = [logging.StreamHandler()]
@@ -109,7 +106,8 @@ def configure_logging(log_level: str = "INFO", log_file: str | None = None) -> N
         except OSError as exc:  # e.g. unwritable path — keep console logging alive
             logging.getLogger(__name__).warning(
                 "Could not open log file %r (%s); logging to console only.",
-                log_file, exc,
+                log_file,
+                exc,
             )
 
     for handler in handlers:

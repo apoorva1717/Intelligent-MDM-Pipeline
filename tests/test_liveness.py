@@ -161,8 +161,16 @@ class TestTheRedirectReading:
         [
             # A hospital listed under its health system's site: the redirect
             # is news about the system, and the hospital still exists.
-            ("Marian Regional Medical Center", "dignityhealth.org", "https://www.commonspirit.org/"),
-            ("St Elizabeth Community Hospital", "dignityhealth.org", "https://www.commonspirit.org/"),
+            (
+                "Marian Regional Medical Center",
+                "dignityhealth.org",
+                "https://www.commonspirit.org/",
+            ),
+            (
+                "St Elizabeth Community Hospital",
+                "dignityhealth.org",
+                "https://www.commonspirit.org/",
+            ),
             # The stem has "healthcare" left over: it names the parent.
             ("Medical City Hospital", "medicalcityhealthcare.com", "https://dpxmedcity.net/"),
         ],
@@ -177,16 +185,26 @@ class TestTheRedirectReading:
         the check has low recall by construction and cannot support a
         completeness claim.
         """
-        assert redirect_verdict(
-            "Monsanto", "monsanto.com", "https://monsanto.com/",
-            threshold=self.THRESHOLD,
-        ) is None
+        assert (
+            redirect_verdict(
+                "Monsanto",
+                "monsanto.com",
+                "https://monsanto.com/",
+                threshold=self.THRESHOLD,
+            )
+            is None
+        )
 
     def test_scheme_and_www_do_not_make_a_redirect(self):
-        assert redirect_verdict(
-            "Sigma-Aldrich", "sigmaaldrich.com", "https://www.sigmaaldrich.com/x?q=1",
-            threshold=self.THRESHOLD,
-        ) is None
+        assert (
+            redirect_verdict(
+                "Sigma-Aldrich",
+                "sigmaaldrich.com",
+                "https://www.sigmaaldrich.com/x?q=1",
+                threshold=self.THRESHOLD,
+            )
+            is None
+        )
 
     def test_a_missing_side_is_silent(self):
         assert redirect_verdict("Celgene", None, "https://bms.com", threshold=60) is None
@@ -197,10 +215,12 @@ class TestTheReasonClause:
     """What the reviewer is handed."""
 
     def test_every_source_is_rendered_not_just_the_first(self):
-        detail = render_detail([
-            LivenessFinding(SOURCE_REDIRECT, "celgene.com redirects to bms.com"),
-            LivenessFinding(SOURCE_ROR, "ROR records 'Celgene' as inactive"),
-        ])
+        detail = render_detail(
+            [
+                LivenessFinding(SOURCE_REDIRECT, "celgene.com redirects to bms.com"),
+                LivenessFinding(SOURCE_ROR, "ROR records 'Celgene' as inactive"),
+            ]
+        )
         assert "ROR" in detail and "redirects" in detail
 
     def test_order_is_fixed_not_discovery_ordered(self):
@@ -231,25 +251,29 @@ class TestTheReasonClause:
 class TestGleifCarriesItsOwnStatus:
     def test_both_statuses_are_parsed_off_the_real_payload_shape(self):
         """Celgene's actual GLEIF record, and the disagreement that matters."""
-        fields = _record_fields({
-            "id": "4SIHMF0MOSTTL8CD0X64",
-            "attributes": {
-                "entity": {
-                    "legalName": {"name": "CELGENE CORPORATION"},
-                    "status": "ACTIVE",
-                    "legalAddress": {"country": "US", "city": "Summit"},
+        fields = _record_fields(
+            {
+                "id": "4SIHMF0MOSTTL8CD0X64",
+                "attributes": {
+                    "entity": {
+                        "legalName": {"name": "CELGENE CORPORATION"},
+                        "status": "ACTIVE",
+                        "legalAddress": {"country": "US", "city": "Summit"},
+                    },
+                    "registration": {"status": "LAPSED"},
                 },
-                "registration": {"status": "LAPSED"},
-            },
-        })
+            }
+        )
         assert fields["status"] == "ACTIVE"
         assert fields["registration_status"] == "LAPSED"
 
     def test_a_missing_registration_block_is_not_an_error(self):
-        fields = _record_fields({
-            "id": "X",
-            "attributes": {"entity": {"legalName": {"name": "N"}, "status": "ACTIVE"}},
-        })
+        fields = _record_fields(
+            {
+                "id": "X",
+                "attributes": {"entity": {"legalName": {"name": "N"}, "status": "ACTIVE"}},
+            }
+        )
         assert fields["registration_status"] is None
 
 
@@ -258,7 +282,8 @@ class TestTheRorProbe:
     """ROR's search hides exactly what the probe is looking for."""
 
     async def test_the_best_match_decides_even_when_a_dead_one_is_present(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """A name matching a LIVE org better than a dead one has not
         identified the dead one. Flagging on any inactive hit at all would
@@ -273,7 +298,9 @@ class TestTheRorProbe:
             _fake_registry({"items": items}),
         )
         finding, org, score = await probe_ror_status(
-            "Balchem Corporation", country_code="US", threshold=0.8,
+            "Balchem Corporation",
+            country_code="US",
+            threshold=0.8,
         )
         assert finding is None
         assert org["id"].endswith("live00001")
@@ -288,7 +315,9 @@ class TestTheRorProbe:
             _fake_registry({"items": items}),
         )
         finding, org, _score = await probe_ror_status(
-            "Celgene Corporation", country_code="US", threshold=0.8,
+            "Celgene Corporation",
+            country_code="US",
+            threshold=0.8,
         )
         assert finding is not None and finding.source == SOURCE_ROR
         assert org["id"].endswith("0527yg379")
@@ -324,7 +353,9 @@ class TestTheRorProbe:
                 _fake_registry({"items": items}),
             )
             _f, org, _s = await probe_ror_status(
-                "Acme Corporation", country_code="US", threshold=0.8,
+                "Acme Corporation",
+                country_code="US",
+                threshold=0.8,
             )
             winners.append(org["id"])
         assert winners[0] == winners[1] == "https://ror.org/aaaaaaaaa"
@@ -335,7 +366,9 @@ class TestTheRorProbe:
 
         monkeypatch.setattr("enrichment.liveness.cached_registry_get", _boom)
         finding, org, score = await probe_ror_status(
-            "Celgene Corp", country_code="US", threshold=0.8,
+            "Celgene Corp",
+            country_code="US",
+            threshold=0.8,
         )
         assert (finding, org, score) == (None, None, 0.0)
 
@@ -350,6 +383,7 @@ class TestTheRorProbe:
 def _fake_registry(body: dict):
     async def _get(registry, url, params, fetch):
         return body
+
     return _get
 
 
@@ -377,8 +411,10 @@ def _orch(**over) -> Orchestrator:
     object.__setattr__(settings, "wikidata_fixture_dir", "")
     object.__setattr__(settings, "wikidata_enabled", False)
     clients = {
-        "ror": MockRORClient(settings), "lei": MockLEIClient(settings),
-        "search": MockSearchClient(), "llm": MockOpenAIClient(),
+        "ror": MockRORClient(settings),
+        "lei": MockLEIClient(settings),
+        "search": MockSearchClient(),
+        "llm": MockOpenAIClient(),
     }
     orch = Orchestrator(settings, mock_clients=clients)
     for key, value in over.items():
@@ -400,8 +436,11 @@ def _dump(response):
 
 _BATCH = [
     EnrichmentRecord(
-        record_id="R1", name1="Celgene Corp", country="US",
-        city="Summit", state="NJ",
+        record_id="R1",
+        name1="Celgene Corp",
+        country="US",
+        city="Summit",
+        state="NJ",
     ),
     EnrichmentRecord(record_id="R2", name1="MIT", country="US"),
 ]
@@ -410,6 +449,7 @@ _BATCH = [
 def _no_ror_probe(*_a, **_kw):
     async def _go(*a, **kw):
         return None, None, 0.0
+
     return _go
 
 
@@ -428,13 +468,17 @@ class TestCelgene:
     async def test_ror_alone_flags_it(self, monkeypatch):
         monkeypatch.setattr(
             "enrichment.orchestrator.liveness_probe_ror_status",
-            _fake_probe(LivenessFinding(
-                SOURCE_ROR, "ROR records 'Celgene (United States)' as inactive",
-            )),
+            _fake_probe(
+                LivenessFinding(
+                    SOURCE_ROR,
+                    "ROR records 'Celgene (United States)' as inactive",
+                )
+            ),
         )
         orch = _orch(liveness_redirect_check_enabled=False)
         out = await orch.enrich_batch(
-            [copy.deepcopy(_BATCH[0])], EnrichmentOptions(max_concurrency=1),
+            [copy.deepcopy(_BATCH[0])],
+            EnrichmentOptions(max_concurrency=1),
         )
         record = out.results[0]
         assert ENTITY_SUPERSEDED in record.flag_codes
@@ -450,7 +494,8 @@ class TestCelgene:
         )
         orch = _orch(liveness_redirect_check_enabled=False)
         out = await orch.enrich_batch(
-            [copy.deepcopy(_BATCH[0])], EnrichmentOptions(max_concurrency=1),
+            [copy.deepcopy(_BATCH[0])],
+            EnrichmentOptions(max_concurrency=1),
         )
         record = out.results[0]
         assert "bristol" not in (record.name1_enriched or "").lower()
@@ -477,7 +522,8 @@ class TestTheLaneOnlyEverAddsAFlag:
     """The acceptance criterion for "pure addition", stated as tests."""
 
     async def test_disabled_is_byte_identical_to_the_lane_not_existing(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """Baseline: the entry point excised, which is as close as a test can
         get to the pre-lane build. The comparison run has the lane wired in,
@@ -503,7 +549,8 @@ class TestTheLaneOnlyEverAddsAFlag:
         assert _dump(disabled) == _dump(baseline)
 
     async def test_a_flagging_run_differs_from_the_baseline_in_the_flag_alone(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         """The other half of the claim: the lane is inert everywhere EXCEPT
         `flag_codes` / `flag_reason`. A pure-addition test that only proved
@@ -521,27 +568,29 @@ class TestTheLaneOnlyEverAddsAFlag:
         flagged = _dump(await on.enrich_batch(copy.deepcopy(_BATCH), options))
 
         differing = {
-            key
-            for base, live in zip(baseline, flagged)
-            for key in base
-            if base[key] != live[key]
+            key for base, live in zip(baseline, flagged) for key in base if base[key] != live[key]
         }
         # The serialised (aliased) names. All four are downstream of raising a
         # flag — the codes, the rendered reason, the review boolean and the
         # field scope — and nothing else in the record may move.
         assert differing <= {
-            "Flag Codes", "Flag Reason", "Flag for Review", "Flagged Fields",
+            "Flag Codes",
+            "Flag Reason",
+            "Flag for Review",
+            "Flagged Fields",
         }, differing
         assert any(ENTITY_SUPERSEDED in (r["Flag Codes"] or "") for r in flagged)
 
     async def test_a_probe_that_raises_costs_a_flag_and_nothing_else(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         async def _boom(*a, **kw):
             raise RuntimeError("ROR is down")
 
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status", _boom,
+            "enrichment.orchestrator.liveness_probe_ror_status",
+            _boom,
         )
         options = EnrichmentOptions(max_concurrency=1)
         off = _orch(liveness_enabled=False)
@@ -556,7 +605,8 @@ class TestTheLaneOnlyEverAddsAFlag:
         assert flagged == baseline
 
     async def test_the_probe_is_asked_once_per_distinct_name_in_a_batch(
-        self, monkeypatch,
+        self,
+        monkeypatch,
     ):
         calls: list[str] = []
 
@@ -565,7 +615,8 @@ class TestTheLaneOnlyEverAddsAFlag:
             return None, None, 0.0
 
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status", _count,
+            "enrichment.orchestrator.liveness_probe_ror_status",
+            _count,
         )
         batch = [
             EnrichmentRecord(record_id="A", name1="Celgene Corp", country="US"),
@@ -579,4 +630,5 @@ class TestTheLaneOnlyEverAddsAFlag:
 def _fake_probe(finding):
     async def _go(name, **kw):
         return finding, None, 1.0
+
     return _go

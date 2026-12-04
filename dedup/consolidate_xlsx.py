@@ -29,6 +29,7 @@ from dedup.consolidate import (
     blank_customer_warning,
     missing_column_warnings,
 )
+
 # Reused verbatim from the scoring writeback rather than re-implemented: the
 # column this stage appends is the column that stage looks for.
 from dedup.scoring_xlsx import _ensure_column, _header_columns, _is_blank, _norm
@@ -46,9 +47,7 @@ def _select_sheet(wb, sheet: Optional[str]):
         for ws in wb.worksheets:
             if ws.title == sheet:
                 return ws
-        raise ConsolidateFileError(
-            f"No sheet named {sheet!r}. Sheets: {', '.join(wb.sheetnames)}."
-        )
+        raise ConsolidateFileError(f"No sheet named {sheet!r}. Sheets: {', '.join(wb.sheetnames)}.")
     if not wb.worksheets:
         raise ConsolidateFileError("The uploaded workbook has no worksheets.")
     return wb.worksheets[0]
@@ -70,40 +69,32 @@ def consolidate_workbook(
     try:
         from openpyxl import load_workbook
     except ImportError as exc:  # pragma: no cover - dependency guard
-        raise ConsolidateFileError(
-            "openpyxl is required to consolidate XLSX uploads."
-        ) from exc
+        raise ConsolidateFileError("openpyxl is required to consolidate XLSX uploads.") from exc
 
     try:
         wb = load_workbook(io.BytesIO(contents))
     except Exception as exc:  # noqa: BLE001 - any parse failure is a bad upload
-        raise ConsolidateFileError(
-            f"Could not read uploaded file as XLSX: {exc}"
-        ) from exc
+        raise ConsolidateFileError(f"Could not read uploaded file as XLSX: {exc}") from exc
 
     ws = _select_sheet(wb, sheet)
     columns: Dict[str, int] = _header_columns(ws)
 
     customer_col = columns.get(_norm(CUSTOMER_HEADER))
     if customer_col is None:
-        raise ConsolidateFileError(
-            f"Sheet {ws.title!r} has no '{CUSTOMER_HEADER}' column."
-        )
+        raise ConsolidateFileError(f"Sheet {ws.title!r} has no '{CUSTOMER_HEADER}' column.")
     company_code_col = columns.get(_norm(COMPANY_CODE_HEADER))
     sales_org_col = columns.get(_norm(SALES_ORG_HEADER))
 
     # Pass 1 — fold every data row into the per-customer value sets.
     state = Consolidation()
     row_keys: List[Tuple[int, str]] = []
-    for ws_row, values in enumerate(
-        ws.iter_rows(min_row=2, values_only=True), start=2
-    ):
+    for ws_row, values in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         if all(_is_blank(v) for v in values):
             continue  # fully blank (or formula-only) trailing row
         cell = lambda col: values[col - 1] if col and col <= len(values) else None
-        row_keys.append((ws_row, state.observe(
-            cell(customer_col), cell(company_code_col), cell(sales_org_col)
-        )))
+        row_keys.append(
+            (ws_row, state.observe(cell(customer_col), cell(company_code_col), cell(sales_org_col)))
+        )
 
     # Pass 2 — write both strings onto every row of every group.
     cc_out = _ensure_column(ws, columns, COMPANY_CODE_CONSOLIDATED_HEADER)

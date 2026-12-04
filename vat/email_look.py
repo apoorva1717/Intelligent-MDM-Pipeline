@@ -27,7 +27,12 @@ from vat.lookup import LLM_WEB, LOOKUP_INCOMPLETE, NOT_FOUND, NOT_RUN, FoundResu
 from vat.lookup_web import LLM_WEB_NO_ANSWER, LLM_WEB_SEARCH, with_not_found_reason
 from vat.name_prep import NamePlan, prepare
 from vat.step_al import (
-    CANDIDATE_OUTCOME, MAX_FETCHES, NOT_RECHECKED, NOTHING_PASSES, ROUTE_B, SecondLook,
+    CANDIDATE_OUTCOME,
+    MAX_FETCHES,
+    NOT_RECHECKED,
+    NOTHING_PASSES,
+    ROUTE_B,
+    SecondLook,
 )
 
 STEP = "AM"
@@ -45,8 +50,16 @@ class EmailLook(SecondLook):
         if not inp.name_1:
             return FoundResult(LLM_WEB, NOT_RUN, flags=(LLM_WEB_SEARCH, "NO_NAME"))
         plan = prepare(inp.names)
-        usage: dict[str, Any] = {"fetches": 0, "cost_usd": 0.0, "follows": 0, "searches": 0, "readers": 0,
-                                 "pdf_fetches": 0, "archive_fetches": 0, "max_fetches": MAX_FETCHES}
+        usage: dict[str, Any] = {
+            "fetches": 0,
+            "cost_usd": 0.0,
+            "follows": 0,
+            "searches": 0,
+            "readers": 0,
+            "pdf_fetches": 0,
+            "archive_fetches": 0,
+            "max_fetches": MAX_FETCHES,
+        }
         plan = await self._name2(inp, plan, usage)
         m_inp = replace(inp, names=(plan.entity, None, None, None))
         chosen, al = await self._routes(m_inp, plan, usage)
@@ -63,8 +76,9 @@ class EmailLook(SecondLook):
             result = FoundResult(LLM_WEB, status, flags=flags, usage=usage)
         return with_not_found_reason(self._with_plan(result, plan))
 
-    async def _routes(self, inp: LookupInput, plan: NamePlan, usage: dict[str, Any]
-                      ) -> tuple[FoundResult | None, dict[str, Any]]:
+    async def _routes(
+        self, inp: LookupInput, plan: NamePlan, usage: dict[str, Any]
+    ) -> tuple[FoundResult | None, dict[str, Any]]:
         pages: dict[str, dict[str, Any]] = {}
         hosts: dict[str, dict[str, Any]] = {}
         usage["pages"], usage["hosts"] = pages, hosts
@@ -78,7 +92,9 @@ class EmailLook(SecondLook):
         self._blocked(hosts, set(), al)
         if chosen is None and not al["failures"]:
             entry = next(iter(hosts.values()), {})
-            statuses = [str((pages.get(u) or {}).get("status") or "") for u in entry.get("fetched") or []]
+            statuses = [
+                str((pages.get(u) or {}).get("status") or "") for u in entry.get("fetched") or []
+            ]
             if statuses and all(s.startswith("PAGE_UNAVAILABLE") for s in statuses):
                 # Not one page came back (TLS refused, connection error): a
                 # technical failure, not "no legal notice".
@@ -91,8 +107,14 @@ class EmailLook(SecondLook):
         return chosen, al
 
 
-def row_outcome(result: FoundResult | None, old: dict[str, Any], domain: str, sap_name: str | None,
-                postal_code: str | None, city: str | None) -> dict[str, Any]:
+def row_outcome(
+    result: FoundResult | None,
+    old: dict[str, Any],
+    domain: str,
+    sap_name: str | None,
+    postal_code: str | None,
+    city: str | None,
+) -> dict[str, Any]:
     """The reviewer's columns and :data:`EM_COLUMNS` of one row: the new
     candidate's, else the old row's unchanged."""
     from vat.review_columns import REVIEW_COLUMNS, review_columns
@@ -103,13 +125,18 @@ def row_outcome(result: FoundResult | None, old: dict[str, Any], domain: str, sa
         cols = review_columns(result, sap_name, postal_code, city)
     else:
         cols = {c: old.get(c) for c in REVIEW_COLUMNS}
-    attempts = "; ".join(f"{a.get('value') or '-'}:{a.get('gate') or 'PASS'}" for a in al.get("attempts") or [])
+    attempts = "; ".join(
+        f"{a.get('value') or '-'}:{a.get('gate') or 'PASS'}" for a in al.get("attempts") or []
+    )
     costs = ((result.usage or {}).get("costs") or {}) if result is not None else {}
-    return {**cols,
-            "EM_Domain": domain,
-            "EM_Outcome": {CANDIDATE_OUTCOME: "new number", NOTHING_PASSES: "nothing found"}.get(
-                outcome, "not re-checked"),
-            "EM_Attempts": attempts or None,
-            "EM_Not_Rechecked_Reason": ", ".join(al.get("failures") or []) or (
-                None if outcome != NOT_RECHECKED else "no result"),
-            "EM_Cost_USD": round(float(costs.get("Total_USD") or 0.0), 5) if costs else None}
+    return {
+        **cols,
+        "EM_Domain": domain,
+        "EM_Outcome": {CANDIDATE_OUTCOME: "new number", NOTHING_PASSES: "nothing found"}.get(
+            outcome, "not re-checked"
+        ),
+        "EM_Attempts": attempts or None,
+        "EM_Not_Rechecked_Reason": ", ".join(al.get("failures") or [])
+        or (None if outcome != NOT_RECHECKED else "no result"),
+        "EM_Cost_USD": round(float(costs.get("Total_USD") or 0.0), 5) if costs else None,
+    }

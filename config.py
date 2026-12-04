@@ -51,16 +51,16 @@ def _sanitize_ssl_env() -> None:
     """
     certifi_path = certifi.where()
     corp_bundle = os.environ.get("AZURE_OPENAI_CA_BUNDLE")
-    replacement = (
-        corp_bundle if (corp_bundle and os.path.isfile(corp_bundle)) else certifi_path
-    )
+    replacement = corp_bundle if (corp_bundle and os.path.isfile(corp_bundle)) else certifi_path
     for var in ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"):
         current = os.environ.get(var)
         if current and not os.path.isfile(current):
             os.environ[var] = replacement
             logger.warning(
                 "%s pointed to non-existent path %r; overriding to %s",
-                var, current, replacement,
+                var,
+                current,
+                replacement,
             )
 
 
@@ -109,7 +109,10 @@ DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 
 def llm_provider() -> str | None:
     """``"azure"``, ``"openai"``, ``"anthropic"`` or None (nothing configured)."""
-    if os.getenv("AZURE_OPENAI_API_KEY", "").strip() and os.getenv("AZURE_OPENAI_ENDPOINT", "").strip():
+    if (
+        os.getenv("AZURE_OPENAI_API_KEY", "").strip()
+        and os.getenv("AZURE_OPENAI_ENDPOINT", "").strip()
+    ):
         return AZURE
     if os.getenv("OPENAI_API_KEY", "").strip():
         return OPENAI
@@ -268,17 +271,22 @@ def validate_env() -> None:
 
 # ── Settings dataclass ───────────────────────────────────────────────────────
 
+
 @dataclass(frozen=True)
 class Settings:
     """Immutable snapshot of all configuration values."""
 
     # LLM — Azure OpenAI when configured, otherwise OpenAI direct, otherwise
     # Anthropic (llm_provider). The field names predate the other providers.
-    openai_api_key: str = field(default_factory=lambda: {
-        AZURE: os.getenv("AZURE_OPENAI_API_KEY", ""),
-        ANTHROPIC: os.getenv("ANTHROPIC_API_KEY", ""),
-    }.get(llm_provider(), os.getenv("OPENAI_API_KEY", "")))
-    azure_openai_endpoint: str = field(default_factory=lambda: os.getenv("AZURE_OPENAI_ENDPOINT", ""))
+    openai_api_key: str = field(
+        default_factory=lambda: {
+            AZURE: os.getenv("AZURE_OPENAI_API_KEY", ""),
+            ANTHROPIC: os.getenv("ANTHROPIC_API_KEY", ""),
+        }.get(llm_provider(), os.getenv("OPENAI_API_KEY", ""))
+    )
+    azure_openai_endpoint: str = field(
+        default_factory=lambda: os.getenv("AZURE_OPENAI_ENDPOINT", "")
+    )
     #: The Azure deployment or the OpenAI / Anthropic model, whichever is in use.
     openai_model: str = field(default_factory=llm_model)
 
@@ -311,9 +319,7 @@ class Settings:
     )
     #: "model" mode only: pages the model may open itself, on top of the
     #: searches (the API caps searches + opens together at their sum).
-    vat_web_max_opens: int = field(
-        default_factory=lambda: int(os.getenv("VAT_WEB_MAX_OPENS", "3"))
-    )
+    vat_web_max_opens: int = field(default_factory=lambda: int(os.getenv("VAT_WEB_MAX_OPENS", "3")))
     #: "hybrid" mode: characters around each USt-IdNr / VAT / Impressum
     #: mention given to the reader, and the total kept per page.
     vat_web_section_window: int = field(
@@ -385,20 +391,25 @@ class Settings:
     vat_price_deployment: str = field(default_factory=lambda: os.getenv("VAT_PRICE_DEPLOYMENT", ""))
     #: The small model for the VAT helper calls (ranking, Name-2 classifier),
     #: run with reasoning minimal; search and reading stay on the LLM deployment.
-    vat_helper_model: str = field(default_factory=lambda: os.getenv("VAT_HELPER_MODEL", "MDM-Apoorva-gpt-5.4-mini"))
+    vat_helper_model: str = field(
+        default_factory=lambda: os.getenv("VAT_HELPER_MODEL", "MDM-Apoorva-gpt-5.4-mini")
+    )
     #: Hybrid mode's page order: "model" (the helper model ranks the results,
     #: rule 8 for the rest and on failure) or "heuristic" (rule 8 alone).
     vat_web_ranking: str = field(default_factory=lambda: os.getenv("VAT_WEB_RANKING", "model"))
     #: The Name-2 classifier on the helper model (rule 10b).
     vat_name2_classifier: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_NAME2_CLASSIFIER"), default=True))
+        default_factory=lambda: _bool(os.getenv("VAT_NAME2_CLASSIFIER"), default=True)
+    )
     #: The last-step directory search on unternehmensverzeichnis.org (rule 17).
     vat_aggregator_fallback: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_AGGREGATOR_FALLBACK"), default=True))
+        default_factory=lambda: _bool(os.getenv("VAT_AGGREGATOR_FALLBACK"), default=True)
+    )
     #: Step AH: follow the operator / Träger / parent a legal notice names to
     #: its Impressum (one fetch; a number there is PARENT_ENTITY_CANDIDATE).
     vat_web_operator_follow: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_WEB_OPERATOR_FOLLOW"), default=True))
+        default_factory=lambda: _bool(os.getenv("VAT_WEB_OPERATOR_FOLLOW"), default=True)
+    )
     #: Step AH: an own host answered with no number: one site: search for the
     #: USt-IdNr on it, as search 2 (PDFs allowed).
     #: An own host that answered but showed no Impressum: its probe also tries
@@ -407,9 +418,11 @@ class Settings:
     #: (2026-11-13: 4 of 18 "no website" rows had a site whose Impressum the
     #: two root probes missed).
     vat_web_extended_probes: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_WEB_EXTENDED_PROBES"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_WEB_EXTENDED_PROBES"), default=False)
+    )
     vat_web_site_search: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_WEB_SITE_SEARCH"), default=True))
+        default_factory=lambda: _bool(os.getenv("VAT_WEB_SITE_SEARCH"), default=True)
+    )
     #: Step AL: a candidate on a page in another town that names another or a
     #: similar company (Name_Check SIMILAR / DIFFERENT_NAME) is withdrawn:
     #: NOT_FOUND:ONLY_OTHER_COMPANY_FOUND, the number in VAT_Withdrawn_*. The
@@ -417,45 +430,55 @@ class Settings:
     #: 2026-11-13: in the reviewer's 80-row check it would have withdrawn 14
     #: numbers, 9 of them right (branches, departments, public bodies).
     vat_reject_other_name_other_town: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_REJECT_OTHER_NAME_OTHER_TOWN"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_REJECT_OTHER_NAME_OTHER_TOWN"), default=False)
+    )
     #: Step AL: an entity with a legal form whose search 1 (name + town)
     #: gives no candidate in SAP's town gets one more search by its exact
     #: legal name, without the town, instead of the model's search 2. Off
     #: until Step AL's results show its hit rate and cost.
     vat_exact_name_search: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_EXACT_NAME_SEARCH"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_EXACT_NAME_SEARCH"), default=False)
+    )
     #: Which rows the missing-VAT lookup runs on when a request / run does not
     #: say (``scope``): off (default) only rows with no VAT Registration No.;
     #: on every row, VAT ID or not, each proposal compared with the SAP value.
     #: Rows outside Country/Region Key DE are never looked up.
     vat_lookup_all_rows: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_LOOKUP_ALL_ROWS"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_LOOKUP_ALL_ROWS"), default=False)
+    )
     #: The research log columns (VAT_Log_*: search name, queries, hosts, pages
     #: …) and VAT_Found_Entity_Status (dissolved, merged, a parent's or
     #: sibling's number …) on every looked-up row. Read from what the lookup
     #: gathered: no extra call, no cost. Off by default since the reviewer's
     #: columns (2026-11-08); on, they follow them.
     vat_log_columns: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_LOG_COLUMNS"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_LOG_COLUMNS"), default=False)
+    )
     #: Which result columns are written after the input (vat/validate.py
     #: select_output): ``review`` (default) — the reviewer's columns
     #: (vat/review_columns.py) and the cost columns; ``full`` — those, then
     #: every technical column (VAT_Found_*, the VIES check of SAP's own VAT ID).
     vat_output_columns: str = field(
-        default_factory=lambda: (os.getenv("VAT_OUTPUT_COLUMNS", "review").strip().lower() or "review"))
+        default_factory=lambda: (
+            os.getenv("VAT_OUTPUT_COLUMNS", "review").strip().lower() or "review"
+        )
+    )
     #: Step AG: after the hybrid lookup, the agentic pass (vat/lookup_agent.py)
     #: on the rows still NOT_FOUND / LOOKUP_INCOMPLETE. Off by default; the
     #: endpoints take ``agent_pass`` per request, the runner ``--agent-pass``.
     vat_agent_pass: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_AGENT_PASS"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_AGENT_PASS"), default=False)
+    )
     #: The agent pass's own stop limit per run / request, in USD (Step AG: 8).
     vat_agent_budget_usd: float = field(
-        default_factory=lambda: float(os.getenv("VAT_AGENT_BUDGET_USD", "8")))
+        default_factory=lambda: float(os.getenv("VAT_AGENT_BUDGET_USD", "8"))
+    )
     #: Ask VIES inside the lookup, per candidate (the behaviour before Step
     #: AF-2). Off: a candidate leaves the lookup PENDING and the queue
     #: (vat/vies_retry.py) verifies it in batches at the end of the run.
     vat_vies_in_lookup: bool = field(
-        default_factory=lambda: _bool(os.getenv("VAT_VIES_IN_LOOKUP"), default=False))
+        default_factory=lambda: _bool(os.getenv("VAT_VIES_IN_LOOKUP"), default=False)
+    )
     # When False (default) the department-domain probe issues at most one
     # SERP call (the site-restricted query). The cross-domain fallback
     # query — which catches departments hosted on a separate brand domain
@@ -483,15 +506,11 @@ class Settings:
     #              on the organisation's own site first.
     #   "legacy" — the previous design: SerpAPI + several model calls.
     enrichment_resolver: str = field(
-        default_factory=lambda: (
-            os.getenv("ENRICHMENT_RESOLVER", "sol").strip().lower() or "sol"
-        )
+        default_factory=lambda: os.getenv("ENRICHMENT_RESOLVER", "sol").strip().lower() or "sol"
     )
     #: The deployment for the record call. Empty: the pipeline's own
     #: deployment (AZURE_OPENAI_DEPLOYMENT / OPENAI_MODEL).
-    sol_model: str = field(
-        default_factory=lambda: os.getenv("ENRICHMENT_SOL_MODEL", "").strip()
-    )
+    sol_model: str = field(default_factory=lambda: os.getenv("ENRICHMENT_SOL_MODEL", "").strip())
     sol_reasoning_effort: str = field(
         default_factory=lambda: (
             os.getenv("ENRICHMENT_SOL_REASONING_EFFORT", "medium").strip() or "medium"
@@ -524,7 +543,8 @@ class Settings:
     #: in code"). The written value is flagged for review either way.
     sol_trust_model_opened_page: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("ENRICHMENT_SOL_TRUST_MODEL_OPENED_PAGE"), default=False,
+            os.getenv("ENRICHMENT_SOL_TRUST_MODEL_OPENED_PAGE"),
+            default=False,
         )
     )
     #: A name the record call found but no page we fetched states (the cited
@@ -536,7 +556,8 @@ class Settings:
     #: reviewer as a suggestion. Off: such a name is only ever a suggestion.
     sol_accept_unverified_name: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME"), default=True,
+            os.getenv("ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME"),
+            default=True,
         )
     )
     #: A Name 1 the checks refused is written after all when it only
@@ -546,7 +567,8 @@ class Settings:
     #: with it. Off: every refused name stays in Suggested Name.
     sol_promote_completed_name: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("ENRICHMENT_SOL_PROMOTE_COMPLETED_NAME"), default=True,
+            os.getenv("ENRICHMENT_SOL_PROMOTE_COMPLETED_NAME"),
+            default=True,
         )
     )
     #: Act on what the record call says a name line is: a line that repeats
@@ -555,7 +577,8 @@ class Settings:
     #: judgement is logged and nothing is moved.
     sol_line_actions: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("ENRICHMENT_SOL_LINE_ACTIONS"), default=True,
+            os.getenv("ENRICHMENT_SOL_LINE_ACTIONS"),
+            default=True,
         )
     )
     #: A department found in a street line by the address stage (its
@@ -566,7 +589,8 @@ class Settings:
     #: Sol resolver only.
     street_department_early: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("ENRICHMENT_STREET_DEPT_EARLY"), default=True,
+            os.getenv("ENRICHMENT_STREET_DEPT_EARLY"),
+            default=True,
         )
     )
     #: Contact lookup, Name 2 empty: when the page read returns a lab, group,
@@ -576,14 +600,16 @@ class Settings:
     #: answer stands and is rejected, leaving Name 2 empty.
     contact_dept_second_read: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("CONTACT_DEPT_SECOND_READ"), default=True,
+            os.getenv("CONTACT_DEPT_SECOND_READ"),
+            default=True,
         )
     )
     #: Ask the department search on the organisation's own website first
     #: (`site:<domain>`), and the open web only when that finds nothing.
     dept_search_on_domain_first: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("DEPT_SEARCH_ON_DOMAIN_FIRST"), default=True,
+            os.getenv("DEPT_SEARCH_ON_DOMAIN_FIRST"),
+            default=True,
         )
     )
 
@@ -592,7 +618,8 @@ class Settings:
     # legacy "reject unless certain" behaviour, which is the A/B baseline.
     llm_fallback_authoritative: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("LLM_FALLBACK_AUTHORITATIVE"), default=True,
+            os.getenv("LLM_FALLBACK_AUTHORITATIVE"),
+            default=True,
         )
     )
     # `undecidable` — unmatchable tokens, no contradiction — writes by
@@ -600,8 +627,8 @@ class Settings:
     # as `UNDECIDABLE_WRITES: on|off` wherever the policy is documented.
     undecidable_writes: bool = field(
         default_factory=lambda: _bool(
-            (os.getenv("UNDECIDABLE_WRITES") or "").replace("on", "true")
-            .replace("off", "false") or None,
+            (os.getenv("UNDECIDABLE_WRITES") or "").replace("on", "true").replace("off", "false")
+            or None,
             default=True,
         )
     )
@@ -641,7 +668,8 @@ class Settings:
     # rather than empty the slot. See the post-thesis list.
     dept_split_canonicalises: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("DEPT_SPLIT_CANONICALISES"), default=True,
+            os.getenv("DEPT_SPLIT_CANONICALISES"),
+            default=True,
         )
     )
 
@@ -663,9 +691,7 @@ class Settings:
     lei_name_match_threshold: float = field(
         default_factory=lambda: float(os.getenv("LEI_NAME_MATCH_THRESHOLD", "88"))
     )
-    lei_max_retries: int = field(
-        default_factory=lambda: int(os.getenv("LEI_MAX_RETRIES", "2"))
-    )
+    lei_max_retries: int = field(default_factory=lambda: int(os.getenv("LEI_MAX_RETRIES", "2")))
 
     # Domain ownership guard (utils/domain_resolver.py) — the domain-path
     # counterpart to ROR's country guard and GLEIF's name verification.
@@ -683,9 +709,7 @@ class Settings:
     # still canonicalised to the registrable domain — only the ownership
     # conditions are skipped.
     domain_ownership_guard_enabled: bool = field(
-        default_factory=lambda: _bool(
-            os.getenv("DOMAIN_OWNERSHIP_GUARD_ENABLED"), default=True
-        )
+        default_factory=lambda: _bool(os.getenv("DOMAIN_OWNERSHIP_GUARD_ENABLED"), default=True)
     )
     # Country gate: refuse a candidate whose ccTLD places it in a country other
     # than the record's (`utils.domain_resolver.country_conflict`). Separate
@@ -695,9 +719,7 @@ class Settings:
     # first while failing the second (`unilever.be` for a US record).
     # Feature-flagged so it can be A/B disabled like the guard above.
     domain_country_gate_enabled: bool = field(
-        default_factory=lambda: _bool(
-            os.getenv("DOMAIN_COUNTRY_GATE_ENABLED"), default=True
-        )
+        default_factory=lambda: _bool(os.getenv("DOMAIN_COUNTRY_GATE_ENABLED"), default=True)
     )
     # Send the record's country to the search provider as a geo parameter
     # (SerpAPI `gl`), so the SERP is ranked for that country instead of the
@@ -705,9 +727,7 @@ class Settings:
     # the SERP cache key; it was never part of the request. Off restores the
     # un-localised search exactly.
     serp_country_localisation_enabled: bool = field(
-        default_factory=lambda: _bool(
-            os.getenv("SERP_COUNTRY_LOCALISATION_ENABLED"), default=True
-        )
+        default_factory=lambda: _bool(os.getenv("SERP_COUNTRY_LOCALISATION_ENABLED"), default=True)
     )
 
     # Fuzzy matching
@@ -757,7 +777,8 @@ class Settings:
     # When off the step does not run and no page is fetched.
     page_corroboration_enabled: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("PAGE_CORROBORATION_ENABLED"), default=True,
+            os.getenv("PAGE_CORROBORATION_ENABLED"),
+            default=True,
         )
     )
     # rapidfuzz token_sort_ratio (0-100) an extracted page name must reach
@@ -780,9 +801,15 @@ class Settings:
     #: cover). The rule and its cascade are built and tested; only the trigger
     #: is disabled. See the post-thesis list.
     accepted_domain_city_withdrawal_enabled: bool = field(
-        default_factory=lambda: os.getenv(
-            "ACCEPTED_DOMAIN_CITY_WITHDRAWAL_ENABLED", "false",
-        ).strip().lower() == "true"
+        default_factory=lambda: (
+            os.getenv(
+                "ACCEPTED_DOMAIN_CITY_WITHDRAWAL_ENABLED",
+                "false",
+            )
+            .strip()
+            .lower()
+            == "true"
+        )
     )
     page_name_match_threshold: float = field(
         default_factory=lambda: float(os.getenv("PAGE_NAME_MATCH_THRESHOLD", "88"))
@@ -808,7 +835,8 @@ class Settings:
     # what an offline re-analysis or a CI run wants.
     page_fixture_replay_only: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("PAGE_FIXTURE_REPLAY_ONLY"), default=False,
+            os.getenv("PAGE_FIXTURE_REPLAY_ONLY"),
+            default=False,
         )
     )
     # Optional: offer a page-extracted legal name to the Stage 5 Tier 1 retry
@@ -818,7 +846,8 @@ class Settings:
     # buys identifiers. Every retry guard still applies when it is on.
     page_extract_feeds_retry: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("PAGE_EXTRACT_FEEDS_RETRY"), default=False,
+            os.getenv("PAGE_EXTRACT_FEEDS_RETRY"),
+            default=False,
         )
     )
 
@@ -849,7 +878,8 @@ class Settings:
     # domain-witness path back out.
     wikidata_domain_corroboration: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("WIKIDATA_DOMAIN_CORROBORATION"), default=True,
+            os.getenv("WIKIDATA_DOMAIN_CORROBORATION"),
+            default=True,
         )
     )
     # The MediaWiki Action API. The SPARQL endpoint is deliberately NOT used
@@ -858,16 +888,15 @@ class Settings:
     # plus an entity fetch needs.
     wikidata_api_base: str = field(
         default_factory=lambda: os.getenv(
-            "WIKIDATA_API_BASE", "https://www.wikidata.org/w/api.php",
+            "WIKIDATA_API_BASE",
+            "https://www.wikidata.org/w/api.php",
         )
     )
     # Who to contact about this client: a URL or an email address, sent in the
     # User-Agent. Wikimedia's robot policy asks every automated client for
     # one and answers 403 to a client without it, which the lane reports as
     # `wikidata_unavailable` on every record. Empty: the old header is sent.
-    wikidata_contact: str = field(
-        default_factory=lambda: os.getenv("WIKIDATA_CONTACT", "").strip()
-    )
+    wikidata_contact: str = field(default_factory=lambda: os.getenv("WIKIDATA_CONTACT", "").strip())
     # Hard per-request timeout. Short for the same reason the page read's is:
     # this lane is optional evidence on a record that will proceed to the web
     # lane regardless, so a slow host must not dominate the record's latency.
@@ -896,7 +925,8 @@ class Settings:
     # as `wikidata_unavailable` rather than as a silent new network call.
     wikidata_fixture_replay_only: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("WIKIDATA_FIXTURE_REPLAY_ONLY"), default=False,
+            os.getenv("WIKIDATA_FIXTURE_REPLAY_ONLY"),
+            default=False,
         )
     )
     # Record a failed lookup (a 403, a timeout, a malformed body) next to the
@@ -906,7 +936,8 @@ class Settings:
     # production run is not held to an old outage.
     wikidata_record_unavailable: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("WIKIDATA_RECORD_UNAVAILABLE"), default=False,
+            os.getenv("WIKIDATA_RECORD_UNAVAILABLE"),
+            default=False,
         )
     )
     # Diagnostic-only per-record trace of the crosswalk lane, mirroring
@@ -936,14 +967,16 @@ class Settings:
     # holds the answer.
     liveness_ror_probe_enabled: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("LIVENESS_ROR_PROBE_ENABLED"), default=True,
+            os.getenv("LIVENESS_ROR_PROBE_ENABLED"),
+            default=True,
         )
     )
     # The redirect half. Free: it reuses the resolution the department probe
     # already performs and shares its BatchCache entry.
     liveness_redirect_check_enabled: bool = field(
         default_factory=lambda: _bool(
-            os.getenv("LIVENESS_REDIRECT_CHECK_ENABLED"), default=True,
+            os.getenv("LIVENESS_REDIRECT_CHECK_ENABLED"),
+            default=True,
         )
     )
     # Above this, a cross-domain redirect is a MOVE and is ignored; below it,
@@ -952,9 +985,7 @@ class Settings:
     # `enrichment.liveness.redirect_verdict` for the measured 16.7/66.7 gap it
     # sits inside and for why LEI_NAME_MATCH_THRESHOLD (88) cannot be reused.
     liveness_redirect_name_threshold: float = field(
-        default_factory=lambda: float(
-            os.getenv("LIVENESS_REDIRECT_NAME_THRESHOLD", "60")
-        )
+        default_factory=lambda: float(os.getenv("LIVENESS_REDIRECT_NAME_THRESHOLD", "60"))
     )
 
     # Concurrency
@@ -1008,7 +1039,8 @@ class Settings:
     # `vies/` namespace of EVIDENCE_CACHE_DIR and CACHE_FROZEN applies to it.
     vies_api_base: str = field(
         default_factory=lambda: os.getenv(
-            "VIES_API_BASE", "https://ec.europa.eu/taxation_customs/vies/rest-api",
+            "VIES_API_BASE",
+            "https://ec.europa.eu/taxation_customs/vies/rest-api",
         )
     )
     vies_timeout_seconds: float = field(
@@ -1016,9 +1048,7 @@ class Settings:
     )
     # Attempts per VAT number, first call included. Only transient answers
     # (MS_UNAVAILABLE, TIMEOUT, *_MAX_CONCURRENT_REQ*, network, 5xx) retry.
-    vies_max_attempts: int = field(
-        default_factory=lambda: int(os.getenv("VIES_MAX_ATTEMPTS", "3"))
-    )
+    vies_max_attempts: int = field(default_factory=lambda: int(os.getenv("VIES_MAX_ATTEMPTS", "3")))
     # Backoff before retry n is VIES_BACKOFF_SECONDS * 2**(n-1).
     vies_backoff_seconds: float = field(
         default_factory=lambda: float(os.getenv("VIES_BACKOFF_SECONDS", "1.0"))

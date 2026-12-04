@@ -106,10 +106,23 @@ def check(rows: list[dict[str, Any]], inputs: list[Any]) -> dict[str, Any]:
     outside = []
     for (sheet, r), inp in zip(fr, f_inputs):
         if entity_key(inp) in keys and (str(r.get("Customer")), sheet.split(" - ")[0]) not in group:
-            outside.append({"sheet": sheet, "customer": r.get("Customer"), "name": r.get("Name"),
-                            "city": r.get("City"), "decision": r.get("VAT_Decision"), "proposed": r.get("VAT_Proposed")})
-    return {"problems": problems, "rows": len(rows), "entities": len(keys), "company_email_domain": domains,
-            "outside": outside}
+            outside.append(
+                {
+                    "sheet": sheet,
+                    "customer": r.get("Customer"),
+                    "name": r.get("Name"),
+                    "city": r.get("City"),
+                    "decision": r.get("VAT_Decision"),
+                    "proposed": r.get("VAT_Proposed"),
+                }
+            )
+    return {
+        "problems": problems,
+        "rows": len(rows),
+        "entities": len(keys),
+        "company_email_domain": domains,
+        "outside": outside,
+    }
 
 
 async def run_second_look(settings: Any, client: Any, inputs: list[Any]):
@@ -124,8 +137,14 @@ async def run_second_look(settings: Any, client: Any, inputs: list[Any]):
     return engine, results
 
 
-async def run_agent_test(settings: Any, client: Any, inputs: list[Any], results: list[Any], rows: list[dict],
-                         budget: float):
+async def run_agent_test(
+    settings: Any,
+    client: Any,
+    inputs: list[Any],
+    results: list[Any],
+    rows: list[dict],
+    budget: float,
+):
     """Step 5: the agent pass on the test entities that ended "nothing
     passes" and have a legal form, told the old number is another company's;
     its answer held to the same gate."""
@@ -142,13 +161,18 @@ async def run_agent_test(settings: Any, client: Any, inputs: list[Any], results:
             continue
         picked.append(inp)
         ctx[str(inp.customer)] = {
-            "name_class": (r.usage or {}).get("name_class"), "search_name": (r.usage or {}).get("search_name"),
+            "name_class": (r.usage or {}).get("name_class"),
+            "search_name": (r.usage or {}).get("search_name"),
             "af_class": "AL",
-            "af_why": (f"The only number found so far, {row.get('VAT_Proposed')} on {row.get('VAT_Found_Source_URL')}, "
-                       f"belongs to another company ({row.get('Found_Name')}): do not report it. Searches by the "
-                       "exact legal name and by the street address found no page that gives this "
-                       "organisation's own number."),
-            "hosts_tried": hosts_tried(r.usage or {}), "sibling_vat_ids": []}
+            "af_why": (
+                f"The only number found so far, {row.get('VAT_Proposed')} on {row.get('VAT_Found_Source_URL')}, "
+                f"belongs to another company ({row.get('Found_Name')}): do not report it. Searches by the "
+                "exact legal name and by the street address found no page that gives this "
+                "organisation's own number."
+            ),
+            "hosts_tried": hosts_tried(r.usage or {}),
+            "sibling_vat_ids": [],
+        }
     agent = make_agent(settings, client)
     agent.meter.budget = max(budget, 0.0)
     agent.context = ctx
@@ -169,20 +193,37 @@ async def run_agent_test(settings: Any, client: Any, inputs: list[Any], results:
         if a.value and a.source_url:
             page = await agent._pages._fetch(a.source_url, set())
             from enrichment.page_corroborator import _readable_text
-            text = _readable_text(page.content) if page is not None and page.ok and page.content else None
+
+            text = (
+                _readable_text(page.content)
+                if page is not None and page.ok and page.content
+                else None
+            )
         passed, why = gate(a, plan, text) if a.value else (None, "NO_NUMBER")
-        report.append({"customer": inp.customer, "name": inp.name_1, "value": a.value, "found_name": a.attributed_to,
-                       "address": a.address_match, "source": a.source_url, "decision": a.decision,
-                       "gate": why or "PASS", "status": a.status,
-                       "cost": round(float(((a.usage or {}).get("costs") or {}).get("Total_USD") or 0), 4)})
+        report.append(
+            {
+                "customer": inp.customer,
+                "name": inp.name_1,
+                "value": a.value,
+                "found_name": a.attributed_to,
+                "address": a.address_match,
+                "source": a.source_url,
+                "decision": a.decision,
+                "gate": why or "PASS",
+                "status": a.status,
+                "cost": round(float(((a.usage or {}).get("costs") or {}).get("Total_USD") or 0), 4),
+            }
+        )
     return agent, ran, report
 
 
 def outcomes(rows: list[dict], inputs: list[Any], results: list[Any]) -> list[dict[str, Any]]:
     from vat.step_al import row_outcome
 
-    return [row_outcome(r, row, " ".join(n for n in inp.names if n), inp.postal_code, inp.city)
-            for row, inp, r in zip(rows, inputs, results)]
+    return [
+        row_outcome(r, row, " ".join(n for n in inp.names if n), inp.postal_code, inp.city)
+        for row, inp, r in zip(rows, inputs, results)
+    ]
 
 
 def ledger(lookups: list[Any], step: str, input_name: str, started: datetime) -> float:
@@ -191,12 +232,19 @@ def ledger(lookups: list[Any], step: str, input_name: str, started: datetime) ->
     log = [u for e in lookups for u in e.usage_log]
     table, overrides = lookups[0].meter.table, lookups[0].meter.overrides
     run = costs.run_costs(log, table, overrides)
-    row = costs.ledger_row(run, run_id=f"{started:%Y%m%dT%H%M%S}_step_al_{step.split()[-1]}",
-                           timestamp=started.isoformat(timespec="seconds"), step=step, input_file=input_name,
-                           engine="llm_web/step_al")
+    row = costs.ledger_row(
+        run,
+        run_id=f"{started:%Y%m%dT%H%M%S}_step_al_{step.split()[-1]}",
+        timestamp=started.isoformat(timespec="seconds"),
+        step=step,
+        input_file=input_name,
+        engine="llm_web/step_al",
+    )
     costs.append_ledger(row)
-    print(f"  cost: Total={run['Total_USD']:.4f} New_Spend={run['New_Spend_USD']:.4f} "
-          f"web_search_calls={run['web_search_calls']} cache_hits={run['cache_hits']}/{run['calls']}")
+    print(
+        f"  cost: Total={run['Total_USD']:.4f} New_Spend={run['New_Spend_USD']:.4f} "
+        f"web_search_calls={run['web_search_calls']} cache_hits={run['cache_hits']}/{run['calls']}"
+    )
     return run["New_Spend_USD"]
 
 
@@ -206,21 +254,64 @@ def write_test(path: Path, rows, inputs, results, cols, agent_report) -> None:
     wb = Workbook()
     ws = wb.active
     ws.title = "Test 40"
-    head = ["Customer", "Source sheet", "SAP name", "SAP town", "Stratum", "Old number", "Old Found_Name",
-            "Old decision", "Route", "New number", "New Found_Name", "New Found_Address", "New source URL",
-            "New decision", "Name_Check", "Address_Check", "Issue_Flags", "AL_Outcome", "Not re-checked reason",
-            "Attempts", "VAT_Why", "Cost USD"]
+    head = [
+        "Customer",
+        "Source sheet",
+        "SAP name",
+        "SAP town",
+        "Stratum",
+        "Old number",
+        "Old Found_Name",
+        "Old decision",
+        "Route",
+        "New number",
+        "New Found_Name",
+        "New Found_Address",
+        "New source URL",
+        "New decision",
+        "Name_Check",
+        "Address_Check",
+        "Issue_Flags",
+        "AL_Outcome",
+        "Not re-checked reason",
+        "Attempts",
+        "VAT_Why",
+        "Cost USD",
+    ]
     ws.append(head)
     for row, inp, c in zip(rows, inputs, cols):
-        ws.append([row.get("Customer"), row.get("Source sheet"), " ".join(n for n in inp.names if n), inp.city,
-                   row.get("_stratum"), row.get("VAT_Proposed"), row.get("Found_Name"), row.get("VAT_Decision"),
-                   c.get("AL_Route"), c.get("VAT_Proposed") if c["AL_Outcome"] != "not re-checked" else None,
-                   c.get("Found_Name") if c["AL_Outcome"] in ("new number", "old number confirmed") else None,
-                   c.get("Found_Address") if c["AL_Outcome"] in ("new number", "old number confirmed") else None,
-                   c.get("VAT_Found_Source_URL") if c["AL_Outcome"] in ("new number", "old number confirmed") else None,
-                   c.get("VAT_Decision"), c.get("Name_Check"), c.get("Address_Check"), c.get("Issue_Flags"),
-                   c.get("AL_Outcome"), c.get("AL_Not_Rechecked_Reason"), c.get("AL_Attempts"), c.get("VAT_Why"),
-                   c.get("AL_Cost_USD")])
+        ws.append(
+            [
+                row.get("Customer"),
+                row.get("Source sheet"),
+                " ".join(n for n in inp.names if n),
+                inp.city,
+                row.get("_stratum"),
+                row.get("VAT_Proposed"),
+                row.get("Found_Name"),
+                row.get("VAT_Decision"),
+                c.get("AL_Route"),
+                c.get("VAT_Proposed") if c["AL_Outcome"] != "not re-checked" else None,
+                c.get("Found_Name")
+                if c["AL_Outcome"] in ("new number", "old number confirmed")
+                else None,
+                c.get("Found_Address")
+                if c["AL_Outcome"] in ("new number", "old number confirmed")
+                else None,
+                c.get("VAT_Found_Source_URL")
+                if c["AL_Outcome"] in ("new number", "old number confirmed")
+                else None,
+                c.get("VAT_Decision"),
+                c.get("Name_Check"),
+                c.get("Address_Check"),
+                c.get("Issue_Flags"),
+                c.get("AL_Outcome"),
+                c.get("AL_Not_Rechecked_Reason"),
+                c.get("AL_Attempts"),
+                c.get("VAT_Why"),
+                c.get("AL_Cost_USD"),
+            ]
+        )
     if agent_report:
         wa = wb.create_sheet("Agent test")
         keys = list(agent_report[0])
@@ -238,7 +329,11 @@ def write_group(path: Path, rows: list[dict], cols: list[dict]) -> None:
     from vat.step_al import AL_COLUMNS
 
     result_cols = [c for c in REVIEW_COLUMNS]
-    sap_cols = [k for k in rows[0] if k not in result_cols and not str(k).startswith(("VAT_Found_", "Check_"))]
+    sap_cols = [
+        k
+        for k in rows[0]
+        if k not in result_cols and not str(k).startswith(("VAT_Found_", "Check_"))
+    ]
     wb = Workbook()
     ws = wb.active
     ws.title = "Step AL"
@@ -274,8 +369,12 @@ def merge_final(rows: list[dict], cols: list[dict], out: Path) -> dict[str, Any]
             if name not in h:
                 cell = ws.cell(row=1, column=len(h) + 1, value=name)
                 src = ws.cell(row=1, column=len(h))
-                cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill),
-                                                                     copy(src.alignment), copy(src.border))
+                cell.font, cell.fill, cell.alignment, cell.border = (
+                    copy(src.font),
+                    copy(src.fill),
+                    copy(src.alignment),
+                    copy(src.border),
+                )
                 h.append(name)
         headers[ws.title] = h
     found: dict[tuple[str, str], list[tuple[str, int]]] = {}
@@ -288,7 +387,9 @@ def merge_final(rows: list[dict], cols: list[dict], out: Path) -> dict[str, Any]
                 found.setdefault((str(v), prefix), []).append((ws.title, r))
     bad = {k: len(found.get(k, [])) for k in want if len(found.get(k, [])) != 1}
     if bad:
-        raise SystemExit(f"{len(bad)} rows do not match exactly once in {FINAL.name}: {list(bad.items())[:5]}")
+        raise SystemExit(
+            f"{len(bad)} rows do not match exactly once in {FINAL.name}: {list(bad.items())[:5]}"
+        )
     write_cols = [c for c in REVIEW_COLUMNS]
     moves: dict[str, list[int]] = {}
     moved = Counter()
@@ -310,7 +411,9 @@ def merge_final(rows: list[dict], cols: list[dict], out: Path) -> dict[str, Any]
         th = headers[target]
         new_r = dest.max_row + 1
         for j, name in enumerate(th):
-            cell = dest.cell(row=new_r, column=j + 1, value=values[h.index(name)] if name in h else None)
+            cell = dest.cell(
+                row=new_r, column=j + 1, value=values[h.index(name)] if name in h else None
+            )
             if name in h:
                 cell._style = copy(styles[h.index(name)])
         moves.setdefault(sheet, []).append(r)
@@ -322,14 +425,23 @@ def merge_final(rows: list[dict], cols: list[dict], out: Path) -> dict[str, Any]
         if ws.auto_filter.ref:
             ws.auto_filter.ref = ws.dimensions
     wb.save(out)
-    return {"moved": {f"{a} -> {b}": n for (a, b), n in moved.items()},
-            "sheets": {ws.title: ws.max_row - 1 for ws in wb.worksheets}}
+    return {
+        "moved": {f"{a} -> {b}": n for (a, b), n in moved.items()},
+        "sheets": {ws.title: ws.max_row - 1 for ws in wb.worksheets},
+    }
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("mode", choices=("check", "test", "full"))
-    ap.add_argument("--budget", type=float, default=0.0, help="Cost cap in USD (VAT_WEB_BUDGET_USD) for the run.")
+    ap.add_argument(
+        "--budget",
+        type=float,
+        default=0.0,
+        help="Cost cap in USD (VAT_WEB_BUDGET_USD) for the run.",
+    )
     ap.add_argument("--cache-dir", default=r"C:\vatc\al")
     ap.add_argument("--seed", type=int, default=20261111)
     ap.add_argument("--no-agent", action="store_true", help="test: skip the agent measurement.")
@@ -340,12 +452,16 @@ def main() -> int:
     os.environ["EVIDENCE_CACHE_DIR"] = args.cache_dir
     inputs = lookup_inputs(rows)
     report = check(rows, inputs)
-    print(f"Input: {report['rows']} rows, {report['entities']} entities; "
-          f"{report['company_email_domain']} rows with a company email domain")
+    print(
+        f"Input: {report['rows']} rows, {report['entities']} entities; "
+        f"{report['company_email_domain']} rows with a company email domain"
+    )
     print(f"Problems: {report['problems'] or 'none'}")
     print(f"Rows of these entities outside the 689 in the final workbook: {len(report['outside'])}")
     for o in report["outside"]:
-        print(f"  {o['sheet']}: {o['customer']} {o['name']} ({o['city']}) {o['decision']} {o['proposed']}")
+        print(
+            f"  {o['sheet']}: {o['customer']} {o['name']} ({o['city']}) {o['decision']} {o['proposed']}"
+        )
     if report["problems"]:
         return 1
     if args.mode == "check":
@@ -360,8 +476,12 @@ def main() -> int:
     from vat.step_al import pick_test_rows, stratum_of
     from vat.vies_client import VIESClient
 
-    settings = replace(get_settings(), vat_web_budget_usd=args.budget, vat_vies_in_lookup=False,
-                       vat_web_query_mode="hybrid")
+    settings = replace(
+        get_settings(),
+        vat_web_budget_usd=args.budget,
+        vat_vies_in_lookup=False,
+        vat_web_query_mode="hybrid",
+    )
     client = VIESClient(settings)
     keys = [entity_key(i) for i in inputs]
     forms = [bool(prepare(i.names).form) for i in inputs]
@@ -376,36 +496,59 @@ def main() -> int:
     cols = outcomes(rows, inputs, results)
     engines, agent_report = [engine], []
     if args.mode == "test" and not args.no_agent:
-        agent, _, agent_report = asyncio.run(run_agent_test(
-            settings, client, inputs, results, rows, args.budget - engine.meter.spent))
+        agent, _, agent_report = asyncio.run(
+            run_agent_test(
+                settings, client, inputs, results, rows, args.budget - engine.meter.spent
+            )
+        )
         engines.append(agent)
     step = "AL test" if args.mode == "test" else "AL full"
     new_spend = ledger(engines, step, INPUT.name, started)
     usage_out = _ROOT / "logs" / f"vat_step_al_{args.mode}_usage.json"
-    usage_out.write_text(json.dumps([u for e in engines for u in e.usage_log], indent=1, ensure_ascii=False,
-                                    default=str), encoding="utf-8")
-    print(f"Ledger after: {costs.ledger_total():.4f} USD (this run {new_spend:.4f}); usage {usage_out.name}")
+    usage_out.write_text(
+        json.dumps(
+            [u for e in engines for u in e.usage_log], indent=1, ensure_ascii=False, default=str
+        ),
+        encoding="utf-8",
+    )
+    print(
+        f"Ledger after: {costs.ledger_total():.4f} USD (this run {new_spend:.4f}); usage {usage_out.name}"
+    )
 
     c = Counter(x["AL_Outcome"] for x in cols)
-    routes = Counter(x["AL_Route"] for x in cols if x["AL_Outcome"] in ("new number", "old number confirmed"))
+    routes = Counter(
+        x["AL_Route"] for x in cols if x["AL_Outcome"] in ("new number", "old number confirmed")
+    )
     new_dec = Counter((x["AL_Outcome"], x["VAT_Decision"]) for x in cols)
     print(f"Outcomes (rows): {dict(c)}")
     print(f"Answering route (rows): {dict(routes)}")
     print(f"Outcome x decision: {dict(new_dec)}")
-    print(f"Not re-checked reasons: {dict(Counter(x['AL_Not_Rechecked_Reason'] for x in cols if x['AL_Not_Rechecked_Reason']))}")
-    entities = len({k for k in keys if k}) if args.mode == "full" else len(set(entity_key(i) for i in inputs))
-    print(f"Entities: {entities}; cost per entity {new_spend / max(entities, 1):.4f} USD (new spend)")
+    print(
+        f"Not re-checked reasons: {dict(Counter(x['AL_Not_Rechecked_Reason'] for x in cols if x['AL_Not_Rechecked_Reason']))}"
+    )
+    entities = (
+        len({k for k in keys if k})
+        if args.mode == "full"
+        else len(set(entity_key(i) for i in inputs))
+    )
+    print(
+        f"Entities: {entities}; cost per entity {new_spend / max(entities, 1):.4f} USD (new spend)"
+    )
     if args.mode == "test":
         lookup_cost = engine.meter.spent
         n = len(set(entity_key(i) for i in inputs))
         all_entities = len({k for k in keys if k})
-        print(f"Second look: {lookup_cost:.4f} USD for {n} entities = {lookup_cost / max(n, 1):.4f}/entity; "
-              f"projected for all {all_entities} entities x 1.3: {lookup_cost / max(n, 1) * all_entities * 1.3:.2f} USD")
+        print(
+            f"Second look: {lookup_cost:.4f} USD for {n} entities = {lookup_cost / max(n, 1):.4f}/entity; "
+            f"projected for all {all_entities} entities x 1.3: {lookup_cost / max(n, 1) * all_entities * 1.3:.2f} USD"
+        )
         if agent_report:
             hits = sum(1 for a in agent_report if a["gate"] == "PASS")
             spent = engines[1].meter.spent
-            print(f"Agent test: {len(agent_report)} entities, {hits} passed the gate, "
-                  f"{spent:.4f} USD = {spent / max(len(agent_report), 1):.4f}/entity")
+            print(
+                f"Agent test: {len(agent_report)} entities, {hits} passed the gate, "
+                f"{spent:.4f} USD = {spent / max(len(agent_report), 1):.4f}/entity"
+            )
             for a in agent_report:
                 print(f"  {a}")
         write_test(TEST_OUT, rows, inputs, results, cols, agent_report)

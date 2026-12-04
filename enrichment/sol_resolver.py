@@ -67,17 +67,29 @@ KIND_NOISE = "noise"
 KIND_UNKNOWN = "unknown"
 
 LINE_KINDS: tuple[str, ...] = (
-    KIND_CONTINUATION, KIND_DEPARTMENT, KIND_SUB_ENTITY, KIND_OTHER_ORG,
-    KIND_ALIAS, KIND_PERSON, KIND_CARE_OF, KIND_ADDRESS, KIND_NOISE,
+    KIND_CONTINUATION,
+    KIND_DEPARTMENT,
+    KIND_SUB_ENTITY,
+    KIND_OTHER_ORG,
+    KIND_ALIAS,
+    KIND_PERSON,
+    KIND_CARE_OF,
+    KIND_ADDRESS,
+    KIND_NOISE,
     KIND_UNKNOWN,
 )
 NAME1_KINDS: tuple[str, ...] = ("organisation", "person", "unknown")
 RELATIONS: tuple[str, ...] = (
-    "same", "renamed", "acquired_or_merged", "closed", "unknown",
+    "same",
+    "renamed",
+    "acquired_or_merged",
+    "closed",
+    "unknown",
 )
 #: The relations that mean the record's name is no longer the one in use.
 SUPERSEDING: dict[str, str] = {
-    "renamed": "renamed", "acquired_or_merged": "acquired or merged",
+    "renamed": "renamed",
+    "acquired_or_merged": "acquired or merged",
 }
 BANDS: tuple[str, ...] = ("high", "medium", "low")
 
@@ -183,8 +195,13 @@ SCHEMA: dict[str, Any] = {
                 "confidence": _BAND,
             },
             "required": [
-                "official_name", "website", "source_url", "relation",
-                "current_name", "current_name_url", "confidence",
+                "official_name",
+                "website",
+                "source_url",
+                "relation",
+                "current_name",
+                "current_name_url",
+                "confidence",
             ],
         },
         "person_affiliation": {
@@ -213,12 +230,17 @@ SCHEMA: dict[str, Any] = {
         "reasoning": {"type": "string"},
     },
     "required": [
-        "name1_kind", "organisation", "person_affiliation", "lines", "reasoning",
+        "name1_kind",
+        "organisation",
+        "person_affiliation",
+        "lines",
+        "reasoning",
     ],
 }
 
 
 # ── What the model is shown ─────────────────────────────────────────────────
+
 
 def slot_label(slot: str) -> str:
     """``name2`` -> ``Name 2``."""
@@ -285,25 +307,28 @@ def build_user_prompt(view: RecordView) -> str:
     if view.find_affiliation:
         lines.append(
             "Organisation: the record's Name 1 held only a person's name "
-            "(shown under Contact). Set \"name1_kind\" to \"person\", search "
+            '(shown under Contact). Set "name1_kind" to "person", search '
             "the web and give that person's employer in "
-            "\"person_affiliation\". Leave \"organisation\" null."
+            '"person_affiliation". Leave "organisation" null.'
         )
     elif view.identify_organisation:
         lines.append(
             "Organisation: not identified by the registries. Search the web "
-            "and identify it in \"organisation\"."
-            + (" Name 1 may instead be a person's name; say so in "
-               "\"name1_kind\"." if view.name1_may_be_person else "")
+            'and identify it in "organisation".'
+            + (
+                ' Name 1 may instead be a person\'s name; say so in "name1_kind".'
+                if view.name1_may_be_person
+                else ""
+            )
         )
     elif view.known_organisation:
         lines.append(
-            f"Organisation: already identified as \"{view.known_organisation}\""
+            f'Organisation: already identified as "{view.known_organisation}"'
             + (f" (website {view.known_website})" if view.known_website else "")
-            + ". Do not search for it. Leave \"organisation\" null."
+            + '. Do not search for it. Leave "organisation" null.'
         )
     else:
-        lines.append("Organisation: not asked. Leave \"organisation\" null.")
+        lines.append('Organisation: not asked. Leave "organisation" null.')
 
     lines.append("")
     lines.append("Lines to judge:")
@@ -319,13 +344,12 @@ def build_user_prompt(view: RecordView) -> str:
         lines.append("Settled by rules (context only, do not judge):")
         for slot in DEPT_SLOTS:
             if slot in view.locked:
-                lines.append(
-                    f"- {slot_label(slot)}: {_shown(view.names.get(slot))}"
-                )
+                lines.append(f"- {slot_label(slot)}: {_shown(view.names.get(slot))}")
     return "\n".join(lines) + "\n"
 
 
 # ── What comes back ─────────────────────────────────────────────────────────
+
 
 def _clean(value: Any) -> str | None:
     if value is None:
@@ -473,6 +497,7 @@ def parse_answer(raw: Mapping[str, Any], view: RecordView) -> SolAnswer:
 
 # ── The organisation store ──────────────────────────────────────────────────
 
+
 def _fold(value: Any) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
 
@@ -492,7 +517,10 @@ def article_first(name: str | None) -> str:
 
 
 def org_key(
-    name: str | None, city: str | None, state: str | None, country: str | None,
+    name: str | None,
+    city: str | None,
+    state: str | None,
+    country: str | None,
 ) -> str:
     """The key an organisation's answer is stored under: its name as it stands
     after the rules (a split name joined), with its city, region and country.
@@ -510,7 +538,10 @@ class SolOrgStore:
     """
 
     def __init__(
-        self, directory: str | Path | None = None, *, ttl_days: int = 270,
+        self,
+        directory: str | Path | None = None,
+        *,
+        ttl_days: int = 270,
         replay_only: bool = False,
     ) -> None:
         self._dir = Path(directory) if directory else None
@@ -582,8 +613,10 @@ class SolOrgStore:
         try:
             self._dir.mkdir(parents=True, exist_ok=True)
             self._path(key).write_text(
-                json.dumps({"key": key, "prompt_version": PROMPT_VERSION,
-                            "organisation": payload}, indent=1),
+                json.dumps(
+                    {"key": key, "prompt_version": PROMPT_VERSION, "organisation": payload},
+                    indent=1,
+                ),
                 encoding="utf-8",
             )
         except Exception as exc:  # noqa: BLE001 - a store we cannot write is not fatal
@@ -591,6 +624,7 @@ class SolOrgStore:
 
 
 # ── The call ────────────────────────────────────────────────────────────────
+
 
 class SolResolver:
     """One record call at a time, through the cached web-search client."""
@@ -619,16 +653,22 @@ class SolResolver:
         self.meter = meter
         self.budget_usd = float(budget_usd or 0.0)
         common = dict(
-            max_output_tokens=int(max_output_tokens), schema=SCHEMA, model=self.model,
+            max_output_tokens=int(max_output_tokens),
+            schema=SCHEMA,
+            model=self.model,
         )
         self._search_limits = SearchLimits(
-            max_searches=self.max_searches, max_opens=self.max_opens,
-            cache_key="enrichment_sol_record", **common,
+            max_searches=self.max_searches,
+            max_opens=self.max_opens,
+            cache_key="enrichment_sol_record",
+            **common,
         )
         #: The same call with the search tool off (max_searches 0).
         self._plain_limits = SearchLimits(
-            max_searches=0, max_opens=0,
-            cache_key="enrichment_sol_record_plain", **common,
+            max_searches=0,
+            max_opens=0,
+            cache_key="enrichment_sol_record_plain",
+            **common,
         )
         self.counts: dict[str, Any] = self.new_counts()
         #: USD spent on live calls by this resolver since it was built. The
@@ -638,9 +678,15 @@ class SolResolver:
     @staticmethod
     def new_counts() -> dict[str, Any]:
         return {
-            "calls": 0, "search_calls": 0, "plain_calls": 0, "live_calls": 0,
-            "cache_replays": 0, "failed": 0, "budget_refused": 0,
-            "org_store_hits": 0, "cost_usd": 0.0,
+            "calls": 0,
+            "search_calls": 0,
+            "plain_calls": 0,
+            "live_calls": 0,
+            "cache_replays": 0,
+            "failed": 0,
+            "budget_refused": 0,
+            "org_store_hits": 0,
+            "cost_usd": 0.0,
         }
 
     def reset_counts(self) -> None:
@@ -698,23 +744,31 @@ class SolResolver:
         self.counts["search_calls" if view.search else "plain_calls"] += 1
 
         if self.budget_usd > 0 and self.spent_usd >= self.budget_usd:
-            key = self._llm._search_key(SYSTEM_PROMPT, user, self.effort, limits) \
-                if hasattr(self._llm, "_search_key") else None
+            key = (
+                self._llm._search_key(SYSTEM_PROMPT, user, self.effort, limits)
+                if hasattr(self._llm, "_search_key")
+                else None
+            )
             recorded = self._llm._store.get(key) if key and hasattr(self._llm, "_store") else None
             if not (isinstance(recorded, dict) and "response" in recorded):
                 self.counts["budget_refused"] += 1
-                return SolAnswer(status=BUDGET, searched=view.search,
-                                 error="ENRICHMENT_SOL_BUDGET_USD reached")
+                return SolAnswer(
+                    status=BUDGET, searched=view.search, error="ENRICHMENT_SOL_BUDGET_USD reached"
+                )
 
         started = time.perf_counter()
         try:
             got = await self._llm.search(
-                SYSTEM_PROMPT, user, reasoning_effort=self.effort, limits=limits,
+                SYSTEM_PROMPT,
+                user,
+                reasoning_effort=self.effort,
+                limits=limits,
             )
         except LLMUnavailableFrozen:
             self.counts["failed"] += 1
-            return SolAnswer(status=FROZEN_MISS, searched=view.search,
-                             error="no recorded answer (cache frozen)")
+            return SolAnswer(
+                status=FROZEN_MISS, searched=view.search, error="no recorded answer (cache frozen)"
+            )
         except Exception as exc:  # noqa: BLE001 - a failed call is a record not answered
             self.counts["failed"] += 1
             usage = dict(getattr(exc, "usage", None) or {})
@@ -723,8 +777,13 @@ class SolResolver:
                 self.counts["cost_usd"] += usd
                 self.spent_usd += usd
             logger.warning("Sol record call failed: %s: %s", type(exc).__name__, str(exc)[:300])
-            return SolAnswer(status=FAILED, searched=view.search, usage=usage, usd=usd,
-                             error=f"{type(exc).__name__}: {str(exc)[:200]}")
+            return SolAnswer(
+                status=FAILED,
+                searched=view.search,
+                usage=usage,
+                usd=usd,
+                error=f"{type(exc).__name__}: {str(exc)[:200]}",
+            )
 
         answer = parse_answer(got.response or {}, view)
         answer.from_cache = bool(got.from_cache)

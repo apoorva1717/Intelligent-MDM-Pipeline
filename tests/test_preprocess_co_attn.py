@@ -35,6 +35,7 @@ def _run(name1, name2, *, verdicts=None, contact=None, email=None):
 
 # ── Case A — Person ──────────────────────────────────────────────────────────
 
+
 class TestCaseAPerson:
     def test_title_prefixed_person(self):
         res = _run("BioMed Solutions Inc.", "c/o Dr. Steven Park")
@@ -74,6 +75,7 @@ class TestCaseAPerson:
 
 # ── Case B — Company ─────────────────────────────────────────────────────────
 
+
 class TestCaseBCompany:
     def test_company_with_llc(self):
         res = _run("Fisher Scientific Co. LLC", "C/O Act Transport SciMed Global LLC")
@@ -90,6 +92,7 @@ class TestCaseBCompany:
 
 
 # ── Case C — Department / Functional Unit ────────────────────────────────────
+
 
 class TestCaseCDepartment:
     def test_department_of_keyword(self):
@@ -113,6 +116,7 @@ class TestCaseCDepartment:
 
 # ── Case D — Email ───────────────────────────────────────────────────────────
 
+
 class TestCaseDEmail:
     def test_prefixed_email(self):
         res = _run("University of Florida", "Attn: UFL.invoices@edmgroup.com")
@@ -131,6 +135,7 @@ class TestCaseDEmail:
 
 # ── Case E — Job title / Fallback ────────────────────────────────────────────
 
+
 class TestCaseEFallback:
     def test_unprefixed_job_title(self):
         res = _run("EMSL Analytical, Inc.", "Asbestos Lab Manager")
@@ -140,6 +145,7 @@ class TestCaseEFallback:
 
 
 # ── Misc edge cases ──────────────────────────────────────────────────────────
+
 
 class TestEdgeCases:
     def test_empty_name2(self):
@@ -174,6 +180,7 @@ class TestEdgeCases:
 
 # ── UC 8 — email stripped from name3 ─────────────────────────────────────────
 
+
 class TestUC8EmailStrip:
     def test_email_removed_from_name3(self):
         """An email in Name 3 is captured to the email field and removed
@@ -181,9 +188,14 @@ class TestUC8EmailStrip:
         from enrichment.preprocess import preprocess_record
 
         res = preprocess_record(
-            "Acme Corp", "Department of Chemistry",
+            "Acme Corp",
+            "Department of Chemistry",
             "Research Lab jsmith@acme.com",
-            None, None, None, None, None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         assert res.email == "jsmith@acme.com"
         assert res.name3 == "Research Lab"
@@ -192,8 +204,14 @@ class TestUC8EmailStrip:
         from enrichment.preprocess import preprocess_record
 
         res = preprocess_record(
-            "Acme Corp", "Dept", "jsmith@acme.com",
-            None, None, None, None, None,
+            "Acme Corp",
+            "Dept",
+            "jsmith@acme.com",
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         assert res.email == "jsmith@acme.com"
         assert res.name3 is None
@@ -206,9 +224,14 @@ class TestUC8EmailStrip:
         from enrichment.preprocess import preprocess_record
 
         res = preprocess_record(
-            "Acme Corp", "Department of Chemistry",
+            "Acme Corp",
+            "Department of Chemistry",
             "Research Lab foo@x.com",
-            None, "existing@y.com", None, None, None,
+            None,
+            "existing@y.com",
+            None,
+            None,
+            None,
         )
         assert res.email == "existing@y.com; foo@x.com"
         assert res.name3 == "Research Lab"
@@ -217,13 +240,21 @@ class TestUC8EmailStrip:
 
 # ── UC 13 — Name 3 residual junk cleanup ─────────────────────────────────────
 
+
 class TestUC13Name3Junk:
     @staticmethod
     def _name3(value):
         from enrichment.preprocess import preprocess_record
+
         return preprocess_record(
-            "Acme Corp", "Department of Chemistry", value,
-            None, None, None, None, None,
+            "Acme Corp",
+            "Department of Chemistry",
+            value,
+            None,
+            None,
+            None,
+            None,
+            None,
         ).name3
 
     def test_url_stripped(self):
@@ -236,45 +267,64 @@ class TestUC13Name3Junk:
         assert self._name3("Billing NT30 800000070") == "Billing"
 
     def test_legit_department_survives(self):
-        assert self._name3("Center for Advanced Materials") == (
-            "Center for Advanced Materials"
-        )
+        assert self._name3("Center for Advanced Materials") == ("Center for Advanced Materials")
 
     def test_duplicate_of_name1_cleared(self):
         from enrichment.preprocess import preprocess_record
+
         res = preprocess_record(
-            "Acme Corporation", "Department of Chemistry", "Acme Corporation",
-            None, None, None, None, None,
+            "Acme Corporation",
+            "Department of Chemistry",
+            "Acme Corporation",
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         assert res.name3 is None
 
 
 # ── UC 13 — Street junk cleanup ──────────────────────────────────────────────
 
+
 class TestUC13StreetJunk:
     @staticmethod
     def _street1(value):
         from enrichment.preprocess import preprocess_record
+
         return preprocess_record(
-            "Acme Corp", "Dept", None, None, None, value, None, None,
+            "Acme Corp",
+            "Dept",
+            None,
+            None,
+            None,
+            value,
+            None,
+            None,
         ).street1
 
     def test_street_number_survives(self):
         assert self._street1("10901 Roosevelt Blvd N") == "10901 Roosevelt Blvd N"
 
     def test_url_stripped_number_kept(self):
-        assert self._street1("10901 Roosevelt Blvd www.acme.com") == (
-            "10901 Roosevelt Blvd"
-        )
+        assert self._street1("10901 Roosevelt Blvd www.acme.com") == ("10901 Roosevelt Blvd")
 
     def test_phone_stripped(self):
         assert self._street1("Dock B Tel: 727-555-1234") == "Dock B"
 
     def test_email_moved_to_email_field(self):
         from enrichment.preprocess import preprocess_record
+
         res = preprocess_record(
-            "Acme Corp", "Dept", None, None, None,
-            "Receiving dept ap@acme.com", None, None,
+            "Acme Corp",
+            "Dept",
+            None,
+            None,
+            None,
+            "Receiving dept ap@acme.com",
+            None,
+            None,
         )
         assert res.email == "ap@acme.com"
         assert res.street1 == "Receiving dept"
@@ -285,12 +335,21 @@ class TestUC13StreetJunk:
 
 # ── UC 13 — Person in street → Contact ───────────────────────────────────────
 
+
 class TestUC13StreetPerson:
     @staticmethod
     def _run(street2):
         from enrichment.preprocess import preprocess_record
+
         return preprocess_record(
-            "Acme Corp", "Dept", None, None, None, None, street2, None,
+            "Acme Corp",
+            "Dept",
+            None,
+            None,
+            None,
+            None,
+            street2,
+            None,
         )
 
     def test_person_with_role_moved_to_contact(self):
@@ -316,9 +375,16 @@ class TestUC13StreetPerson:
 
     def test_conflict_keeps_street_and_flags(self):
         from enrichment.preprocess import preprocess_record
+
         res = preprocess_record(
-            "Acme Corp", "Dept", None,
-            "Existing Person", None, None, "Dr Jane Doe", None,
+            "Acme Corp",
+            "Dept",
+            None,
+            "Existing Person",
+            None,
+            None,
+            "Dr Jane Doe",
+            None,
         )
         assert res.contact == "Existing Person"
         assert res.street2 == "Dr Jane Doe"
@@ -327,13 +393,23 @@ class TestUC13StreetPerson:
 
 # ── UC 16 — Institution + embedded department split in Name 1 ─────────────────
 
+
 class TestUC16DepartmentSplit:
     @staticmethod
     def _run(name1, name2=None, name3=None, name4=None, name5=None):
         from enrichment.preprocess import preprocess_record
+
         return preprocess_record(
-            name1, name2, name3, None, None, None, None, None,
-            name4=name4, name5=name5,
+            name1,
+            name2,
+            name3,
+            None,
+            None,
+            None,
+            None,
+            None,
+            name4=name4,
+            name5=name5,
         )
 
     def test_institution_department_split(self):
@@ -359,7 +435,8 @@ class TestUC16DepartmentSplit:
 
     def test_split_goes_to_name3_when_name2_full(self):
         res = self._run(
-            "University of Miami Department of Chemistry", "Existing Dept",
+            "University of Miami Department of Chemistry",
+            "Existing Dept",
         )
         # name2 occupied → department goes to the next free slot (name3).
         assert res.name1 == "University of Miami"
@@ -369,7 +446,8 @@ class TestUC16DepartmentSplit:
     def test_split_goes_to_name4_when_name2_and_name3_full(self):
         res = self._run(
             "University of Miami Department of Chemistry",
-            "Existing Dept", "Another Dept",
+            "Existing Dept",
+            "Another Dept",
         )
         # name2 and name3 occupied → department goes to name4 (the next
         # free dept slot, which now follows the same rules as name2/name3).
@@ -381,7 +459,9 @@ class TestUC16DepartmentSplit:
     def test_split_goes_to_name5_when_name2_to_name4_full(self):
         res = self._run(
             "University of Miami Department of Chemistry",
-            "Existing Dept", "Another Dept", "Third Dept",
+            "Existing Dept",
+            "Another Dept",
+            "Third Dept",
         )
         # name2-name4 occupied → department goes to name5, the last dept
         # slot, which follows the same rules as every slot above it.
@@ -391,7 +471,10 @@ class TestUC16DepartmentSplit:
     def test_no_split_when_all_name_slots_full(self):
         res = self._run(
             "University of Miami Department of Chemistry",
-            "Existing Dept", "Another Dept", "Third Dept", "Fourth Dept",
+            "Existing Dept",
+            "Another Dept",
+            "Third Dept",
+            "Fourth Dept",
         )
         # No free slot anywhere below Name 1 → name1 left intact, flagged
         # for review.
@@ -419,28 +502,37 @@ class TestUC16DepartmentSplit:
 
 # ── find_suspicious_plain_names integration ──────────────────────────────────
 
+
 class TestSuspiciousPlainNameCollection:
     def test_attn_payload_surfaced_for_llm(self):
         out = find_suspicious_plain_names(
-            "University of Florida", "Attn: Victoria Babinetz", None,
+            "University of Florida",
+            "Attn: Victoria Babinetz",
+            None,
         )
         assert "Victoria Babinetz" in out
 
     def test_co_payload_with_guest_noise(self):
         out = find_suspicious_plain_names(
-            "Mayo Foundation", "C/O Ethan Payne (guest)", None,
+            "Mayo Foundation",
+            "C/O Ethan Payne (guest)",
+            None,
         )
         assert "Ethan Payne" in out
 
     def test_slash_separated_leading_name_surfaced(self):
         out = find_suspicious_plain_names(
-            "BioCorp", "c/o Yanping Zhang/Synkine NanoString P", None,
+            "BioCorp",
+            "c/o Yanping Zhang/Synkine NanoString P",
+            None,
         )
         assert "Yanping Zhang" in out
 
     def test_department_payload_not_surfaced(self):
         out = find_suspicious_plain_names(
-            "Stanford University", "c/o Department of Chemistry", None,
+            "Stanford University",
+            "c/o Department of Chemistry",
+            None,
         )
         # "Department of Chemistry" contains org signals — not a person.
         assert out == []
@@ -450,45 +542,142 @@ class TestSuspiciousPlainNameCollection:
 
 _BERND_CASES = [
     # Case A — Person
-    ("BioMed Solutions Inc.", "c/o Dr. Steven Park",
-     {"care_of": "Dr. Steven Park", "contact": "Steven Park", "name2": None,
-      "trigger_dept_lookup": True, "email": None}, {}),
-    ("Mayo Foundation", "C/O Ethan Payne (guest)",
-     {"care_of": "Ethan Payne", "contact": "Ethan Payne", "name2": None,
-      "trigger_dept_lookup": True, "email": None},
-     {"ethan payne": "person"}),
-    ("University of Florida", "Attn: Victoria Babinetz",
-     {"care_of": "Victoria Babinetz", "contact": "Victoria Babinetz", "name2": None,
-      "trigger_dept_lookup": True, "email": None},
-     {"victoria babinetz": "person"}),
+    (
+        "BioMed Solutions Inc.",
+        "c/o Dr. Steven Park",
+        {
+            "care_of": "Dr. Steven Park",
+            "contact": "Steven Park",
+            "name2": None,
+            "trigger_dept_lookup": True,
+            "email": None,
+        },
+        {},
+    ),
+    (
+        "Mayo Foundation",
+        "C/O Ethan Payne (guest)",
+        {
+            "care_of": "Ethan Payne",
+            "contact": "Ethan Payne",
+            "name2": None,
+            "trigger_dept_lookup": True,
+            "email": None,
+        },
+        {"ethan payne": "person"},
+    ),
+    (
+        "University of Florida",
+        "Attn: Victoria Babinetz",
+        {
+            "care_of": "Victoria Babinetz",
+            "contact": "Victoria Babinetz",
+            "name2": None,
+            "trigger_dept_lookup": True,
+            "email": None,
+        },
+        {"victoria babinetz": "person"},
+    ),
     # Case B — Company
-    ("Fisher Scientific Co. LLC", "C/O Act Transport SciMed Global LLC",
-     {"care_of": "Act Transport SciMed Global LLC", "contact": None,
-      "name2": None, "trigger_dept_lookup": False, "email": None}, {}),
-    ("C.V.G. International America, Inc.", "c/o Clover Systems, Inc.",
-     {"care_of": "Clover Systems, Inc.", "contact": None, "name2": None,
-      "trigger_dept_lookup": False, "email": None}, {}),
+    (
+        "Fisher Scientific Co. LLC",
+        "C/O Act Transport SciMed Global LLC",
+        {
+            "care_of": "Act Transport SciMed Global LLC",
+            "contact": None,
+            "name2": None,
+            "trigger_dept_lookup": False,
+            "email": None,
+        },
+        {},
+    ),
+    (
+        "C.V.G. International America, Inc.",
+        "c/o Clover Systems, Inc.",
+        {
+            "care_of": "Clover Systems, Inc.",
+            "contact": None,
+            "name2": None,
+            "trigger_dept_lookup": False,
+            "email": None,
+        },
+        {},
+    ),
     # Case C — Department
-    ("Stanford University", "c/o Department of Chemistry",
-     {"care_of": None, "contact": None, "name2": "Department of Chemistry",
-      "trigger_dept_lookup": False, "email": None}, {}),
-    ("Florida Institute of Technology", "Attn: Accounts Payable",
-     {"care_of": None, "contact": None, "name2": "Accounts Payable",
-      "trigger_dept_lookup": False, "email": None}, {}),
-    ("Florida Power & Light Co.", "c/o: Fabrication Outage Services",
-     {"care_of": None, "contact": None, "name2": "Fabrication Outage Services",
-      "trigger_dept_lookup": False, "email": None}, {}),
+    (
+        "Stanford University",
+        "c/o Department of Chemistry",
+        {
+            "care_of": None,
+            "contact": None,
+            "name2": "Department of Chemistry",
+            "trigger_dept_lookup": False,
+            "email": None,
+        },
+        {},
+    ),
+    (
+        "Florida Institute of Technology",
+        "Attn: Accounts Payable",
+        {
+            "care_of": None,
+            "contact": None,
+            "name2": "Accounts Payable",
+            "trigger_dept_lookup": False,
+            "email": None,
+        },
+        {},
+    ),
+    (
+        "Florida Power & Light Co.",
+        "c/o: Fabrication Outage Services",
+        {
+            "care_of": None,
+            "contact": None,
+            "name2": "Fabrication Outage Services",
+            "trigger_dept_lookup": False,
+            "email": None,
+        },
+        {},
+    ),
     # Case D — Email
-    ("University of Florida", "Attn: UFL.invoices@edmgroup.com",
-     {"care_of": None, "contact": None, "name2": None,
-      "trigger_dept_lookup": False, "email": "UFL.invoices@edmgroup.com"}, {}),
-    ("NCH Healthcare", "Apinvoices@nchmd.org",
-     {"care_of": None, "contact": None, "name2": None,
-      "trigger_dept_lookup": False, "email": "Apinvoices@nchmd.org"}, {}),
+    (
+        "University of Florida",
+        "Attn: UFL.invoices@edmgroup.com",
+        {
+            "care_of": None,
+            "contact": None,
+            "name2": None,
+            "trigger_dept_lookup": False,
+            "email": "UFL.invoices@edmgroup.com",
+        },
+        {},
+    ),
+    (
+        "NCH Healthcare",
+        "Apinvoices@nchmd.org",
+        {
+            "care_of": None,
+            "contact": None,
+            "name2": None,
+            "trigger_dept_lookup": False,
+            "email": "Apinvoices@nchmd.org",
+        },
+        {},
+    ),
     # Case E — Job title / fallback
-    ("EMSL Analytical, Inc.", "Asbestos Lab Manager",
-     {"care_of": "Asbestos Lab Manager", "contact": None, "name2": None,
-      "trigger_dept_lookup": False, "email": None}, {}),
+    (
+        "EMSL Analytical, Inc.",
+        "Asbestos Lab Manager",
+        {
+            "care_of": "Asbestos Lab Manager",
+            "contact": None,
+            "name2": None,
+            "trigger_dept_lookup": False,
+            "email": None,
+        },
+        {},
+    ),
 ]
 
 
@@ -497,6 +686,5 @@ def test_bernd_matrix(name1, name2, expect, verdicts):
     res = _run(name1, name2, verdicts=verdicts)
     for field, expected in expect.items():
         assert getattr(res, field) == expected, (
-            f"name2={name2!r}: field {field} expected {expected!r}, "
-            f"got {getattr(res, field)!r}"
+            f"name2={name2!r}: field {field} expected {expected!r}, got {getattr(res, field)!r}"
         )

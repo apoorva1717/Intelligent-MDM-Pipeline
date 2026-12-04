@@ -72,7 +72,11 @@ def _gate_env(record: bool) -> dict[str, str]:
 def _run(script: str, args: list[str], env: dict[str, str]) -> None:
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / script), *args],
-        cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8",
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
         errors="replace",
     )
     if proc.returncode != 0:
@@ -124,10 +128,14 @@ def _enrichment(tmp: Path, env: dict[str, str], *, frozen: bool) -> dict:
     out = tmp / "enrichment.json"
     args = [
         str(GOLDEN / "enrichment" / "tricky_100_pre.xlsx"),
-        "--cache-dir", str(EVIDENCE_CACHE),
-        "--out", str(tmp / "enrichment.xlsx"),
-        "--json", str(out),
-        "--trace-out", str(tmp / "enrichment_trace.jsonl"),
+        "--cache-dir",
+        str(EVIDENCE_CACHE),
+        "--out",
+        str(tmp / "enrichment.xlsx"),
+        "--json",
+        str(out),
+        "--trace-out",
+        str(tmp / "enrichment_trace.jsonl"),
     ]
     if frozen:
         args.append("--frozen")
@@ -142,9 +150,12 @@ def _dedup(tmp: Path, env: dict[str, str], *, replay: bool) -> dict:
     out = tmp / "dedup.json"
     args = [
         str(GOLDEN / "dedup" / "stress_200_enriched.xlsx"),
-        "--cache-dir", str(DEDUP_CACHE),
-        "--out", str(tmp / "dedup.xlsx"),
-        "--json", str(out),
+        "--cache-dir",
+        str(DEDUP_CACHE),
+        "--out",
+        str(tmp / "dedup.xlsx"),
+        "--json",
+        str(out),
     ]
     if replay:
         args.append("--replay")
@@ -153,18 +164,18 @@ def _dedup(tmp: Path, env: dict[str, str], *, replay: bool) -> dict:
 
 
 def _write(path: Path, payload: dict) -> None:
-    path.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--record", action="store_true",
-                    help="Re-record the baseline (live calls for anything not "
-                         "yet recorded), then check that it replays.")
-    ap.add_argument("--only", choices=("enrichment", "dedup"),
-                    help="Run one of the two halves.")
+    ap.add_argument(
+        "--record",
+        action="store_true",
+        help="Re-record the baseline (live calls for anything not "
+        "yet recorded), then check that it replays.",
+    )
+    ap.add_argument("--only", choices=("enrichment", "dedup"), help="Run one of the two halves.")
     args = ap.parse_args()
 
     enrichment_expected = GOLDEN / "enrichment" / "expected.json"
@@ -196,9 +207,7 @@ def main() -> int:
                 if actual["summary"].get(key)
             ]
             problems += _diff(expected["results"], actual["results"])
-            ok &= _report(
-                f"enrichment  tricky-100, {len(actual['results'])} records", problems
-            )
+            ok &= _report(f"enrichment  tricky-100, {len(actual['results'])} records", problems)
 
         if args.only != "enrichment":
             actual = _dedup(tmp, env, replay=True)

@@ -21,34 +21,40 @@ from utils.text_utils import is_granular_unit, is_lab_unit
 class TestIsGranularUnit:
     """Detection keywords required by rule A-15."""
 
-    @pytest.mark.parametrize("name", [
-        "Candelario Lab",
-        "Smith Lab",
-        "Candelario-Jalil Laboratory",
-        "Bronson Diagnostic Laboratories",
-        "Anagnostopoulos Research Group",
-        "Zhang Group",
-        "Advanced Materials Processing and Analysis Center",
-        "AMPAC Centre",
-        "Trauma Research Unit",
-        "Alpha-1 Research Program",
-        "Pulmonary Programme",
-        "Animal Research Facility",
-        "Proteomics Core",
-    ])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Candelario Lab",
+            "Smith Lab",
+            "Candelario-Jalil Laboratory",
+            "Bronson Diagnostic Laboratories",
+            "Anagnostopoulos Research Group",
+            "Zhang Group",
+            "Advanced Materials Processing and Analysis Center",
+            "AMPAC Centre",
+            "Trauma Research Unit",
+            "Alpha-1 Research Program",
+            "Pulmonary Programme",
+            "Animal Research Facility",
+            "Proteomics Core",
+        ],
+    )
     def test_detects_granular_units(self, name):
         assert is_granular_unit(name) is True, f"expected granular: {name!r}"
 
-    @pytest.mark.parametrize("name", [
-        "Department of Chemistry",
-        "Division of Pulmonary Critical Care and Sleep Medicine",
-        "School of Medicine",
-        "College of Engineering",
-        "Faculty of Arts and Sciences",
-        # Department-level constructions that incidentally contain a
-        # granular keyword in the subject must NOT be flagged.
-        "Department of Pathology, Immunology and Laboratory Medicine",
-    ])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Department of Chemistry",
+            "Division of Pulmonary Critical Care and Sleep Medicine",
+            "School of Medicine",
+            "College of Engineering",
+            "Faculty of Arts and Sciences",
+            # Department-level constructions that incidentally contain a
+            # granular keyword in the subject must NOT be flagged.
+            "Department of Pathology, Immunology and Laboratory Medicine",
+        ],
+    )
     def test_excludes_department_level(self, name):
         assert is_granular_unit(name) is False, f"expected non-granular: {name!r}"
 
@@ -60,37 +66,43 @@ class TestIsGranularUnit:
 class TestIsLabUnit:
     """The lab vocabulary that gates UC 13 — labs only."""
 
-    @pytest.mark.parametrize("name", [
-        "Smith Lab",
-        "Smith Lab.",
-        "NMR Labs",
-        "Candelario-Jalil Laboratory",
-        "Bronson Diagnostic Laboratories",
-        "Laboratory of Genetics",
-        "Lab of Genetics",
-        # SAP's 35-character field cut the word short.
-        "FERMI NATIONAL ACCELERATOR LABORATO",
-    ])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Smith Lab",
+            "Smith Lab.",
+            "NMR Labs",
+            "Candelario-Jalil Laboratory",
+            "Bronson Diagnostic Laboratories",
+            "Laboratory of Genetics",
+            "Lab of Genetics",
+            # SAP's 35-character field cut the word short.
+            "FERMI NATIONAL ACCELERATOR LABORATO",
+        ],
+    )
     def test_detects_labs(self, name):
         assert is_lab_unit(name) is True, f"expected lab: {name!r}"
 
-    @pytest.mark.parametrize("name", [
-        # Granular, but not labs — UC 13 no longer looks these up.
-        "Anagnostopoulos Research Group",
-        "AMPAC Centre",
-        "Center for Genomics",
-        "Proteomics Core",
-        "Animal Research Facility",
-        "Trauma Research Unit",
-        "Alpha-1 Research Program",
-        # Lab words that do not name a lab.
-        "Department of Pathology, Immunology and Laboratory Medicine",
-        "Laboratory Medicine",
-        "Dept of Labor & Industries",
-        "LabCorp",
-        "Lab",
-        "Lab 204",
-    ])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            # Granular, but not labs — UC 13 no longer looks these up.
+            "Anagnostopoulos Research Group",
+            "AMPAC Centre",
+            "Center for Genomics",
+            "Proteomics Core",
+            "Animal Research Facility",
+            "Trauma Research Unit",
+            "Alpha-1 Research Program",
+            # Lab words that do not name a lab.
+            "Department of Pathology, Immunology and Laboratory Medicine",
+            "Laboratory Medicine",
+            "Dept of Labor & Industries",
+            "LabCorp",
+            "Lab",
+            "Lab 204",
+        ],
+    )
     def test_rejects_non_labs(self, name):
         assert is_lab_unit(name) is False, f"expected non-lab: {name!r}"
 
@@ -111,14 +123,21 @@ class TestLabResolverOrchestrator:
         return EnrichmentOptions(max_concurrency=1)
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(("name2", "demoted"), [
-        # Preprocessing has already expanded "Lab" by the time it is demoted.
-        ("Smith Lab", "Smith Laboratory"),
-        ("Smith Labs", "Smith Labs"),
-        ("Smith Laboratories", "Smith Laboratories"),
-    ])
+    @pytest.mark.parametrize(
+        ("name2", "demoted"),
+        [
+            # Preprocessing has already expanded "Lab" by the time it is demoted.
+            ("Smith Lab", "Smith Laboratory"),
+            ("Smith Labs", "Smith Labs"),
+            ("Smith Laboratories", "Smith Laboratories"),
+        ],
+    )
     async def test_lab_keyword_triggers_lookup(
-        self, orchestrator, options, name2, demoted,
+        self,
+        orchestrator,
+        options,
+        name2,
+        demoted,
     ):
         """A lab Name 2 at a research institution triggers the lab resolver
         and gets promoted to the parent department, with the original lab
@@ -128,7 +147,9 @@ class TestLabResolverOrchestrator:
             name1="Stanford University",
             name2=name2,
             name3=None,
-            city="Stanford", state="CA", country="US",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -144,11 +165,19 @@ class TestLabResolverOrchestrator:
         assert 13 in result.use_cases_triggered
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("name2", [
-        "Smith Research Program", "Bhatt Research Group", "Proteomics Core",
-    ])
+    @pytest.mark.parametrize(
+        "name2",
+        [
+            "Smith Research Program",
+            "Bhatt Research Group",
+            "Proteomics Core",
+        ],
+    )
     async def test_non_lab_granular_unit_skips_lookup(
-        self, orchestrator, options, name2,
+        self,
+        orchestrator,
+        options,
+        name2,
     ):
         """Groups, centres, cores, facilities and programmes are granular but
         are not labs — UC 13 does not look up a parent for them."""
@@ -157,7 +186,9 @@ class TestLabResolverOrchestrator:
             name1="Stanford University",
             name2=name2,
             name3=None,
-            city="Stanford", state="CA", country="US",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -176,7 +207,9 @@ class TestLabResolverOrchestrator:
             name1="Stanford University",
             name2="Department of Chemistry",
             name3=None,
-            city="Stanford", state="CA", country="US",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -192,7 +225,8 @@ class TestLabResolverOrchestrator:
             name1="Pfizer Inc",
             name2="Testing Laboratory",
             name3=None,
-            city="New York", state="NY",
+            city="New York",
+            state="NY",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -202,7 +236,9 @@ class TestLabResolverOrchestrator:
 
     @pytest.mark.asyncio
     async def test_non_academic_research_institution_skips_lookup(
-        self, orchestrator, options,
+        self,
+        orchestrator,
+        options,
     ):
         """ROR types NASA ``government``, so the record routes and classifies
         ``research_institution`` — but a NASA lab has no academic department
@@ -213,7 +249,9 @@ class TestLabResolverOrchestrator:
             name1="National Aeronautics and Space Administration",
             name2="Jet Propulsion Laboratory",
             name3=None,
-            city="Pasadena", state="CA", country="US",
+            city="Pasadena",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -224,7 +262,9 @@ class TestLabResolverOrchestrator:
 
     @pytest.mark.asyncio
     async def test_name3_occupied_demotes_to_the_next_free_slot(
-        self, orchestrator, options,
+        self,
+        orchestrator,
+        options,
     ):
         """When Name 3 already has a value, the lab name must NOT overwrite
         it — it moves down to the next free slot instead."""
@@ -233,7 +273,9 @@ class TestLabResolverOrchestrator:
             name1="Stanford University",
             name2="Bhatt Lab",
             name3="Existing Value Here",
-            city="Stanford", state="CA", country="US",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -248,7 +290,9 @@ class TestLabResolverOrchestrator:
 
     @pytest.mark.asyncio
     async def test_all_dept_slots_occupied_flags_instead_of_overwrite(
-        self, orchestrator, options,
+        self,
+        orchestrator,
+        options,
     ):
         """With every slot below Name 2 full there is nowhere to demote the
         lab name to — flag the record rather than drop it silently."""
@@ -259,7 +303,9 @@ class TestLabResolverOrchestrator:
             name3="Existing Value Here",
             name4="Another Value",
             name5="Third Value",
-            city="Stanford", state="CA", country="US",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]
@@ -272,7 +318,9 @@ class TestLabResolverOrchestrator:
 
     @pytest.mark.asyncio
     async def test_parent_that_is_name1_again_is_rejected(
-        self, orchestrator, options,
+        self,
+        orchestrator,
+        options,
     ):
         """A "parent department" that just repeats the institution is not a
         department, and must not be written or flagged.
@@ -284,19 +332,19 @@ class TestLabResolverOrchestrator:
         exactly as it arrived — carrying `dept-via-lab` pointing a reviewer
         at a lab name and an empty Name 3. Rejected at the source instead.
         """
-        orchestrator._llm_client._mock_lab_parent = (
-            lambda user_prompt, prompt_lower: {
-                "parent_department": "Stanford University",
-                "confidence": "high",
-                "reasoning": "Mock: parent is the institution itself",
-            }
-        )
+        orchestrator._llm_client._mock_lab_parent = lambda user_prompt, prompt_lower: {
+            "parent_department": "Stanford University",
+            "confidence": "high",
+            "reasoning": "Mock: parent is the institution itself",
+        }
         record = EnrichmentRecord(
             record_id="A15_PARENT_ECHOES_NAME1",
             name1="Stanford University",
             name2="Smith Lab",
             name3=None,
-            city="Stanford", state="CA", country="US",
+            city="Stanford",
+            state="CA",
+            country="US",
         )
         response = await orchestrator.enrich_batch([record], options)
         result = response.results[0]

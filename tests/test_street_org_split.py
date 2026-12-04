@@ -23,9 +23,14 @@ from enrichment.preprocess import preprocess_record
 
 def _pp(**kw):
     return preprocess_record(
-        name1=kw.get("name1"), name2=kw.get("name2"), name3=kw.get("name3"),
-        contact=None, email=None,
-        street1=kw.get("street1"), street2=kw.get("street2"), street3=None,
+        name1=kw.get("name1"),
+        name2=kw.get("name2"),
+        name3=kw.get("name3"),
+        contact=None,
+        email=None,
+        street1=kw.get("street1"),
+        street2=kw.get("street2"),
+        street3=None,
     )
 
 

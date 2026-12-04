@@ -67,15 +67,17 @@ NOT_DISCLOSED = "---"
 
 #: ``errorWrappers[].error`` values that mean "ask again later" (WSDL fault
 #: descriptions and the VIES web app's messages). Retried; SERVICE_UNAVAILABLE.
-TRANSIENT_ERRORS: frozenset[str] = frozenset({
-    "SERVICE_UNAVAILABLE",
-    "MS_UNAVAILABLE",
-    "TIMEOUT",
-    "GLOBAL_MAX_CONCURRENT_REQ",
-    "GLOBAL_MAX_CONCURRENT_REQ_TIME",
-    "MS_MAX_CONCURRENT_REQ",
-    "MS_MAX_CONCURRENT_REQ_TIME",
-})
+TRANSIENT_ERRORS: frozenset[str] = frozenset(
+    {
+        "SERVICE_UNAVAILABLE",
+        "MS_UNAVAILABLE",
+        "TIMEOUT",
+        "GLOBAL_MAX_CONCURRENT_REQ",
+        "GLOBAL_MAX_CONCURRENT_REQ_TIME",
+        "MS_MAX_CONCURRENT_REQ",
+        "MS_MAX_CONCURRENT_REQ_TIME",
+    }
+)
 # Every other code — INVALID_INPUT, INVALID_REQUESTER_INFO, VAT_BLOCKED,
 # IP_BLOCKED, or one not seen before — is ERROR and is not retried.
 
@@ -153,12 +155,15 @@ def parse_response(vat: str, body: Any) -> ViesResult:
     consultation = str(body.get("requestIdentifier") or "").strip() or None
     if not valid:
         return ViesResult(
-            INVALID, vat, request_date=request_date,
+            INVALID,
+            vat,
+            request_date=request_date,
             consultation_number=consultation,
         )
     name = _disclosed(body.get("name"))
     return ViesResult(
-        VALID, vat,
+        VALID,
+        vat,
         name=name,
         address=_disclosed(body.get("address")),
         name_disclosed=name is not None,
@@ -179,8 +184,7 @@ def requester_fields(requester_vat: str | None) -> dict[str, str]:
         return {}
     if len(compact) < 4 or not compact[:2].isalpha():
         raise ValueError(
-            "VIES_REQUESTER_VAT must be an EU VAT ID with its country prefix, "
-            "e.g. DE123456789",
+            "VIES_REQUESTER_VAT must be an EU VAT ID with its country prefix, e.g. DE123456789",
         )
     return {"requesterMemberStateCode": compact[:2], "requesterNumber": compact[2:]}
 
@@ -276,7 +280,10 @@ class VIESClient:
         return f"{vat}@{requester}" if requester else vat
 
     async def _live(
-        self, client: httpx.AsyncClient, vat: str, body: dict[str, str],
+        self,
+        client: httpx.AsyncClient,
+        vat: str,
+        body: dict[str, str],
     ) -> Any:
         """One POST. Returns the body of a VALID / INVALID answer; raises
         :class:`_NotRecorded` for anything else."""
@@ -361,20 +368,29 @@ class VIESClient:
                 if result.status != SERVICE_UNAVAILABLE or attempt >= self._max_attempts:
                     logger.info(
                         "VIES %s for %s after %d attempt(s): %s",
-                        result.status, vat, attempt, result.error_code,
+                        result.status,
+                        vat,
+                        attempt,
+                        result.error_code,
                     )
                     return result
                 backoff = self._backoff * (2 ** (attempt - 1))
                 logger.info(
                     "VIES transient (%s) for %s, retry %d/%d after %.1fs",
-                    result.error_code, vat, attempt, self._max_attempts - 1, backoff,
+                    result.error_code,
+                    vat,
+                    attempt,
+                    self._max_attempts - 1,
+                    backoff,
                 )
                 await self._sleep(backoff)
                 continue
             # Recorded only here: a VALID / INVALID body. The request body
             # sent is stored for the reader; the key is what replays it.
             self.write_failures.set_checked(
-                self._store, key, {"url": self._url, "params": request, "body": data},
+                self._store,
+                key,
+                {"url": self._url, "params": request, "body": data},
             )
             return replace(parse_response(vat, data), attempts=attempt)
 
@@ -399,6 +415,7 @@ class VIESClient:
         if not unique:
             return {}
         async with self._client() as client:
+
             async def run(fmt: VatFormat) -> ViesResult:
                 async with self._semaphore:
                     return await self._check(client, fmt)

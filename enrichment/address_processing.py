@@ -35,6 +35,7 @@ from llm.prompts import (
     ADDRESS_RESIDUAL_SYSTEM_PROMPT,
     ADDRESS_RESIDUAL_USER_PROMPT_TEMPLATE,
 )
+
 # Shared junk patterns / person detector — preprocess does not import this
 # module, so this import is acyclic. Used to scrub street values so the
 # cleaned-street OUTPUT is free of URLs, phone numbers, emails and stray
@@ -63,29 +64,44 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 STREET_TYPE_ABBREVIATIONS: dict[str, str] = {
-    "STREET": "St", "STR": "St",
-    "AVENUE": "Ave", "AVE": "Ave",
-    "BOULEVARD": "Blvd", "BLVD": "Blvd",
-    "DRIVE": "Dr", "DR": "Dr",
-    "ROAD": "Rd", "RD": "Rd",
-    "LANE": "Ln", "LN": "Ln",
-    "COURT": "Ct", "CT": "Ct",
-    "HIGHWAY": "Hwy", "HWY": "Hwy",
-    "PARKWAY": "Pkwy", "PKWY": "Pkwy",
-    "ROUTE": "Rte", "RT": "Rte",
+    "STREET": "St",
+    "STR": "St",
+    "AVENUE": "Ave",
+    "AVE": "Ave",
+    "BOULEVARD": "Blvd",
+    "BLVD": "Blvd",
+    "DRIVE": "Dr",
+    "DR": "Dr",
+    "ROAD": "Rd",
+    "RD": "Rd",
+    "LANE": "Ln",
+    "LN": "Ln",
+    "COURT": "Ct",
+    "CT": "Ct",
+    "HIGHWAY": "Hwy",
+    "HWY": "Hwy",
+    "PARKWAY": "Pkwy",
+    "PKWY": "Pkwy",
+    "ROUTE": "Rte",
+    "RT": "Rte",
 }
 
 DIRECTIONAL_ABBREVIATIONS: dict[str, str] = {
-    "NORTHWEST": "NW", "NORTHEAST": "NE",
-    "SOUTHWEST": "SW", "SOUTHEAST": "SE",
-    "NORTH": "N", "SOUTH": "S",
-    "EAST": "E", "WEST": "W",
+    "NORTHWEST": "NW",
+    "NORTHEAST": "NE",
+    "SOUTHWEST": "SW",
+    "SOUTHEAST": "SE",
+    "NORTH": "N",
+    "SOUTH": "S",
+    "EAST": "E",
+    "WEST": "W",
 }
 
 
 # ---------------------------------------------------------------------------
 # Result container
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class AddressResult:
@@ -242,7 +258,7 @@ def _extract_po_box(text: str) -> tuple[str, str | None]:
     if not m:
         return text, None
     value = m.group(0).strip()
-    new = text[: m.start()] + text[m.end():]
+    new = text[: m.start()] + text[m.end() :]
     return _strip_residue(new), value
 
 
@@ -300,9 +316,7 @@ _MAIL_STOP_MARKER_RE = re.compile(
 # hands `_extract_sublocations` a string with no marker left in it, so this
 # entry never runs — a pin that holds on another commit's ordering rather than
 # on its own terms, which a reorder would undo silently.
-_TRAILING_NOT_A_MARKER = (
-    r"Rm|Room|Ste|Suite|Fl|Floor|Lab|Dock|Gate|Bay|MS|MC|Unit|CODE"
-)
+_TRAILING_NOT_A_MARKER = r"Rm|Room|Ste|Suite|Fl|Floor|Lab|Dock|Gate|Bay|MS|MC|Unit|CODE"
 _MARKER_FIRST_BUILDING_RE = re.compile(
     r"\b(?:Bldg\.?|Building)\s+(\w[\w\-]*)\b"
     rf"(?:\s+(?!(?:{_TRAILING_NOT_A_MARKER})\b)(?=[A-Za-z])([A-Za-z0-9\-]{{1,4}})\b)?",
@@ -329,10 +343,13 @@ _SUITE_PATTERNS = [
     (re.compile(r"(?:^|,)\s*(\d+)(?:st|nd|rd|th)\s*$", re.IGNORECASE), "floor"),
     # Room with optional filler between the marker and the value:
     # "Room 12", "Rm. 5", "Room number: F107", "Room No. 3", "Room #4".
-    (re.compile(
-        r"\b(?:Room|Rm)\b\.?\s*(?:number|no|nr)?\.?\s*[:#]?\s*(\w[\w\-]*)\b",
-        re.IGNORECASE,
-    ), "room"),
+    (
+        re.compile(
+            r"\b(?:Room|Rm)\b\.?\s*(?:number|no|nr)?\.?\s*[:#]?\s*(\w[\w\-]*)\b",
+            re.IGNORECASE,
+        ),
+        "room",
+    ),
     # "Lab 576" / "Lab A12" — a lab room (Lab + a numeric id). Keeps the full
     # phrase. "Smith Lab" (no id) is left alone — it is a named lab, not a room.
     (re.compile(r"\b(Lab\.?\s+\w*\d[\w\-]*)\b", re.IGNORECASE), "room"),
@@ -413,7 +430,7 @@ def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
                 captured = m.group(0).strip()
             if target not in found:
                 found[target] = captured
-            work = work[: m.start()] + work[m.end():]
+            work = work[: m.start()] + work[m.end() :]
             work = _strip_residue(work)
     # A marker word with no value attached ("Ste", "Room" on its own) is
     # noise — flag it, and drop the value-requiring ones from the residual
@@ -422,7 +439,7 @@ def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
     bare = bool(_BARE_MARKER_RE.search(work))
     del_m = _BARE_MARKER_DELETE_RE.search(work)
     if del_m:
-        work = _strip_residue(work[: del_m.start()] + work[del_m.end():])
+        work = _strip_residue(work[: del_m.start()] + work[del_m.end() :])
     return work, found, bare
 
 
@@ -473,7 +490,7 @@ def _extract_care_of(text: str) -> tuple[str, str | None]:
     addr_m = _STREET_START_RE.search(payload)
     if addr_m and addr_m.start() > 0:
         care = payload[: addr_m.start()].strip(" ,;-.")
-        tail = payload[addr_m.start():].strip()
+        tail = payload[addr_m.start() :].strip()
         remaining = _strip_residue((before.rstrip(" ,;-") + " " + tail).strip())
         return remaining, (care or None)
     value = payload.strip(" ,;-.")
@@ -547,8 +564,23 @@ _MAIL_CODE_COMPLEX_RE = re.compile(r"\b([A-Z]\d-\d{4})\b")
 # abbreviation (St, Ave, Blvd, etc.).
 _MAIL_CODE_BARE_RE = re.compile(r"\b([A-Z]{2,4}\d{1,4})\b")
 _STREET_TYPE_ABBREVS = {
-    "ST", "AVE", "BLVD", "DR", "RD", "LN", "CT", "HWY", "PKWY", "RTE",
-    "STR", "PL", "TER", "PKY", "CIR", "SQ", "WAY",
+    "ST",
+    "AVE",
+    "BLVD",
+    "DR",
+    "RD",
+    "LN",
+    "CT",
+    "HWY",
+    "PKWY",
+    "RTE",
+    "STR",
+    "PL",
+    "TER",
+    "PKY",
+    "CIR",
+    "SQ",
+    "WAY",
 }
 
 
@@ -569,12 +601,12 @@ def _extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
     m = _MAIL_CODE_EXPLICIT_RE.search(text)
     if m:
         value = m.group(1).strip()
-        new = text[: m.start()] + text[m.end():]
+        new = text[: m.start()] + text[m.end() :]
         return _strip_residue(new), value
     m = _MAIL_CODE_COMPLEX_RE.search(text)
     if m:
         value = m.group(1).strip()
-        new = text[: m.start()] + text[m.end():]
+        new = text[: m.start()] + text[m.end() :]
         return _strip_residue(new), value
     if allow_bare:
         for m in _MAIL_CODE_BARE_RE.finditer(text):
@@ -589,7 +621,7 @@ def _extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
             # "Room SCR1-2220": the token is the room's identifier.
             if _SUBLOCATION_MARKER_BEFORE_RE.search(text[: m.start()]):
                 continue
-            new = text[: m.start()] + text[m.end():]
+            new = text[: m.start()] + text[m.end() :]
             return _strip_residue(new), token
     return text, None
 
@@ -653,9 +685,7 @@ def _has_street_type(value: str) -> bool:
     """True when *value* carries a street-type word in either supported form:
     a standalone English token ("Main **St**") or a German compound suffix
     ("Schelling**str**")."""
-    return bool(
-        _STREET_TYPE_WORD_RE.search(value) or _STREET_TYPE_SUFFIX_RE.search(value)
-    )
+    return bool(_STREET_TYPE_WORD_RE.search(value) or _STREET_TYPE_SUFFIX_RE.search(value))
 
 
 _HOUSE_NUMBER_RE = re.compile(r"\b\d+\b")
@@ -736,18 +766,13 @@ _LEADING_HOUSE_NUMBER_RE = re.compile(r"^\s*\d")
 def _is_address_shaped(value: str | None) -> bool:
     if not value or not value.strip():
         return False
-    return bool(
-        _LEADING_HOUSE_NUMBER_RE.match(value) and _has_street_type(value)
-    )
+    return bool(_LEADING_HOUSE_NUMBER_RE.match(value) and _has_street_type(value))
 
 
 def _looks_like_street(value: str | None) -> bool:
     if not value:
         return False
-    return bool(
-        _HOUSE_NUMBER_RE.search(value)
-        and _has_street_type(value)
-    )
+    return bool(_HOUSE_NUMBER_RE.search(value) and _has_street_type(value))
 
 
 # A UK postcode ("BT7 1NH", "SW1A 1AA") — used to recognise a location-only
@@ -970,25 +995,51 @@ _NAMED_BUILDING_MAX_TOKENS = 3
 _NAMED_BUILDING_MAX_CHARS = 25
 # A bare directional/generic word names no building on its own.
 _NAMED_BUILDING_GENERIC_PREFIXES = {
-    "main", "central", "north", "south", "east", "west", "old", "new", "annex",
+    "main",
+    "central",
+    "north",
+    "south",
+    "east",
+    "west",
+    "old",
+    "new",
+    "annex",
 }
 # Hard logistics rejects, independent of how `is_logistics_location` is scoped.
 # The site-access words are here for the same reason: "Door E10C" is an
 # unloading point, and its room-code-shaped tail would otherwise read as a
 # building.
 _NAMED_BUILDING_LOGISTICS_TOKENS = {
-    "receiving", "shipping", "warehouse", "dock", "mailroom", "stores",
-    "door", "gate", "bay", "ramp", "entrance", "entry", "elevator",
-    "loading", "unloading",
+    "receiving",
+    "shipping",
+    "warehouse",
+    "dock",
+    "mailroom",
+    "stores",
+    "door",
+    "gate",
+    "bay",
+    "ramp",
+    "entrance",
+    "entry",
+    "elevator",
+    "loading",
+    "unloading",
 }
 _NAMED_BUILDING_CONTACT_RE = re.compile(
-    r"^(?:c/o|att?n+|dr|mr|mrs|ms|prof)\b", re.IGNORECASE,
+    r"^(?:c/o|att?n+|dr|mr|mrs|ms|prof)\b",
+    re.IGNORECASE,
 )
 # Building words that are common ordinary words too. A move on one of these is
 # reported (G1-ADDR-003) so the steward stays in the loop; "Bldg"/"Building"/
 # "Tower"/"Pavilion" and the room-code shape are unambiguous and are not.
 _NAMED_BUILDING_AMBIGUOUS_MARKERS = {
-    "hall", "center", "centre", "wing", "annex", "complex",
+    "hall",
+    "center",
+    "centre",
+    "wing",
+    "annex",
+    "complex",
 }
 
 
@@ -1028,9 +1079,7 @@ def _named_building_prefix_ok(prefix: str, name_1: str | None) -> bool:
     if _street_person_name(p) or _NAMED_BUILDING_CONTACT_RE.match(p):
         return False
     low = _named_building_tokens(p)
-    if is_logistics_location(p) or any(
-        t in _NAMED_BUILDING_LOGISTICS_TOKENS for t in low
-    ):
+    if is_logistics_location(p) or any(t in _NAMED_BUILDING_LOGISTICS_TOKENS for t in low):
         return False
     if len(low) == 1 and low[0] in _NAMED_BUILDING_GENERIC_PREFIXES:
         return False
@@ -1047,7 +1096,8 @@ def _named_building_prefix_ok(prefix: str, name_1: str | None) -> bool:
 
 
 def _building_from_segment(
-    seg: str, name_1: str | None,
+    seg: str,
+    name_1: str | None,
 ) -> tuple[str, str] | None:
     """``(value, marker)`` when *seg* is entirely "<prefix> <building word>"."""
     if not _BUILDING_SUFFIX_RE.match(seg):
@@ -1186,7 +1236,10 @@ def _is_campus_fragment(seg: str | None) -> bool:
 
 
 def _segment_is_location_only(
-    seg: str, city: str | None, state: str | None, zip_code: str | None,
+    seg: str,
+    city: str | None,
+    state: str | None,
+    zip_code: str | None,
 ) -> bool:
     """True when a segment is only a city / region / postcode already carried in
     its own field ("Belfast BT7 1NH", "San Francisco") — dropped from the street.
@@ -1219,9 +1272,9 @@ def _cross_field_checks(
 ) -> None:
     # Street == Street_2 duplicate.
     if (
-        street_cleaned and street_2_cleaned
-        and street_cleaned.strip().lower()
-            == street_2_cleaned.strip().lower()
+        street_cleaned
+        and street_2_cleaned
+        and street_cleaned.strip().lower() == street_2_cleaned.strip().lower()
     ):
         res.issue("G3-ADDR-012")  # duplicate street/street_2
 
@@ -1243,9 +1296,8 @@ def _cross_field_checks(
     # (and acronyms) is a building name, not an org — strip it before checking.
     if street_cleaned:
         without_centre = _UNIVERSITY_CENTRE_RE.sub(" ", street_cleaned)
-        if (
-            _ORG_KEYWORD_RE.search(without_centre)
-            and not _STREET_TYPE_WORD_RE.search(street_cleaned)
+        if _ORG_KEYWORD_RE.search(without_centre) and not _STREET_TYPE_WORD_RE.search(
+            street_cleaned
         ):
             res.issue("G1-CROSS-002")
 
@@ -1275,7 +1327,8 @@ async def _classify_residual(
     )
     try:
         extraction = await llm_client.extract_json(
-            ADDRESS_RESIDUAL_SYSTEM_PROMPT, prompt,
+            ADDRESS_RESIDUAL_SYSTEM_PROMPT,
+            prompt,
             max_tokens=200,
         )
     except Exception as exc:  # noqa: BLE001
@@ -1409,7 +1462,12 @@ async def _apply_residual_llm(
             cls, conf = residual_memo[memo_key]
         else:
             cls, conf = await _classify_residual(
-                current, name1, street, city, country, llm_client,
+                current,
+                name1,
+                street,
+                city,
+                country,
+                llm_client,
             )
             if residual_memo is not None and cls is not None:
                 residual_memo[memo_key] = (cls, conf)
@@ -1532,10 +1590,12 @@ def _normalise_street_value(value: str | None) -> str | None:
 
     def _swap_type(m: re.Match[str]) -> str:
         return STREET_TYPE_ABBREVIATIONS[m.group(1).upper()]
+
     out = _STREET_TYPE_NORMALISE_RE.sub(_swap_type, out)
 
     def _swap_dir(m: re.Match[str]) -> str:
         return DIRECTIONAL_ABBREVIATIONS[m.group(1).upper()]
+
     out = _DIRECTIONAL_START_RE.sub(_swap_dir, out)
     out = _DIRECTIONAL_END_RE.sub(_swap_dir, out)
     return _strip_residue(out) or None
@@ -1544,6 +1604,7 @@ def _normalise_street_value(value: str | None) -> str | None:
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
+
 
 def _reduce_primary_street(
     res: AddressResult,
@@ -1694,7 +1755,10 @@ async def process_address(
     # output. Name 1 is the institution and is left untouched.
     _slot_order = ("s1", "s2", "s3", "s4", "s5")
     _dept_values: dict[str, str | None] = {
-        "name2": name2, "name3": name3, "name4": name4, "name5": name5,
+        "name2": name2,
+        "name3": name3,
+        "name4": name4,
+        "name5": name5,
     }
     for _name_field in DEPT_SLOTS:
         _name_val = _dept_values.get(_name_field)
@@ -1744,10 +1808,9 @@ async def process_address(
     _elect_keys = ("s1", "s2", "s3", "s4", "s5")
     _lines = [slots[k] for k in _elect_keys if slots[k]]
     if any(_is_address_shaped(v) for v in _lines):
-        _ordered = (
-            [v for v in _lines if _is_address_shaped(v)]
-            + [v for v in _lines if not _is_address_shaped(v)]
-        )
+        _ordered = [v for v in _lines if _is_address_shaped(v)] + [
+            v for v in _lines if not _is_address_shaped(v)
+        ]
         if _ordered != _lines:
             for _i, _k in enumerate(_elect_keys):
                 slots[_k] = _ordered[_i] if _i < len(_ordered) else None
@@ -1774,7 +1837,11 @@ async def process_address(
     # secondary slots are appended after. Simple values return None and fall
     # through to the per-value extractors below unchanged.
     reduced = _reduce_primary_street(
-        res, slots["s1"], city=city, state=state, zip_code=zip_code,
+        res,
+        slots["s1"],
+        city=city,
+        state=state,
+        zip_code=zip_code,
         name_1=name1,
     )
     if reduced is not None:
@@ -1800,7 +1867,9 @@ async def process_address(
         # value stays put and G1-ADDR-003 reports it. Splitting a Street 1
         # value would move the primary address line, which no rule here owns.
         nb = _named_building_value(
-            value, name1, allow_rest=slot_name != "s1",
+            value,
+            name1,
+            allow_rest=slot_name != "s1",
         )
         if nb and res.building is None:
             res.building = smart_title_case(nb.building) or nb.building
@@ -1863,9 +1932,7 @@ async def process_address(
                     res.unloading_point = co.strip()
             elif res.care_of_enriched and res.care_of_enriched.strip():
                 if co.strip().lower() != res.care_of_enriched.strip().lower():
-                    res.care_of_enriched = (
-                        f"{res.care_of_enriched.strip()} | {co.strip()}"
-                    )
+                    res.care_of_enriched = f"{res.care_of_enriched.strip()} | {co.strip()}"
             else:
                 res.care_of_enriched = co.strip()
 
@@ -1981,14 +2048,21 @@ async def process_address(
     # Pkwy" / "N Dallas Pkwy") is the same street line too: the numbered one
     # is kept.
     _seen: set[str] = set()
-    _street_fields = ("street_cleaned", "street_2_cleaned", "street_3_cleaned",
-                      "street_4_cleaned", "street_5_cleaned")
+    _street_fields = (
+        "street_cleaned",
+        "street_2_cleaned",
+        "street_3_cleaned",
+        "street_4_cleaned",
+        "street_5_cleaned",
+    )
     _keys = {
         _slot: re.sub(r"\s+", " ", getattr(res, _slot).strip()).lower()
-        for _slot in _street_fields if getattr(res, _slot)
+        for _slot in _street_fields
+        if getattr(res, _slot)
     }
     _numberless = {
-        re.sub(r"^\d+[a-z]?\s+", "", _key) for _key in _keys.values()
+        re.sub(r"^\d+[a-z]?\s+", "", _key)
+        for _key in _keys.values()
         if re.match(r"^\d+[a-z]?\s+\S", _key)
     }
     for _slot in _street_fields:
@@ -1996,9 +2070,7 @@ async def process_address(
         if not _val:
             continue
         _key = _keys[_slot]
-        if _key in _seen or (
-            _key in _numberless and not re.match(r"^\d", _key)
-        ):
+        if _key in _seen or (_key in _numberless and not re.match(r"^\d", _key)):
             setattr(res, _slot, None)
             res.issue("G3-ADDR-012")  # duplicate street value across slots
         else:
@@ -2007,29 +2079,37 @@ async def process_address(
     # Step 7 — left-pack the street fields so there are no gaps (an empty
     # Street 1 with a populated Street 2 moves up; a slot blanked by extraction
     # or dedupe is closed). Relative order is preserved.
-    _street_slots = ("street_cleaned", "street_2_cleaned", "street_3_cleaned",
-                     "street_4_cleaned", "street_5_cleaned")
+    _street_slots = (
+        "street_cleaned",
+        "street_2_cleaned",
+        "street_3_cleaned",
+        "street_4_cleaned",
+        "street_5_cleaned",
+    )
     _packed = [getattr(res, s) for s in _street_slots if getattr(res, s)]
     _packed += [None] * (len(_street_slots) - len(_packed))
     for _slot, _val in zip(_street_slots, _packed):
         setattr(res, _slot, _val)
 
-    logger.info({
-        "record_id": record_id,
-        "step": "address_stage1",
-        "issues": res.address_issues,
-        "po_box": bool(res.po_box_extracted),
-        "suite": bool(res.suite),
-        "mail_code": bool(res.mail_code),
-        "care_of": bool(res.care_of_enriched),
-        "unloading_point": bool(res.unloading_point),
-    })
+    logger.info(
+        {
+            "record_id": record_id,
+            "step": "address_stage1",
+            "issues": res.address_issues,
+            "po_box": bool(res.po_box_extracted),
+            "suite": bool(res.suite),
+            "mail_code": bool(res.mail_code),
+            "care_of": bool(res.care_of_enriched),
+            "unloading_point": bool(res.unloading_point),
+        }
+    )
     return res
 
 
 # ---------------------------------------------------------------------------
 # Result merge helper — called by the orchestrator
 # ---------------------------------------------------------------------------
+
 
 def _write_name(
     result_dict: dict[str, Any],
@@ -2050,9 +2130,12 @@ def _write_name(
         result_dict[field] = value
         return
     write(
-        field, value,
+        field,
+        value,
         deterministic_evidence(
-            rule_id, producer="address_stage", evidence_ref=evidence_ref,
+            rule_id,
+            producer="address_stage",
+            evidence_ref=evidence_ref,
         ),
     )
 
@@ -2068,10 +2151,20 @@ def merge_into_result(
     the address stage's contribution is merged with ``" | "``.
     """
     for field_name in (
-        "street_cleaned", "street_2_cleaned", "street_3_cleaned",
-        "street_4_cleaned", "street_5_cleaned",
-        "suite", "building", "floor", "room", "unit", "mail_stop",
-        "po_box_extracted", "unloading_point", "mail_code",
+        "street_cleaned",
+        "street_2_cleaned",
+        "street_3_cleaned",
+        "street_4_cleaned",
+        "street_5_cleaned",
+        "suite",
+        "building",
+        "floor",
+        "room",
+        "unit",
+        "mail_stop",
+        "po_box_extracted",
+        "unloading_point",
+        "mail_code",
         "unclear_address_info",
     ):
         val = getattr(addr, field_name)
@@ -2092,7 +2185,9 @@ def merge_into_result(
     for name_field, new_val in addr.name_overrides.items():
         new_val = _trim_fragment(new_val)
         _write_name(
-            result_dict, f"{name_field}_enriched", new_val,
+            result_dict,
+            f"{name_field}_enriched",
+            new_val,
             "uc9:address-moved-out-of-name-field",
             {"remainder": new_val},
         )
@@ -2114,13 +2209,11 @@ def merge_into_result(
         for target in DEPT_SLOTS:
             enr = result_dict.get(f"{target}_enriched")
             orig = result_dict.get(f"{target}_original")
-            slot_empty = (
-                not (enr and str(enr).strip())
-                and not (orig and str(orig).strip())
-            )
+            slot_empty = not (enr and str(enr).strip()) and not (orig and str(orig).strip())
             if slot_empty:
                 _write_name(
-                    result_dict, f"{target}_enriched",
+                    result_dict,
+                    f"{target}_enriched",
                     _addendum,
                     "address:department-addendum-placed",
                     {"from": "address_stage"},
@@ -2137,9 +2230,7 @@ def merge_into_result(
                 # origin: the remainder is the record's own text, in the slot
                 # the record put it in.
                 if hasattr(result_dict, "setdefault"):
-                    result_dict.setdefault("_slot_origin", {})[target] = (
-                        ORIGIN_STREET
-                    )
+                    result_dict.setdefault("_slot_origin", {})[target] = ORIGIN_STREET
                 break
 
     if addr.address_issues:

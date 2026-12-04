@@ -64,6 +64,8 @@ _ENDPOINT_MODES = {"llm_only": "llm_web"}
 
 def _endpoint_mode(mode: str | None) -> str | None:
     return _ENDPOINT_MODES.get(mode, mode) if mode else mode
+
+
 LookupScope = Literal["missing", "all"]
 
 #: Plain endpoints: the scope VAT_LOOKUP_ALL_ROWS sets (off: only rows with
@@ -71,8 +73,8 @@ LookupScope = Literal["missing", "all"]
 _SCOPE_MISSING_DEFAULT = Query(
     default=None,
     description="missing: only rows with no VAT ID. all: every DE row, VAT ID or not, "
-                "with the proposal compared to the SAP value. Default: all when "
-                "VAT_LOOKUP_ALL_ROWS is on, else missing.",
+    "with the proposal compared to the SAP value. Default: all when "
+    "VAT_LOOKUP_ALL_ROWS is on, else missing.",
 )
 
 
@@ -80,11 +82,13 @@ def _scope(scope: Optional[str]) -> str:
     from vat.lookup import default_scope
 
     return scope or default_scope(get_settings())
+
+
 #: Experiment endpoints: every DE row, so each proposal can be scored against SAP.
 _SCOPE_ALL_DEFAULT = Query(
     default="all",
     description="all (default): every DE row, VAT ID or not, compared with the SAP value "
-                "(VAT_Found_vs_SAP, VAT_Grounded_vs_SAP). missing: only rows with no VAT ID.",
+    "(VAT_Found_vs_SAP, VAT_Grounded_vs_SAP). missing: only rows with no VAT ID.",
 )
 
 
@@ -131,7 +135,9 @@ def _engines(mode: str | None, compare_mode: str | None, client: VIESClient):
     """``(lookup, compare)``. A grounded request while it is switched off is a 400."""
     try:
         lookup = _get_lookup(mode, client)
-        compare = _get_lookup(compare_mode, client) if (lookup is not None and compare_mode) else None
+        compare = (
+            _get_lookup(compare_mode, client) if (lookup is not None and compare_mode) else None
+        )
     except GroundedDisabled as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return lookup, compare
@@ -141,14 +147,15 @@ def _engines(mode: str | None, compare_mode: str | None, client: VIESClient):
 _AGENT_PASS = Query(
     default=None,
     description="Run the agentic pass (Step AG: the model searches and opens pages itself, 5 searches / "
-                "8 opens, gated like the lookup) on the rows the lookup left NOT_FOUND or LOOKUP_INCOMPLETE. "
-                "Not on rows where no VAT ID is expected. Default: VAT_AGENT_PASS (off). Its stop limit is "
-                "VAT_AGENT_BUDGET_USD per request.",
+    "8 opens, gated like the lookup) on the rows the lookup left NOT_FOUND or LOOKUP_INCOMPLETE. "
+    "Not on rows where no VAT ID is expected. Default: VAT_AGENT_PASS (off). Its stop limit is "
+    "VAT_AGENT_BUDGET_USD per request.",
 )
 
 
-def _agent_or_none(agent_pass: Optional[bool], mode: str | None, lookup: LookupEngine | None,
-                   client: VIESClient):
+def _agent_or_none(
+    agent_pass: Optional[bool], mode: str | None, lookup: LookupEngine | None, client: VIESClient
+):
     """The agent engine when the pass is asked for (and there is an llm_web lookup to follow)."""
     from vat.lookup import LLM_WEB
     from vat.lookup_agent import make_agent
@@ -169,19 +176,33 @@ async def _close(*engines: LookupEngine | None) -> None:
 
 
 async def _validate_json(
-    rows: list[dict[str, Any]], mode: str, compare_mode: str | None = None,
-    scope: str = "missing", agent_pass: Optional[bool] = None,
+    rows: list[dict[str, Any]],
+    mode: str,
+    compare_mode: str | None = None,
+    scope: str = "missing",
+    agent_pass: Optional[bool] = None,
 ) -> VatValidationResponse:
     client = _client_or_500()
     mode = _endpoint_mode(mode)
     lookup, compare = _engines(mode, compare_mode, client)
     agent = _agent_or_none(agent_pass, mode, lookup, client)
-    logger.info("VAT validation request received: %d rows, lookup_missing=%s, compare=%s, agent_pass=%s",
-                len(rows), mode, compare_mode, agent is not None)
+    logger.info(
+        "VAT validation request received: %d rows, lookup_missing=%s, compare=%s, agent_pass=%s",
+        len(rows),
+        mode,
+        compare_mode,
+        agent is not None,
+    )
     try:
         out, summary = await validate_rows(
-            rows, client, lookup=lookup, compare_lookup=compare, scope=scope, agent=agent,
-            log_columns=get_settings().vat_log_columns, output_columns=get_settings().vat_output_columns,
+            rows,
+            client,
+            lookup=lookup,
+            compare_lookup=compare,
+            scope=scope,
+            agent=agent,
+            log_columns=get_settings().vat_log_columns,
+            output_columns=get_settings().vat_output_columns,
         )
     except ValueError as exc:  # no VAT column
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -206,21 +227,26 @@ async def validate_vat(
     ``INVALID``. ``lookup_missing`` (query or body) adds the ``VAT_Found_*``
     proposals for rows with no VAT ID; ``agent_pass`` (query or body) the
     agentic pass on the rows it found nothing for."""
-    return await _validate_json(request.rows, lookup_missing or request.lookup_missing, scope=_scope(scope),
-                                agent_pass=agent_pass if agent_pass is not None else request.agent_pass)
+    return await _validate_json(
+        request.rows,
+        lookup_missing or request.lookup_missing,
+        scope=_scope(scope),
+        agent_pass=agent_pass if agent_pass is not None else request.agent_pass,
+    )
 
 
 _WITH_GROUNDED = Query(
     default=False,
     description="Also run the grounded lookup (SerpAPI + page read) on the same rows and add "
-                "VAT_Grounded_* and VAT_LLM_vs_Grounded for a side-by-side comparison. "
-                "Needs VAT_GROUNDED_FALLBACK=true; otherwise true is a 400.",
+    "VAT_Grounded_* and VAT_LLM_vs_Grounded for a side-by-side comparison. "
+    "Needs VAT_GROUNDED_FALLBACK=true; otherwise true is a 400.",
 )
 
 
 @router.post("/api/validate/vat/llm-only-experiment", response_model=VatValidationResponse)
 async def validate_vat_llm_only_experiment(
-    request: VatValidationRequest, with_grounded: bool = _WITH_GROUNDED,
+    request: VatValidationRequest,
+    with_grounded: bool = _WITH_GROUNDED,
     scope: LookupScope = _SCOPE_ALL_DEFAULT,
 ) -> VatValidationResponse:
     """Proposals only — not to be written to SAP. The same as
@@ -232,15 +258,21 @@ async def validate_vat_llm_only_experiment(
     grounded lookup runs on the same rows and its result is added next to it (``VAT_Grounded_*``,
     ``VAT_LLM_vs_Grounded``), so the two can be compared in one response."""
     return await _validate_json(
-        request.rows, "llm_web", "grounded" if with_grounded else None, scope=scope,
+        request.rows,
+        "llm_web",
+        "grounded" if with_grounded else None,
+        scope=scope,
     )
 
 
 @router.post("/api/validate/vat/file")
 async def validate_vat_file(
-    file: UploadFile = File(..., description="SAP export XLSX (sheet 'Data') with a VAT Registration No. column"),
+    file: UploadFile = File(
+        ..., description="SAP export XLSX (sheet 'Data') with a VAT Registration No. column"
+    ),
     lookup_missing: LookupMode = Query(
-        default="llm_web", description="Missing-VAT lookup mode (default llm_web). none: no lookup.",
+        default="llm_web",
+        description="Missing-VAT lookup mode (default llm_web). none: no lookup.",
     ),
     scope: Optional[LookupScope] = _SCOPE_MISSING_DEFAULT,
     agent_pass: Optional[bool] = _AGENT_PASS,
@@ -254,13 +286,16 @@ async def validate_vat_file(
     did not answer — non-zero means a re-run is worthwhile, and it will ask
     VIES for only those.
     """
-    return await _validate_upload(file, lookup_missing, out_suffix="_vat", scope=_scope(scope),
-                                  agent_pass=agent_pass)
+    return await _validate_upload(
+        file, lookup_missing, out_suffix="_vat", scope=_scope(scope), agent_pass=agent_pass
+    )
 
 
 @router.post("/api/validate/vat/llm-only-experiment/file")
 async def validate_vat_file_llm_only_experiment(
-    file: UploadFile = File(..., description="SAP export XLSX (sheet 'Data') with a VAT Registration No. column"),
+    file: UploadFile = File(
+        ..., description="SAP export XLSX (sheet 'Data') with a VAT Registration No. column"
+    ),
     with_grounded: bool = _WITH_GROUNDED,
     scope: LookupScope = _SCOPE_ALL_DEFAULT,
 ) -> StreamingResponse:
@@ -276,8 +311,12 @@ async def validate_vat_file_llm_only_experiment(
     NOT_CHECKED, so a hit that passes its gates is
     ``FOUND_UNVERIFIED:VIES_NOT_CHECKED``."""
     return await _validate_upload(
-        file, "llm_web", out_suffix="_vat_llm_web",
-        compare_mode="grounded" if with_grounded else None, scope=scope, vies=False,
+        file,
+        "llm_web",
+        out_suffix="_vat_llm_web",
+        compare_mode="grounded" if with_grounded else None,
+        scope=scope,
+        vies=False,
     )
 
 
@@ -327,21 +366,25 @@ def resume_vat_jobs() -> Optional[str]:
 
 @router.post("/api/validate/vat/file/jobs", status_code=202)
 async def create_vat_file_job(
-    file: UploadFile = File(..., description="SAP export XLSX (sheet 'Data') with a VAT Registration No. column"),
+    file: UploadFile = File(
+        ..., description="SAP export XLSX (sheet 'Data') with a VAT Registration No. column"
+    ),
     lookup_missing: LookupMode = Query(
-        default="llm_web", description="Missing-VAT lookup mode (default llm_web). none: no lookup.",
+        default="llm_web",
+        description="Missing-VAT lookup mode (default llm_web). none: no lookup.",
     ),
     scope: Optional[LookupScope] = _SCOPE_MISSING_DEFAULT,
     agent_pass: Optional[bool] = _AGENT_PASS,
     max_cost_usd: Optional[float] = Query(
-        default=None, ge=0,
+        default=None,
+        ge=0,
         description="Stop the job once its new spend reaches this (USD), checked between chunks; resume with "
-                    "a higher cap. Default: VAT_WEB_BUDGET_USD (0 = no cap).",
+        "a higher cap. Default: VAT_WEB_BUDGET_USD (0 = no cap).",
     ),
     vies_after: bool = Query(
         default=True,
         description="At the end, ask VIES for the proposed numbers and write the answers into the result "
-                    "(VIES, VAT_Decision, VAT_Why). Off: the result equals /file's exactly.",
+        "(VIES, VAT_Decision, VAT_Why). Off: the result equals /file's exactly.",
     ),
 ) -> dict[str, Any]:
     """``/file`` for large uploads: the same input, options and result, worked
@@ -352,25 +395,46 @@ async def create_vat_file_job(
 
     filename = file.filename or ""
     if not filename.lower().endswith((".xlsx", ".xlsm")):
-        raise HTTPException(status_code=400, detail="Uploaded file must be an .xlsx (or .xlsm) workbook.")
+        raise HTTPException(
+            status_code=400, detail="Uploaded file must be an .xlsx (or .xlsm) workbook."
+        )
     contents = await file.read()
     if not contents:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     settings = get_settings()
-    options = {"mode": _endpoint_mode(lookup_missing), "scope": _scope(scope), "agent_pass": agent_pass,
-               "vies": True, "vies_after": vies_after, "log_columns": settings.vat_log_columns,
-               "output_columns": settings.vat_output_columns}
+    options = {
+        "mode": _endpoint_mode(lookup_missing),
+        "scope": _scope(scope),
+        "agent_pass": agent_pass,
+        "vies": True,
+        "vies_after": vies_after,
+        "log_columns": settings.vat_log_columns,
+        "output_columns": settings.vat_output_columns,
+    }
     await _job_engines(options).aclose()  # a bad option is a 400 now, not a failed job later
     store = _job_store()
     try:
-        job = create_job(store, contents, filename, options, settings.vat_job_chunk_rows,
-                         max_cost_usd if max_cost_usd is not None else (settings.vat_web_budget_usd or None))
+        job = create_job(
+            store,
+            contents,
+            filename,
+            options,
+            settings.vat_job_chunk_rows,
+            max_cost_usd if max_cost_usd is not None else (settings.vat_web_budget_usd or None),
+        )
     except Exception as exc:  # noqa: BLE001 - unreadable workbook, no rows, no VAT column
         raise HTTPException(status_code=422, detail=f"Could not use the upload: {exc}") from exc
     started = start(store, _job_engines, settings.vat_job_lease_seconds, job["id"])
-    logger.info("VAT job %s created: %s, %d rows, %d companies, %d chunks, est. $%.2f%s", job["id"], filename,
-                job["rows"], job["unique_companies"], len(job["chunks"]), job["estimated_cost_usd"],
-                "" if started else " (queued behind the running job)")
+    logger.info(
+        "VAT job %s created: %s, %d rows, %d companies, %d chunks, est. $%.2f%s",
+        job["id"],
+        filename,
+        job["rows"],
+        job["unique_companies"],
+        len(job["chunks"]),
+        job["estimated_cost_usd"],
+        "" if started else " (queued behind the running job)",
+    )
     return progress(job)
 
 
@@ -386,30 +450,42 @@ async def get_vat_file_job(job_id: str) -> dict[str, Any]:
 @router.get("/api/validate/vat/file/jobs/{job_id}/result")
 async def get_vat_file_job_result(
     job_id: str,
-    partial: bool = Query(default=False, description="The finished chunks' rows so far (no Summary sheet)."),
+    partial: bool = Query(
+        default=False, description="The finished chunks' rows so far (no Summary sheet)."
+    ),
 ) -> StreamingResponse:
     """The finished workbook, as ``/file`` returns it. 409 while the job is
     not done (``partial=true``: the rows finished so far)."""
     from vat.jobs import DONE, partial_workbook
 
     job = _job_or_404(job_id)
-    stem = (job["filename"].rsplit("/", 1)[-1].rsplit(".", 1)[0] or "export")
+    stem = job["filename"].rsplit("/", 1)[-1].rsplit(".", 1)[0] or "export"
     if partial:
         body, name = partial_workbook(_job_store(), job_id), f"{stem}_vat_partial.xlsx"
     elif job["status"] != DONE:
-        raise HTTPException(status_code=409, detail=f"VAT job {job_id} is {job['status']}; "
-                                                    "partial=true gives the rows finished so far.")
+        raise HTTPException(
+            status_code=409,
+            detail=f"VAT job {job_id} is {job['status']}; "
+            "partial=true gives the rows finished so far.",
+        )
     else:
         body, name = (_job_store().path(job_id) / "result.xlsx").read_bytes(), f"{stem}_vat.xlsx"
-    return StreamingResponse(io.BytesIO(body), media_type=_XLSX,
-                             headers={"Content-Disposition": f'attachment; filename="{name}"',
-                                      "X-VAT-Job-Status": job["status"]})
+    return StreamingResponse(
+        io.BytesIO(body),
+        media_type=_XLSX,
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "X-VAT-Job-Status": job["status"],
+        },
+    )
 
 
 @router.post("/api/validate/vat/file/jobs/{job_id}/resume", status_code=202)
 async def resume_vat_file_job(
     job_id: str,
-    max_cost_usd: Optional[float] = Query(default=None, ge=0, description="A new cap (USD); 0 = none."),
+    max_cost_usd: Optional[float] = Query(
+        default=None, ge=0, description="A new cap (USD); 0 = none."
+    ),
 ) -> dict[str, Any]:
     """Continue a job that stopped (budget cap, cancel, failure) from its next
     unfinished chunk; finished chunks are kept."""
@@ -419,8 +495,13 @@ async def resume_vat_file_job(
     if job["status"] == DONE:
         raise HTTPException(status_code=409, detail=f"VAT job {job_id} is done.")
     store = _job_store()
-    fields: dict[str, Any] = {"status": QUEUED, "cancel": False, "finished_at": None, "assembly_attempts": 0,
-                              "chunks": [dict(c, attempts=0) for c in job["chunks"]]}
+    fields: dict[str, Any] = {
+        "status": QUEUED,
+        "cancel": False,
+        "finished_at": None,
+        "assembly_attempts": 0,
+        "chunks": [dict(c, attempts=0) for c in job["chunks"]],
+    }
     if max_cost_usd is not None:
         fields["max_cost_usd"] = max_cost_usd or None
     job = store.update(job_id, **fields)
@@ -431,7 +512,9 @@ async def resume_vat_file_job(
 @router.delete("/api/validate/vat/file/jobs/{job_id}")
 async def cancel_vat_file_job(
     job_id: str,
-    purge: bool = Query(default=False, description="Also delete the job's files (only once it has stopped)."),
+    purge: bool = Query(
+        default=False, description="Also delete the job's files (only once it has stopped)."
+    ),
 ) -> dict[str, Any]:
     """Cancel a job: it stops after the chunk it is working on (finished
     chunks are kept; resume continues). With ``purge`` a stopped job's files
@@ -442,7 +525,9 @@ async def cancel_vat_file_job(
     store = _job_store()
     if purge:
         if job["status"] not in FINAL:
-            raise HTTPException(status_code=409, detail="Cancel the job first; purge once it has stopped.")
+            raise HTTPException(
+                status_code=409, detail="Cancel the job first; purge once it has stopped."
+            )
         store.delete(job_id)
         return {"id": job_id, "deleted": True}
     if job["status"] == QUEUED and not job.get("lease"):  # no worker to notice the flag
@@ -451,8 +536,14 @@ async def cancel_vat_file_job(
 
 
 async def _validate_upload(
-    file: UploadFile, mode: str, *, out_suffix: str, compare_mode: str | None = None,
-    scope: str = "missing", vies: bool = True, agent_pass: Optional[bool] = None,
+    file: UploadFile,
+    mode: str,
+    *,
+    out_suffix: str,
+    compare_mode: str | None = None,
+    scope: str = "missing",
+    vies: bool = True,
+    agent_pass: Optional[bool] = None,
 ) -> StreamingResponse:
     """The shared body of both file endpoints."""
     from openpyxl import load_workbook
@@ -470,7 +561,8 @@ async def _validate_upload(
         wb = load_workbook(io.BytesIO(contents))
     except Exception as exc:  # noqa: BLE001 - any parse failure is a bad upload
         raise HTTPException(
-            status_code=400, detail=f"Could not read uploaded file as XLSX: {exc}",
+            status_code=400,
+            detail=f"Could not read uploaded file as XLSX: {exc}",
         ) from exc
 
     client = _client_or_500()
@@ -478,12 +570,26 @@ async def _validate_upload(
     mode = _endpoint_mode(mode)
     lookup, compare = _engines(mode, compare_mode, client)
     agent = _agent_or_none(agent_pass, mode, lookup, client)
-    logger.info("VAT validation file request received: %s, lookup_missing=%s, compare=%s, vies=%s, "
-                "agent_pass=%s", filename, mode, compare_mode, vies, agent is not None)
+    logger.info(
+        "VAT validation file request received: %s, lookup_missing=%s, compare=%s, vies=%s, "
+        "agent_pass=%s",
+        filename,
+        mode,
+        compare_mode,
+        vies,
+        agent is not None,
+    )
     try:
         summary = await validate_workbook(
-            wb, client, source=filename, lookup=lookup, compare_lookup=compare, scope=scope, agent=agent,
-            log_columns=get_settings().vat_log_columns, output_columns=get_settings().vat_output_columns,
+            wb,
+            client,
+            source=filename,
+            lookup=lookup,
+            compare_lookup=compare,
+            scope=scope,
+            agent=agent,
+            log_columns=get_settings().vat_log_columns,
+            output_columns=get_settings().vat_output_columns,
         )
     except ValueError as exc:  # no header / no rows / no VAT column
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -502,6 +608,8 @@ async def _validate_upload(
             "X-VAT-Rows": str(summary["rows"]),
             "X-VAT-Service-Unavailable": str(summary["vies_service_unavailable_vat_ids"]),
             "X-VAT-Lookup-Mode": mode,
-            "X-VAT-Agent-Found": str(((summary.get("lookup") or {}).get("agent_pass") or {}).get("found", "")),
+            "X-VAT-Agent-Found": str(
+                ((summary.get("lookup") or {}).get("agent_pass") or {}).get("found", "")
+            ),
         },
     )

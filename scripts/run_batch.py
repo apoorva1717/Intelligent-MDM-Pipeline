@@ -63,25 +63,37 @@ async def _main() -> None:
     ap.add_argument("input", help="Input XLSX (SAP columns).")
     ap.add_argument("--out", required=True, help="Output enriched XLSX.")
     ap.add_argument("--json", dest="json_out", help="Dump results + summary as JSON.")
-    ap.add_argument("--trace-out", default="logs/trace.jsonl",
-                    help="Where the diagnostic trace lines are written.")
-    ap.add_argument("--retry-trace", action="store_true",
-                    help="Force RETRY_TRACE=true for this run.")
-    ap.add_argument("--website-trace", action="store_true",
-                    help="Force WEBSITE_TRACE=true for this run.")
-    ap.add_argument("--wikidata-trace", action="store_true",
-                    help="Force WIKIDATA_TRACE=true for this run.")
-    ap.add_argument("--no-wikidata", action="store_true",
-                    help="Force WIKIDATA_ENABLED=false (the A/B baseline).")
-    ap.add_argument("--frozen", action="store_true",
-                    help="Force CACHE_FROZEN=true — a cache miss is recorded "
-                         "as evidence-unavailable-frozen instead of going to "
-                         "the network. The evaluation freeze switch.")
-    ap.add_argument("--cache-dir", default=None,
-                    help="Override EVIDENCE_CACHE_DIR for this run.")
+    ap.add_argument(
+        "--trace-out",
+        default="logs/trace.jsonl",
+        help="Where the diagnostic trace lines are written.",
+    )
+    ap.add_argument(
+        "--retry-trace", action="store_true", help="Force RETRY_TRACE=true for this run."
+    )
+    ap.add_argument(
+        "--website-trace", action="store_true", help="Force WEBSITE_TRACE=true for this run."
+    )
+    ap.add_argument(
+        "--wikidata-trace", action="store_true", help="Force WIKIDATA_TRACE=true for this run."
+    )
+    ap.add_argument(
+        "--no-wikidata",
+        action="store_true",
+        help="Force WIKIDATA_ENABLED=false (the A/B baseline).",
+    )
+    ap.add_argument(
+        "--frozen",
+        action="store_true",
+        help="Force CACHE_FROZEN=true — a cache miss is recorded "
+        "as evidence-unavailable-frozen instead of going to "
+        "the network. The evaluation freeze switch.",
+    )
+    ap.add_argument("--cache-dir", default=None, help="Override EVIDENCE_CACHE_DIR for this run.")
     ap.add_argument("--concurrency", type=int, default=5)
-    ap.add_argument("--limit", type=int, default=None,
-                    help="Only enrich the first N rows (smoke runs).")
+    ap.add_argument(
+        "--limit", type=int, default=None, help="Only enrich the first N rows (smoke runs)."
+    )
     args = ap.parse_args()
 
     # Trace flags must be set before Settings is constructed anywhere.
@@ -139,7 +151,8 @@ async def _main() -> None:
     started = time.time()
     try:
         response = await orchestrator.enrich_batch(
-            records, EnrichmentOptions(max_concurrency=args.concurrency),
+            records,
+            EnrichmentOptions(max_concurrency=args.concurrency),
         )
     finally:
         handler.close()
@@ -156,9 +169,7 @@ async def _main() -> None:
 
     if args.json_out:
         json_path = (
-            _ROOT / args.json_out
-            if not Path(args.json_out).is_absolute()
-            else Path(args.json_out)
+            _ROOT / args.json_out if not Path(args.json_out).is_absolute() else Path(args.json_out)
         )
         json_path.parent.mkdir(parents=True, exist_ok=True)
         json_path.write_text(
@@ -182,11 +193,10 @@ async def _main() -> None:
                         }
                         for r in records
                     ],
-                    "results": [
-                        r.model_dump(by_alias=False) for r in response.results
-                    ],
+                    "results": [r.model_dump(by_alias=False) for r in response.results],
                 },
-                indent=1, default=str,
+                indent=1,
+                default=str,
             ),
             encoding="utf-8",
         )

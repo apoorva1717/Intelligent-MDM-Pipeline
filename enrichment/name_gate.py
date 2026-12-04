@@ -55,6 +55,7 @@ REASON_COUNTRY_CONFLICT = "country_conflict"
 REASON_NO_COUNTRY_FUZZY = "no_country_fuzzy_registry"
 REASON_SUPERSEDED = "entity_superseded"
 
+
 @dataclass
 class GateDecision:
     """What the gate decided about one candidate, and why."""
@@ -90,7 +91,8 @@ def _valid_iso_country(country: str | None) -> bool:
 
 
 def _registry_country_conflict(
-    result: dict[str, Any], registry: str | None,
+    result: dict[str, Any],
+    registry: str | None,
 ) -> tuple[bool, str | None]:
     """``(conflict, detail)`` for a registry candidate's stated country.
 
@@ -162,10 +164,7 @@ def _verdict_for(
     # The unit survived. Whether every token of it did is what separates a
     # clean rewrite from one a reviewer should see, and the company
     # comparator answers that part without being allowed to veto.
-    return (
-        SAME if classify_name_change(incumbent, candidate) == SAME
-        else UNDECIDABLE
-    )
+    return SAME if classify_name_change(incumbent, candidate) == SAME else UNDECIDABLE
 
 
 def evaluate(
@@ -217,38 +216,52 @@ def evaluate(
     if from_registry:
         conflict, detail = _registry_country_conflict(result, registry)
         if conflict:
-            logger.info({
-                "record_id": result.get("record_id"),
-                "step": "name_gate_country_conflict",
-                "field": field,
-                "candidate": value,
-                "registry": registry,
-                "detail": detail,
-            })
+            logger.info(
+                {
+                    "record_id": result.get("record_id"),
+                    "step": "name_gate_country_conflict",
+                    "field": field,
+                    "candidate": value,
+                    "registry": registry,
+                    "detail": detail,
+                }
+            )
             return GateDecision(
-                False, SAME, REASON_COUNTRY_CONFLICT, value,
+                False,
+                SAME,
+                REASON_COUNTRY_CONFLICT,
+                value,
             )
         # No usable country on the record: a fuzzy registry match has nothing
         # to check its name against, so only a verbatim name match is accepted.
         if not _valid_iso_country(country) and not exact_name_match:
-            logger.info({
-                "record_id": result.get("record_id"),
-                "step": "name_gate_no_country_fuzzy_refused",
-                "field": field,
-                "candidate": value,
-                "registry": registry,
-                "record_country": country,
-            })
+            logger.info(
+                {
+                    "record_id": result.get("record_id"),
+                    "step": "name_gate_no_country_fuzzy_refused",
+                    "field": field,
+                    "candidate": value,
+                    "registry": registry,
+                    "record_country": country,
+                }
+            )
             return GateDecision(
-                False, SAME, REASON_NO_COUNTRY_FUZZY, value,
+                False,
+                SAME,
+                REASON_NO_COUNTRY_FUZZY,
+                value,
             )
 
     # The record's own geography, so a registry naming the same entity by its
     # region is not read as naming a different one. See `classify_name_change`.
     context = tuple(
-        v for v in (
-            result.get("city"), result.get("region"), result.get("state"),
-        ) if v
+        v
+        for v in (
+            result.get("city"),
+            result.get("region"),
+            result.get("state"),
+        )
+        if v
     )
     # A DBA-marked slot is compared on its PAYLOAD. "DBA Olin E Teague Vet
     # CTR" carries a marker that states the KIND of name and an SAP
@@ -265,14 +278,16 @@ def evaluate(
         incumbent = payload
 
     verdict = _verdict_for(
-        field, incumbent, value, context,
+        field,
+        incumbent,
+        value,
+        context,
         city=result.get("city"),
         region=result.get("region") or result.get("state"),
     )
 
     if not check_identity:
-        return GateDecision(True, verdict if verdict != DIFFERENT else UNDECIDABLE,
-                            None, None)
+        return GateDecision(True, verdict if verdict != DIFFERENT else UNDECIDABLE, None, None)
 
     if verdict == DIFFERENT and from_registry and not context:
         # A registry match with no geography on the record to compare against.
@@ -282,23 +297,27 @@ def evaluate(
         # registry has already identified the entity. Deferred rather than
         # refused; the country check above is the registry-side question that
         # does not need this context.
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "name_gate_registry_verdict_deferred_no_geography",
-            "field": field,
-            "input_value": incumbent,
-            "candidate": value,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "name_gate_registry_verdict_deferred_no_geography",
+                "field": field,
+                "input_value": incumbent,
+                "candidate": value,
+            }
+        )
         return GateDecision(True, UNDECIDABLE, None, None)
 
     if verdict == DIFFERENT:
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "name_gate_different_entity",
-            "field": field,
-            "input_value": incumbent,
-            "candidate": value,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "name_gate_different_entity",
+                "field": field,
+                "input_value": incumbent,
+                "candidate": value,
+            }
+        )
         return GateDecision(False, DIFFERENT, REASON_DIFFERENT_ENTITY, value)
 
     if verdict == UNDECIDABLE and not authoritative:
@@ -306,7 +325,9 @@ def evaluate(
         return GateDecision(False, UNDECIDABLE, REASON_DIFFERENT_ENTITY, value)
 
     if verdict == UNDECIDABLE and not getattr(
-        settings, "undecidable_writes", True,
+        settings,
+        "undecidable_writes",
+        True,
     ):
         return GateDecision(False, UNDECIDABLE, REASON_DIFFERENT_ENTITY, value)
 

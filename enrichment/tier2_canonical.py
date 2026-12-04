@@ -44,7 +44,7 @@ def _is_prefix_downgrade(original: str, cleaned: str) -> bool:
     m = _UNIT_PREFIX_RE.match(original.strip())
     if not m:
         return False
-    remainder = original.strip()[m.end():].strip()
+    remainder = original.strip()[m.end() :].strip()
     return bool(remainder) and remainder.lower() == cleaned.strip().lower()
 
 
@@ -52,8 +52,19 @@ def _is_prefix_downgrade(original: str, cleaned: str) -> bool:
 # before the two sides are compared: the question is whether the model kept
 # the SUBJECT the record supplied, not how it spelled the unit around it.
 _UNIT_WORDS = {
-    "department", "dept", "division", "div", "school", "faculty", "institute",
-    "center", "centre", "college", "office", "laboratory", "lab",
+    "department",
+    "dept",
+    "division",
+    "div",
+    "school",
+    "faculty",
+    "institute",
+    "center",
+    "centre",
+    "college",
+    "office",
+    "laboratory",
+    "lab",
 }
 _CONNECTOR_WORDS = {"the", "of", "and", "for", "in", "at", "on", "&"}
 
@@ -62,7 +73,8 @@ def _subject_tokens(text: str) -> list[str]:
     """The subject-bearing tokens of *text*, in order, lower-cased."""
     expanded = expand_abbreviations(text) or text
     return [
-        w.lower() for w in re.findall(r"[A-Za-z0-9&]+", expanded)
+        w.lower()
+        for w in re.findall(r"[A-Za-z0-9&]+", expanded)
         if w.lower() not in _UNIT_WORDS and w.lower() not in _CONNECTOR_WORDS
     ]
 
@@ -102,7 +114,7 @@ def _is_pure_recanonicalisation(original: str, cleaned: str) -> bool:
         # or a bare phrase is not a canonicalisation the pipeline asked for,
         # and `canonicalise_unit_name` handles those deterministically anyway.
         return False
-    subject = _subject_tokens(cleaned.strip()[m.end():])
+    subject = _subject_tokens(cleaned.strip()[m.end() :])
     if not subject:
         return False
     return _kept_subject_tokens(original) == subject
@@ -119,7 +131,8 @@ def _kept_subject_tokens(text: str) -> list[str]:
     with one implementation instead of two.
     """
     return [
-        w.lower() for w in re.findall(r"[A-Za-z0-9&]+", expand_abbreviations(text) or text)
+        w.lower()
+        for w in re.findall(r"[A-Za-z0-9&]+", expand_abbreviations(text) or text)
         if w.lower() not in _UNIT_WORDS
         and w.lower() not in _CONNECTOR_WORDS
         and not _is_bare_code(w, text)
@@ -196,7 +209,8 @@ async def run_tier2_canonical(
 
     try:
         extraction = await llm_client.extract_json(
-            TIER2_CANONICAL_SYSTEM_PROMPT, user_prompt,
+            TIER2_CANONICAL_SYSTEM_PROMPT,
+            user_prompt,
         )
     except Exception as exc:
         logger.info("[%s] Tier 2 canonical: LLM call failed: %s", record_id, exc)
@@ -219,8 +233,8 @@ async def run_tier2_canonical(
     # for well-known institutions, not a best-effort guess. A medium answer
     # is kept only when it is a verified pure re-wording of the input, which
     # is not a guess either: no subject word was added or dropped.
-    verified_recanonicalisation = (
-        confidence == "medium" and _is_pure_recanonicalisation(name2, cleaned)
+    verified_recanonicalisation = confidence == "medium" and _is_pure_recanonicalisation(
+        name2, cleaned
     )
     # Confidence is not a write gate (§1a). The restriction to high answers,
     # or medium ones that were provably pure re-wordings, discarded correct
@@ -231,7 +245,9 @@ async def run_tier2_canonical(
     if not authoritative and confidence != "high" and not verified_recanonicalisation:
         logger.info(
             "[%s] Tier 2 canonical: rejecting '%s' (confidence=%s, legacy)",
-            record_id, cleaned, confidence,
+            record_id,
+            cleaned,
+            confidence,
         )
         return result
 
@@ -247,7 +263,9 @@ async def run_tier2_canonical(
     if _is_prefix_downgrade(name2, cleaned):
         logger.info(
             "[%s] Tier 2 canonical: rejecting downgrade '%s' → '%s'",
-            record_id, name2, cleaned,
+            record_id,
+            name2,
+            cleaned,
         )
         return result
 
@@ -258,8 +276,11 @@ async def run_tier2_canonical(
 
     logger.info(
         "[%s] Tier 2 canonical: '%s' → '%s' (%s)",
-        record_id, name2, cleaned,
+        record_id,
+        name2,
+        cleaned,
         "verified re-canonicalisation, medium confidence"
-        if verified_recanonicalisation else "high confidence",
+        if verified_recanonicalisation
+        else "high confidence",
     )
     return result

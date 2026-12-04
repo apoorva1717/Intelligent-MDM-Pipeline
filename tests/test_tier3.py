@@ -61,7 +61,7 @@ class TestTier3:
             llm_client=MockOpenAIClient(),
         )
         assert result.enrichment_status == "unresolved"
-        assert result.confidence == "low"     # the doubt is still recorded
+        assert result.confidence == "low"  # the doubt is still recorded
         # Nothing to go on, so nothing is proposed for any slot — which is
         # what keeps the record's own values in place.
         assert result.name1_suggestion is None

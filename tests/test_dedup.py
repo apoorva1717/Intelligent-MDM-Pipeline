@@ -38,6 +38,7 @@ from dedup.signatures import build_signatures, normalize_key
 # Scripted fake LLM
 # ---------------------------------------------------------------------------
 
+
 class ScriptedLLM:
     """Fake adjudicator LLM: a responder maps (system, user) -> raw JSON str.
 
@@ -67,9 +68,7 @@ class ScriptedLLM:
 
 
 def _row(row_id, name1, name2=None, *, block_id="b1", ror_id=None, **kw):
-    return DedupRow(
-        row_id=row_id, name1=name1, name2=name2, block_id=block_id, ror_id=ror_id, **kw
-    )
+    return DedupRow(row_id=row_id, name1=name1, name2=name2, block_id=block_id, ror_id=ror_id, **kw)
 
 
 def _by_row(response):
@@ -79,6 +78,7 @@ def _by_row(response):
 # ---------------------------------------------------------------------------
 # STEP A — signature collapsing
 # ---------------------------------------------------------------------------
+
 
 def test_normalize_key_collapses_punctuation_and_whitespace():
     assert normalize_key("  University   of  Stuttgart!! ") == "university of stuttgart"
@@ -99,8 +99,13 @@ def test_build_signatures_captures_ror_and_lei():
     """A signature adopts the first non-empty ror_id and lei_id among its rows."""
     rows = [
         DedupRow(row_id="r1", name1="Carl Zeiss AG", block_id="b1"),
-        DedupRow(row_id="r2", name1="Carl Zeiss AG", block_id="b1",
-                 ror_id="ror:zeiss", lei_id="LEI-ZEISS-001"),
+        DedupRow(
+            row_id="r2",
+            name1="Carl Zeiss AG",
+            block_id="b1",
+            ror_id="ror:zeiss",
+            lei_id="LEI-ZEISS-001",
+        ),
     ]
     sigs = build_signatures(rows)
     assert len(sigs) == 1
@@ -132,26 +137,44 @@ async def test_100_identical_rows_one_cluster_no_llm():
 # Two-level identity
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_same_institution_different_department_not_merged():
     """Same Name1, different Name2 (Chemistry vs Mech Eng, same ROR) →
     two entities, NOT merged."""
     rows = [
         _row("r1", "University of Stuttgart", "Department of Chemistry", ror_id="ror:abc"),
-        _row("r2", "University of Stuttgart", "Department of Mechanical Engineering", ror_id="ror:abc"),
+        _row(
+            "r2",
+            "University of Stuttgart",
+            "Department of Mechanical Engineering",
+            ror_id="ror:abc",
+        ),
     ]
 
     def responder(system, user):
         # LLM correctly keeps them as two distinct entities.
-        return json.dumps({
-            "entities": [
-                {"signature_ids": ["s1"], "institution": "Uni Stuttgart",
-                 "department": "Chemistry", "confidence": 0.9, "reasoning": "x"},
-                {"signature_ids": ["s2"], "institution": "Uni Stuttgart",
-                 "department": "Mech Eng", "confidence": 0.9, "reasoning": "y"},
-            ],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": ["s1"],
+                        "institution": "Uni Stuttgart",
+                        "department": "Chemistry",
+                        "confidence": 0.9,
+                        "reasoning": "x",
+                    },
+                    {
+                        "signature_ids": ["s2"],
+                        "institution": "Uni Stuttgart",
+                        "department": "Mech Eng",
+                        "confidence": 0.9,
+                        "reasoning": "y",
+                    },
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
@@ -165,6 +188,7 @@ async def test_same_institution_different_department_not_merged():
 # ---------------------------------------------------------------------------
 # Q1 — verdict application: conflicting hard IDs must never merge
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_conflicting_ror_not_merged_verdict_guard():
@@ -182,25 +206,28 @@ async def test_conflicting_ror_not_merged_verdict_guard():
     ]
 
     def responder(system, user):
-        return json.dumps({
-            "entities": [
-                {"signature_ids": ["s1", "s2"], "institution": "Max Planck",
-                 "department": "Chemistry", "confidence": 0.96,
-                 "reasoning": "Names match, but the different ROR indicates "
-                              "this should not be merged."},
-            ],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": ["s1", "s2"],
+                        "institution": "Max Planck",
+                        "department": "Chemistry",
+                        "confidence": 0.96,
+                        "reasoning": "Names match, but the different ROR indicates "
+                        "this should not be merged.",
+                    },
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
     by = _by_row(resp)
 
     # Never co-merged into one real cluster.
-    co_clustered = (
-        by["r1"].cluster_id is not None
-        and by["r1"].cluster_id == by["r2"].cluster_id
-    )
+    co_clustered = by["r1"].cluster_id is not None and by["r1"].cluster_id == by["r2"].cluster_id
     assert not co_clustered
     # The conflicting-ROR merge is demoted for human review.
     assert by["r1"].routing == "manual_review"
@@ -221,22 +248,26 @@ async def test_conflicting_lei_not_merged_verdict_guard():
     ]
 
     def responder(system, user):
-        return json.dumps({
-            "entities": [
-                {"signature_ids": ["s1", "s2"], "institution": "Globex",
-                 "department": "", "confidence": 0.98, "reasoning": "same name"},
-            ],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": ["s1", "s2"],
+                        "institution": "Globex",
+                        "department": "",
+                        "confidence": 0.98,
+                        "reasoning": "same name",
+                    },
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
     by = _by_row(resp)
 
-    co_clustered = (
-        by["r1"].cluster_id is not None
-        and by["r1"].cluster_id == by["r2"].cluster_id
-    )
+    co_clustered = by["r1"].cluster_id is not None and by["r1"].cluster_id == by["r2"].cluster_id
     assert not co_clustered
     assert by["r1"].routing == "manual_review"
     assert by["r2"].routing == "manual_review"
@@ -246,10 +277,12 @@ async def test_conflicting_lei_not_merged_verdict_guard():
 # Q4 — stable content-hash cluster_id
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_cluster_id_is_stable_hash_independent_of_input_order():
     """Same membership → same cluster_id across runs and input orderings; the
     id is the 'c_'-prefixed content hash, never a response-scoped int."""
+
     def make_rows():
         return [
             _row("r1", "Acme GmbH", "Chemistry"),
@@ -276,6 +309,7 @@ async def test_cluster_id_is_stable_hash_independent_of_input_order():
 # Cross-language / abbreviation merge
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_cross_language_abbreviation_merge():
     """'Dept of Mechanical Eng' vs 'Department of Mechanical Engineering' →
@@ -286,14 +320,20 @@ async def test_cross_language_abbreviation_merge():
     ]
 
     def responder(system, user):
-        return json.dumps({
-            "entities": [
-                {"signature_ids": ["s1", "s2"], "institution": "TUM",
-                 "department": "Mechanical Engineering", "confidence": 0.95,
-                 "reasoning": "abbreviation"},
-            ],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": ["s1", "s2"],
+                        "institution": "TUM",
+                        "department": "Mechanical Engineering",
+                        "confidence": 0.95,
+                        "reasoning": "abbreviation",
+                    },
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
@@ -311,25 +351,44 @@ async def test_cross_language_abbreviation_merge():
 # LEI / ROR hints reach the LLM prompt
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_lei_and_ror_hints_passed_to_llm():
     """ror_id and lei_id are included in the prompt the adjudicator sends."""
     rows = [
-        DedupRow(row_id="r1", block_id="b1", name1="Carl Zeiss AG", name2=None,
-                 ror_id="ror:zeiss", lei_id="LEI-ZEISS-001"),
-        DedupRow(row_id="r2", block_id="b1", name1="Carl Zeiss Aktiengesellschaft",
-                 name2=None, lei_id="LEI-ZEISS-001"),
+        DedupRow(
+            row_id="r1",
+            block_id="b1",
+            name1="Carl Zeiss AG",
+            name2=None,
+            ror_id="ror:zeiss",
+            lei_id="LEI-ZEISS-001",
+        ),
+        DedupRow(
+            row_id="r2",
+            block_id="b1",
+            name1="Carl Zeiss Aktiengesellschaft",
+            name2=None,
+            lei_id="LEI-ZEISS-001",
+        ),
     ]
 
     def responder(system, user):
         # Same LEI → one entity merging both signatures.
-        return json.dumps({
-            "entities": [
-                {"signature_ids": ["s1", "s2"], "institution": "Carl Zeiss",
-                 "department": "", "confidence": 0.97, "reasoning": "same LEI"},
-            ],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": ["s1", "s2"],
+                        "institution": "Carl Zeiss",
+                        "department": "",
+                        "confidence": 0.97,
+                        "reasoning": "same LEI",
+                    },
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
@@ -349,6 +408,7 @@ async def test_lei_and_ror_hints_passed_to_llm():
 # Name 2 asymmetry — deterministic, no LLM
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_name2_asymmetry_pair_is_nominated_and_adjudicated():
     """Residue widening (Option A — LLM verdict wins for nominated pairs): an
@@ -364,17 +424,21 @@ async def test_name2_asymmetry_pair_is_nominated_and_adjudicated():
 
     def responder(system, user):
         # Residue pairwise call → the LLM judges them distinct (HQ vs division).
-        return json.dumps({
-            "decision": "new", "matched_entity_id": None, "confidence": 0.9,
-            "reasoning": "same company, different department",
-        })
+        return json.dumps(
+            {
+                "decision": "new",
+                "matched_entity_id": None,
+                "confidence": 0.9,
+                "reasoning": "same company, different department",
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
     by = _by_row(resp)
 
-    assert llm.calls == 1                    # the residue pair WAS adjudicated
-    assert resp.summary.clusters == 0        # distinct verdict → no merge
+    assert llm.calls == 1  # the residue pair WAS adjudicated
+    assert resp.summary.clusters == 0  # distinct verdict → no merge
     assert by["r1"].cluster_id is None and by["r2"].cluster_id is None
     assert by["r1"].routing == "unique" and by["r2"].routing == "unique"
     # A rejected candidate now records reasoning (empty == never nominated).
@@ -408,6 +472,7 @@ async def test_name2_asymmetry_split_when_llm_violates_within_bucket():
 # ---------------------------------------------------------------------------
 
 import re as _re
+
 _ENT_ID_RE = _re.compile(r'"entity_id"\s*:\s*"([^"]+)"')
 
 
@@ -415,24 +480,36 @@ def _residue_responder(decision, *, reasoning="r", confidence=0.9):
     """A ScriptedLLM responder: Mode A returns each sig distinct (no merge);
     the residue pairwise call ('Decide whether the candidate') returns the
     given decision, matching the canonical entity_id from the prompt."""
+
     def responder(system, user):
         if "Decide whether the candidate" in user:
             target = _ENT_ID_RE.search(user)
-            return json.dumps({
-                "decision": decision,
-                "matched_entity_id": target.group(1) if target else None,
-                "confidence": confidence, "reasoning": reasoning,
-            })
+            return json.dumps(
+                {
+                    "decision": decision,
+                    "matched_entity_id": target.group(1) if target else None,
+                    "confidence": confidence,
+                    "reasoning": reasoning,
+                }
+            )
         # Mode A: return every signature as its own (adjudicated) entity.
         ids = _re.findall(r'"signature_id"\s*:\s*"([^"]+)"', user)
-        return json.dumps({
-            "entities": [
-                {"signature_ids": [sid], "institution": "x", "department": "",
-                 "confidence": 0.9, "reasoning": f"mode-a distinct {sid}"}
-                for sid in ids
-            ],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": [sid],
+                        "institution": "x",
+                        "department": "",
+                        "confidence": 0.9,
+                        "reasoning": f"mode-a distinct {sid}",
+                    }
+                    for sid in ids
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
+
     return responder
 
 
@@ -441,10 +518,10 @@ async def test_residue_same_lei_cross_boundary_merges_on_match():
     """Rule 1: a converging-LEI pair split across the Name2 boundary is
     nominated and, on an LLM 'match', joins into one cluster."""
     rows = [
-        DedupRow(row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology",
-                 lei_id="LEI-PFE"),
-        DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None,
-                 lei_id="LEI-PFE"),
+        DedupRow(
+            row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology", lei_id="LEI-PFE"
+        ),
+        DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None, lei_id="LEI-PFE"),
     ]
     llm = ScriptedLLM(_residue_responder("match", reasoning="same LEI"))
     resp = await cluster_blocks(rows, llm)
@@ -461,10 +538,10 @@ async def test_residue_distinct_records_reasoning_on_reject():
     """A nominated pair the LLM rejects stays unique but WITH reasoning — an
     empty Reasoning must mean 'never nominated', nothing else."""
     rows = [
-        DedupRow(row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology",
-                 lei_id="LEI-PFE"),
-        DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None,
-                 lei_id="LEI-PFE"),
+        DedupRow(
+            row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology", lei_id="LEI-PFE"
+        ),
+        DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None, lei_id="LEI-PFE"),
     ]
     llm = ScriptedLLM(_residue_responder("new", reasoning="HQ vs division"))
     resp = await cluster_blocks(rows, llm)
@@ -482,11 +559,12 @@ async def test_residue_singleton_joins_multi_member_signature():
     """A lone signature converging by LEI onto a 3-row signature (across the
     Name2 boundary) joins it on an LLM 'match'."""
     rows = [
-        DedupRow(row_id=f"i{i}", block_id="b1", name1="Pfizer Inc.",
-                 name2="Oncology", lei_id="LEI-PFE") for i in range(3)
+        DedupRow(
+            row_id=f"i{i}", block_id="b1", name1="Pfizer Inc.", name2="Oncology", lei_id="LEI-PFE"
+        )
+        for i in range(3)
     ] + [
-        DedupRow(row_id="ag", block_id="b1", name1="Pfizer AG", name2=None,
-                 lei_id="LEI-PFE"),
+        DedupRow(row_id="ag", block_id="b1", name1="Pfizer AG", name2=None, lei_id="LEI-PFE"),
     ]
     llm = ScriptedLLM(_residue_responder("match"))
     resp = await cluster_blocks(rows, llm)
@@ -535,12 +613,11 @@ async def test_candidate_cap_routes_block_to_manual_review(monkeypatch):
     first in the (capped) ordering."""
     monkeypatch.setenv("MAX_CANDIDATES_PER_BLOCK", "1")
     rows = [
-        DedupRow(row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology",
-                 lei_id="LEI-PFE"),
-        DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None,
-                 lei_id="LEI-PFE"),
-        DedupRow(row_id="3", block_id="b1", name1="Pfizer GmbH", name2=None,
-                 lei_id="LEI-PFE"),
+        DedupRow(
+            row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology", lei_id="LEI-PFE"
+        ),
+        DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None, lei_id="LEI-PFE"),
+        DedupRow(row_id="3", block_id="b1", name1="Pfizer GmbH", name2=None, lei_id="LEI-PFE"),
     ]
     llm = ScriptedLLM(_residue_responder("match"))
     resp = await cluster_blocks(rows, llm)
@@ -555,14 +632,16 @@ async def test_candidate_cap_routes_block_to_manual_review(monkeypatch):
 async def test_residue_determinism_under_input_shuffle():
     """Shuffled input yields identical row->cluster assignment and LLM call
     count — candidate generation and ordering are deterministic."""
+
     def make_rows():
         return [
-            DedupRow(row_id="1", block_id="b1", name1="Pfizer Inc.",
-                     name2="Oncology", lei_id="LEI-PFE"),
-            DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None,
-                     lei_id="LEI-PFE"),
+            DedupRow(
+                row_id="1", block_id="b1", name1="Pfizer Inc.", name2="Oncology", lei_id="LEI-PFE"
+            ),
+            DedupRow(row_id="2", block_id="b1", name1="Pfizer AG", name2=None, lei_id="LEI-PFE"),
             DedupRow(row_id="3", block_id="b1", name1="Roche Ltd", name2="Dx"),
         ]
+
     llm1 = ScriptedLLM(_residue_responder("match"))
     r1 = await cluster_blocks(make_rows(), llm1)
     map1 = {r.row_id: r.cluster_id for r in r1.rows}
@@ -591,6 +670,7 @@ def test_step_a_does_not_collapse_suffix_variants():
 # Singleton
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_singleton_is_unique_no_cluster():
     rows = [_row("r1", "Lone Institute", "Some Lab")]
@@ -610,23 +690,31 @@ async def test_singleton_is_unique_no_cluster():
 # Uncertain signature → manual_review, identical rows still cluster
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_uncertain_signature_routes_manual_review_but_still_clusters():
     rows = [
         _row("r1", "Ambiguous Org", "Unit X"),
-        _row("r2", "Ambiguous Org", "Unit X"),   # identical to r1 → same sig
+        _row("r2", "Ambiguous Org", "Unit X"),  # identical to r1 → same sig
         _row("r3", "Other Org", "Unit Y"),
     ]
 
     def responder(system, user):
         # s1 (Org/Unit X) is uncertain; s2 (Other/Unit Y) is its own entity.
-        return json.dumps({
-            "entities": [
-                {"signature_ids": ["s2"], "institution": "Other",
-                 "department": "Unit Y", "confidence": 0.8, "reasoning": "z"},
-            ],
-            "uncertain_signature_ids": ["s1"],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": ["s2"],
+                        "institution": "Other",
+                        "department": "Unit Y",
+                        "confidence": 0.8,
+                        "reasoning": "z",
+                    },
+                ],
+                "uncertain_signature_ids": ["s1"],
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm)
@@ -647,6 +735,7 @@ async def test_uncertain_signature_routes_manual_review_but_still_clusters():
 # Mode switch — N above threshold uses canonical assignment (Mode B)
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_mode_b_canonical_assignment_produces_correct_clusters():
     """N just above threshold triggers Mode B and still produces correct
@@ -660,6 +749,7 @@ async def test_mode_b_canonical_assignment_produces_correct_clusters():
     ]
 
     import re
+
     sig_re = re.compile(r'"signature_id"\s*:\s*"([^"]+)"')
     ent_re = re.compile(r'"entity_id"\s*:\s*"([^"]+)"')
 
@@ -669,10 +759,22 @@ async def test_mode_b_canonical_assignment_produces_correct_clusters():
         if candidate_id == "s2":
             # s2 ("Institut A") matches the first canonical entity (e1 = s1).
             target = ent_re.search(user).group(1)
-            return json.dumps({"decision": "match", "matched_entity_id": target,
-                               "confidence": 0.9, "reasoning": "same institute"})
-        return json.dumps({"decision": "new", "matched_entity_id": None,
-                           "confidence": 0.7, "reasoning": "different"})
+            return json.dumps(
+                {
+                    "decision": "match",
+                    "matched_entity_id": target,
+                    "confidence": 0.9,
+                    "reasoning": "same institute",
+                }
+            )
+        return json.dumps(
+            {
+                "decision": "new",
+                "matched_entity_id": None,
+                "confidence": 0.7,
+                "reasoning": "different",
+            }
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm, threshold=2)
@@ -698,8 +800,9 @@ async def test_mode_b_respects_name2_boundary_without_llm():
     ]
 
     def responder(system, user):
-        return json.dumps({"decision": "new", "matched_entity_id": None,
-                           "confidence": 0.5, "reasoning": "new"})
+        return json.dumps(
+            {"decision": "new", "matched_entity_id": None, "confidence": 0.5, "reasoning": "new"}
+        )
 
     llm = ScriptedLLM(responder)
     resp = await cluster_blocks(rows, llm, threshold=2)
@@ -712,6 +815,7 @@ async def test_mode_b_respects_name2_boundary_without_llm():
 # ---------------------------------------------------------------------------
 # Response parser
 # ---------------------------------------------------------------------------
+
 
 def test_parse_json_object_variants():
     assert parse_json_object('{"a": 1}') == {"a": 1}
@@ -764,6 +868,7 @@ async def test_llm_error_result_marks_uncertain():
 # reasoning_effort fallback (the "everything is manual_review, errors>0" bug)
 # ---------------------------------------------------------------------------
 
+
 class _FakeMsg:
     def __init__(self, content):
         self.content = content
@@ -794,9 +899,7 @@ class _FakeCompletions:
     async def create(self, **kwargs):
         self._owner.calls.append(kwargs)
         if "reasoning_effort" in kwargs:
-            raise RuntimeError(
-                "Unrecognized request argument supplied: reasoning_effort"
-            )
+            raise RuntimeError("Unrecognized request argument supplied: reasoning_effort")
         return _FakeResponse('{"decision": "new"}')
 
 
@@ -842,6 +945,7 @@ async def test_adjudicate_drops_reasoning_effort_and_recovers():
 # temperature (3.2) — sent only when reasoning_effort is not in play
 # ---------------------------------------------------------------------------
 
+
 class _TempRejectingCompletions:
     """Rejects temperature the way gpt-5.4 does: an unsupported *value*."""
 
@@ -863,7 +967,9 @@ class _TempRejectingClient:
     def __init__(self):
         self.calls = []
         self.chat = type(
-            "Chat", (), {"completions": _TempRejectingCompletions(self)},
+            "Chat",
+            (),
+            {"completions": _TempRejectingCompletions(self)},
         )()
 
     async def close(self):
@@ -948,6 +1054,7 @@ async def test_adjudicate_drops_temperature_and_recovers(monkeypatch):
 # Block derivation + multi-block independence
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_blocks_processed_independently_and_block_id_derived():
     rows = [
@@ -955,8 +1062,16 @@ async def test_blocks_processed_independently_and_block_id_derived():
         _row("r1", "Acme", "X", block_id="A"),
         _row("r2", "Acme", "X", block_id="A"),
         # Block with no id → derived from address; lone row → unique.
-        DedupRow(row_id="r3", name1="Beta", name2="Y", block_id=None,
-                 country="DE", postal_code="70173", street="Hauptstr", house_no="1"),
+        DedupRow(
+            row_id="r3",
+            name1="Beta",
+            name2="Y",
+            block_id=None,
+            country="DE",
+            postal_code="70173",
+            street="Hauptstr",
+            house_no="1",
+        ),
     ]
     llm = ScriptedLLM(lambda s, u: "{}")
     resp = await cluster_blocks(rows, llm)
@@ -972,9 +1087,11 @@ async def test_blocks_processed_independently_and_block_id_derived():
 # Route wiring (mock mode)
 # ---------------------------------------------------------------------------
 
+
 @pytest_asyncio.fixture
 async def client():
     from api.app import app
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
@@ -984,8 +1101,7 @@ async def client():
 async def test_route_cluster_block_identical_rows(client):
     payload = {
         "rows": [
-            {"row_id": f"r{i}", "block_id": "b1", "name1": "Acme GmbH",
-             "name2": "Chemistry"}
+            {"row_id": f"r{i}", "block_id": "b1", "name1": "Acme GmbH", "name2": "Chemistry"}
             for i in range(5)
         ]
     }

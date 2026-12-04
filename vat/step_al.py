@@ -130,7 +130,9 @@ INVALID_NUMBER = "INVALID_NUMBER"
 _SUCCESSION_RE = re.compile(
     r"\b(?:vormals|ehemals|fr(?:ü|ue)her(?:e)?\s+(?:firma|firmierend|name)|formerly|umfirmiert\w*|umfirmierung|"
     r"formwechsel\w*|umgewandelt|umwandlung|rechtsnachfolge\w*|gesamtrechtsnachfolge\w*|hervorgegangen|"
-    r"firmierte)\b", re.IGNORECASE)
+    r"firmierte)\b",
+    re.IGNORECASE,
+)
 
 
 def succession_stated(text: str | None) -> bool:
@@ -141,7 +143,9 @@ def _norm(vat: str | None) -> str:
     return assess_format(vat, "DE").normalized or re.sub(r"[^0-9A-Z]", "", str(vat or "").upper())
 
 
-def gate(r: FoundResult | None, plan: NamePlan, page_text: str | None = None) -> tuple[FoundResult | None, str | None]:
+def gate(
+    r: FoundResult | None, plan: NamePlan, page_text: str | None = None
+) -> tuple[FoundResult | None, str | None]:
     """``(the candidate, None)`` when *r*'s number may replace the old one,
     else ``(None, why)``. ALL of:
 
@@ -166,8 +170,11 @@ def gate(r: FoundResult | None, plan: NamePlan, page_text: str | None = None) ->
         return None, SEVERAL_NUMBERS
     if PARENT_ENTITY_CANDIDATE in codes:
         return None, OTHER_COMPANY_BLOCK
-    if EXTRACTED_BY_PATTERN in codes or not (r.evidence or "").strip() \
-            or any(f.split(":", 1)[0] in ("QUOTE_NOT_IN_PAGE", "ID_NOT_IN_PAGE") for f in r.flags):
+    if (
+        EXTRACTED_BY_PATTERN in codes
+        or not (r.evidence or "").strip()
+        or any(f.split(":", 1)[0] in ("QUOTE_NOT_IN_PAGE", "ID_NOT_IN_PAGE") for f in r.flags)
+    ):
         return None, NOT_QUOTED
     if page_text:
         passing, every = block_numbers(page_text, plan.acceptable)
@@ -197,11 +204,19 @@ def withdrawn_result(old: dict[str, Any], usage: dict[str, Any] | None = None) -
     VAT_Why from it)."""
     number = old.get("VAT_Proposed")
     flags_old = set((old.get("Issue_Flags") or "").split("; "))
-    withdrawn = {"number": number, "found_name": old.get("Found_Name"), "source_url": old.get("VAT_Found_Source_URL"),
-                 "found_address": old.get("Found_Address"), "parent": "MAYBE_PARENT_COMPANY" in flags_old}
-    return FoundResult(LLM_WEB, f"{NOT_FOUND}:{ONLY_OTHER_COMPANY_FOUND}",
-                       flags=(LLM_WEB_SEARCH, f"{WITHDRAWN}:{number}"),
-                       usage={**(usage or {}), "withdrawn": withdrawn})
+    withdrawn = {
+        "number": number,
+        "found_name": old.get("Found_Name"),
+        "source_url": old.get("VAT_Found_Source_URL"),
+        "found_address": old.get("Found_Address"),
+        "parent": "MAYBE_PARENT_COMPANY" in flags_old,
+    }
+    return FoundResult(
+        LLM_WEB,
+        f"{NOT_FOUND}:{ONLY_OTHER_COMPANY_FOUND}",
+        flags=(LLM_WEB_SEARCH, f"{WITHDRAWN}:{number}"),
+        usage={**(usage or {}), "withdrawn": withdrawn},
+    )
 
 
 class SecondLook(WebSearchLookup):
@@ -216,8 +231,16 @@ class SecondLook(WebSearchLookup):
         if not inp.name_1:
             return FoundResult(LLM_WEB, NOT_RUN, flags=(LLM_WEB_SEARCH, "NO_NAME"))
         plan = prepare(inp.names)
-        usage: dict[str, Any] = {"fetches": 0, "cost_usd": 0.0, "follows": 0, "searches": 0, "readers": 0,
-                                 "pdf_fetches": 0, "archive_fetches": 0, "max_fetches": MAX_FETCHES}
+        usage: dict[str, Any] = {
+            "fetches": 0,
+            "cost_usd": 0.0,
+            "follows": 0,
+            "searches": 0,
+            "readers": 0,
+            "pdf_fetches": 0,
+            "archive_fetches": 0,
+            "max_fetches": MAX_FETCHES,
+        }
         plan = await self._name2(inp, plan, usage)
         m_inp = replace(inp, names=(plan.entity, None, None, None))
         peppol = asyncio.create_task(self._peppol.search(peppol_name(m_inp.name_1)))
@@ -236,12 +259,26 @@ class SecondLook(WebSearchLookup):
         usage["peppol_hit"] = pep is not None
         if pep is not None and pep.value:
             passed, why = gate(pep, plan, None)
-            al["attempts"].append({"route": ROUTE_PEPPOL, "value": pep.value, "gate": why, "name": pep.attributed_to,
-                                   "name_match": pep.name_match, "address": pep.address_match})
+            al["attempts"].append(
+                {
+                    "route": ROUTE_PEPPOL,
+                    "value": pep.value,
+                    "gate": why,
+                    "name": pep.attributed_to,
+                    "name_match": pep.name_match,
+                    "address": pep.address_match,
+                }
+            )
             if passed is not None and chosen is None:
-                chosen, al["route"] = replace(passed, flags=(*passed.flags, f"STEP_AL_ROUTE:{ROUTE_PEPPOL}")), \
-                    ROUTE_PEPPOL
-            elif passed is not None and chosen is not None and _norm(passed.value) != _norm(chosen.value):
+                chosen, al["route"] = (
+                    replace(passed, flags=(*passed.flags, f"STEP_AL_ROUTE:{ROUTE_PEPPOL}")),
+                    ROUTE_PEPPOL,
+                )
+            elif (
+                passed is not None
+                and chosen is not None
+                and _norm(passed.value) != _norm(chosen.value)
+            ):
                 # Two trusted sources, two numbers: a person decides.
                 ids = ",".join(sorted({_norm(chosen.value), _norm(passed.value)}))
                 chosen = replace(chosen, flags=(*chosen.flags, f"{CONFLICTING_SOURCES}:{ids}"))
@@ -259,8 +296,9 @@ class SecondLook(WebSearchLookup):
             result = FoundResult(LLM_WEB, status, flags=flags, usage=usage)
         return with_not_found_reason(self._with_plan(result, plan))
 
-    async def _routes(self, inp: LookupInput, plan: NamePlan, usage: dict[str, Any]
-                      ) -> tuple[FoundResult | None, dict[str, Any]]:
+    async def _routes(
+        self, inp: LookupInput, plan: NamePlan, usage: dict[str, Any]
+    ) -> tuple[FoundResult | None, dict[str, Any]]:
         """Routes B, A, C in order; the first candidate passing :func:`gate`."""
         pages: dict[str, dict[str, Any]] = {}
         hosts: dict[str, dict[str, Any]] = {}
@@ -270,12 +308,26 @@ class SecondLook(WebSearchLookup):
         domain = company_domain(inp.website, inp.email)
         steps: list[tuple[str, Any]] = []
         if domain:
-            steps.append((ROUTE_B, lambda: self._route_b(domain, inp, plan, usage, pages, hosts, base)))
+            steps.append(
+                (ROUTE_B, lambda: self._route_b(domain, inp, plan, usage, pages, hosts, base))
+            )
         query_a = exact_name_query(plan)
         if query_a:
-            steps.append((ROUTE_A, lambda: self._named_search(ROUTE_A, query_a, inp, usage, pages, hosts, base, plan)))
+            steps.append(
+                (
+                    ROUTE_A,
+                    lambda: self._named_search(
+                        ROUTE_A, query_a, inp, usage, pages, hosts, base, plan
+                    ),
+                )
+            )
         query_c = address_query(plan, inp)
-        steps.append((ROUTE_C, lambda: self._named_search(ROUTE_C, query_c, inp, usage, pages, hosts, base, plan)))
+        steps.append(
+            (
+                ROUTE_C,
+                lambda: self._named_search(ROUTE_C, query_c, inp, usage, pages, hosts, base, plan),
+            )
+        )
         for route, run in steps:
             if route != ROUTE_B and (usage.get("search_calls") or 0) >= MAX_SEARCHES_WITH_SITE:
                 break
@@ -293,15 +345,19 @@ class SecondLook(WebSearchLookup):
             if chosen is not None:
                 al["route"] = route if al["routes"][-1] != ROUTE_A_SITE else ROUTE_A_SITE
                 return chosen, al
-            if al["failures"] and any(f.startswith((BUDGET_EXCEEDED, "LLM_UNAVAILABLE")) for f in al["failures"]):
+            if al["failures"] and any(
+                f.startswith((BUDGET_EXCEEDED, "LLM_UNAVAILABLE")) for f in al["failures"]
+            ):
                 break  # no model call will work now
         return None, al
 
-    async def _judge(self, route: str, found: FoundResult | None, plan: NamePlan,
-                     al: dict[str, Any]) -> FoundResult | None:
+    async def _judge(
+        self, route: str, found: FoundResult | None, plan: NamePlan, al: dict[str, Any]
+    ) -> FoundResult | None:
         if isinstance(found, FoundResult) and found.status.startswith(LOOKUP_INCOMPLETE):
             why = found.status.partition(":")[2] or next(
-                (f for f in found.flags if f not in (LLM_WEB_SEARCH,)), LOOKUP_INCOMPLETE)
+                (f for f in found.flags if f not in (LLM_WEB_SEARCH,)), LOOKUP_INCOMPLETE
+            )
             al["failures"].append(why)
             al["attempts"].append({"route": route, "value": None, "gate": f"FAILED:{why}"})
             return None
@@ -310,83 +366,140 @@ class SecondLook(WebSearchLookup):
             return None
         text = await self._page_text(found.source_url)
         passed, why = gate(found, plan, text)
-        al["attempts"].append({"route": route, "value": found.value, "gate": why, "name": found.attributed_to,
-                               "name_match": found.name_match, "address": found.address_match,
-                               "source": found.source_url, "class": found.source_class})
-        return replace(passed, flags=(*passed.flags, f"STEP_AL_ROUTE:{route}")) if passed is not None else None
+        al["attempts"].append(
+            {
+                "route": route,
+                "value": found.value,
+                "gate": why,
+                "name": found.attributed_to,
+                "name_match": found.name_match,
+                "address": found.address_match,
+                "source": found.source_url,
+                "class": found.source_class,
+            }
+        )
+        return (
+            replace(passed, flags=(*passed.flags, f"STEP_AL_ROUTE:{route}"))
+            if passed is not None
+            else None
+        )
 
     async def _page_text(self, url: str | None) -> str | None:
         """The source page's text as fetched (from the page cache)."""
         if not url:
             return None
         page = await self._pages._fetch(url, set())
-        return _readable_text(page.content) if page is not None and page.ok and page.content else None
+        return (
+            _readable_text(page.content) if page is not None and page.ok and page.content else None
+        )
 
     @staticmethod
     def _blocked(hosts: dict[str, dict[str, Any]], before: set[str], al: dict[str, Any]) -> None:
         """An own host of this route refused us or timed out: a technical
         failure (we cannot tell whether it states the entity's number)."""
         for host, h in hosts.items():
-            if host not in before and h.get("blocked") and h.get("kind") in (OWN, POINTER) \
-                    and not h.get("al_counted"):
+            if (
+                host not in before
+                and h.get("blocked")
+                and h.get("kind") in (OWN, POINTER)
+                and not h.get("al_counted")
+            ):
                 h["al_counted"] = True
                 al["failures"].append(f"{HTTP_BLOCKED}_{h['blocked']}")
 
     @staticmethod
-    def _group_host(hosts: dict[str, dict[str, Any]], pages: dict[str, dict[str, Any]],
-                    before: set[str]) -> str | None:
+    def _group_host(
+        hosts: dict[str, dict[str, Any]], pages: dict[str, dict[str, Any]], before: set[str]
+    ) -> str | None:
         """Route A's own or group host whose legal notice does not name the
         entity: rejected NAME_NOT_ON_PAGE, or a notice that names another
         company (a group's page: :data:`PARENT_CANDIDATE`)."""
         for host, h in hosts.items():
             if host in before or h.get("blocked") or h.get("kind") not in (OWN, POINTER, PARENT):
                 continue
-            parent_notice = any((pages.get(u) or {}).get("name_on_page") == PARENT_CANDIDATE
-                                for u in h.get("fetched") or [])
+            parent_notice = any(
+                (pages.get(u) or {}).get("name_on_page") == PARENT_CANDIDATE
+                for u in h.get("fetched") or []
+            )
             if h.get("rejected") == "NAME_NOT_ON_PAGE" or parent_notice:
                 return host
         return None
 
     async def _site_name_search(
-        self, host: str, inp: LookupInput, plan: NamePlan, usage: dict[str, Any],
-        pages: dict[str, dict[str, Any]], hosts: dict[str, dict[str, Any]], base: tuple[str, ...],
+        self,
+        host: str,
+        inp: LookupInput,
+        plan: NamePlan,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
+        base: tuple[str, ...],
     ) -> FoundResult | None:
         """``site:<host> "<full legal name>"``: its top result on that host,
         read like an own page (one fetch, within the entity's budget)."""
         q = f'site:{host} "{plan.entity}"'
-        out = await self._call(f"search_{ROUTE_A_SITE}", LLM_WEB_RUN_SYSTEM_PROMPT,
-                               LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q), self._run_search, usage)
+        out = await self._call(
+            f"search_{ROUTE_A_SITE}",
+            LLM_WEB_RUN_SYSTEM_PROMPT,
+            LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q),
+            self._run_search,
+            usage,
+        )
         if isinstance(out, FoundResult):
             return out
         usage["searches"] = usage.get("search_calls") or 0
         results = self._results(out[1], out[0])
         done = {page_key(u) for h in hosts.values() for u in h.get("fetched") or []}
-        urls = [r["url"] for r in results if (host_of(r["url"]) == host or host_of(r["url"]).endswith("." + host))
-                and page_key(r["url"]) not in done]
+        urls = [
+            r["url"]
+            for r in results
+            if (host_of(r["url"]) == host or host_of(r["url"]).endswith("." + host))
+            and page_key(r["url"]) not in done
+        ]
         usage[f"query_{ROUTE_A_SITE}"] = q
         usage[f"results_{ROUTE_A_SITE}"] = len(results)
         if not urls:
             return None
         old = hosts.pop(host)  # the notice did not name it; this page may
         try:
-            read = await self._fetch_hosts(ROUTE_A_SITE, [(urls[0], OWN)], inp, usage, pages, hosts, urls[:1],
-                                           plan=plan)
+            read = await self._fetch_hosts(
+                ROUTE_A_SITE, [(urls[0], OWN)], inp, usage, pages, hosts, urls[:1], plan=plan
+            )
         finally:
             new = hosts.get(host) or {}
-            hosts[host] = {**old, **new, "fetched": [*(old.get("fetched") or []), *(new.get("fetched") or [])]}
+            hosts[host] = {
+                **old,
+                **new,
+                "fetched": [*(old.get("fetched") or []), *(new.get("fetched") or [])],
+            }
         return await self._read(ROUTE_A_SITE, read, inp, usage, base, plan) if read else None
 
     async def _route_b(
-        self, domain: str, inp: LookupInput, plan: NamePlan, usage: dict[str, Any],
-        pages: dict[str, dict[str, Any]], hosts: dict[str, dict[str, Any]], base: tuple[str, ...],
+        self,
+        domain: str,
+        inp: LookupInput,
+        plan: NamePlan,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
+        base: tuple[str, ...],
     ) -> FoundResult | None:
         """The customer's email domain: ``/impressum``, else ``/imprint``,
         else the legal-notice link of the home page. Own only when its legal
         notice names the entity; then the reader on that page."""
         root = f"https://{'www.' if domain.count('.') == 1 else ''}{domain}"
         host = host_of(root)
-        entry = hosts.setdefault(host, {"kind": CANDIDATE, "round": ROUTE_B, "fetched": [], "rejected": None,
-                                        "answered": False, "email_domain": domain})
+        entry = hosts.setdefault(
+            host,
+            {
+                "kind": CANDIDATE,
+                "round": ROUTE_B,
+                "fetched": [],
+                "rejected": None,
+                "answered": False,
+                "email_domain": domain,
+            },
+        )
         legal = None
         for path in ("/impressum", "/imprint", "/"):
             if usage["fetches"] >= MAX_FETCHES:
@@ -402,8 +515,11 @@ class SecondLook(WebSearchLookup):
                     return None
                 continue
             if path == "/":
-                targets = [t for t in follow_targets(got["url"], got["links"], [], {page_key(got["url"])})
-                           if is_gate_page(t)]
+                targets = [
+                    t
+                    for t in follow_targets(got["url"], got["links"], [], {page_key(got["url"])})
+                    if is_gate_page(t)
+                ]
                 if not targets or usage["follows"] >= MAX_FOLLOWS:
                     break
                 usage["follows"] += 1
@@ -422,8 +538,14 @@ class SecondLook(WebSearchLookup):
         reason, named = host_check(legal["text"], legal["url"], inp, CANDIDATE, plan=plan)
         pages[legal["url"]]["name_on_page"] = legal["name_on_page"] = named
         entry["answered"] = True
-        if reason or named in ("ABSENT", "NOT_CHECKED") or (
-                named == PARENT_CANDIDATE and not name_on_page(legal["text"], plan.acceptable, strict=True)):
+        if (
+            reason
+            or named in ("ABSENT", "NOT_CHECKED")
+            or (
+                named == PARENT_CANDIDATE
+                and not name_on_page(legal["text"], plan.acceptable, strict=True)
+            )
+        ):
             entry["rejected"] = reason or "NAME_NOT_ON_PAGE"
             pages[legal["url"]]["rejected"] = entry["rejected"]
             return None
@@ -480,18 +602,27 @@ def _flags_of(row: dict[str, Any]) -> set[str]:
 def stratum_of(row: dict[str, Any], has_form: bool) -> str:
     """The test sample's stratum of a row (the prompt's 7b)."""
     if row.get("Check_Email_Domain") in ("Matches source site", "Differs from source site"):
-        return "email_match" if row["Check_Email_Domain"] == "Matches source site" else "email_other"
+        return (
+            "email_match" if row["Check_Email_Domain"] == "Matches source site" else "email_other"
+        )
     if has_form and _flags_of(row) & {"MAYBE_PARENT_COMPANY", "LEGAL_FORM_DIFFERS"}:
         return "form_parent_or_form"
     return "form_plain" if has_form else "no_form"
 
 
 #: Test sample: stratum → rows (40 in all; email rows 5, at least 2 matching).
-TEST_SAMPLE = {"form_parent_or_form": 15, "form_plain": 10, "no_form": 10, "email_match": 2, "email_other": 3}
+TEST_SAMPLE = {
+    "form_parent_or_form": 15,
+    "form_plain": 10,
+    "no_form": 10,
+    "email_match": 2,
+    "email_other": 3,
+}
 
 
-def pick_test_rows(rows: list[dict[str, Any]], keys: list[str | None], forms: list[bool],
-                   seed: int = 20261111) -> list[int]:
+def pick_test_rows(
+    rows: list[dict[str, Any]], keys: list[str | None], forms: list[bool], seed: int = 20261111
+) -> list[int]:
     """Row indexes of the 40-row test sample: per stratum, rows of distinct
     entities (*keys*), drawn with a fixed seed. An email-domain row is drawn
     for its email stratum, whatever its form."""
@@ -518,8 +649,13 @@ def pick_test_rows(rows: list[dict[str, Any]], keys: list[str | None], forms: li
     return sorted(picked)
 
 
-def row_outcome(result: FoundResult | None, old: dict[str, Any], sap_name: str | None, postal_code: str | None,
-                city: str | None) -> dict[str, Any]:
+def row_outcome(
+    result: FoundResult | None,
+    old: dict[str, Any],
+    sap_name: str | None,
+    postal_code: str | None,
+    city: str | None,
+) -> dict[str, Any]:
     """The reviewer's columns and :data:`AL_COLUMNS` of one row after the
     second look: the new candidate's; the old number withdrawn; or the old
     row unchanged ("not re-checked")."""
@@ -536,14 +672,27 @@ def row_outcome(result: FoundResult | None, old: dict[str, Any], sap_name: str |
     else:
         cols = {c: old.get(c) for c in REVIEW_COLUMNS}
     attempts = "; ".join(
-        f"{a['route']}:{a.get('value') or '-'}:{a.get('gate') or 'PASS'}" for a in al.get("attempts") or [])
-    confirmed = outcome == CANDIDATE_OUTCOME and _norm(cols.get("VAT_Proposed")) == _norm(old.get("VAT_Proposed"))
+        f"{a['route']}:{a.get('value') or '-'}:{a.get('gate') or 'PASS'}"
+        for a in al.get("attempts") or []
+    )
+    confirmed = outcome == CANDIDATE_OUTCOME and _norm(cols.get("VAT_Proposed")) == _norm(
+        old.get("VAT_Proposed")
+    )
     costs = (result.usage or {}).get("costs") or {} if result is not None else {}
-    return {**cols,
-            "AL_Outcome": ("old number confirmed" if confirmed else "new number" if outcome == CANDIDATE_OUTCOME
-                           else "withdrawn" if outcome == NOTHING_PASSES else "not re-checked"),
-            "AL_Route": al.get("route"),
-            "AL_Attempts": attempts or None,
-            "AL_Not_Rechecked_Reason": ", ".join(al.get("failures") or []) or (
-                None if outcome != NOT_RECHECKED else "no result"),
-            "AL_Cost_USD": round(float(costs.get("Total_USD") or 0.0), 5) if costs else None}
+    return {
+        **cols,
+        "AL_Outcome": (
+            "old number confirmed"
+            if confirmed
+            else "new number"
+            if outcome == CANDIDATE_OUTCOME
+            else "withdrawn"
+            if outcome == NOTHING_PASSES
+            else "not re-checked"
+        ),
+        "AL_Route": al.get("route"),
+        "AL_Attempts": attempts or None,
+        "AL_Not_Rechecked_Reason": ", ".join(al.get("failures") or [])
+        or (None if outcome != NOT_RECHECKED else "no result"),
+        "AL_Cost_USD": round(float(costs.get("Total_USD") or 0.0), 5) if costs else None,
+    }

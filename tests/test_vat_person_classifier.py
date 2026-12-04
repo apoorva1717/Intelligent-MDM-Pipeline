@@ -63,7 +63,9 @@ def test_unnamed_person_rule():
     assert not pc.unnamed_person(v(conf=0.6), "Hohmann GmbH")
     assert not pc.unnamed_person(v(pc.ORGANISATION, None), "Marien-Apotheke")
     # A person's business is only labelled, never withdrawn.
-    assert not pc.unnamed_person(v(pc.PERSON_BUSINESS, "Dietmar Nagel"), "Laserprint Nagel GmbH & Co. KG")
+    assert not pc.unnamed_person(
+        v(pc.PERSON_BUSINESS, "Dietmar Nagel"), "Laserprint Nagel GmbH & Co. KG"
+    )
 
 
 def test_customer_type():

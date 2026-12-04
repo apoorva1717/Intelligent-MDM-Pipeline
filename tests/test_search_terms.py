@@ -103,27 +103,19 @@ class TestCleanName2Phrase:
 
 class TestUnitDomainOrPath:
     def test_subdomain_prefix_only(self):
-        assert unit_domain_or_path(
-            "https://cs.mit.edu/people/foo", "mit.edu"
-        ) == "cs"
+        assert unit_domain_or_path("https://cs.mit.edu/people/foo", "mit.edu") == "cs"
 
     def test_multi_level_subdomain_prefix(self):
-        assert unit_domain_or_path(
-            "https://web.cs.mit.edu/", "mit.edu"
-        ) == "web.cs"
+        assert unit_domain_or_path("https://web.cs.mit.edu/", "mit.edu") == "web.cs"
 
     def test_path_segment_when_host_matches_base(self):
-        assert unit_domain_or_path(
-            "https://mit.edu/cs/people/foo", "mit.edu"
-        ) == "/cs"
+        assert unit_domain_or_path("https://mit.edu/cs/people/foo", "mit.edu") == "/cs"
 
     def test_skips_generic_path_segments(self):
         assert unit_domain_or_path("https://mit.edu/about/", "mit.edu") is None
 
     def test_different_registrable_domain_strips_tld(self):
-        assert unit_domain_or_path(
-            "https://pfizerlabs.com/", "mit.edu"
-        ) == "pfizerlabs"
+        assert unit_domain_or_path("https://pfizerlabs.com/", "mit.edu") == "pfizerlabs"
 
     def test_empty_inputs(self):
         assert unit_domain_or_path(None, "mit.edu") is None
@@ -244,7 +236,7 @@ class TestDeriveSearchTerms:
             "department_domain": "https://clas.ufl.edu/chemistry",
         }
         _, st2 = derive_search_terms(result)
-        assert st2 == "CHEMISTRY"   # name2 text now beats the dept-domain host
+        assert st2 == "CHEMISTRY"  # name2 text now beats the dept-domain host
 
     def test_search_term_2_strips_web_prefix(self):
         result = {

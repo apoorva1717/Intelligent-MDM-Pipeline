@@ -1775,9 +1775,9 @@ These are the fields where a wrong value causes a **wrong merge in Phase 2**, so
 Recording provenance is easy to add and easy to bypass, so the enforcement is the point. `_init_result` returns an `EnrichedRecord` — a `dict` subclass on which the six scoped keys are **write-locked**:
 
 ```python
-record.write("domain", "mit.edu", registry_evidence("ror", ror_id))   # the only way
-record["domain"] = "mit.edu"                                          # UnattributedWriteError
-record.update({"domain": "mit.edu"})                                  # UnattributedWriteError
+record.write("domain", "mit.edu", registry_evidence("ror", ror_id))  # the only way
+record["domain"] = "mit.edu"  # UnattributedWriteError
+record.update({"domain": "mit.edu"})  # UnattributedWriteError
 ```
 
 `evidence` is a required, structured argument; `None` or a bare string raises `MissingEvidenceError`. Reads are unchanged — it is still a dict, so `result.get("name1_enriched")` works everywhere it did. `EnrichmentResult` carries the same lock past finalisation, because [batch consensus](#stage-6-batch-consensus) writes onto already-finalised records.
@@ -3426,6 +3426,7 @@ from azure.functions import AsgiMiddleware
 from api.app import app as fastapi_app
 
 azure_app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
+
 
 @azure_app.route(route="{*route}")
 async def http_app_func(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:

@@ -61,9 +61,7 @@ def main() -> None:
     print(f"retry_hit                 : {sum(1 for t in traces if t['hit'])}")
     print()
     print("retry_skipped_reason (all records):")
-    for reason, n in collections.Counter(
-        t["skipped_reason"] for t in traces
-    ).most_common():
+    for reason, n in collections.Counter(t["skipped_reason"] for t in traces).most_common():
         print(f"  {str(reason):26s} {n}")
     print()
     print("retry_registry_queried:")
@@ -88,27 +86,32 @@ def main() -> None:
         print(f"  {name:20s} {n}")
 
     rows = []
-    for t in sorted(population, key=lambda t: (t.get("name1_original") or "")):
+    for t in sorted(population, key=lambda t: t.get("name1_original") or ""):
         guards = t["guard_rejections"]
         best = max(
             (g for g in guards if isinstance(g.get("score"), (int, float))),
-            key=lambda g: g["score"], default=None,
+            key=lambda g: g["score"],
+            default=None,
         )
-        rows.append({
-            "input": t.get("name1_original"),
-            "final": t.get("name1_final"),
-            "prov": t.get("name1_provenance"),
-            "bucket": bucket(t),
-            "queried": ",".join(t["registries_queried"]) or "-",
-            "guards": len(guards),
-            # ROR scores on 0-1, GLEIF's name verification on 0-100 — render
-            # each on its own scale rather than rounding one of them away.
-            "best_reject": (
-                f"{best['candidate']} ({best['score']:.3g}/{best['threshold']:.3g}"
-                f", {best['guard']})" if best else "-"
-            ),
-            "id": t.get("ror_id") or t.get("lei_id") or "-",
-        })
+        rows.append(
+            {
+                "input": t.get("name1_original"),
+                "final": t.get("name1_final"),
+                "prov": t.get("name1_provenance"),
+                "bucket": bucket(t),
+                "queried": ",".join(t["registries_queried"]) or "-",
+                "guards": len(guards),
+                # ROR scores on 0-1, GLEIF's name verification on 0-100 — render
+                # each on its own scale rather than rounding one of them away.
+                "best_reject": (
+                    f"{best['candidate']} ({best['score']:.3g}/{best['threshold']:.3g}"
+                    f", {best['guard']})"
+                    if best
+                    else "-"
+                ),
+                "id": t.get("ror_id") or t.get("lei_id") or "-",
+            }
+        )
 
     if args.md:
         lines = [

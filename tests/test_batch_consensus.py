@@ -76,7 +76,11 @@ def _flagged(record_id: str, name1: str, scopes: dict, **kw) -> EnrichmentResult
 
 
 def _low_conf(
-    record_id: str, name1: str, fields=("name1",), scopes=None, **kw,
+    record_id: str,
+    name1: str,
+    fields=("name1",),
+    scopes=None,
+    **kw,
 ) -> EnrichmentResult:
     """A result flagged by the DERIVED low, the way a real one arrives here.
 
@@ -100,12 +104,15 @@ def _supplied(record_id: str, original: str, enriched: str, **kw) -> EnrichmentR
     fallback case the tie-break has to tolerate.
     """
     row = _result(record_id, None, **kw)
-    row.write("name1_enriched", original,
-              deterministic_evidence("input-passthrough", producer="input"))
+    row.write(
+        "name1_enriched", original, deterministic_evidence("input-passthrough", producer="input")
+    )
     if enriched != original:
-        row.write("name1_enriched", enriched,
-                  llm_evidence(("llm_tier3",), tier=3,
-                               prompt_version="t", deployment="t"))
+        row.write(
+            "name1_enriched",
+            enriched,
+            llm_evidence(("llm_tier3",), tier=3, prompt_version="t", deployment="t"),
+        )
     return row
 
 
@@ -113,13 +120,18 @@ class TestPropagation:
     def test_single_registry_identity_reaches_every_member(self):
         """One resolved row carries the whole group."""
         rows = [
-            _result("r15", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    domain="coastaldiagnostics.com",
-                    website_url="https://coastaldiagnostics.com",
-                    record_type="company", tier_used=1, source="ROR"),
+            _result(
+                "r15",
+                "Coastal Diagnostics Inc",
+                ror_id="ror.org/01abc",
+                domain="coastaldiagnostics.com",
+                website_url="https://coastaldiagnostics.com",
+                record_type="company",
+                tier_used=1,
+                source="ROR",
+            ),
             _result("r16", "Coastal Diagnostics", tier_used=3, source="LLM"),
-            _result("r17", "Coastal Diagnostics Inc", tier_used=3,
-                    source="passthrough"),
+            _result("r17", "Coastal Diagnostics Inc", tier_used=3, source="passthrough"),
         ]
         telemetry = apply_batch_consensus(rows)
 
@@ -145,10 +157,8 @@ class TestPropagation:
 
     def test_a_record_that_already_agrees_is_not_counted_as_updated(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    source="ROR"),
-            _result("b", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    source="ROR"),
+            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", source="ROR"),
+            _result("b", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", source="ROR"),
         ]
         telemetry = apply_batch_consensus(rows)
 
@@ -159,9 +169,12 @@ class TestPropagation:
         """The donor holds the id; another member holds the only domain."""
         rows = [
             _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc"),
-            _result("b", "Coastal Diagnostics Inc",
-                    domain="coastaldiagnostics.com",
-                    website_url="https://coastaldiagnostics.com"),
+            _result(
+                "b",
+                "Coastal Diagnostics Inc",
+                domain="coastaldiagnostics.com",
+                website_url="https://coastaldiagnostics.com",
+            ),
         ]
         apply_batch_consensus(rows)
 
@@ -171,8 +184,7 @@ class TestPropagation:
 
     def test_unknown_record_type_is_absent_not_conflicting(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    record_type="company"),
+            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", record_type="company"),
             _result("b", "Coastal Diagnostics Inc", record_type="unknown"),
         ]
         apply_batch_consensus(rows)
@@ -196,10 +208,15 @@ class TestPropagation:
 class TestConflicts:
     def test_two_conflicting_registry_identities_propagate_nothing(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    domain="one.com", record_type="company", source="ROR"),
-            _result("b", "Coastal Diagnostics Inc", ror_id="ror.org/09xyz",
-                    source="ROR"),
+            _result(
+                "a",
+                "Coastal Diagnostics Inc",
+                ror_id="ror.org/01abc",
+                domain="one.com",
+                record_type="company",
+                source="ROR",
+            ),
+            _result("b", "Coastal Diagnostics Inc", ror_id="ror.org/09xyz", source="ROR"),
             _result("c", "Coastal Diagnostics Inc", source="passthrough"),
         ]
         telemetry = apply_batch_consensus(rows)
@@ -224,10 +241,8 @@ class TestConflicts:
 
     def test_conflicting_lei_is_a_conflict_even_when_ror_agrees(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    lei_id="LEI-1"),
-            _result("b", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    lei_id="LEI-2"),
+            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", lei_id="LEI-1"),
+            _result("b", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", lei_id="LEI-2"),
         ]
         telemetry = apply_batch_consensus(rows)
 
@@ -282,9 +297,7 @@ class TestLegalFormCompatibility:
 
     def test_spelled_out_and_abbreviated_forms_are_the_same_form(self):
         """_normalise_for_tokens canonicalises Corporation → corp."""
-        assert _name_parts("Lockheed Martin Corporation") == _name_parts(
-            "Lockheed Martin Corp"
-        )
+        assert _name_parts("Lockheed Martin Corporation") == _name_parts("Lockheed Martin Corp")
         assert _name_parts("Acme Company") == _name_parts("Acme Co")
 
 
@@ -292,15 +305,26 @@ class TestNeverPropagated:
     def test_name2_and_department_domain_are_never_propagated(self):
         """Rows 12-14: Stanford at one address, three departments."""
         rows = [
-            _result("r12", "Stanford University", ror_id="ror.org/00f54p054",
-                    domain="stanford.edu", name2_enriched="Department of Chemistry",
-                    department_domain="chemistry.stanford.edu"),
-            _result("r13", "Stanford University",
-                    name2_enriched="Department of Chemistry",
-                    department_domain="chemistry.stanford.edu"),
-            _result("r14", "Stanford University",
-                    name2_enriched="Department of Physics",
-                    department_domain="physics.stanford.edu"),
+            _result(
+                "r12",
+                "Stanford University",
+                ror_id="ror.org/00f54p054",
+                domain="stanford.edu",
+                name2_enriched="Department of Chemistry",
+                department_domain="chemistry.stanford.edu",
+            ),
+            _result(
+                "r13",
+                "Stanford University",
+                name2_enriched="Department of Chemistry",
+                department_domain="chemistry.stanford.edu",
+            ),
+            _result(
+                "r14",
+                "Stanford University",
+                name2_enriched="Department of Physics",
+                department_domain="physics.stanford.edu",
+            ),
         ]
         apply_batch_consensus(rows)
 
@@ -315,8 +339,12 @@ class TestNeverPropagated:
 
     def test_differing_name2_does_not_prevent_propagation(self):
         rows = [
-            _result("a", "Stanford University", ror_id="ror.org/00f54p054",
-                    name2_enriched="Department of Chemistry"),
+            _result(
+                "a",
+                "Stanford University",
+                ror_id="ror.org/00f54p054",
+                name2_enriched="Department of Chemistry",
+            ),
             _result("b", "Stanford University", name2_enriched="Department of Physics"),
         ]
         telemetry = apply_batch_consensus(rows)
@@ -326,11 +354,15 @@ class TestNeverPropagated:
 
     def test_record_level_fields_survive_untouched(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    contact_enriched="Jane Doe",
-                    email_enriched="jane@coastaldiagnostics.com",
-                    care_of_enriched="Accounts Payable",
-                    search_term_2="CHEMISTRY"),
+            _result(
+                "a",
+                "Coastal Diagnostics Inc",
+                ror_id="ror.org/01abc",
+                contact_enriched="Jane Doe",
+                email_enriched="jane@coastaldiagnostics.com",
+                care_of_enriched="Accounts Payable",
+                search_term_2="CHEMISTRY",
+            ),
             _result("b", "Coastal Diagnostics Inc"),
         ]
         apply_batch_consensus(rows)
@@ -348,8 +380,12 @@ class TestAddressBoundary:
     def test_same_name_at_different_addresses_does_not_group(self):
         """Rows 43 and 44: two 'Cardinal Instruments', two cities."""
         rows = [
-            _result("r43", "Cardinal Instruments", ror_id="ror.org/01abc",
-                    **{**TAMPA, "street_cleaned": "200 Bayshore Blvd"}),
+            _result(
+                "r43",
+                "Cardinal Instruments",
+                ror_id="ror.org/01abc",
+                **{**TAMPA, "street_cleaned": "200 Bayshore Blvd"},
+            ),
             _result("r44", "Cardinal Instruments", **BOSTON),
         ]
         telemetry = apply_batch_consensus(rows)
@@ -359,8 +395,9 @@ class TestAddressBoundary:
 
     def test_a_record_with_no_address_signal_never_groups(self):
         rows = [
-            EnrichmentResult(record_id="a", name1_enriched="Coastal Diagnostics Inc",
-                             ror_id="ror.org/01abc"),
+            EnrichmentResult(
+                record_id="a", name1_enriched="Coastal Diagnostics Inc", ror_id="ror.org/01abc"
+            ),
             EnrichmentResult(record_id="b", name1_enriched="Coastal Diagnostics Inc"),
         ]
         telemetry = apply_batch_consensus(rows)
@@ -375,16 +412,20 @@ class TestAddressBoundary:
 
         row = _result("a", "Coastal Diagnostics Inc")
         assert _address_block_id(row) == derive_block_id(
-            DedupRow(row_id="a", street="500 Bayshore Blvd", postal_code="33602",
-                     city="Tampa", country="US")
+            DedupRow(
+                row_id="a",
+                street="500 Bayshore Blvd",
+                postal_code="33602",
+                city="Tampa",
+                country="US",
+            )
         )
 
 
 class TestInvariants:
     def test_an_inherited_record_keeps_its_original_tier_used(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    tier_used=1),
+            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", tier_used=1),
             _result("b", "Coastal Diagnostics Inc", tier_used=3),
             _result("c", "Coastal Diagnostics", tier_used=2),
         ]
@@ -423,8 +464,13 @@ class TestInvariants:
 
     def test_the_grouping_key_never_appears_in_any_output_field(self):
         rows = [
-            _result("a", "Coastal Diagnostics, Inc.", ror_id="ror.org/01abc",
-                    domain="coastaldiagnostics.com", record_type="company"),
+            _result(
+                "a",
+                "Coastal Diagnostics, Inc.",
+                ror_id="ror.org/01abc",
+                domain="coastaldiagnostics.com",
+                record_type="company",
+            ),
             _result("b", "Coastal Diagnostics"),
         ]
         block_id = _address_block_id(rows[0])
@@ -432,19 +478,22 @@ class TestInvariants:
         apply_batch_consensus(rows)
 
         for row in rows:
-            values = [str(v) for v in row.model_dump(by_alias=True).values()
-                      if v is not None]
+            values = [str(v) for v in row.model_dump(by_alias=True).values() if v is not None]
             assert block_id not in values
             assert not any(block_id in v for v in values)
-            assert base not in values          # "coastal diagnostics", lowercased
-            assert legal_form not in values    # "inc"
+            assert base not in values  # "coastal diagnostics", lowercased
+            assert legal_form not in values  # "inc"
 
     def test_propagated_values_are_copied_verbatim(self):
         """They come from an already-finalised record, so no casing or
         abbreviation-expansion pass may run over them again."""
         rows = [
-            _result("a", "Massachusetts Institute of Technology",
-                    ror_id="ror.org/042nb2s44", domain="mit.edu"),
+            _result(
+                "a",
+                "Massachusetts Institute of Technology",
+                ror_id="ror.org/042nb2s44",
+                domain="mit.edu",
+            ),
             _result("b", "Massachusetts Institute of Technology"),
         ]
         apply_batch_consensus(rows)
@@ -455,8 +504,13 @@ class TestInvariants:
 class TestTelemetry:
     def test_counters_describe_the_batch(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    domain="coastaldiagnostics.com", record_type="company"),
+            _result(
+                "a",
+                "Coastal Diagnostics Inc",
+                ror_id="ror.org/01abc",
+                domain="coastaldiagnostics.com",
+                record_type="company",
+            ),
             _result("b", "Coastal Diagnostics"),
             _result("c", "Cardinal Instruments", lei_id="LEI-1", **BOSTON),
             _result("d", "Cardinal Instruments", lei_id="LEI-2", **BOSTON),
@@ -467,13 +521,15 @@ class TestTelemetry:
         assert telemetry.conflicts == 1
         assert telemetry.records_updated == 1
         assert telemetry.fields_propagated == {
-            "ror_id": 1, "name1_enriched": 1, "domain": 1, "record_type": 1,
+            "ror_id": 1,
+            "name1_enriched": 1,
+            "domain": 1,
+            "record_type": 1,
         }
 
     def test_a_field_that_did_not_move_is_not_counted(self):
         rows = [
-            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc",
-                    record_type="company"),
+            _result("a", "Coastal Diagnostics Inc", ror_id="ror.org/01abc", record_type="company"),
             _result("b", "Coastal Diagnostics Inc", record_type="company"),
         ]
         telemetry = apply_batch_consensus(rows)
@@ -503,13 +559,10 @@ class TestWiredIntoTheBatch:
                 country="US",
             )
             for i, name in enumerate(
-                ["Massachusetts Institute of Technology",
-                 "Massachusetts Institute of Technology"]
+                ["Massachusetts Institute of Technology", "Massachusetts Institute of Technology"]
             )
         ]
-        response = await orchestrator.enrich_batch(
-            records, EnrichmentOptions(max_concurrency=1)
-        )
+        response = await orchestrator.enrich_batch(records, EnrichmentOptions(max_concurrency=1))
 
         assert len(response.results) == 2, "field propagation never drops a record"
         assert response.summary.consensus_groups >= 1
@@ -529,13 +582,22 @@ class TestWiredIntoTheBatch:
 
         orchestrator = Orchestrator(Settings(), mock_clients=mock_clients)
         records = [
-            EnrichmentRecord(record_id="TIER_A",
-                             name1="Massachusetts Institute of Technology",
-                             street_1="77 Massachusetts Ave", postal_code="02139",
-                             city="Cambridge", country="US"),
-            EnrichmentRecord(record_id="TIER_B", name1="MASSACHUSETTS INSTITUTE OF TECHNOLOGY",
-                             street_1="77 Massachusetts Ave", postal_code="02139",
-                             city="Cambridge", country="US"),
+            EnrichmentRecord(
+                record_id="TIER_A",
+                name1="Massachusetts Institute of Technology",
+                street_1="77 Massachusetts Ave",
+                postal_code="02139",
+                city="Cambridge",
+                country="US",
+            ),
+            EnrichmentRecord(
+                record_id="TIER_B",
+                name1="MASSACHUSETTS INSTITUTE OF TECHNOLOGY",
+                street_1="77 Massachusetts Ave",
+                postal_code="02139",
+                city="Cambridge",
+                country="US",
+            ),
         ]
         seen: dict[str, int] = {}
         original = batch_consensus.apply_batch_consensus
@@ -548,6 +610,7 @@ class TestWiredIntoTheBatch:
         try:
             # The orchestrator imported the symbol directly, so patch there too.
             import enrichment.orchestrator as orch_mod
+
             orch_mod.apply_batch_consensus = _spy
             response = await orchestrator.enrich_batch(
                 records, EnrichmentOptions(max_concurrency=1)
@@ -555,6 +618,7 @@ class TestWiredIntoTheBatch:
         finally:
             batch_consensus.apply_batch_consensus = original
             import enrichment.orchestrator as orch_mod
+
             orch_mod.apply_batch_consensus = original
 
         assert seen, "the pass never ran"
@@ -587,10 +651,13 @@ class TestNameFormConsensus:
         """One member resolved a domain, the other resolved nothing. The batch
         does not disagree, so the gap is filled."""
         rows = [
-            _result("a", "Coastal Diagnostics, Inc.",
-                    domain="coastaldiagnostics.com",
-                    website_url="https://coastaldiagnostics.com",
-                    record_type="company"),
+            _result(
+                "a",
+                "Coastal Diagnostics, Inc.",
+                domain="coastaldiagnostics.com",
+                website_url="https://coastaldiagnostics.com",
+                record_type="company",
+            ),
             _result("b", "Coastal Diagnostics"),
         ]
         apply_batch_consensus(rows)
@@ -605,17 +672,19 @@ class TestNameFormConsensus:
         """The weaker tier fills gaps; it never picks a winner. Without a
         registry there is nothing to break the tie with."""
         rows = [
-            _result("a", "Coastal Diagnostics, Inc.", domain="one.com",
-                    website_url="https://one.com"),
-            _result("b", "Coastal Diagnostics", domain="two.com",
-                    website_url="https://two.com"),
+            _result(
+                "a", "Coastal Diagnostics, Inc.", domain="one.com", website_url="https://one.com"
+            ),
+            _result("b", "Coastal Diagnostics", domain="two.com", website_url="https://two.com"),
             _result("c", "Coastal Diagnostics, Inc."),
         ]
         apply_batch_consensus(rows)
 
         assert [r.domain for r in rows] == ["one.com", "two.com", None]
         assert [r.website_url for r in rows] == [
-            "https://one.com", "https://two.com", None,
+            "https://one.com",
+            "https://two.com",
+            None,
         ]
         # …but the name form, whose variants are not competing facts, converges.
         assert {r.name1_enriched for r in rows} == {"Coastal Diagnostics, Inc."}
@@ -629,14 +698,21 @@ class TestNameFormConsensus:
         apply_batch_consensus(rows)
 
         assert [r.record_type for r in rows] == [
-            "company", "research_institution", "unknown",
+            "company",
+            "research_institution",
+            "unknown",
         ]
 
     def test_a_registry_donor_outranks_the_unanimity_rule(self):
         """With a registry present the donor decides, even against a majority."""
         rows = [
-            _result("a", "Harbor Clinic, Inc.", ror_id="ror.org/01abc",
-                    domain="harborclinic.org", record_type="company"),
+            _result(
+                "a",
+                "Harbor Clinic, Inc.",
+                ror_id="ror.org/01abc",
+                domain="harborclinic.org",
+                record_type="company",
+            ),
             _result("b", "Harbor Clinic, Inc.", domain="wrong.com"),
             _result("c", "Harbor Clinic, Inc.", domain="wrong.com"),
         ]
@@ -669,8 +745,13 @@ class TestNameFormConsensus:
     def test_a_registry_group_still_propagates_everything(self):
         """The weaker tier must not have weakened the stronger one."""
         rows = [
-            _result("a", "Coastal Diagnostics, Inc.", ror_id="ror.org/01abc",
-                    domain="coastaldiagnostics.com", record_type="company"),
+            _result(
+                "a",
+                "Coastal Diagnostics, Inc.",
+                ror_id="ror.org/01abc",
+                domain="coastaldiagnostics.com",
+                record_type="company",
+            ),
             _result("b", "Coastal Diagnostics"),
         ]
         apply_batch_consensus(rows)
@@ -692,8 +773,9 @@ class TestNameFormConsensus:
 
     def test_different_addresses_still_do_not_share_a_name(self):
         rows = [
-            _result("r43", "CARDINAL INSTRUMENTS",
-                    **{**TAMPA, "street_cleaned": "200 Bayshore Blvd"}),
+            _result(
+                "r43", "CARDINAL INSTRUMENTS", **{**TAMPA, "street_cleaned": "200 Bayshore Blvd"}
+            ),
             _result("r44", "Cardinal Instruments", **BOSTON),
         ]
         apply_batch_consensus(rows)
@@ -704,8 +786,7 @@ class TestNameFormConsensus:
     def test_name_form_consensus_keeps_tier_used_and_unrelated_flags(self):
         rows = [
             _result("a", "Coastal Diagnostics, Inc.", tier_used=1),
-            _flagged("b", "Coastal Diagnostics",
-                     {UNVERIFIED_INFERENCE: {"name2"}}, tier_used=3),
+            _flagged("b", "Coastal Diagnostics", {UNVERIFIED_INFERENCE: {"name2"}}, tier_used=3),
         ]
         apply_batch_consensus(rows)
 
@@ -716,17 +797,26 @@ class TestNameFormConsensus:
 
     def test_departments_survive_name_form_consensus(self):
         rows = [
-            _result("a", "Harbor Clinic, Inc.", name2_enriched="Radiology",
-                    department_domain="rad.harborclinic.com"),
-            _result("b", "Harbor Clinic", name2_enriched="Cardiology",
-                    department_domain="cardio.harborclinic.com"),
+            _result(
+                "a",
+                "Harbor Clinic, Inc.",
+                name2_enriched="Radiology",
+                department_domain="rad.harborclinic.com",
+            ),
+            _result(
+                "b",
+                "Harbor Clinic",
+                name2_enriched="Cardiology",
+                department_domain="cardio.harborclinic.com",
+            ),
         ]
         apply_batch_consensus(rows)
 
         assert {r.name1_enriched for r in rows} == {"Harbor Clinic, Inc."}
         assert [r.name2_enriched for r in rows] == ["Radiology", "Cardiology"]
         assert [r.department_domain for r in rows] == [
-            "rad.harborclinic.com", "cardio.harborclinic.com",
+            "rad.harborclinic.com",
+            "cardio.harborclinic.com",
         ]
 
 
@@ -790,8 +880,7 @@ class TestFlagsFalsifiedByPropagation:
 
     def test_the_donor_keeps_its_own_flag(self):
         rows = [
-            _low_conf("a", "Coastal Diagnostics, Inc.",
-                      ror_id="ror.org/01abc"),
+            _low_conf("a", "Coastal Diagnostics, Inc.", ror_id="ror.org/01abc"),
             _result("b", "Coastal Diagnostics"),
         ]
         apply_batch_consensus(rows)
@@ -806,8 +895,9 @@ class TestFlagsFalsifiedByPropagation:
         true — and the donor's record id is in the receiver's provenance."""
         rows = [
             _result("a", "Coastal Diagnostics, Inc.", ror_id="ror.org/01abc"),
-            _flagged("b", "Coastal Diagnostics",
-                     {NO_MATCH: {"name1"}, UNVERIFIED_INFERENCE: {"name1"}}),
+            _flagged(
+                "b", "Coastal Diagnostics", {NO_MATCH: {"name1"}, UNVERIFIED_INFERENCE: {"name1"}}
+            ),
         ]
         telemetry = apply_batch_consensus(rows)
 
@@ -820,10 +910,14 @@ class TestFlagsFalsifiedByPropagation:
         doubt about evidence survives it. Only the "unchanged" claim goes."""
         rows = [
             _result("a", "Coastal Diagnostics, Inc."),
-            _low_conf("b", "Coastal Diagnostics", scopes={
-                NO_MATCH: {"name1"},
-                UNVERIFIED_INFERENCE: {"name1"},
-            }),
+            _low_conf(
+                "b",
+                "Coastal Diagnostics",
+                scopes={
+                    NO_MATCH: {"name1"},
+                    UNVERIFIED_INFERENCE: {"name1"},
+                },
+            ),
         ]
         apply_batch_consensus(rows)
 
@@ -838,8 +932,7 @@ class TestFlagsFalsifiedByPropagation:
         name2's half stays, because nothing was written to name2."""
         rows = [
             _result("a", "Coastal Diagnostics, Inc.", ror_id="ror.org/01abc"),
-            _low_conf("b", "Coastal Diagnostics", ("name1", "name2"),
-                      name2_enriched="Radiology"),
+            _low_conf("b", "Coastal Diagnostics", ("name1", "name2"), name2_enriched="Radiology"),
         ]
         apply_batch_consensus(rows)
 
@@ -867,9 +960,13 @@ class TestFlagsFalsifiedByPropagation:
         codes — the contract holds through a retraction as well as a raise."""
         rows = [
             _result("a", "Coastal Diagnostics, Inc.", ror_id="ror.org/01abc"),
-            _low_conf("b", "Coastal Diagnostics", scopes={
-                DOMAIN_UNVERIFIED: {"domain"},
-            }),
+            _low_conf(
+                "b",
+                "Coastal Diagnostics",
+                scopes={
+                    DOMAIN_UNVERIFIED: {"domain"},
+                },
+            ),
         ]
         apply_batch_consensus(rows)
 
@@ -977,10 +1074,10 @@ class TestNameFormTieBreak:
         """`Coastal Diagnostics` is verbatim its own record's input, so a
         per-record rule would elect it and drop the legal form the other two
         rows carry. Scoring against the whole group keeps `Inc`."""
-        supplied = ["Coastal Diagnostics INC", "COASTAL DIAGNOSTICS",
-                    "Coastal Diagnostics, Inc"]
-        assert (_input_affinity("Coastal Diagnostics, Inc", supplied)
-                > _input_affinity("Coastal Diagnostics", supplied))
+        supplied = ["Coastal Diagnostics INC", "COASTAL DIAGNOSTICS", "Coastal Diagnostics, Inc"]
+        assert _input_affinity("Coastal Diagnostics, Inc", supplied) > _input_affinity(
+            "Coastal Diagnostics", supplied
+        )
 
     def test_supplied_names_reads_the_input_event_not_the_final_value(self):
         row = _supplied("a", "COASTAL DIAGNOSTICS", "Coastal Diagnostics, Inc.")
@@ -1004,8 +1101,9 @@ class TestGroupingOnTheSuppliedName:
     def test_the_redding_pair_groups_and_the_input_form_wins(self):
         rows = [
             _supplied("13336690", "VAMC REDDING VISN 21", "Redding VA Clinic"),
-            _supplied("13336733", "VAMC Redding Visn 21",
-                      "Veterans Affairs Medical Center Redding"),
+            _supplied(
+                "13336733", "VAMC Redding Visn 21", "Veterans Affairs Medical Center Redding"
+            ),
         ]
         telemetry = apply_batch_consensus(rows)
 
@@ -1020,14 +1118,19 @@ class TestGroupingOnTheSuppliedName:
         # flipping for an unrelated reason.
         supplied = ["VAMC REDDING VISN 21", "VAMC Redding Visn 21"]
         assert _input_affinity("Redding VA Clinic", supplied) == 119
-        assert _input_affinity(
-            "Veterans Affairs Medical Center Redding", supplied,
-        ) == 81
+        assert (
+            _input_affinity(
+                "Veterans Affairs Medical Center Redding",
+                supplied,
+            )
+            == 81
+        )
 
     def test_the_pair_groups_whichever_order_they_arrive_in(self):
         rows = [
-            _supplied("13336733", "VAMC Redding Visn 21",
-                      "Veterans Affairs Medical Center Redding"),
+            _supplied(
+                "13336733", "VAMC Redding Visn 21", "Veterans Affairs Medical Center Redding"
+            ),
             _supplied("13336690", "VAMC REDDING VISN 21", "Redding VA Clinic"),
         ]
         apply_batch_consensus(rows)
@@ -1076,28 +1179,30 @@ class TestTheSuppliedNameIsCarriedNotReDerived:
     def _tier_written(record_id, supplied, enriched, **kw):
         """A record a tier wrote into an empty Name 1 — no input event."""
         row = _result(record_id, None, name1_supplied=supplied, **kw)
-        row.write("name1_enriched", enriched,
-                  llm_evidence(("llm_company_canonical",), tier=2,
-                               prompt_version="t", deployment="t"))
+        row.write(
+            "name1_enriched",
+            enriched,
+            llm_evidence(("llm_company_canonical",), tier=2, prompt_version="t", deployment="t"),
+        )
         return row
 
     def test_the_log_alone_does_not_see_the_supplied_name(self):
         from enrichment.provenance import log_from_dicts
 
-        row = self._tier_written("13336733", "VAMC Redding Visn 21",
-                                 "Redding VA Clinic")
-        log = log_from_dicts(row.provenance, row.provenance_rejected,
-                             row.provenance_rejected_omitted)
+        row = self._tier_written("13336733", "VAMC Redding Visn 21", "Redding VA Clinic")
+        log = log_from_dicts(
+            row.provenance, row.provenance_rejected, row.provenance_rejected_omitted
+        )
         assert log.original_value("name1_enriched") is None
         # …and the carried value does.
         assert _supplied_name(row) == "VAMC Redding Visn 21"
 
     def test_the_redding_pair_groups_without_an_input_event(self):
         rows = [
-            self._tier_written("13336690", "VAMC REDDING VISN 21",
-                               "Redding VA Clinic"),
-            self._tier_written("13336733", "VAMC Redding Visn 21",
-                               "Veterans Affairs Medical Center Redding"),
+            self._tier_written("13336690", "VAMC REDDING VISN 21", "Redding VA Clinic"),
+            self._tier_written(
+                "13336733", "VAMC Redding Visn 21", "Veterans Affairs Medical Center Redding"
+            ),
         ]
         telemetry = apply_batch_consensus(rows)
 

@@ -36,7 +36,9 @@ def _data_sheet(wb):
     ws = wb.active
     logger.warning(
         "No sheet named %r (sheets: %s); using the active sheet %r.",
-        DATA_SHEET, ", ".join(wb.sheetnames), ws.title,
+        DATA_SHEET,
+        ", ".join(wb.sheetnames),
+        ws.title,
     )
     return ws
 
@@ -58,13 +60,12 @@ def _read(ws, result_columns: list[str]):
 
     rows: list[tuple[int, dict[str, Any]]] = []
     for idx, row in enumerate(
-        ws.iter_rows(min_row=header_idx + 1, values_only=True), start=header_idx + 1,
+        ws.iter_rows(min_row=header_idx + 1, values_only=True),
+        start=header_idx + 1,
     ):
         if all(c is None or str(c).strip() == "" for c in row):
             continue
-        rows.append((idx, {
-            h: v for h, v in zip(headers, row) if h and h not in result_columns
-        }))
+        rows.append((idx, {h: v for h, v in zip(headers, row) if h and h not in result_columns}))
     return header_idx, headers, rows
 
 
@@ -110,21 +111,26 @@ def _write_summary(wb, summary: dict[str, Any], meta: list[tuple[str, Any]]) -> 
             ws.append(list(pair))
 
     section("Run", meta)
-    section("Totals", [
-        ("Rows", summary["rows"]),
-        ("Unique customers", summary["unique_customers"]),
-        ("Rows without Customer", summary["rows_without_customer"]),
-        ("Customers with conflicting VAT values", summary["customers_with_vat_conflict"]),
-        ("Unique VAT numbers sent to VIES", summary["unique_vies_lookups"]),
-        ("VIES HTTP calls (incl. retries)", summary["vies_network_calls"]),
-        ("VIES answers replayed from cache", summary["vies_from_cache"]),
-        ("Unique VAT IDs SERVICE_UNAVAILABLE", summary["vies_service_unavailable_vat_ids"]),
-        ("Rows SERVICE_UNAVAILABLE", summary["vies_service_unavailable_rows"]),
-        ("Cache write failures (answers not recorded)", summary.get("cache_write_failures", 0)),
-    ])
+    section(
+        "Totals",
+        [
+            ("Rows", summary["rows"]),
+            ("Unique customers", summary["unique_customers"]),
+            ("Rows without Customer", summary["rows_without_customer"]),
+            ("Customers with conflicting VAT values", summary["customers_with_vat_conflict"]),
+            ("Unique VAT numbers sent to VIES", summary["unique_vies_lookups"]),
+            ("VIES HTTP calls (incl. retries)", summary["vies_network_calls"]),
+            ("VIES answers replayed from cache", summary["vies_from_cache"]),
+            ("Unique VAT IDs SERVICE_UNAVAILABLE", summary["vies_service_unavailable_vat_ids"]),
+            ("Rows SERVICE_UNAVAILABLE", summary["vies_service_unavailable_rows"]),
+            ("Cache write failures (answers not recorded)", summary.get("cache_write_failures", 0)),
+        ],
+    )
     format_states = [FORMAT_OK, FORMAT_ERROR, MISSING, NOT_EU]
     vies_states = [VALID, INVALID, SERVICE_UNAVAILABLE, ERROR, NOT_CHECKED]
-    section("Rows per format status", [(s, summary["format_status"].get(s, 0)) for s in format_states])
+    section(
+        "Rows per format status", [(s, summary["format_status"].get(s, 0)) for s in format_states]
+    )
     section("Rows per VIES status", [(s, summary["vies_status"].get(s, 0)) for s in vies_states])
     name_states = [MATCH, PARTIAL, MISMATCH, NOT_AVAILABLE]
     section("Rows per VIES name match", [(s, summary["name_match"].get(s, 0)) for s in name_states])
@@ -132,7 +138,9 @@ def _write_summary(wb, summary: dict[str, Any], meta: list[tuple[str, Any]]) -> 
     # Not cached, so re-running on the same input asks VIES again for exactly
     # these numbers; every VALID / INVALID is replayed.
     ws.append([])
-    ws.append(["VAT IDs VIES did not answer (re-queried on re-run; all other answers come from cache)"])
+    ws.append(
+        ["VAT IDs VIES did not answer (re-queried on re-run; all other answers come from cache)"]
+    )
     ws.append(["VAT_Normalized", "VIES status", "VIES error", "Rows"])
     for u in summary["vies_unanswered"]:
         ws.append([u["vat"], u["status"], u["error_code"], u["rows"]])
@@ -142,15 +150,28 @@ def _write_summary(wb, summary: dict[str, Any], meta: list[tuple[str, Any]]) -> 
     lookup = summary.get("lookup")
     if lookup:
         ws.append([])
-        ws.append([f"Missing-VAT lookup — mode {lookup['mode']} (proposals only; "
-                   "VAT Registration No. is never written)"])
+        ws.append(
+            [
+                f"Missing-VAT lookup — mode {lookup['mode']} (proposals only; "
+                "VAT Registration No. is never written)"
+            ]
+        )
         if lookup["mode"] == "llm_only":
-            ws.append(["EXPERIMENT ONLY — not for production use; results are not to be written to SAP."])
+            ws.append(
+                ["EXPERIMENT ONLY — not for production use; results are not to be written to SAP."]
+            )
         if lookup["mode"] == "llm_web":
-            ws.append(["LLM web search (never from memory): every number is checked against the page "
-                       "the model read it on; one without such a page is dropped."])
-        scope_text = ("every DE row, VAT ID or not, compared with SAP"
-                      if lookup.get("scope") == "all" else "VAT blank, Country/Region Key DE")
+            ws.append(
+                [
+                    "LLM web search (never from memory): every number is checked against the page "
+                    "the model read it on; one without such a page is dropped."
+                ]
+            )
+        scope_text = (
+            "every DE row, VAT ID or not, compared with SAP"
+            if lookup.get("scope") == "all"
+            else "VAT blank, Country/Region Key DE"
+        )
         ws.append([f"Rows in scope ({scope_text})", lookup["rows_in_scope"]])
         for status, n in sorted(lookup["status"].items()):
             ws.append([status, n])
@@ -165,8 +186,12 @@ def _write_summary(wb, summary: dict[str, Any], meta: list[tuple[str, Any]]) -> 
     compare = summary.get("compare_lookup")
     if compare:
         ws.append([])
-        ws.append([f"Side by side: {compare['mode']} lookup on the same rows "
-                   "(VAT_Grounded_* columns; proposals only)"])
+        ws.append(
+            [
+                f"Side by side: {compare['mode']} lookup on the same rows "
+                "(VAT_Grounded_* columns; proposals only)"
+            ]
+        )
         for status, n in sorted(compare["status"].items()):
             ws.append([status, n])
         ws.append(["VAT_LLM_vs_Grounded"])
@@ -186,22 +211,36 @@ def _write_summary(wb, summary: dict[str, Any], meta: list[tuple[str, Any]]) -> 
     ws.append(["Country/Region Key", "Rows", *format_states, *vies_states])
     for country, counts in summary["by_country"].items():
         fmt, vies = counts["format_status"], counts["vies_status"]
-        ws.append([
-            country, sum(fmt.values()),
-            *(fmt.get(s, 0) for s in format_states),
-            *(vies.get(s, 0) for s in vies_states),
-        ])
+        ws.append(
+            [
+                country,
+                sum(fmt.values()),
+                *(fmt.get(s, 0) for s in format_states),
+                *(vies.get(s, 0) for s in vies_states),
+            ]
+        )
 
 
 def _write_kpis(ws, kpis: dict[str, Any] | None) -> None:
     """The design paper's reporting measures (§10), per customer researched."""
     if not kpis:
         return
-    ws.append(["Decision KPIs (per customer researched; AUTO_ACCEPT = eligible only, "
-               "nothing is written to SAP)"])
-    for key in ("researched_customers", "discovery_rate", "verification_rate",
-                "auto_accept_rate", "manual_review_rate", "not_found_rate", "conflicts",
-                "avg_seconds_per_customer"):
+    ws.append(
+        [
+            "Decision KPIs (per customer researched; AUTO_ACCEPT = eligible only, "
+            "nothing is written to SAP)"
+        ]
+    )
+    for key in (
+        "researched_customers",
+        "discovery_rate",
+        "verification_rate",
+        "auto_accept_rate",
+        "manual_review_rate",
+        "not_found_rate",
+        "conflicts",
+        "avg_seconds_per_customer",
+    ):
         ws.append([key, kpis.get(key)])
     for key in ("sap_update_eligible", "vies_pending"):
         if key in kpis:
@@ -215,8 +254,14 @@ def _write_kpis(ws, kpis: dict[str, Any] | None) -> None:
 
 
 async def validate_workbook(
-    wb, client: VIESClient, *, source: str, lookup: LookupEngine | None = None,
-    compare_lookup: LookupEngine | None = None, scope: str = "missing", agent: Any = None,
+    wb,
+    client: VIESClient,
+    *,
+    source: str,
+    lookup: LookupEngine | None = None,
+    compare_lookup: LookupEngine | None = None,
+    scope: str = "missing",
+    agent: Any = None,
     log_columns: bool = False,
     output_columns: str = "full",
 ) -> dict[str, Any]:
@@ -234,17 +279,30 @@ async def validate_workbook(
         raise ValueError(f"Sheet {ws.title!r} has no data rows.")
 
     results, summary = await validate_rows(
-        [r for _, r in rows], client, lookup=lookup, compare_lookup=compare_lookup, scope=scope,
-        agent=agent, log_columns=log_columns, output_columns=output_columns,
+        [r for _, r in rows],
+        client,
+        lookup=lookup,
+        compare_lookup=compare_lookup,
+        scope=scope,
+        agent=agent,
+        log_columns=log_columns,
+        output_columns=output_columns,
     )
     written = result_columns(results)
     _write_results(ws, header_idx, headers, rows, results, written)
-    _write_summary(wb, summary, [
-        ("Input", source),
-        ("Sheet", ws.title),
-        ("Run at (UTC)", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
-        ("Source", "VIES (European Commission)" if client.enabled else "none — VIES not called"),
-        ("Cache frozen", "yes" if client.frozen else "no"),
-    ])
+    _write_summary(
+        wb,
+        summary,
+        [
+            ("Input", source),
+            ("Sheet", ws.title),
+            ("Run at (UTC)", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+            (
+                "Source",
+                "VIES (European Commission)" if client.enabled else "none — VIES not called",
+            ),
+            ("Cache frozen", "yes" if client.frozen else "no"),
+        ],
+    )
     summary["sheet"] = ws.title
     return summary

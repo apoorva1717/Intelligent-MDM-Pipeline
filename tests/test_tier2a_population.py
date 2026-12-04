@@ -49,7 +49,9 @@ class TestTier2APopulation:
         assert result.success is True
         assert result.mode == "2A_population"
         assert result.name2_enriched is not None
-        assert "Department" in result.name2_enriched or "department" in result.name2_enriched.lower()
+        assert (
+            "Department" in result.name2_enriched or "department" in result.name2_enriched.lower()
+        )
         assert result.source == "contact_lookup_found"
         assert result.confidence in ("high", "medium")
 

@@ -45,21 +45,56 @@ from utils.text_utils import country_to_iso_code
 #: ("IN Laboratories"), and a structural test in
 #: ``tests/test_registry_name_authority.py`` pins that.
 US_REGION_CODES: dict[str, str] = {
-    "al": "Alabama", "ak": "Alaska", "az": "Arizona", "ar": "Arkansas",
-    "ca": "California", "co": "Colorado", "ct": "Connecticut",
-    "de": "Delaware", "fl": "Florida", "ga": "Georgia", "hi": "Hawaii",
-    "id": "Idaho", "il": "Illinois", "in": "Indiana", "ia": "Iowa",
-    "ks": "Kansas", "ky": "Kentucky", "la": "Louisiana", "me": "Maine",
-    "md": "Maryland", "ma": "Massachusetts", "mi": "Michigan",
-    "mn": "Minnesota", "ms": "Mississippi", "mo": "Missouri",
-    "mt": "Montana", "ne": "Nebraska", "nv": "Nevada",
-    "nh": "New Hampshire", "nj": "New Jersey", "nm": "New Mexico",
-    "ny": "New York", "nc": "North Carolina", "nd": "North Dakota",
-    "oh": "Ohio", "ok": "Oklahoma", "or": "Oregon",
-    "pa": "Pennsylvania", "ri": "Rhode Island", "sc": "South Carolina",
-    "sd": "South Dakota", "tn": "Tennessee", "tx": "Texas", "ut": "Utah",
-    "vt": "Vermont", "va": "Virginia", "wa": "Washington",
-    "wv": "West Virginia", "wi": "Wisconsin", "wy": "Wyoming",
+    "al": "Alabama",
+    "ak": "Alaska",
+    "az": "Arizona",
+    "ar": "Arkansas",
+    "ca": "California",
+    "co": "Colorado",
+    "ct": "Connecticut",
+    "de": "Delaware",
+    "fl": "Florida",
+    "ga": "Georgia",
+    "hi": "Hawaii",
+    "id": "Idaho",
+    "il": "Illinois",
+    "in": "Indiana",
+    "ia": "Iowa",
+    "ks": "Kansas",
+    "ky": "Kentucky",
+    "la": "Louisiana",
+    "me": "Maine",
+    "md": "Maryland",
+    "ma": "Massachusetts",
+    "mi": "Michigan",
+    "mn": "Minnesota",
+    "ms": "Mississippi",
+    "mo": "Missouri",
+    "mt": "Montana",
+    "ne": "Nebraska",
+    "nv": "Nevada",
+    "nh": "New Hampshire",
+    "nj": "New Jersey",
+    "nm": "New Mexico",
+    "ny": "New York",
+    "nc": "North Carolina",
+    "nd": "North Dakota",
+    "oh": "Ohio",
+    "ok": "Oklahoma",
+    "or": "Oregon",
+    "pa": "Pennsylvania",
+    "ri": "Rhode Island",
+    "sc": "South Carolina",
+    "sd": "South Dakota",
+    "tn": "Tennessee",
+    "tx": "Texas",
+    "ut": "Utah",
+    "vt": "Vermont",
+    "va": "Virginia",
+    "wa": "Washington",
+    "wv": "West Virginia",
+    "wi": "Wisconsin",
+    "wy": "Wyoming",
 }
 
 #: The three verdicts. Never a bare boolean — "the source said nothing" is a
@@ -275,22 +310,19 @@ def compare_locality(
     # the strongest disagreement available and is not softened by a city that
     # happens to share a name.
     if s_country and r_country and s_country != r_country:
-        return CONTRADICTED, (
-            f"states country {stated_country}; record says {country}"
-        ), "country"
+        return CONTRADICTED, (f"states country {stated_country}; record says {country}"), "country"
 
     if s_region and r_region and s_region != r_region:
-        return CONTRADICTED, (
-            f"states region {region_label(stated_region)}; "
-            f"record says {region_label(region)}"
-        ), "region"
+        return (
+            CONTRADICTED,
+            (f"states region {region_label(stated_region)}; record says {region_label(region)}"),
+            "region",
+        )
 
     if s_city and r_city:
         if s_city == r_city:
             return CONSISTENT, f"city {stated_city}", "city"
-        return CONTRADICTED, (
-            f"states city {stated_city}; record says {city}"
-        ), "city"
+        return CONTRADICTED, (f"states city {stated_city}; record says {city}"), "city"
 
     if s_region and r_region:
         return CONSISTENT, f"region {stated_region}", "region"
@@ -339,7 +371,11 @@ def compare_locality(
 #: addresses gets to describe the verdict — a postal-code match says more than
 #: a country match, and the reason text should quote the stronger one.
 _SCOPE_RANK: dict[str | None, int] = {
-    "postal": 0, "city": 1, "region": 2, "country": 3, None: 4,
+    "postal": 0,
+    "city": 1,
+    "region": 2,
+    "country": 3,
+    None: 4,
 }
 
 
@@ -396,18 +432,20 @@ def compare_registry_addresses(
             stated_region=address.get("region"),
             stated_country=address.get("country"),
             stated_postal_code=address.get("postal_code"),
-            city=city, region=region, country=country, postal_code=postal_code,
+            city=city,
+            region=region,
+            country=country,
+            postal_code=postal_code,
         )
         # Two cities inside one agreeing region: the region agreeing is the
         # answer, and the city is a note.
         if verdict == CONTRADICTED and scope == "city":
             stated_region = normalise_region(address.get("region"))
             if stated_region and stated_region == normalise_region(region):
-                notes.append(
-                    f"{kind} address {detail} — same region, not a contradiction"
-                )
+                notes.append(f"{kind} address {detail} — same region, not a contradiction")
                 verdict, detail, scope = (
-                    CONSISTENT, f"region {region_label(address.get('region'))}",
+                    CONSISTENT,
+                    f"region {region_label(address.get('region'))}",
                     "region",
                 )
         per_address.append((verdict, detail, scope, address))
@@ -416,7 +454,8 @@ def compare_registry_addresses(
     if agreeing:
         # The strongest agreement describes the verdict.
         verdict, detail, scope, _ = min(
-            agreeing, key=lambda e: _SCOPE_RANK.get(e[2], 4),
+            agreeing,
+            key=lambda e: _SCOPE_RANK.get(e[2], 4),
         )
         return CONSISTENT, detail, scope, notes
 
@@ -429,9 +468,7 @@ def compare_registry_addresses(
     # is the claim worth leading with when both are available.
     disagreeing.sort(key=lambda e: -_SCOPE_RANK.get(e[2], 4))
     _, _, scope, _ = disagreeing[0]
-    stated = list(dict.fromkeys(
-        _stated_place(address, sc) for _, _, sc, address in disagreeing
-    ))
+    stated = list(dict.fromkeys(_stated_place(address, sc) for _, _, sc, address in disagreeing))
     record_side = _record_place(scope, city, region, country)
     if len(stated) == 1:
         return CONTRADICTED, f"states {stated[0]}; record says {record_side}", scope, notes

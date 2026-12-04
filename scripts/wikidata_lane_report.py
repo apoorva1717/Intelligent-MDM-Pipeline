@@ -69,13 +69,30 @@ COUNTERS: tuple[str, ...] = (
 
 #: Every shipped field an enrichment consumer reads.
 COMPARED: tuple[str, ...] = (
-    "name1_enriched", "name2_enriched", "name3_enriched", "name4_enriched",
-    "name5_enriched", "operating_name", "operating_name_provenance",
-    "domain", "department_domain", "ror_id", "lei_id", "record_type",
-    "flag_for_review", "flag_codes", "flagged_fields", "flag_reason",
-    "search_term_1", "search_term_2",
-    "name1_provenance", "name2_provenance", "domain_provenance",
-    "ror_id_provenance", "lei_id_provenance", "record_type_provenance",
+    "name1_enriched",
+    "name2_enriched",
+    "name3_enriched",
+    "name4_enriched",
+    "name5_enriched",
+    "operating_name",
+    "operating_name_provenance",
+    "domain",
+    "department_domain",
+    "ror_id",
+    "lei_id",
+    "record_type",
+    "flag_for_review",
+    "flag_codes",
+    "flagged_fields",
+    "flag_reason",
+    "search_term_1",
+    "search_term_2",
+    "name1_provenance",
+    "name2_provenance",
+    "domain_provenance",
+    "ror_id_provenance",
+    "lei_id_provenance",
+    "record_type_provenance",
 )
 
 
@@ -164,30 +181,53 @@ def main() -> None:
     ops = Counter(p.get("api_calls", 0) for p in traces)
     print(json.dumps({str(k): v for k, v in sorted(ops.items())}, indent=1))
     print(f"total operations: {sum(p.get('api_calls', 0) for p in traces)}")
-    print(f"total HTTP requests (retries included): "
-          f"{sum(p.get('http_requests', 0) for p in traces)}")
-    print(f"records served entirely from fixtures: "
-          f"{sum(1 for p in traces if p.get('from_fixture'))}")
+    print(
+        f"total HTTP requests (retries included): {sum(p.get('http_requests', 0) for p in traces)}"
+    )
+    print(
+        f"records served entirely from fixtures: {sum(1 for p in traces if p.get('from_fixture'))}"
+    )
 
     print("\n## Candidate rejection reasons (per candidate, not per record)\n")
-    print(json.dumps(Counter(
-        (c.get("rejected_by") or "survived")
-        for p in traces for c in (p.get("candidates") or ())
-    ), indent=1))
+    print(
+        json.dumps(
+            Counter(
+                (c.get("rejected_by") or "survived")
+                for p in traces
+                for c in (p.get("candidates") or ())
+            ),
+            indent=1,
+        )
+    )
 
     print("\n## Matched rows\n")
     for i, payload in sorted(placed.items()):
         if payload["outcome"] != "matched":
             continue
-        print(json.dumps({
-            "row": i + 1,
-            "input_name1": names[i],
-            **{k: payload.get(k) for k in (
-                "qid", "label", "name_score", "ror_id", "lei_id", "website",
-                "superseded", "supersession", "api_calls",
-            )},
-            "changed": _diff(base_rows[i], after_rows[i]),
-        }, default=str))
+        print(
+            json.dumps(
+                {
+                    "row": i + 1,
+                    "input_name1": names[i],
+                    **{
+                        k: payload.get(k)
+                        for k in (
+                            "qid",
+                            "label",
+                            "name_score",
+                            "ror_id",
+                            "lei_id",
+                            "website",
+                            "superseded",
+                            "supersession",
+                            "api_calls",
+                        )
+                    },
+                    "changed": _diff(base_rows[i], after_rows[i]),
+                },
+                default=str,
+            )
+        )
 
     print("\n## Every row whose shipped output moved\n")
     moved = 0
@@ -197,13 +237,18 @@ def main() -> None:
             continue
         moved += 1
         payload = placed.get(i) or {}
-        print(json.dumps({
-            "row": i + 1,
-            "input_name1": names[i] if i < len(names) else None,
-            "wikidata_outcome": payload.get("outcome"),
-            "qid": payload.get("qid"),
-            "changed": delta,
-        }, default=str))
+        print(
+            json.dumps(
+                {
+                    "row": i + 1,
+                    "input_name1": names[i] if i < len(names) else None,
+                    "wikidata_outcome": payload.get("outcome"),
+                    "qid": payload.get("qid"),
+                    "changed": delta,
+                },
+                default=str,
+            )
+        )
     print(f"\nrows moved: {moved} / {len(base_rows)}")
 
     print("\n## Summary deltas (everything except the lane's own counters)\n")
@@ -216,9 +261,7 @@ def main() -> None:
     if unplaced:
         print("\n## Traces the join could not place\n")
         for payload in unplaced:
-            print(json.dumps({
-                k: payload.get(k) for k in ("query", "outcome", "qid")
-            }))
+            print(json.dumps({k: payload.get(k) for k in ("query", "outcome", "qid")}))
 
 
 if __name__ == "__main__":

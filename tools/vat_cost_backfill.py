@@ -58,8 +58,14 @@ _STEP_RE = [
 CACHE_RUNS = [
     ("backfill:cache/run_x_smoke", "X smoke", "run_x_smoke", None, None, False),
     ("backfill:cache/run_af1#AF-1", "AF-1", "run_af1", None, "2026-11-05T02:31:12", False),
-    ("backfill:cache/run_af1#AF-1 rerun", "AF-1 rerun (fetches only)", "run_af1", None, "2026-11-05T02:31:12",
-     True),
+    (
+        "backfill:cache/run_af1#AF-1 rerun",
+        "AF-1 rerun (fetches only)",
+        "run_af1",
+        None,
+        "2026-11-05T02:31:12",
+        True,
+    ),
     ("backfill:cache/run_af1#AF-1b", "AF-1b", "run_af1", "2026-11-05T02:31:12", None, False),
 ]
 #: When those cache-only runs finished (their output files' times).
@@ -84,19 +90,25 @@ def entity_calls(entity: dict[str, Any]) -> tuple[list[dict[str, Any]], bool]:
     calls = []
     for c in entity.get("calls") or []:
         calls.append(costs.raw_counts(c))
-    if not entity.get("calls") and any(entity.get(k) for k in ("input_tokens", "output_tokens", "tool_calls")):
+    if not entity.get("calls") and any(
+        entity.get(k) for k in ("input_tokens", "output_tokens", "tool_calls")
+    ):
         one = dict(entity)
         if "search_calls" not in one:
             one["search_calls"], estimated = int(one.get("searches") or 0), True
         calls.append(costs.raw_counts(one, label="agent"))
-    if entity.get("grounded_run") and not any(c["call_kind"] == costs.GROUNDED_READER for c in calls):
+    if entity.get("grounded_run") and not any(
+        c["call_kind"] == costs.GROUNDED_READER for c in calls
+    ):
         if "grounded_serp_network_calls" in entity:
             serp = int(entity["grounded_serp_network_calls"] or 0)
             queries, hit = serp or int(entity.get("grounded_serp_queries") or 0), not serp
         else:
             # Step AA live logged no SerpAPI counters: one query per grounded run.
             queries, hit, estimated = 1, False, True
-        calls.append(costs.raw_counts({"serpapi_queries": queries}, label="grounded", cache_hit=hit))
+        calls.append(
+            costs.raw_counts({"serpapi_queries": queries}, label="grounded", cache_hit=hit)
+        )
     return calls, estimated
 
 
@@ -115,9 +127,17 @@ def json_run(path: Path, table: costs.PriceTable, logs: Path) -> dict[str, Any]:
         notes.append("model mode: one agent call per entity from entity usage")
     engine = "llm_web/" + ("model" if not any(e.get("calls") for e in log) else "hybrid")
     rel = path.relative_to(logs.parent).as_posix()
-    row = costs.ledger_row(run, run_id=f"backfill:{rel}", timestamp=_iso(path.stat().st_mtime),
-                           step=step_of(path.name), input_file=path.name, engine=engine,
-                           backfilled=True, estimated=estimated, note="; ".join(notes))
+    row = costs.ledger_row(
+        run,
+        run_id=f"backfill:{rel}",
+        timestamp=_iso(path.stat().st_mtime),
+        step=step_of(path.name),
+        input_file=path.name,
+        engine=engine,
+        backfilled=True,
+        estimated=estimated,
+        note="; ".join(notes),
+    )
     # Model calls this run billed (not SerpAPI): checked against its cache.
     llm = [c for c in calls if c["call_kind"] != costs.GROUNDED_READER and not c["cache_hit"]]
     row["_llm_billed"] = len(llm)
@@ -146,19 +166,39 @@ def cache_run(spec, table: costs.PriceTable, logs: Path) -> dict[str, Any] | Non
     run = {"entities": len(calls), **costs.sum_lines(calls, table), **table.stamp}
     ts = _CACHE_RUN_TIMES.get(run_id)
     return costs.ledger_row(
-        run, run_id=run_id, timestamp=datetime.fromisoformat(ts).astimezone().isoformat(timespec="seconds")
-        if ts else _iso(newest), step=step, input_file=f"cache/{folder}", engine="llm_web/hybrid",
-        backfilled=True, note="rebuilt from the LLM cache (one recorded answer per billed call)")
+        run,
+        run_id=run_id,
+        timestamp=datetime.fromisoformat(ts).astimezone().isoformat(timespec="seconds")
+        if ts
+        else _iso(newest),
+        step=step,
+        input_file=f"cache/{folder}",
+        engine="llm_web/hybrid",
+        backfilled=True,
+        note="rebuilt from the LLM cache (one recorded answer per billed call)",
+    )
 
 
 #: The LLM cache each step's usage JSONs recorded into (their env files).
-CACHE_OF_STEP = {"X (pass 1)": "run_x_live", "X": "run_x_live", "X (code fetch)": "run_x_live",
-                 "AA smoke": "run_aa_live", "AA": "run_aa_live", "AA replay": "run_aa_live",
-                 "AB smoke": "run_ab_live", "AB": "run_ab_live", "AC": "run_ab_live",
-                 "AD 53 regression": "run_ab_live", "AD smoke": "run_ad_live", "AD 50": "run_ad_live"}
+CACHE_OF_STEP = {
+    "X (pass 1)": "run_x_live",
+    "X": "run_x_live",
+    "X (code fetch)": "run_x_live",
+    "AA smoke": "run_aa_live",
+    "AA": "run_aa_live",
+    "AA replay": "run_aa_live",
+    "AB smoke": "run_ab_live",
+    "AB": "run_ab_live",
+    "AC": "run_ab_live",
+    "AD 53 regression": "run_ab_live",
+    "AD smoke": "run_ad_live",
+    "AD 50": "run_ad_live",
+}
 
 
-def unrecorded_rows(logs: Path, table: costs.PriceTable, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def unrecorded_rows(
+    logs: Path, table: costs.PriceTable, rows: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Per cache: what its recorded answers cost beyond the billed calls of
     the usage JSONs that wrote into it — runs that kept no usage JSON (the
     first AA smoke test, earlier AB attempts). Each recorded answer is one
@@ -169,7 +209,9 @@ def unrecorded_rows(logs: Path, table: costs.PriceTable, rows: list[dict[str, An
         mine = [r for r in rows if CACHE_OF_STEP.get(r["step"]) == folder and "_llm_billed" in r]
         billed = sum(r["_llm_billed"] for r in mine)
         spent = sum(r["_llm_new"] for r in mine)
-        files = sorted((logs / "cache" / folder / "vat_llm").glob("*.json"), key=lambda f: f.stat().st_mtime)
+        files = sorted(
+            (logs / "cache" / folder / "vat_llm").glob("*.json"), key=lambda f: f.stat().st_mtime
+        )
         calls, unpriced = [], 0
         for f in files:
             usage = (json.loads(f.read_text(encoding="utf-8")).get("payload") or {}).get("usage")
@@ -185,20 +227,39 @@ def unrecorded_rows(logs: Path, table: costs.PriceTable, rows: list[dict[str, An
             continue
         # The extra spend as one row, lines scaled from the cache's mix.
         scale = extra_usd / recorded[costs.TOTAL]
-        scaled = lambda k: k in costs.LINES or k in costs.TOKEN_FIELDS or k in costs.COUNT_FIELDS \
-            or k.startswith(("New_", "billed_"))  # noqa: E731
+        scaled = lambda k: (
+            k in costs.LINES
+            or k in costs.TOKEN_FIELDS
+            or k in costs.COUNT_FIELDS
+            or k.startswith(("New_", "billed_"))
+        )  # noqa: E731
         tokens = round(recorded[costs.TOKENS] * scale, 6)
-        run = {"entities": 0, **{k: round(v * scale, 6) for k, v in recorded.items() if scaled(k)},
-               "calls": extra_calls, "cache_hits": 0, "calls_by_kind": {costs.SEARCH: extra_calls},
-               "calls_by_deployment": {costs.DEFAULT_DEPLOYMENT: extra_calls},
-               "tokens_by_kind": {costs.SEARCH: tokens}, "tokens_by_deployment": {costs.DEFAULT_DEPLOYMENT: tokens},
-               "new_tokens_by_deployment": {costs.DEFAULT_DEPLOYMENT: tokens}, **table.stamp}
+        run = {
+            "entities": 0,
+            **{k: round(v * scale, 6) for k, v in recorded.items() if scaled(k)},
+            "calls": extra_calls,
+            "cache_hits": 0,
+            "calls_by_kind": {costs.SEARCH: extra_calls},
+            "calls_by_deployment": {costs.DEFAULT_DEPLOYMENT: extra_calls},
+            "tokens_by_kind": {costs.SEARCH: tokens},
+            "tokens_by_deployment": {costs.DEFAULT_DEPLOYMENT: tokens},
+            "new_tokens_by_deployment": {costs.DEFAULT_DEPLOYMENT: tokens},
+            **table.stamp,
+        }
         run[costs.NEW_SPEND] = run[costs.TOTAL] = round(extra_usd, 6)
-        out.append(costs.ledger_row(
-            run, run_id=f"backfill:cache/{folder}#unrecorded", timestamp=_iso(files[0].stat().st_mtime),
-            step=f"unrecorded runs ({folder})", input_file=f"cache/{folder}", engine="llm_web",
-            backfilled=True, estimated=True,
-            note=f"{extra_calls} recorded answers not in any usage JSON; lines scaled from the cache's mix"))
+        out.append(
+            costs.ledger_row(
+                run,
+                run_id=f"backfill:cache/{folder}#unrecorded",
+                timestamp=_iso(files[0].stat().st_mtime),
+                step=f"unrecorded runs ({folder})",
+                input_file=f"cache/{folder}",
+                engine="llm_web",
+                backfilled=True,
+                estimated=True,
+                note=f"{extra_calls} recorded answers not in any usage JSON; lines scaled from the cache's mix",
+            )
+        )
     return out
 
 
@@ -208,18 +269,28 @@ def unrecorded_rows(logs: Path, table: costs.PriceTable, rows: list[dict[str, An
 GROUNDED_READER_ESTIMATE = {"input_tokens": 2500, "cached_tokens": 0, "output_tokens": 200}
 
 
-def _reader_estimate(folder: str, answers: int, table: costs.PriceTable, timestamp: str) -> dict[str, Any]:
+def _reader_estimate(
+    folder: str, answers: int, table: costs.PriceTable, timestamp: str
+) -> dict[str, Any]:
     """The grounded reader's answers in *folder*'s cache, priced at
     :data:`GROUNDED_READER_ESTIMATE` each (``estimated = yes``)."""
-    calls = [costs.raw_counts(GROUNDED_READER_ESTIMATE, label="grounded", cache_hit=False)] * answers
+    calls = [
+        costs.raw_counts(GROUNDED_READER_ESTIMATE, label="grounded", cache_hit=False)
+    ] * answers
     run = {"entities": 0, **costs.sum_lines(calls, table), **table.stamp}
     one = GROUNDED_READER_ESTIMATE
     return costs.ledger_row(
-        run, run_id=f"backfill:cache/{folder}#grounded_reader_estimate", timestamp=timestamp,
-        step=f"grounded reader, estimated ({folder})", input_file=f"cache/{folder}", engine="grounded",
-        backfilled=True, estimated=True,
+        run,
+        run_id=f"backfill:cache/{folder}#grounded_reader_estimate",
+        timestamp=timestamp,
+        step=f"grounded reader, estimated ({folder})",
+        input_file=f"cache/{folder}",
+        engine="grounded",
+        backfilled=True,
+        estimated=True,
         note=f"{answers} grounded-reader answers recorded without usage; {one['input_tokens']} input + "
-             f"{one['output_tokens']} output tokens assumed each")
+        f"{one['output_tokens']} output tokens assumed each",
+    )
 
 
 def backfill_rows(logs: Path, table: costs.PriceTable) -> list[dict[str, Any]]:
@@ -230,7 +301,9 @@ def backfill_rows(logs: Path, table: costs.PriceTable) -> list[dict[str, Any]]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--logs", default=str(_ROOT / "logs"))
     ap.add_argument("--ledger", default=None)
     ap.add_argument("--prices", default=None, help="Price table (default config/vat_prices.yaml).")
@@ -242,10 +315,12 @@ def main() -> int:
     for row in backfill_rows(Path(args.logs), table):
         appended = False if args.dry_run else costs.append_ledger(row, ledger)
         added += appended
-        print(f"{'+' if appended else '='} {row['timestamp']} {row['step']:<26} entities {row['entities']:>4} "
-              f"calls {row['api_calls']:>4} hits {row['cache_hits']:>4} "
-              f"tokens {row[costs.TOKENS]:8.4f} search {row[costs.WEB_SEARCH]:7.4f} "
-              f"serp {row[costs.SERPAPI]:6.4f} total {row[costs.TOTAL]:8.4f} new {row[costs.NEW_SPEND]:8.4f}")
+        print(
+            f"{'+' if appended else '='} {row['timestamp']} {row['step']:<26} entities {row['entities']:>4} "
+            f"calls {row['api_calls']:>4} hits {row['cache_hits']:>4} "
+            f"tokens {row[costs.TOKENS]:8.4f} search {row[costs.WEB_SEARCH]:7.4f} "
+            f"serp {row[costs.SERPAPI]:6.4f} total {row[costs.TOTAL]:8.4f} new {row[costs.NEW_SPEND]:8.4f}"
+        )
     print(f"{added} rows appended to {ledger}; {costs.ledger_total(ledger):.4f} USD spent to date")
     return 0
 

@@ -54,6 +54,7 @@ def _record(**fields) -> EnrichmentRecord:
 # Catalogue integrity
 # ---------------------------------------------------------------------------
 
+
 def test_catalogue_declares_43_entries():
     assert len(ISSUE_CATALOGUE) == 43
 
@@ -86,9 +87,14 @@ def test_withdrawn_codes_are_declared_but_never_emitted():
     to rule out. G1-NAME-001 followed on 2026-09-07.
     """
     for code in (
-        "G2-CONTACT-008", "G2-CONTACT-009",
-        "G1-ADDR-009", "G4-ADDR-008", "G4-ADDR-025", "G2-VAL-003",
-        "G2-VAL-006", "G7-VERIFY-001",
+        "G2-CONTACT-008",
+        "G2-CONTACT-009",
+        "G1-ADDR-009",
+        "G4-ADDR-008",
+        "G4-ADDR-025",
+        "G2-VAL-003",
+        "G2-VAL-006",
+        "G7-VERIFY-001",
         "G1-NAME-001",
     ):
         assert ISSUE_CATALOGUE[code].status == "withdrawn"
@@ -150,10 +156,9 @@ def test_origin_breakdown_of_live_quality_codes():
     from collections import Counter
 
     live_quality = [
-        e for e in ISSUE_CATALOGUE.values()
-        if e.status == "live"
-        and e.group in QUALITY_GROUPS
-        and e.raised != "enriched"
+        e
+        for e in ISSUE_CATALOGUE.values()
+        if e.status == "live" and e.group in QUALITY_GROUPS and e.raised != "enriched"
     ]
     assert len(live_quality) == 30
     assert Counter(e.origin for e in live_quality) == {"DS": 8, "API": 15, "BOTH": 7}
@@ -180,13 +185,24 @@ def test_the_group_constants_are_labels_not_metric_rules():
 # front of a reader, instead of quietly moving a code in or out of the
 # headline percentage.
 REDUCTION_METRIC_CODES = {
-    "G1-CROSS-001", "G1-CROSS-002", "G1-CROSS-003",
-    "G1-ADDR-001", "G1-ADDR-003", "G1-ADDR-004", "G1-ADDR-006", "G1-ADDR-011",
+    "G1-CROSS-001",
+    "G1-CROSS-002",
+    "G1-CROSS-003",
+    "G1-ADDR-001",
+    "G1-ADDR-003",
+    "G1-ADDR-004",
+    "G1-ADDR-006",
+    "G1-ADDR-011",
     "G1-NAME-004",
-    "G2-VAL-007", "G2-VAL-008", "G2-NAME-009",
-    "G3-NAME-003", "G3-NAME-005", "G3-ADDR-012",
+    "G2-VAL-007",
+    "G2-VAL-008",
+    "G2-NAME-009",
+    "G3-NAME-003",
+    "G3-NAME-005",
+    "G3-ADDR-012",
     "G4-ADDR-027",
-    "G5-NAME-001", "G5-NAME-002",
+    "G5-NAME-001",
+    "G5-NAME-002",
 }
 
 
@@ -211,8 +227,7 @@ def test_every_emittable_entry_declares_raised_and_remedy():
 def test_reduction_metric_set_is_the_reference_table():
     """The codes the headline percentage is computed over."""
     actual = {
-        code for code, entry in ISSUE_CATALOGUE.items()
-        if entry.remedy in ("rule", "enrichment")
+        code for code, entry in ISSUE_CATALOGUE.items() if entry.remedy in ("rule", "enrichment")
     }
     assert actual == REDUCTION_METRIC_CODES
     assert len(actual) == 18
@@ -285,18 +300,22 @@ def test_output_is_ordered_by_catalogue():
 # G1 — Data in Wrong Field
 # ---------------------------------------------------------------------------
 
+
 def test_g1_cross_001_address_in_name():
     assert "G1-CROSS-001" in detect_issues(_record(**{"Name 2": "10901 Roosevelt Blvd N"}))
 
 
-@pytest.mark.parametrize("fields", [
-    # Dash form — what preprocessing strips via split_site_suffix.
-    {"Name 2": "UCSD Moores Cancer Center - La Jolla, CA"},
-    # Comma form — two commas and a state code.
-    {"Name 2": "Bruker BioSpin, Billerica, MA"},
-    # Bare state+zip tail.
-    {"Name 1": "Thermo Fisher Scientific San Jose CA 95134"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # Dash form — what preprocessing strips via split_site_suffix.
+        {"Name 2": "UCSD Moores Cancer Center - La Jolla, CA"},
+        # Comma form — two commas and a state code.
+        {"Name 2": "Bruker BioSpin, Billerica, MA"},
+        # Bare state+zip tail.
+        {"Name 1": "Thermo Fisher Scientific San Jose CA 95134"},
+    ],
+)
 def test_g1_cross_001_fires_on_a_trailing_site_qualifier(fields):
     """A site qualifier is address content in a name field. _extract_addresses
     looks for a street and finds none, but the pipeline recognises the shape
@@ -304,19 +323,22 @@ def test_g1_cross_001_fires_on_a_trailing_site_qualifier(fields):
     assert "G1-CROSS-001" in detect_issues(_record(**fields))
 
 
-@pytest.mark.parametrize("fields", [
-    # A place with no state code is part of the name.
-    {"Name 1": "University of California, San Diego"},
-    {"Name 1": "Boston Children's Hospital"},
-    {"Name 2": "Department of Chemistry"},
-    # The trap: "St. Louis" is in the university's own name, and there is no
-    # state code after it.
-    {"Name 1": "Washington University in St. Louis"},
-    # One comma never reaches the region test — "PA" here is a professional
-    # association, which is the false positive split_site_suffix guards.
-    {"Name 1": "Jones, PA"},
-    {"Name 1": "Smith, Miller & Jones, LLP"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # A place with no state code is part of the name.
+        {"Name 1": "University of California, San Diego"},
+        {"Name 1": "Boston Children's Hospital"},
+        {"Name 2": "Department of Chemistry"},
+        # The trap: "St. Louis" is in the university's own name, and there is no
+        # state code after it.
+        {"Name 1": "Washington University in St. Louis"},
+        # One comma never reaches the region test — "PA" here is a professional
+        # association, which is the false positive split_site_suffix guards.
+        {"Name 1": "Jones, PA"},
+        {"Name 1": "Smith, Miller & Jones, LLP"},
+    ],
+)
 def test_g1_cross_001_does_not_fire_without_a_state_code(fields):
     assert "G1-CROSS-001" not in detect_issues(_record(**fields))
 
@@ -328,31 +350,43 @@ def test_g1_cross_002_org_in_street():
 def test_g1_cross_002_university_centre_not_flagged():
     # "University Centre" (and acronyms of centre) is a building name, not an
     # org name misplaced in the address field.
-    for value in ("University Centre", "University Center", "University Ctr",
-                  "University Ctre", "University Cntr", "UNIVERSITY CENT"):
+    for value in (
+        "University Centre",
+        "University Center",
+        "University Ctr",
+        "University Ctre",
+        "University Cntr",
+        "UNIVERSITY CENT",
+    ):
         assert "G1-CROSS-002" not in detect_issues(_record(**{"Street 1": value})), value
 
 
-@pytest.mark.parametrize("fields", [
-    # Mid-field — the shape the prefix anchor missed. UC 7 Pattern A finds this
-    # clause and routes "Christina Boske" out to Contact.
-    {"Name 2": "Accounts Payable - ATTN: Christina Boske"},
-    {"Name 3": "Receiving, attn J. Doe"},
-    # Prefix forms — unchanged.
-    {"Name 2": "ATTN: Christina Boske"},
-    {"Name 2": "c/o Jane Smith"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # Mid-field — the shape the prefix anchor missed. UC 7 Pattern A finds this
+        # clause and routes "Christina Boske" out to Contact.
+        {"Name 2": "Accounts Payable - ATTN: Christina Boske"},
+        {"Name 3": "Receiving, attn J. Doe"},
+        # Prefix forms — unchanged.
+        {"Name 2": "ATTN: Christina Boske"},
+        {"Name 2": "c/o Jane Smith"},
+    ],
+)
 def test_g1_cross_003_finds_the_attn_clause_anywhere_in_the_field(fields):
     assert "G1-CROSS-003" in detect_issues(_record(**fields))
 
 
-@pytest.mark.parametrize("name2", [
-    # The trap. The literal UC 7 Pattern A regex (_ATTN_RE) DOES fire here,
-    # because it spells out "attention" as an alternative; the shared marker
-    # does not. See the Step Q report.
-    "Attention to Detail Labs",
-    "Accounts Payable",
-])
+@pytest.mark.parametrize(
+    "name2",
+    [
+        # The trap. The literal UC 7 Pattern A regex (_ATTN_RE) DOES fire here,
+        # because it spells out "attention" as an alternative; the shared marker
+        # does not. See the Step Q report.
+        "Attention to Detail Labs",
+        "Accounts Payable",
+    ],
+)
 def test_g1_cross_003_does_not_fire_on_an_ordinary_name(name2):
     assert "G1-CROSS-003" not in detect_issues(_record(**{"Name 2": name2}))
 
@@ -429,10 +463,12 @@ def test_g1_addr_011_department_label_in_street():
 
 
 def test_g1_name_001_is_withdrawn_and_an_overflow_no_longer_raises_it():
-    rec = _record(**{
-        "Name 1": "Orlando Health Emergency Room",
-        "Name 2": "and Medical Pavilion - Osceola",
-    })
+    rec = _record(
+        **{
+            "Name 1": "Orlando Health Emergency Room",
+            "Name 2": "and Medical Pavilion - Osceola",
+        }
+    )
     assert "G1-NAME-001" not in detect_issues(rec)
 
 
@@ -441,27 +477,33 @@ def test_g1_name_004_name2_empty_name3_populated():
     assert "G1-NAME-004" in detect_issues(rec)
 
 
-@pytest.mark.parametrize("fields", [
-    # v2 renamed the rule to "Empty field in between populated name fields",
-    # widening it from the one Name 2 / Name 3 pair to any gap in the block.
-    {"Name 2": "", "Name 3": "Quality Control Dept"},
-    {"Name 2": "Engineering", "Name 3": "", "Name 4": "Room 4"},
-    {"Name 2": "", "Name 3": "", "Name 4": "Room 4"},
-    {"Name 2": "Engineering", "Name 3": "", "Name 4": "", "Name 5": "Annex"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # v2 renamed the rule to "Empty field in between populated name fields",
+        # widening it from the one Name 2 / Name 3 pair to any gap in the block.
+        {"Name 2": "", "Name 3": "Quality Control Dept"},
+        {"Name 2": "Engineering", "Name 3": "", "Name 4": "Room 4"},
+        {"Name 2": "", "Name 3": "", "Name 4": "Room 4"},
+        {"Name 2": "Engineering", "Name 3": "", "Name 4": "", "Name 5": "Annex"},
+    ],
+)
 def test_g1_name_004_fires_for_a_gap_at_any_slot(fields):
     assert "G1-NAME-004" in detect_issues(_record(**fields))
 
 
-@pytest.mark.parametrize("fields", [
-    # Trailing blanks are not a gap — nothing populated sits below them.
-    {"Name 2": "Engineering", "Name 3": "", "Name 4": ""},
-    {"Name 2": "", "Name 3": "", "Name 4": ""},
-    # A blank Name 1 is a missing organisation name (G2-VAL-001), not a gap
-    # in the block: nothing populated sits above it. Reporting it here would
-    # double-count the same defect under two codes.
-    {"Name 1": "", "Name 2": "Engineering Department"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # Trailing blanks are not a gap — nothing populated sits below them.
+        {"Name 2": "Engineering", "Name 3": "", "Name 4": ""},
+        {"Name 2": "", "Name 3": "", "Name 4": ""},
+        # A blank Name 1 is a missing organisation name (G2-VAL-001), not a gap
+        # in the block: nothing populated sits above it. Reporting it here would
+        # double-count the same defect under two codes.
+        {"Name 1": "", "Name 2": "Engineering Department"},
+    ],
+)
 def test_g1_name_004_not_raised_without_a_populated_field_above_and_below(fields):
     assert "G1-NAME-004" not in detect_issues(_record(**fields))
 
@@ -492,19 +534,24 @@ def test_g1_addr_009_is_withdrawn():
 # G2 — Missing Required Data
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("field,code", [
-    ("Name 1", "G2-VAL-001"),
-    ("Postal Code", "G2-VAL-002"),
-    ("Region", "G2-VAL-004"),          # baseline record is US
-    ("Search Term 1", "G2-VAL-007"),
-    ("Country/Region Key", "G2-VAL-008"),
-])
+
+@pytest.mark.parametrize(
+    "field,code",
+    [
+        ("Name 1", "G2-VAL-001"),
+        ("Postal Code", "G2-VAL-002"),
+        ("Region", "G2-VAL-004"),  # baseline record is US
+        ("Search Term 1", "G2-VAL-007"),
+        ("Country/Region Key", "G2-VAL-008"),
+    ],
+)
 def test_g2_missing_required_fields(field, code):
     assert code in detect_issues(_record(**{field: ""}))
 
 
 @pytest.mark.parametrize(
-    "country", ["US", "USA", "United States", "DE", "Germany", "GB", "FR"],
+    "country",
+    ["US", "USA", "United States", "DE", "Germany", "GB", "FR"],
 )
 def test_g2_val_004_fires_for_a_blank_region_whatever_the_country(country):
     """Region Missing is a present-and-blank check, with no country condition.
@@ -547,10 +594,12 @@ def test_g2_name_012_fires_when_name_2_holds_only_an_admin_desk():
     """An occupied Name 2 is not the same as a department. "Central Receiving"
     is a loading dock: the record is exactly as short of a department as one
     with Name 2 blank, and a blank test reports nothing about it."""
-    rec = _record(**{
-        "Name 1": "University of Texas Medical Branch",
-        "Name 2": "Central Receiving",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Texas Medical Branch",
+            "Name 2": "Central Receiving",
+        }
+    )
     assert "G2-NAME-012" in detect_issues(rec)
 
 
@@ -570,14 +619,17 @@ def test_g2_name_012_fires_for_every_desk_in_dept_blocks_admin_lexicon(desk):
 
 
 def test_g2_name_012_does_not_fire_on_a_real_department():
-    rec = _record(**{
-        "Name 1": "University of Florida", "Name 2": "Department of Chemistry",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Department of Chemistry",
+        }
+    )
     assert "G2-NAME-012" not in detect_issues(rec)
 
 
 def test_g2_name_012_leaves_a_granular_unit_to_g2_name_009():
-    """"Smith Lab" is a real named unit below department level. It classifies
+    """ "Smith Lab" is a real named unit below department level. It classifies
     as ``granular``, which is G2-NAME-009's business and not this code's."""
     rec = _record(**{"Name 1": "University of Florida", "Name 2": "Smith Lab"})
     issues = detect_issues(rec)
@@ -597,13 +649,16 @@ def test_g2_name_009_lab_without_department():
     assert "G2-NAME-009" in detect_issues(rec)
 
 
-@pytest.mark.parametrize("name1, name2", [
-    ("Merck & Co., Inc.", "Merck Research Laboratories"),
-    ("Ford Motor Company", "Research and Engineering Center"),
-    ("3M Company", "Research Materials Laboratory"),
-    ("ExxonMobil", "Baytown Refinery Laboratory"),
-    ("Acme Corp", "Park St. Laboratory"),
-])
+@pytest.mark.parametrize(
+    "name1, name2",
+    [
+        ("Merck & Co., Inc.", "Merck Research Laboratories"),
+        ("Ford Motor Company", "Research and Engineering Center"),
+        ("3M Company", "Research Materials Laboratory"),
+        ("ExxonMobil", "Baytown Refinery Laboratory"),
+        ("Acme Corp", "Park St. Laboratory"),
+    ],
+)
 def test_g2_name_009_not_raised_for_a_corporate_lab(name1, name2):
     """The rule encodes lab ⊂ department ⊂ institution. In a company a lab
     under a site or division is the structure, not a missing department."""
@@ -631,11 +686,14 @@ def test_g2_name_012_fires_under_a_university_acronym():
     assert "G2-NAME-012" in detect_issues(rec)
 
 
-@pytest.mark.parametrize("name1", [
-    "UCSF Health",
-    "Harbor-UCLA Medical Center",
-    "Ronald Reagan UCLA Medical Center",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "UCSF Health",
+        "Harbor-UCLA Medical Center",
+        "Ronald Reagan UCLA Medical Center",
+    ],
+)
 def test_a_university_acronyms_clinical_arm_is_not_a_university(name1):
     """S4 rows. The acronym path must not reopen the clinical exclusion the
     gate exists for."""
@@ -655,9 +713,13 @@ def test_missing_department_without_contact_raises_only_name_012():
     # exactly why G2-NAME-012 now sits in G6 — withdrawing them removed the
     # contact-based recovery path, so no automated route to a department
     # remains.
-    rec = _record(**{
-        "Name 1": "Florida State University", "Name 2": "", "Contact": "",
-    })
+    rec = _record(
+        **{
+            "Name 1": "Florida State University",
+            "Name 2": "",
+            "Contact": "",
+        }
+    )
     issues = detect_issues(rec)
     assert "G2-NAME-012" in issues
     assert "G2-CONTACT-009" not in issues
@@ -667,10 +729,13 @@ def test_g2_contact_009_withdrawn_even_when_its_old_gate_is_satisfied():
     """The exact record that used to raise it: research org, no department,
     exactly one contact. Withdrawn in Catalogue v2, so only G2-NAME-012
     reports the missing department."""
-    rec = _record(**{
-        "Name 1": "Florida State University", "Name 2": "",
-        "Contact": "Dr. Emily Carter",
-    })
+    rec = _record(
+        **{
+            "Name 1": "Florida State University",
+            "Name 2": "",
+            "Contact": "Dr. Emily Carter",
+        }
+    )
     issues = detect_issues(rec)
     assert "G2-CONTACT-009" not in issues
     assert "G2-CONTACT-008" not in issues
@@ -686,12 +751,15 @@ def test_missing_department_codes_not_raised_for_non_research_company():
     assert "G2-CONTACT-009" not in issues
 
 
-@pytest.mark.parametrize("name1", [
-    "St. Mary's Hospital",
-    "Downtown Clinic",
-    "MD Anderson Cancer Center",
-    "Regional Health System",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "St. Mary's Hospital",
+        "Downtown Clinic",
+        "MD Anderson Cancer Center",
+        "Regional Health System",
+    ],
+)
 def test_missing_department_codes_not_raised_for_clinical_orgs(name1):
     # Clinical orgs routinely carry no department — the missing-department
     # codes must only fire for universities / research institutes.
@@ -704,6 +772,7 @@ def test_missing_department_codes_not_raised_for_clinical_orgs(name1):
 # ---------------------------------------------------------------------------
 # G3 — Duplicate or Conflicting Data
 # ---------------------------------------------------------------------------
+
 
 def test_g3_name_003_dba_pattern():
     rec = _record(**{"Name 1": "Coastal Holdings Inc", "Name 2": "d/b/a Coastal Marine"})
@@ -723,11 +792,13 @@ def test_g3_addr_005_multiple_po_boxes():
 def test_g3_addr_012_duplicate_street_house_number_split():
     # Street 1 holds the street name with the number in House Number; Street 2
     # repeats the combined form — same address, must be flagged as a duplicate.
-    rec = _record(**{
-        "Street 1": "INNOVATION Blvd",
-        "House Number": "500",
-        "Street 2": "500 Innovation Blvd",
-    })
+    rec = _record(
+        **{
+            "Street 1": "INNOVATION Blvd",
+            "House Number": "500",
+            "Street 2": "500 Innovation Blvd",
+        }
+    )
     issues = detect_issues(rec)
     assert "G3-ADDR-012" in issues
     # Same address, so it must NOT also be reported as two distinct addresses.
@@ -735,10 +806,12 @@ def test_g3_addr_012_duplicate_street_house_number_split():
 
 
 def test_g3_addr_012_exact_duplicate_street():
-    rec = _record(**{
-        "Street 1": "500 Innovation Blvd",
-        "Street 2": "500 Innovation Blvd",
-    })
+    rec = _record(
+        **{
+            "Street 1": "500 Innovation Blvd",
+            "Street 2": "500 Innovation Blvd",
+        }
+    )
     assert "G3-ADDR-012" in detect_issues(rec)
 
 
@@ -756,11 +829,13 @@ def test_g3_addr_013_folds_the_house_number_into_street_1():
     """SAP splits "140 Commonwealth Ave" across House Number and Street 1, so
     Street 1 alone carries no number and does not read as a street. The record
     holds two genuinely different addresses and reported neither."""
-    rec = _record(**{
-        "House Number": "140",
-        "Street 1": "COMMONWEALTH AVE",
-        "Street 2": "129 Lake Street 250",
-    })
+    rec = _record(
+        **{
+            "House Number": "140",
+            "Street 1": "COMMONWEALTH AVE",
+            "Street 2": "129 Lake Street 250",
+        }
+    )
     issues = detect_issues(rec)
     assert "G3-ADDR-013" in issues
     assert "G3-ADDR-012" not in issues
@@ -772,25 +847,32 @@ def test_g3_addr_013_street_1_without_a_number_is_still_a_street():
     without a house number, so a second, different street is a second address.
     (This test used to pin the opposite, which made the catalogue example
     unreportable.)"""
-    rec = _record(**{
-        "House Number": "",
-        "Street 1": "COMMONWEALTH AVE",
-        "Street 2": "129 Lake Street 250",
-    })
+    rec = _record(
+        **{
+            "House Number": "",
+            "Street 1": "COMMONWEALTH AVE",
+            "Street 2": "129 Lake Street 250",
+        }
+    )
     assert "G3-ADDR-013" in detect_issues(rec)
-    rec = _record(**{
-        "House Number": "", "Street 1": "MAIN ST",
-        "Street 2": "ALSO 250 CENTRAL AVE",
-    })
+    rec = _record(
+        **{
+            "House Number": "",
+            "Street 1": "MAIN ST",
+            "Street 2": "ALSO 250 CENTRAL AVE",
+        }
+    )
     assert "G3-ADDR-013" in detect_issues(rec)
 
 
 def test_g3_addr_013_a_sub_location_is_not_a_second_address():
-    rec = _record(**{
-        "House Number": "140",
-        "Street 1": "COMMONWEALTH AVE",
-        "Street 2": "Suite 250",
-    })
+    rec = _record(
+        **{
+            "House Number": "140",
+            "Street 1": "COMMONWEALTH AVE",
+            "Street 2": "Suite 250",
+        }
+    )
     assert "G3-ADDR-013" not in detect_issues(rec)
 
 
@@ -798,10 +880,8 @@ def test_g3_addr_012_and_013_are_mutually_exclusive_on_a_folded_pair():
     """Both read the same ``_street_signature``: slots it cannot tell apart are
     one address (-012), slots it can are two (-013). Never both."""
     for fields in (
-        {"House Number": "500", "Street 1": "Innovation Blvd",
-         "Street 2": "500 Innovation Blvd"},
-        {"House Number": "140", "Street 1": "COMMONWEALTH AVE",
-         "Street 2": "129 Lake Street 250"},
+        {"House Number": "500", "Street 1": "Innovation Blvd", "Street 2": "500 Innovation Blvd"},
+        {"House Number": "140", "Street 1": "COMMONWEALTH AVE", "Street 2": "129 Lake Street 250"},
         {"Street 1": "500 Innovation Blvd", "Street 2": "500 Innovation Blvd"},
     ):
         issues = detect_issues(_record(**fields))
@@ -812,6 +892,7 @@ def test_fold_house_number_leaves_a_line_that_has_its_own_number():
     """A line carrying a digit is complete; prepending would invent an address
     neither field states. Same condition ``_street_signature`` applies."""
     from enrichment.issue_detection import _fold_house_number
+
     assert _fold_house_number("COMMONWEALTH AVE", "140") == "140 COMMONWEALTH AVE"
     assert _fold_house_number("500 Innovation Blvd", "500") == "500 Innovation Blvd"
     assert _fold_house_number("COMMONWEALTH AVE 250", "140") == "COMMONWEALTH AVE 250"
@@ -821,14 +902,16 @@ def test_fold_house_number_leaves_a_line_that_has_its_own_number():
 
 
 def test_g3_addr_012_directional_spellings_are_one_address():
-    """"S Main St" + House Number "301" and "301 South Main St" are one
+    """ "S Main St" + House Number "301" and "301 South Main St" are one
     address. Raw-token comparison called them two ("s" != "south") and -013
     reported a second address that is not there."""
-    rec = _record(**{
-        "House Number": "301",
-        "Street 1": "S Main St",
-        "Street 2": "301 South Main St",
-    })
+    rec = _record(
+        **{
+            "House Number": "301",
+            "Street 1": "S Main St",
+            "Street 2": "301 South Main St",
+        }
+    )
     issues = detect_issues(rec)
     assert "G3-ADDR-012" in issues
     assert "G3-ADDR-013" not in issues
@@ -837,44 +920,56 @@ def test_g3_addr_012_directional_spellings_are_one_address():
 def test_g3_addr_013_opposite_directionals_are_two_addresses():
     """The canonicalisation folds spellings together, not directions: S and N
     are different places and stay different signatures."""
-    rec = _record(**{
-        "House Number": "301",
-        "Street 1": "S Main St",
-        "Street 2": "301 N Main St",
-    })
+    rec = _record(
+        **{
+            "House Number": "301",
+            "Street 1": "S Main St",
+            "Street 2": "301 N Main St",
+        }
+    )
     issues = detect_issues(rec)
     assert "G3-ADDR-013" in issues
     assert "G3-ADDR-012" not in issues
 
 
 def test_g3_addr_012_street_type_spellings_are_one_address():
-    rec = _record(**{
-        "House Number": "500",
-        "Street 1": "Innovation Blvd",
-        "Street 2": "500 Innovation Boulevard",
-    })
+    rec = _record(
+        **{
+            "House Number": "500",
+            "Street 1": "Innovation Blvd",
+            "Street 2": "500 Innovation Boulevard",
+        }
+    )
     issues = detect_issues(rec)
     assert "G3-ADDR-012" in issues
     assert "G3-ADDR-013" not in issues
 
 
-@pytest.mark.parametrize("a,b", [
-    ("Main St", "Main Street"),
-    ("Main Ave", "Main Avenue"),
-    ("S Main St", "South Main Street"),
-    ("NE Center Blvd", "Northeast Center Boulevard"),
-])
+@pytest.mark.parametrize(
+    "a,b",
+    [
+        ("Main St", "Main Street"),
+        ("Main Ave", "Main Avenue"),
+        ("S Main St", "South Main Street"),
+        ("NE Center Blvd", "Northeast Center Boulevard"),
+    ],
+)
 def test_street_signature_folds_spelling_variants(a, b):
     from enrichment.issue_detection import _street_signature
+
     assert _street_signature(a) == _street_signature(b), (a, b)
 
 
-@pytest.mark.parametrize("a,b", [
-    ("S Main St", "N Main St"),
-    ("NE Center Blvd", "SW Center Blvd"),
-])
+@pytest.mark.parametrize(
+    "a,b",
+    [
+        ("S Main St", "N Main St"),
+        ("NE Center Blvd", "SW Center Blvd"),
+    ],
+)
 def test_street_signature_keeps_opposite_directions_apart(a, b):
     from enrichment.issue_detection import _street_signature
+
     assert _street_signature(a) != _street_signature(b), (a, b)
 
 
@@ -882,6 +977,7 @@ def test_street_signature_keeps_a_mixed_letter_digit_token_whole():
     """The tokeniser this replaced shredded "72B20" into "72", "b" and "20",
     putting two numbers into the digit set that the address does not contain."""
     from enrichment.issue_detection import _street_signature
+
     nums, words = _street_signature("72B20 520 I St")
     assert nums == frozenset({"520"})
     assert "72b20" in words
@@ -893,6 +989,7 @@ def test_house_number_fold_reads_digits_not_the_street_key(hn):
     fold never goes through ``_norm_street_key``, so -012 and -013 keep
     comparing the same signature."""
     from enrichment.issue_detection import _street_signature
+
     nums, words = _street_signature("COMMONWEALTH AVE", hn)
     assert words == ("ave", "commonwealth")
     assert nums == frozenset({hn.split("-")[0].rstrip("A")}) or nums == frozenset(
@@ -914,12 +1011,15 @@ def test_g3_contact_007_multiple_contacts():
 # G4 — Invalid Format or Length
 # ---------------------------------------------------------------------------
 
+
 def test_g4_name_015_name_overflow_beyond_140():
-    rec = _record(**{
-        "Name 1": "A" * 60,
-        "Name 2": "B" * 60,
-        "Name 3": "C" * 60,
-    })
+    rec = _record(
+        **{
+            "Name 1": "A" * 60,
+            "Name 2": "B" * 60,
+            "Name 3": "C" * 60,
+        }
+    )
     assert "G4-NAME-015" in detect_issues(rec)
 
 
@@ -943,16 +1043,19 @@ def test_g4_addr_025_is_withdrawn_and_never_fires():
     The rule was withdrawn on the evidence: no record in 500 carried more than
     four, and the spill a name block genuinely overruns is reported by the
     `overflow` flag instead."""
-    rec = _record(**{
-        "Street 2": "Bldg 4 Floor 3 Suite 9 Room 5",
-        "Street 3": "Mail Stop 12",
-    })
+    rec = _record(
+        **{
+            "Street 2": "Bldg 4 Floor 3 Suite 9 Room 5",
+            "Street 3": "Mail Stop 12",
+        }
+    )
     assert "G4-ADDR-025" not in detect_issues(rec)
 
 
 # ---------------------------------------------------------------------------
 # G5 — Non-Standard Naming
 # ---------------------------------------------------------------------------
+
 
 def test_g5_name_001_org_not_official():
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": "Univ of Florida"}))
@@ -963,24 +1066,37 @@ def test_overflow_slots_still_scans_every_pair_and_raises_nothing():
     know WHICH slots are halves. It still scans every adjacent pair, and no
     pair it finds raises G1-NAME-001 any more."""
     from enrichment.issue_detection import _overflow_slots
+
     cases = [
         {"Name 1": "University of Florida"},
         {"Name 1": "Univ of Florida", "Name 2": "and Materials Science"},
-        {"Name 1": "Coastal Holdings Inc", "Name 2": "and Marine"},   # legal suffix closes it
-        {"Name 1": "University of Florida", "Name 2": "Sch of Chemical Engineering &",
-         "Name 3": "and Materials Science"},
+        {"Name 1": "Coastal Holdings Inc", "Name 2": "and Marine"},  # legal suffix closes it
+        {
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Chemical Engineering &",
+            "Name 3": "and Materials Science",
+        },
         {"Name 1": "University of Florida", "Name 2": "Department of Chemistry"},
         # Head arm.
-        {"Name 1": "University of Florida", "Name 2": "Dept of Chemical Engineering &",
-         "Name 3": "Materials Science"},
+        {
+            "Name 1": "University of Florida",
+            "Name 2": "Dept of Chemical Engineering &",
+            "Name 3": "Materials Science",
+        },
         {"Name 1": "Univ of Florida College of", "Name 2": "Engineering"},
         {"Name 1": "Orlando Health Emergency Room and", "Name 2": "Medical Pavilion"},
         # Tail arm, previously dead.
-        {"Name 1": "University of Florida", "Name 2": "Dept of Chemical Engineering",
-         "Name 3": "& Materials Science"},
+        {
+            "Name 1": "University of Florida",
+            "Name 2": "Dept of Chemical Engineering",
+            "Name 3": "& Materials Science",
+        },
         # Neither arm.
-        {"Name 1": "University of Florida", "Name 2": "Dept of Chemical Engineering",
-         "Name 3": "Materials Science"},
+        {
+            "Name 1": "University of Florida",
+            "Name 2": "Dept of Chemical Engineering",
+            "Name 3": "Materials Science",
+        },
         {"Name 1": "Andover Medical Center", "Name 2": "Radiology"},
         {"Name 1": "Bruker BioSpin", "Name 2": ""},
     ]
@@ -992,58 +1108,70 @@ def test_overflow_slots_still_scans_every_pair_and_raises_nothing():
 
 def test_overflow_slots_returns_both_halves_of_the_pair():
     from enrichment.issue_detection import _overflow_slots
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Sch of Chemical Engineering &",
-        "Name 3": "and Materials Science",
-    })
+
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Chemical Engineering &",
+            "Name 3": "and Materials Science",
+        }
+    )
     assert _overflow_slots(rec) == {"name_2", "name_3"}
 
 
-@pytest.mark.parametrize("fields", [
-    # Head arm — the upper slot trails off on a connector. The tail starts with
-    # a capital in every one of these, which is why the tail arm alone missed
-    # them.
-    {"Name 2": "Dept of Chemical Engineering &", "Name 3": "Materials Science"},
-    {"Name 1": "Univ of Florida College of", "Name 2": "Engineering"},
-    {"Name 1": "Orlando Health Emergency Room and", "Name 2": "Medical Pavilion"},
-    # A trailing period does not close a dangling connector.
-    {"Name 1": "Univ of Florida College of.", "Name 2": "Engineering"},
-    # Upper-cased block: the head arm is case-insensitive.
-    {"Name 1": "ORLANDO HEALTH EMERGENCY ROOM AND", "Name 2": "MEDICAL PAVILION"},
-    # A legal suffix does not close a value that ends mid-phrase.
-    {"Name 1": "Acme Corp &", "Name 2": "Sons"},
-    # Tail arm on a bare ampersand — dead until the \b was removed from the
-    # symbol branch.
-    {"Name 2": "Dept of Chemical Engineering", "Name 3": "& Materials Science"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # Head arm — the upper slot trails off on a connector. The tail starts with
+        # a capital in every one of these, which is why the tail arm alone missed
+        # them.
+        {"Name 2": "Dept of Chemical Engineering &", "Name 3": "Materials Science"},
+        {"Name 1": "Univ of Florida College of", "Name 2": "Engineering"},
+        {"Name 1": "Orlando Health Emergency Room and", "Name 2": "Medical Pavilion"},
+        # A trailing period does not close a dangling connector.
+        {"Name 1": "Univ of Florida College of.", "Name 2": "Engineering"},
+        # Upper-cased block: the head arm is case-insensitive.
+        {"Name 1": "ORLANDO HEALTH EMERGENCY ROOM AND", "Name 2": "MEDICAL PAVILION"},
+        # A legal suffix does not close a value that ends mid-phrase.
+        {"Name 1": "Acme Corp &", "Name 2": "Sons"},
+        # Tail arm on a bare ampersand — dead until the \b was removed from the
+        # symbol branch.
+        {"Name 2": "Dept of Chemical Engineering", "Name 3": "& Materials Science"},
+    ],
+)
 def test_g1_name_001_no_longer_fires_on_a_seam_at_either_end(fields):
     assert "G1-NAME-001" not in detect_issues(_record(**fields))
 
 
-@pytest.mark.parametrize("fields", [
-    # No connector at either end.
-    {"Name 2": "Dept of Chemical Engineering", "Name 3": "Materials Science"},
-    # "Andover" must not be read as "and" — the word connectors keep their \b.
-    {"Name 1": "Andover Medical Center", "Name 2": "Radiology"},
-    # A pair needs two populated slots.
-    {"Name 1": "Bruker BioSpin", "Name 2": ""},
-    # Words that merely CONTAIN a connector.
-    {"Name 1": "Cabinet Systems Group", "Name 2": "Fabrication"},
-    {"Name 1": "Theodore Roosevelt Institute", "Name 2": "Neurology"},
-])
+@pytest.mark.parametrize(
+    "fields",
+    [
+        # No connector at either end.
+        {"Name 2": "Dept of Chemical Engineering", "Name 3": "Materials Science"},
+        # "Andover" must not be read as "and" — the word connectors keep their \b.
+        {"Name 1": "Andover Medical Center", "Name 2": "Radiology"},
+        # A pair needs two populated slots.
+        {"Name 1": "Bruker BioSpin", "Name 2": ""},
+        # Words that merely CONTAIN a connector.
+        {"Name 1": "Cabinet Systems Group", "Name 2": "Fabrication"},
+        {"Name 1": "Theodore Roosevelt Institute", "Name 2": "Neurology"},
+    ],
+)
 def test_g1_name_001_does_not_fire_without_a_seam(fields):
     assert "G1-NAME-001" not in detect_issues(_record(**fields))
 
 
-@pytest.mark.parametrize("name2", [
-    "accountspayable@calstatela.edu",   # opens lowercase — the [a-z] branch
-    "ap-einvoice@uthscsa.edu",
-    "c/o Jane Smith",
-    "attn: Accounts Payable",
-    "www.calstate.edu",
-    "tel 555 123 4567",
-])
+@pytest.mark.parametrize(
+    "name2",
+    [
+        "accountspayable@calstatela.edu",  # opens lowercase — the [a-z] branch
+        "ap-einvoice@uthscsa.edu",
+        "c/o Jane Smith",
+        "attn: Accounts Payable",
+        "www.calstate.edu",
+        "tel 555 123 4567",
+    ],
+)
 def test_g1_name_001_does_not_read_contact_content_as_a_continuation(name2):
     """An email in Name 2 opens lowercase, which satisfied the tail arm's
     ``[a-z]`` branch. It is not the second half of an organisation name — it
@@ -1055,12 +1183,20 @@ def test_g1_name_001_does_not_read_contact_content_as_a_continuation(name2):
 
 
 def test_g1_name_001_no_longer_fires_on_a_real_continuation():
-    rec = _record(**{
-        "Name 1": "Orlando Health Emergency Room", "Name 2": "and Medical Pavilion",
-    })
-    assert "G1-NAME-001" not in detect_issues(_record(**{
-        "Name 1": "Orlando Health Emergency Room", "Name 2": "and Medical Pavilion",
-    }))
+    rec = _record(
+        **{
+            "Name 1": "Orlando Health Emergency Room",
+            "Name 2": "and Medical Pavilion",
+        }
+    )
+    assert "G1-NAME-001" not in detect_issues(
+        _record(
+            **{
+                "Name 1": "Orlando Health Emergency Room",
+                "Name 2": "and Medical Pavilion",
+            }
+        )
+    )
     assert "G1-CROSS-003" not in detect_issues(rec)
 
 
@@ -1077,6 +1213,7 @@ def test_g1_cross_003_and_the_tail_arm_ask_the_same_question():
     """Both read ``_is_contact_content``, so a value cannot be contact content
     for one rule and name content for the other."""
     from enrichment.issue_detection import _is_contact_content
+
     for value in ("jane@acme.com", "c/o Jane Smith", "ATTN: AP", "www.acme.com"):
         rec = _record(**{"Name 1": "Coastal Marine Inc", "Name 2": value})
         assert _is_contact_content(value), value
@@ -1087,20 +1224,24 @@ def test_g1_cross_003_and_the_tail_arm_ask_the_same_question():
 def test_g5_does_not_judge_a_head_arm_half_value():
     """Step J's suppression applies to both arms. These are the shapes that
     motivated it: the head trails off, so neither half is a whole name."""
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Dept of Chemical Engineering &",
-        "Name 3": "Materials Science",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Dept of Chemical Engineering &",
+            "Name 3": "Materials Science",
+        }
+    )
     issues = detect_issues(rec)
     assert "G1-NAME-001" not in issues
     assert "G5-NAME-002" not in issues
 
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Sch of Chemical Engineering &",
-        "Name 3": "Materials Science",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Chemical Engineering &",
+            "Name 3": "Materials Science",
+        }
+    )
     issues = detect_issues(rec)
     assert "G1-NAME-001" not in issues
     assert "G5-NAME-002" not in issues
@@ -1112,13 +1253,15 @@ def test_g5_does_not_judge_a_head_arm_half_value():
 
 
 def test_g5_name_002_does_not_judge_the_form_of_half_a_value():
-    """"Sch of Chemical Engineering &" is not a name in a non-official form,
+    """ "Sch of Chemical Engineering &" is not a name in a non-official form,
     it is half of a name, and G5 has no question to ask of a fragment."""
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Sch of Chemical Engineering &",
-        "Name 3": "and Materials Science",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Chemical Engineering &",
+            "Name 3": "and Materials Science",
+        }
+    )
     issues = detect_issues(rec)
     assert "G1-NAME-001" not in issues
     assert "G5-NAME-002" not in issues
@@ -1127,11 +1270,13 @@ def test_g5_name_002_does_not_judge_the_form_of_half_a_value():
 def test_g5_name_002_judges_the_form_when_there_is_no_overflow():
     """The same Name 2 with a tail that does not read as a continuation: no
     pair, so the slot holds a whole value and its form is judged."""
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Sch of Chemical Engineering",
-        "Name 3": "Materials Science",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Chemical Engineering",
+            "Name 3": "Materials Science",
+        }
+    )
     issues = detect_issues(rec)
     assert "G1-NAME-001" not in issues
     assert "G5-NAME-002" in issues
@@ -1141,10 +1286,12 @@ def test_g5_name_002_judges_the_rejoined_value_on_the_enriched_side():
     """What the enriched-side run sees after UC 0 has rejoined the halves: one
     populated slot, no overflow pair, and the abbreviation in the joined text
     surfaces exactly as it should."""
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Sch of Chemical Engineering & Materials Science",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Chemical Engineering & Materials Science",
+        }
+    )
     issues = detect_issues(rec)
     assert "G1-NAME-001" not in issues
     assert "G5-NAME-002" in issues
@@ -1162,12 +1309,14 @@ def test_g5_name_001_does_not_judge_name_1_when_it_is_an_overflow_head():
 def test_g5_skips_only_the_overflow_slots_not_the_whole_block():
     """An overflow lower in the block does not silence G5 on a slot that is
     not part of it: Name 2 is a whole value and is judged."""
-    rec = _record(**{
-        "Name 1": "University of Florida",
-        "Name 2": "Sch of Medicine",
-        "Name 3": "Center for Advanced Study &",
-        "Name 4": "and Applied Research",
-    })
+    rec = _record(
+        **{
+            "Name 1": "University of Florida",
+            "Name 2": "Sch of Medicine",
+            "Name 3": "Center for Advanced Study &",
+            "Name 4": "and Applied Research",
+        }
+    )
     issues = detect_issues(rec)
     assert "G1-NAME-001" not in issues
     assert "G5-NAME-002" in issues
@@ -1203,6 +1352,7 @@ def test_g5_name_001_exempts_inst_and_nothing_else():
 # Column-aware required-field detection
 # ---------------------------------------------------------------------------
 
+
 def test_missing_field_fires_when_column_present_but_blank():
     rec = _record(**{"Postal Code": ""})
     assert "G2-VAL-002" in detect_issues(rec, present_fields={"postal_code"})
@@ -1223,12 +1373,14 @@ def test_present_fields_none_assumes_all_present():
 
 
 def test_multiple_issues_all_reported():
-    rec = _record(**{
-        "Name 1": "Univ of Florida",         # G5-NAME-001
-        "Postal Code": "",                    # G2-VAL-002
-        "Street 1": "PO BOX 115350",          # G1-ADDR-004
-        "Country/Region Key": "USA",          # G4-ADDR-027
-    })
+    rec = _record(
+        **{
+            "Name 1": "Univ of Florida",  # G5-NAME-001
+            "Postal Code": "",  # G2-VAL-002
+            "Street 1": "PO BOX 115350",  # G1-ADDR-004
+            "Country/Region Key": "USA",  # G4-ADDR-027
+        }
+    )
     codes = detect_issues(rec)
     for expected in ("G1-ADDR-004", "G2-VAL-002", "G4-ADDR-027", "G5-NAME-001"):
         assert expected in codes
@@ -1237,6 +1389,7 @@ def test_multiple_issues_all_reported():
 # ---------------------------------------------------------------------------
 # G7 — Verification Required (enriched-record path only)
 # ---------------------------------------------------------------------------
+
 
 def test_g7_verify_is_withdrawn_and_a_flagged_record_no_longer_raises_it():
     """``flag_for_review`` is still accepted — the API passes it — but no
@@ -1250,10 +1403,15 @@ def test_g7_absent_from_a_raw_input_audit():
     """G7 was derived from enrichment *output*, not record content. A raw input
     record has no Flag for Review column, so ``flag_for_review`` is None; since
     the withdrawal the code cannot be raised on any input at all."""
-    dirty = _record(**{
-        "Name 1": "", "Name 2": "10901 Roosevelt Blvd N", "Postal Code": "",
-        "Street 1": "PO BOX 115350", "Contact": "Dr. Jane Smith; Prof. Bob Lee",
-    })
+    dirty = _record(
+        **{
+            "Name 1": "",
+            "Name 2": "10901 Roosevelt Blvd N",
+            "Postal Code": "",
+            "Street 1": "PO BOX 115350",
+            "Contact": "Dr. Jane Smith; Prof. Bob Lee",
+        }
+    )
     assert "G7-VERIFY-001" not in detect_issues(dirty)
     assert "G7-VERIFY-001" not in detect_issues(dirty, flag_for_review=None)
 
@@ -1262,12 +1420,26 @@ def test_g7_not_raised_when_the_enriched_record_is_not_flagged():
     assert "G7-VERIFY-001" not in detect_issues(_record(), flag_for_review=False)
 
 
-@pytest.mark.parametrize("cell,expected", [
-    (True, True), (False, False), (None, False),
-    ("TRUE", True), ("true", True), ("Yes", True), ("Y", True), ("X", True),
-    ("1", True), (1, True),
-    ("FALSE", False), ("No", False), ("", False), ("0", False), (0, False),
-])
+@pytest.mark.parametrize(
+    "cell,expected",
+    [
+        (True, True),
+        (False, False),
+        (None, False),
+        ("TRUE", True),
+        ("true", True),
+        ("Yes", True),
+        ("Y", True),
+        ("X", True),
+        ("1", True),
+        (1, True),
+        ("FALSE", False),
+        ("No", False),
+        ("", False),
+        ("0", False),
+        (0, False),
+    ],
+)
 def test_flag_for_review_cell_spellings(cell, expected):
     from enrichment.issue_detection import flag_for_review_is_set
 
@@ -1285,6 +1457,7 @@ def test_the_verification_groups_are_not_quality_groups():
 # ---------------------------------------------------------------------------
 # G6-RESOLVE-001 / G6-CONFIRM-001 / G7-UNCHANGED-001 — the flag-derived codes
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.parametrize("flag,issue", sorted(FLAG_CODE_ISSUES.items()))
 def test_every_mapped_flag_code_raises_its_issue(flag, issue):
@@ -1310,8 +1483,11 @@ def test_several_flags_mapping_to_one_issue_raise_it_once():
     codes = detect_issues(
         _record(),
         flag_codes=[
-            "domain-unverified", "unverified-inference", "dept-via-lab",
-            "dept-via-contact", "relocated-unverified",
+            "domain-unverified",
+            "unverified-inference",
+            "dept-via-lab",
+            "dept-via-contact",
+            "relocated-unverified",
         ],
     )
     assert codes == ["G6-CONFIRM-001"]
@@ -1321,21 +1497,27 @@ def test_a_code_reached_by_both_paths_is_reported_once():
     """G1-NAME-013, G3-CONTACT-007 and G3-CONTACT-010 each have a content
     detector *and* a flag that maps onto them. A record that trips both routes
     has one defect, not two, and ``detect_issues`` accumulates into a set."""
-    rec = _record(**{
-        "Name 2": "E004120188",                     # opaque code, by content
-        "Contact": "Dr. Jane Smith; Prof. Bob Lee",  # two contacts, by content
-        "Email": "a@acme.com; b@acme.com",           # two emails, by content
-    })
+    rec = _record(
+        **{
+            "Name 2": "E004120188",  # opaque code, by content
+            "Contact": "Dr. Jane Smith; Prof. Bob Lee",  # two contacts, by content
+            "Email": "a@acme.com; b@acme.com",  # two emails, by content
+        }
+    )
     flagged = detect_issues(
-        rec, flag_codes=["opaque-code", "multiple-contacts", "email-conflict"],
+        rec,
+        flag_codes=["opaque-code", "multiple-contacts", "email-conflict"],
     )
     for code in ("G1-NAME-013", "G3-CONTACT-007", "G3-CONTACT-010"):
         assert flagged.count(code) == 1
         # ...and each route reaches it on its own.
         assert code in detect_issues(rec)
-    assert set(detect_issues(
-        _record(), flag_codes=["opaque-code", "multiple-contacts", "email-conflict"],
-    )) == {"G1-NAME-013", "G3-CONTACT-007", "G3-CONTACT-010"}
+    assert set(
+        detect_issues(
+            _record(),
+            flag_codes=["opaque-code", "multiple-contacts", "email-conflict"],
+        )
+    ) == {"G1-NAME-013", "G3-CONTACT-007", "G3-CONTACT-010"}
 
 
 def test_flag_derived_codes_absent_from_a_raw_input_audit():
@@ -1345,10 +1527,13 @@ def test_flag_derived_codes_absent_from_a_raw_input_audit():
     Only the ``raised="enriched"`` codes are checked. The others a flag can
     raise have a content path as well, and are *expected* on this record.
     """
-    dirty = _record(**{
-        "Name 1": "E004120188", "Name 2": "10901 Roosevelt Blvd N",
-        "Contact": "Dr. Jane Smith; Prof. Bob Lee",
-    })
+    dirty = _record(
+        **{
+            "Name 1": "E004120188",
+            "Name 2": "10901 Roosevelt Blvd N",
+            "Contact": "Dr. Jane Smith; Prof. Bob Lee",
+        }
+    )
     for code in ("G3-NAME-006", "G6-CONFIRM-001", "G7-UNCHANGED-001"):
         assert code not in detect_issues(dirty)
         assert code not in detect_issues(dirty, flag_codes=None)
@@ -1362,32 +1547,45 @@ def test_an_unmapped_flag_code_raises_nothing():
     `name3-not-demoted` is already reported as G4-NAME-015 from the record's
     own content; reporting it again from the flag would double-count it. A
     token this module has never been taught raises nothing either."""
-    assert detect_issues(
-        _record(), flag_codes=["name3-not-demoted", "not-a-code"],
-    ) == []
+    assert (
+        detect_issues(
+            _record(),
+            flag_codes=["name3-not-demoted", "not-a-code"],
+        )
+        == []
+    )
 
 
-@pytest.mark.parametrize("cell,expected", [
-    ("opaque-code", ["opaque-code"]),
-    ("opaque-code; no-match", ["opaque-code", "no-match"]),
-    ("opaque-code, no-match", ["opaque-code", "no-match"]),
-    (["opaque-code", "no-match"], ["opaque-code", "no-match"]),
-    ("  opaque-code ;; ", ["opaque-code"]),
-    ("", []), (None, []),
-])
+@pytest.mark.parametrize(
+    "cell,expected",
+    [
+        ("opaque-code", ["opaque-code"]),
+        ("opaque-code; no-match", ["opaque-code", "no-match"]),
+        ("opaque-code, no-match", ["opaque-code", "no-match"]),
+        (["opaque-code", "no-match"], ["opaque-code", "no-match"]),
+        ("  opaque-code ;; ", ["opaque-code"]),
+        ("", []),
+        (None, []),
+    ],
+)
 def test_flag_codes_cell_spellings(cell, expected):
     assert split_flag_codes(cell) == expected
 
 
-@pytest.mark.parametrize("scalar,expected", [
-    ("input:low", True),
-    ("input:low+llm", True),
-    # Two colons: a naive split puts the domain in the confidence slot.
-    ("web:acme.com:low", True),
-    ("ror:verified", False),
-    ("llm:provisional", False),
-    ("", False), (None, False), ("not provenance at all", False),
-])
+@pytest.mark.parametrize(
+    "scalar,expected",
+    [
+        ("input:low", True),
+        ("input:low+llm", True),
+        # Two colons: a naive split puts the domain in the confidence slot.
+        ("web:acme.com:low", True),
+        ("ror:verified", False),
+        ("llm:provisional", False),
+        ("", False),
+        (None, False),
+        ("not provenance at all", False),
+    ],
+)
 def test_provenance_is_low_reads_the_grammar(scalar, expected):
     assert provenance_is_low(scalar) is expected
 
@@ -1402,7 +1600,8 @@ def test_g7_unchanged_comes_from_the_token_in_flag_codes():
     """
     assert FLAG_CODE_ISSUES["low-confidence-unchanged"] == "G7-UNCHANGED-001"
     assert "G7-UNCHANGED-001" in detect_issues(
-        _record(), flag_codes=["low-confidence-unchanged"],
+        _record(),
+        flag_codes=["low-confidence-unchanged"],
     )
 
 
@@ -1419,6 +1618,7 @@ def test_flag_derived_codes_are_not_in_the_reduction_metric():
 # Origin filtering (9h)
 # ---------------------------------------------------------------------------
 
+
 def test_ds_only_codes_are_emitted_by_default_with_a_documented_reason():
     """The API raises DS-origin codes today. That is deliberate — /issues also
     runs standalone over a raw workbook — and the reason is on ``detect_issues``
@@ -1434,8 +1634,8 @@ def test_ds_only_codes_are_suppressed_for_a_datashaper_facing_feed():
     when DATAshaper already runs the DS rules itself."""
     rec = _record(**{"Postal Code": "", "Name 2": "10901 Roosevelt Blvd N"})
     issues = detect_issues(rec, origins=("API", "BOTH"))
-    assert "G2-VAL-002" not in issues          # DS-only — DATAshaper's own rule
-    assert "G1-CROSS-001" in issues            # API-origin — ours to raise
+    assert "G2-VAL-002" not in issues  # DS-only — DATAshaper's own rule
+    assert "G1-CROSS-001" in issues  # API-origin — ours to raise
     assert all(ISSUE_CATALOGUE[c].origin in ("API", "BOTH") for c in issues)
 
 
@@ -1444,12 +1644,19 @@ def test_the_ds_only_live_codes_are_catalogue_v2s_less_the_withdrawn():
     G2-NAME-012 — which became BOTH when its trigger grew an API-side arm
     (``dept_block.classify``) that no native DS rule expresses."""
     ds_only = sorted(
-        code for code, e in ISSUE_CATALOGUE.items()
+        code
+        for code, e in ISSUE_CATALOGUE.items()
         if e.origin == "DS" and e.status == "live" and e.group in QUALITY_GROUPS
     )
     assert ds_only == [
-        "G1-ADDR-001", "G2-VAL-001", "G2-VAL-002", "G2-VAL-004",
-        "G2-VAL-007", "G2-VAL-008", "G4-ADDR-026", "G4-ADDR-027",
+        "G1-ADDR-001",
+        "G2-VAL-001",
+        "G2-VAL-002",
+        "G2-VAL-004",
+        "G2-VAL-007",
+        "G2-VAL-008",
+        "G4-ADDR-026",
+        "G4-ADDR-027",
     ]
 
 
@@ -1458,6 +1665,7 @@ def test_the_ds_only_live_codes_are_catalogue_v2s_less_the_withdrawn():
 # hand-built answer key over the 50-record demo batch. Each test is named
 # after the defect and uses the real value that exposed it.
 # ---------------------------------------------------------------------------
+
 
 def test_required_field_rules_all_have_a_reachable_column_mapping():
     """A G2-VAL-* rule keyed on a field EnrichmentRecord does not declare — or
@@ -1480,15 +1688,19 @@ def test_region_is_reachable_from_the_region_column_header():
     assert "region" in _present_fields(["Customer", "Name 1", "Region"])
     # Present-and-blank on a US record: the gate lets it through and it fires.
     assert "G2-VAL-004" in detect_issues(
-        _record(**{"Region": ""}), {"region", "country_region_key"},
+        _record(**{"Region": ""}),
+        {"region", "country_region_key"},
     )
 
 
-@pytest.mark.parametrize("street", [
-    "SCHELLINGSTR 24",           # 42000004, 42000005, 42000006
-    "KEPLERSTR 7",               # 42000001, 42000002, 42000003
-    "WERNER-VON-SIEMENS-STR 1",  # 40000010
-])
+@pytest.mark.parametrize(
+    "street",
+    [
+        "SCHELLINGSTR 24",  # 42000004, 42000005, 42000006
+        "KEPLERSTR 7",  # 42000001, 42000002, 42000003
+        "WERNER-VON-SIEMENS-STR 1",  # 40000010
+    ],
+)
 def test_g1_addr_001_fires_for_a_german_compound_street_type(street):
     """German street types are a suffix on the street name, not a separate
     token, so the English standalone-token test could not see them and every
@@ -1497,11 +1709,14 @@ def test_g1_addr_001_fires_for_a_german_compound_street_type(street):
     assert "G1-ADDR-001" in detect_issues(rec)
 
 
-@pytest.mark.parametrize("street", [
-    "1000 MANUFACTURING ROW",   # gerund ending in -ring
-    "500 Engineering Plaza",
-    "12 Spring Valley",
-])
+@pytest.mark.parametrize(
+    "street",
+    [
+        "1000 MANUFACTURING ROW",  # gerund ending in -ring
+        "500 Engineering Plaza",
+        "12 Spring Valley",
+    ],
+)
 def test_german_suffix_rule_does_not_fire_on_english_lookalikes(street):
     """``-ring`` collides with every English gerund. German ring-roads put a
     consonant before the suffix and the gerunds put a vowel there, which is
@@ -1523,12 +1738,15 @@ def test_g1_addr_003_ignores_a_street_named_after_a_gate():
     assert "G1-ADDR-003" not in detect_issues(rec)
 
 
-@pytest.mark.parametrize("name1", [
-    "APEX CORP",                # 40000019
-    "TROPICAL PHARMA INC",      # 41000005
-    "LOCKHEED MARTIN CORP.",    # 42000009
-    "Coastal Diagnostics, Inc", # 42000019
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "APEX CORP",  # 40000019
+        "TROPICAL PHARMA INC",  # 41000005
+        "LOCKHEED MARTIN CORP.",  # 42000009
+        "Coastal Diagnostics, Inc",  # 42000019
+    ],
+)
 def test_g5_name_001_does_not_fire_for_an_abbreviated_legal_suffix(name1):
     """RE-PIN. This test used to assert the opposite.
 
@@ -1543,15 +1761,19 @@ def test_g5_name_001_does_not_fire_for_an_abbreviated_legal_suffix(name1):
     # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
     # suffix exemption is pinned on the abbreviation arm it belongs to.
     from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+
     assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
 
 
-@pytest.mark.parametrize("name1", [
-    "BRIGHAM & WOMENS HOSP",    # 40000014
-    "MAYO CLINIC FLA",          # 40000008
-    "Cardinal Research GRP",    # 41000008
-    "UNI STUTTGART",            # 42000001
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "BRIGHAM & WOMENS HOSP",  # 40000014
+        "MAYO CLINIC FLA",  # 40000008
+        "Cardinal Research GRP",  # 41000008
+        "UNI STUTTGART",  # 42000001
+    ],
+)
 def test_g5_name_001_fires_for_a_clipped_organisational_word(name1):
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))
 
@@ -1563,19 +1785,23 @@ def test_g5_name_001_fires_for_a_dotted_acronym():
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": "U.S.A."}))
 
 
-@pytest.mark.parametrize("name1", [
-    "Acme Corporation",     # the expanded form is what the rule asks for
-    "Smith Incorporated",
-    "University of Florida",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Acme Corporation",  # the expanded form is what the rule asks for
+        "Smith Incorporated",
+        "University of Florida",
+    ],
+)
 def test_g5_name_001_does_not_fire_on_an_expanded_name(name1):
     assert "G5-NAME-001" not in detect_issues(_record(**{"Name 1": name1}))
 
 
 def test_st_is_not_a_dotted_acronym():
-    """"St." is two letters, not a dotted acronym. The full stop itself has
+    """ "St." is two letters, not a dotted acronym. The full stop itself has
     raised G5-NAME-001 as punctuation since 2026-12-02."""
     from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+
     assert not _is_non_canonical_name("St. Louis Biosciences", _NONCANON_TOKENS_ORG)
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": "St. Louis Biosciences"}))
 
@@ -1616,45 +1842,57 @@ def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
 # name, so it still raises.
 
 
-@pytest.mark.parametrize("name1", [
-    "Pfizer Inc.",
-    "Celgene Corp",
-    "Veracyte, Inc.",
-    "Dow Chemical Co",             # "Co" is exempt as a suffix; see below
-    "Merck & Co., Inc.",           # two suffixes in the trailing run
-    "ExxonMobil Research & Engineering Co.,",   # trailing punctuation
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Pfizer Inc.",
+        "Celgene Corp",
+        "Veracyte, Inc.",
+        "Dow Chemical Co",  # "Co" is exempt as a suffix; see below
+        "Merck & Co., Inc.",  # two suffixes in the trailing run
+        "ExxonMobil Research & Engineering Co.,",  # trailing punctuation
+    ],
+)
 def test_g5_name_001_does_not_fire_on_a_trailing_legal_suffix(name1):
     # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
     # suffix exemption is pinned on the abbreviation arm it belongs to.
     from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+
     assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
 
 
-@pytest.mark.parametrize("name1", [
-    "Infineum USA L.P.",
-    "CVG Ferrominera Orinoco, C.A.",
-    "E.R. Squibb & Sons, L.L.C.",   # the L.L.C. half only; E.R. still fires
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Infineum USA L.P.",
+        "CVG Ferrominera Orinoco, C.A.",
+        "E.R. Squibb & Sons, L.L.C.",  # the L.L.C. half only; E.R. still fires
+    ],
+)
 def test_g5_name_001_does_not_fire_on_a_trailing_dotted_legal_suffix(name1):
     """The dotted arm carries the same exemption as the token arm — a
     punctuated legal form ("L.L.C.", "C.A.") is a legal form, not an
     acronym in the trade name."""
     from enrichment.issue_detection import (
-        _NONCANON_TOKENS_ORG, _is_non_canonical_name,
+        _NONCANON_TOKENS_ORG,
+        _is_non_canonical_name,
     )
+
     # the suffix alone must not be a mark of a non-official name
     suffix = name1.rsplit(",", 1)[-1].strip() if "," in name1 else name1.split()[-1]
     assert not _is_non_canonical_name(suffix, _NONCANON_TOKENS_ORG)
 
 
-@pytest.mark.parametrize("name1", [
-    "E.R. Squibb & Sons, L.L.C.",              # E.R. — dotted, mid-name
-    "J.M. Smucker Company",                    # J.M. — the suffix is expanded
-    "Harvard T.H. Chan School of Public Healt",  # T.H.
-    "U.C.L.A",                                 # not a legal form at all
-    "U.S.A.",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "E.R. Squibb & Sons, L.L.C.",  # E.R. — dotted, mid-name
+        "J.M. Smucker Company",  # J.M. — the suffix is expanded
+        "Harvard T.H. Chan School of Public Healt",  # T.H.
+        "U.C.L.A",  # not a legal form at all
+        "U.S.A.",
+    ],
+)
 def test_g5_name_001_still_fires_on_a_dotted_acronym_in_the_trade_name(name1):
     """The exemption is positional, not a blanket amnesty for dotted text: a
     dotted acronym that is not a trailing legal suffix is still a mark of a
@@ -1662,23 +1900,29 @@ def test_g5_name_001_still_fires_on_a_dotted_acronym_in_the_trade_name(name1):
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))
 
 
-@pytest.mark.parametrize("name1", [
-    "Univ of Texas",
-    "BRIGHAM & WOMENS HOSP",
-    "MAYO CLINIC FLA",
-    "Cardinal Research GRP",
-    "UNI STUTTGART",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Univ of Texas",
+        "BRIGHAM & WOMENS HOSP",
+        "MAYO CLINIC FLA",
+        "Cardinal Research GRP",
+        "UNI STUTTGART",
+    ],
+)
 def test_g5_name_001_still_fires_on_a_name_abbreviation(name1):
     """Nothing outside the four legal-suffix tokens changed."""
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))
 
 
-@pytest.mark.parametrize("name1", [
-    "Value Plastics Inc dba Nordson Medical",
-    "JAMES ELECTRONICS, LTD DBA JAMECO E",
-    "E&S TECHNOLOGIES, INC. DBA HARRINGT",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Value Plastics Inc dba Nordson Medical",
+        "JAMES ELECTRONICS, LTD DBA JAMECO E",
+        "E&S TECHNOLOGIES, INC. DBA HARRINGT",
+    ],
+)
 def test_g5_name_001_still_fires_on_a_legal_suffix_that_is_not_trailing(name1):
     """All three are DBA constructions. The suffix belongs to the first name
     in the string and the string does not end on it, so it is not the legal
@@ -1687,14 +1931,12 @@ def test_g5_name_001_still_fires_on_a_legal_suffix_that_is_not_trailing(name1):
 
 
 def test_g5_name_001_leaves_a_name_that_is_exempt_by_design_alone():
-    """"Inst" is exempt in Name 1 by a deliberate decision
+    """ "Inst" is exempt in Name 1 by a deliberate decision
     (``_ORG_EXEMPT_TOKENS``) — it heads an organisation in its own right. This
     name therefore raises nothing before the suffix exemption and nothing
     after it, and the fixture exists to pin that the change did not disturb
     it."""
-    assert "G5-NAME-001" not in detect_issues(
-        _record(**{"Name 1": "Dallas County Inst Of"})
-    )
+    assert "G5-NAME-001" not in detect_issues(_record(**{"Name 1": "Dallas County Inst Of"}))
 
 
 def test_g5_name_002_carries_the_same_suffix_exemption():
@@ -1702,6 +1944,7 @@ def test_g5_name_002_carries_the_same_suffix_exemption():
     the same fix; ``HYDRAULICS INC`` is the attribution fixture's name and no
     longer raises on the suffix alone."""
     from enrichment.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+
     assert not _is_non_canonical_name("HYDRAULICS INC", _NONCANON_TOKENS_UNIT)
     # Written properly it raises nothing; in ALL CAPS it has reported as
     # non-standard casing since 2026-12-02.
@@ -1712,11 +1955,10 @@ def test_g5_name_002_carries_the_same_suffix_exemption():
 
 
 def test_g5_name_002_still_fires_on_a_mid_name_suffix_in_a_unit_slot():
-    """"Div" is an accepted unit form and is exempt; "Corp" is a legal suffix
+    """ "Div" is an accepted unit form and is exempt; "Corp" is a legal suffix
     but sits mid-name, so the slot still raises."""
     rec = _record(
-        **{"Name 1": "Acme Corporation",
-           "Name 2": "Div of Panasonic Corp of North America"}
+        **{"Name 1": "Acme Corporation", "Name 2": "Div of Panasonic Corp of North America"}
     )
     assert "G5-NAME-002" in detect_issues(rec)
 
@@ -1728,12 +1970,11 @@ def test_g5_name_002_known_gap_care_of_payload_in_a_name_slot():
     misplacement is G1-CROSS-* territory and is reported there — G5 was never
     the code that made this row visible."""
     from enrichment.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+
     assert not _is_non_canonical_name("C/o Glover Systems, Inc.", _NONCANON_TOKENS_UNIT)
     # Since 2026-12-03 G5 does not judge a care-of line at all: it is contact
     # content, reported by G1-CROSS-003, not a unit name.
-    rec = _record(
-        **{"Name 1": "Acme Corporation", "Name 2": "C/o Glover Systems, Inc."}
-    )
+    rec = _record(**{"Name 1": "Acme Corporation", "Name 2": "C/o Glover Systems, Inc."})
     issues = detect_issues(rec)
     assert "G5-NAME-002" not in issues
     assert "G1-CROSS-003" in issues
@@ -1761,13 +2002,15 @@ S2_POST_ONLY_ENRICHED_NAMES = [
 
 
 @pytest.mark.parametrize(
-    "customer,name1", S2_POST_ONLY_ENRICHED_NAMES,
+    "customer,name1",
+    S2_POST_ONLY_ENRICHED_NAMES,
     ids=[c for c, _ in S2_POST_ONLY_ENRICHED_NAMES],
 )
 def test_g5_name_001_clears_the_s2_post_only_raisers(customer, name1):
     """The legal suffix clears. The registered forms still carry punctuation
     (",", ".", "&", "-"), which has raised G5-NAME-001 since 2026-12-02."""
     from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+
     assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))
 
@@ -1779,11 +2022,13 @@ def test_g2_name_012_fires_when_name_2_is_blank_and_the_department_is_lower():
     steward most needs to see. G1-NAME-004 reports the misplacement; this code
     reports that Name 2, the slot every downstream consumer reads a department
     from, is empty. Both are true of the record."""
-    rec = _record(**{
-        "Name 1": "Yale University",
-        "Name 2": "",
-        "Name 3": "Department of Chemistry",
-    })
+    rec = _record(
+        **{
+            "Name 1": "Yale University",
+            "Name 2": "",
+            "Name 3": "Department of Chemistry",
+        }
+    )
     issues = detect_issues(rec)
     assert "G2-NAME-012" in issues
     assert "G1-NAME-004" in issues
@@ -1798,21 +2043,27 @@ def test_g2_name_012_does_not_fire_on_a_company_named_research():
     assert "G2-NAME-012" not in detect_issues(rec)
 
 
-@pytest.mark.parametrize("name1", [
-    "Research Institute of Molecular Pathology",
-    "Delta Research Center",
-    "Fraunhofer Research Laboratory",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Research Institute of Molecular Pathology",
+        "Delta Research Center",
+        "Fraunhofer Research Laboratory",
+    ],
+)
 def test_g2_name_012_still_fires_for_research_as_part_of_an_institution_phrase(name1):
     """Tightening the signal must not cost the real institutions: "Research"
     qualifies inside the phrases that name one."""
     assert "G2-NAME-012" in detect_issues(_record(**{"Name 1": name1, "Name 2": ""}))
 
 
-@pytest.mark.parametrize("name1", [
-    "Hochschule fuer Technik Stuttgart",   # 42000005
-    "Fachhochschule Koeln",
-])
+@pytest.mark.parametrize(
+    "name1",
+    [
+        "Hochschule fuer Technik Stuttgart",  # 42000005
+        "Fachhochschule Koeln",
+    ],
+)
 def test_g2_name_012_fires_for_a_german_hochschule(name1):
     """The previous bare ``Schule`` alternative matched neither "Hochschule"
     nor its compounds — neither offers a word boundary before it."""
@@ -1840,11 +2091,14 @@ def test_postal_validation_is_silent_for_an_uncovered_country():
     assert "G4-ADDR-026" not in detect_issues(rec)
 
 
-@pytest.mark.parametrize("street", [
-    "500 TECH DR STE 210 MS-4",                              # 40000015
-    "2301 Erwin Rd Mail Stop 100",                           # 40000007
-    "2200 LAKE BLVD STE 300 BLDG 4 WING C RM 412A MS K-12",  # 41000007
-])
+@pytest.mark.parametrize(
+    "street",
+    [
+        "500 TECH DR STE 210 MS-4",  # 40000015
+        "2301 Erwin Rd Mail Stop 100",  # 40000007
+        "2200 LAKE BLVD STE 300 BLDG 4 WING C RM 412A MS K-12",  # 41000007
+    ],
+)
 def test_g1_addr_006_fires_for_a_mail_stop_in_a_street_field(street):
     """The mail-code patterns recognised only the literal words "Mail Code"
     and two shapes with the digits welded to the letters, so every corpus
@@ -1852,11 +2106,14 @@ def test_g1_addr_006_fires_for_a_mail_stop_in_a_street_field(street):
     assert "G1-ADDR-006" in detect_issues(_record(**{"Street 1": street}))
 
 
-@pytest.mark.parametrize("street", [
-    "123 Main St MS",           # bare marker — Mississippi, no value
-    "1 Main St, Jackson, MS 39201",   # state + ZIP, not a mail stop
-    "400 Ms Johnson Way",       # honorific, value is not identifier-like
-])
+@pytest.mark.parametrize(
+    "street",
+    [
+        "123 Main St MS",  # bare marker — Mississippi, no value
+        "1 Main St, Jackson, MS 39201",  # state + ZIP, not a mail stop
+        "400 Ms Johnson Way",  # honorific, value is not identifier-like
+    ],
+)
 def test_g1_addr_006_does_not_fire_on_a_mississippi_or_honorific_ms(street):
     assert "G1-ADDR-006" not in detect_issues(_record(**{"Street 1": street}))
 
@@ -1874,11 +2131,14 @@ def test_g1_addr_006_does_not_fire_on_a_mississippi_or_honorific_ms(street):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("street1", [
-    "Hall St",                      # street-type word, not a building
-    "Main Hall",                    # bare generic prefix
-    "Dept of Chemistry Building",   # department shape
-])
+@pytest.mark.parametrize(
+    "street1",
+    [
+        "Hall St",  # street-type word, not a building
+        "Main Hall",  # bare generic prefix
+        "Dept of Chemistry Building",  # department shape
+    ],
+)
 def test_named_building_guard_rejects_do_not_raise_g1_addr_003(street1):
     assert "G1-ADDR-003" not in detect_issues(_record(**{"Street 1": street1}))
 
@@ -1890,16 +2150,26 @@ def test_named_building_in_street_1_is_detected_but_not_extracted():
 
     from enrichment.address_processing import process_address
 
-    assert "G1-ADDR-003" in detect_issues(
-        _record(**{"Street 1": "Heroy Bldg/Rm 450"})
-    )
+    assert "G1-ADDR-003" in detect_issues(_record(**{"Street 1": "Heroy Bldg/Rm 450"}))
 
-    res = asyncio.run(process_address(
-        record_id="s1", name1="Acme Corp", name2=None, name3=None,
-        street="Heroy Bldg/Rm 450", street_2=None, street_3=None,
-        city="Tampa", state="FL", zip_code="33620", country="US",
-        po_box=None, care_of_enriched=None, llm_client=None,
-    ))
+    res = asyncio.run(
+        process_address(
+            record_id="s1",
+            name1="Acme Corp",
+            name2=None,
+            name3=None,
+            street="Heroy Bldg/Rm 450",
+            street_2=None,
+            street_3=None,
+            city="Tampa",
+            state="FL",
+            zip_code="33620",
+            country="US",
+            po_box=None,
+            care_of_enriched=None,
+            llm_client=None,
+        )
+    )
     assert res.building is None
 
 
@@ -1909,15 +2179,26 @@ def test_g1_addr_004_still_fires_for_a_street_only_po_box():
     address-stage one, so it is asserted here rather than alongside the
     address fixtures. Carrying the dedicated column to the output does not
     touch it."""
-    codes = detect_issues(_record(**{
-        "Street 1": "100 Main St", "Street 2": "PO Box 2000",
-    }))
+    codes = detect_issues(
+        _record(
+            **{
+                "Street 1": "100 Main St",
+                "Street 2": "PO Box 2000",
+            }
+        )
+    )
     assert "G1-ADDR-004" in codes
     assert "G3-ADDR-005" not in codes
 
 
 def test_g3_addr_005_fires_when_both_sources_carry_a_po_box():
-    codes = detect_issues(_record(**{
-        "Street 1": "100 Main St", "Street 2": "PO Box 2000", "PO Box": "750162",
-    }))
+    codes = detect_issues(
+        _record(
+            **{
+                "Street 1": "100 Main St",
+                "Street 2": "PO Box 2000",
+                "PO Box": "750162",
+            }
+        )
+    )
     assert "G3-ADDR-005" in codes

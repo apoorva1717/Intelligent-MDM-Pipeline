@@ -246,10 +246,12 @@ ALL_CODES: tuple[str, ...] = (
 #: `flag_codes`, and the reason names the domain. A consumer that wants these
 #: rows can filter on either — what it cannot do is get them from
 #: `flag_for_review`.
-ADVISORY_CODES: frozenset[str] = frozenset({
-    REGISTRY_LOCATION_MISMATCH,
-    DOMAIN_UNVERIFIED,
-})
+ADVISORY_CODES: frozenset[str] = frozenset(
+    {
+        REGISTRY_LOCATION_MISMATCH,
+        DOMAIN_UNVERIFIED,
+    }
+)
 
 # Emission order — most structural first, so the leading clause of a
 # multi-code reason is the one that most changes what a reviewer does.
@@ -284,18 +286,14 @@ _CODE_ORDER: tuple[str, ...] = (
 # Reason prose. Each states what is uncertain and what the reviewer should do —
 # never which tier ran. Field scope is prefixed at render time.
 _REASONS: dict[str, str] = {
-    NO_MATCH: (
-        "no source could identify this organisation — resolve the name "
-        "manually"
-    ),
+    NO_MATCH: ("no source could identify this organisation — resolve the name manually"),
     LOW_CONFIDENCE_UNCHANGED: (
         "left exactly as supplied — the canonical form could not be "
         "established with enough confidence to rewrite it; confirm the value "
         "is correct"
     ),
     RELOCATED_UNVERIFIED: (
-        "moved here from the address block — confirm it names this record's "
-        "unit or site"
+        "moved here from the address block — confirm it names this record's unit or site"
     ),
     DEPT_VIA_LAB: (
         "parent department was inferred from the lab's own page, not read "
@@ -320,8 +318,7 @@ _REASONS: dict[str, str] = {
         "the field split before the record is used"
     ),
     OPAQUE_CODE: (
-        "holds an internal code rather than an organisation name — supply "
-        "the organisation name"
+        "holds an internal code rather than an organisation name — supply the organisation name"
     ),
     DOMAIN_UNVERIFIED: (
         "the domain shown was found on the web but nothing independently "
@@ -344,8 +341,7 @@ _REASONS: dict[str, str] = {
         "person per record"
     ),
     UNVERIFIED_INFERENCE: (
-        "inferred without external evidence — confirm against an "
-        "authoritative source"
+        "inferred without external evidence — confirm against an authoritative source"
     ),
     ENTITY_SUPERSEDED: (
         "names an organisation that no longer exists as a separate entity — "
@@ -444,7 +440,11 @@ FIELD_LABELS: dict[str, str] = {
 }
 
 _FIELD_ORDER: tuple[str, ...] = (
-    *NAME_SLOTS, "domain", "contact", "email", "address",
+    *NAME_SLOTS,
+    "domain",
+    "contact",
+    "email",
+    "address",
 )
 
 # Transient evidence keys written by the tiers and consumed here. Popped in
@@ -528,7 +528,8 @@ def _nothing_was_enriched(result: dict[str, Any]) -> bool:
     # `low-confidence-unchanged` code from a verified row would let `no-match`
     # take its place, which is a worse claim than the one just withdrawn.
     if result.get("unchanged_name1_state") in (
-        UNCHANGED_CONFIRMED, UNCHANGED_VERIFIED,
+        UNCHANGED_CONFIRMED,
+        UNCHANGED_VERIFIED,
     ):
         return False
     if (
@@ -543,10 +544,7 @@ def _nothing_was_enriched(result: dict[str, Any]) -> bool:
         or result.get("operating_name")
     ):
         return False
-    return not any(
-        result.get(f"{f}_changed")
-        for f in (*NAME_SLOTS, "contact", "email")
-    )
+    return not any(result.get(f"{f}_changed") for f in (*NAME_SLOTS, "contact", "email"))
 
 
 #: Name slots inside Fix 10's Phase 1 provenance scope. For these the
@@ -554,13 +552,13 @@ def _nothing_was_enriched(result: dict[str, Any]) -> bool:
 #: record's provenance log; for the slots below them there is no log yet, so
 #: the tier's own `_ev_tier3_wrote` marker still answers it.
 _PROVENANCE_SCOPED_SLOTS: frozenset[str] = frozenset(
-    PROV_FIELD_LABELS[f] for f in SCOPED_FIELDS
-    if PROV_FIELD_LABELS[f] in NAME_SLOTS
+    PROV_FIELD_LABELS[f] for f in SCOPED_FIELDS if PROV_FIELD_LABELS[f] in NAME_SLOTS
 )
 
 
 def _evidence_free_fields(
-    result: dict[str, Any], evidence: dict[str, Any],
+    result: dict[str, Any],
+    evidence: dict[str, Any],
 ) -> set[str]:
     """Fields whose value rests on nothing but a model's training data.
 
@@ -632,10 +630,7 @@ def name2_needs_no_verification(result: Any) -> bool:
             return mapping.get(field)
         return getattr(result, field, None)
 
-    value = (
-        str(_read("name2_enriched") or "").strip()
-        or str(_read("name2_original") or "").strip()
-    )
+    value = str(_read("name2_enriched") or "").strip() or str(_read("name2_original") or "").strip()
     if not value:
         return False
     # `has_no_canonical_form` is shared with the two stages that DECLINE to
@@ -719,9 +714,13 @@ def low_confidence_core_fields(result: Any) -> list[str]:
 
 
 #: The origins that mean preprocessing MOVED content into a slot.
-_RELOCATED_SLOT_ORIGINS: frozenset[str] = frozenset({
-    "preprocess:street", "preprocess:split", "preprocess:moved",
-})
+_RELOCATED_SLOT_ORIGINS: frozenset[str] = frozenset(
+    {
+        "preprocess:street",
+        "preprocess:split",
+        "preprocess:moved",
+    }
+)
 
 
 def relocated_unverified_fields(result: Any) -> list[str]:
@@ -746,7 +745,8 @@ def relocated_unverified_fields(result: Any) -> list[str]:
     exclusion the derived low makes, for the same reason.
     """
     origins = (
-        result.get("_slot_origin") if hasattr(result, "get")
+        result.get("_slot_origin")
+        if hasattr(result, "get")
         else getattr(result, "_slot_origin", None)
     ) or {}
     if not origins:
@@ -848,16 +848,14 @@ def render(
     # it from the map instead of from the list would let a withdrawal empty
     # `flag_low_confidence` and leave the clause standing.
     raised = {
-        c: _sorted_fields(set(f or ()))
-        for c, f in scopes.items() if c != LOW_CONFIDENCE_UNCHANGED
+        c: _sorted_fields(set(f or ())) for c, f in scopes.items() if c != LOW_CONFIDENCE_UNCHANGED
     }
     kept = {
-        c: str(v) for c, v in (details or {}).items()
+        c: str(v)
+        for c, v in (details or {}).items()
         if c in raised and c in _DETAILED_REASONS and v
     }
-    kept_notes = {
-        c: str(v) for c, v in (notes or {}).items() if c in raised and v
-    }
+    kept_notes = {c: str(v) for c, v in (notes or {}).items() if c in raised and v}
     low = _sorted_fields(set(low_confidence or ()))
 
     ordered: list[str] = []
@@ -882,9 +880,7 @@ def render(
         scoped[code] = fields
         flagged.update(fields)
         prose = (
-            _DETAILED_REASONS[code].format(detail=kept[code])
-            if code in kept
-            else _REASONS[code]
+            _DETAILED_REASONS[code].format(detail=kept[code]) if code in kept else _REASONS[code]
         )
         if code in kept_notes:
             prose = f"{prose} — {kept_notes[code]}"
@@ -903,9 +899,7 @@ def render(
         # because it is the statement that has to stay true: a core field at
         # `low` queues the row. If the code's emission ever changes again,
         # this clause is what stops the queue changing with it.
-        "flag_for_review": (
-            bool(set(ordered) - ADVISORY_CODES) or bool(low)
-        ),
+        "flag_for_review": (bool(set(ordered) - ADVISORY_CODES) or bool(low)),
         "flag_reason": "; ".join(reasons) if reasons else None,
         "flag_scopes": scoped,
         "flag_details": kept,
@@ -937,7 +931,8 @@ def raise_after(result: Any, code: str, fields: Iterable[str]) -> bool:
     # sides of that boundary, so it reads and writes through whichever the
     # object actually offers.
     read = (
-        result.get if callable(getattr(result, "get", None))
+        result.get
+        if callable(getattr(result, "get", None))
         else (lambda key, default=None: getattr(result, key, default))
     )
     scopes: dict[str, Iterable[str]] = {
@@ -961,13 +956,15 @@ def raise_after(result: Any, code: str, fields: Iterable[str]) -> bool:
     else:
         for key, value in rendered.items():
             setattr(result, key, value)
-    logger.info({
-        "record_id": read("record_id", None),
-        "step": "flag_raised_late",
-        "code": code,
-        "fields": _sorted_fields(wanted),
-        "flag_codes": rendered["flag_codes"],
-    })
+    logger.info(
+        {
+            "record_id": read("record_id", None),
+            "step": "flag_raised_late",
+            "code": code,
+            "fields": _sorted_fields(wanted),
+            "flag_codes": rendered["flag_codes"],
+        }
+    )
     return True
 
 
@@ -1010,12 +1007,12 @@ def resettle_slots(
     Returns whether anything changed.
     """
     read = (
-        result.get if callable(getattr(result, "get", None))
+        result.get
+        if callable(getattr(result, "get", None))
         else (lambda key, default=None: getattr(result, key, default))
     )
     before_scopes = {
-        code: sorted(fields or ())
-        for code, fields in (read("flag_scopes", None) or {}).items()
+        code: sorted(fields or ()) for code, fields in (read("flag_scopes", None) or {}).items()
     }
     before_low = sorted(read("flag_low_confidence", None) or ())
     notes = dict(read("flag_notes", None) or {})
@@ -1051,7 +1048,8 @@ def resettle_slots(
     # can be scoped to two slots with only one of them cut.
     for head, tail in (truncated or {}).items():
         carrier = next(
-            (c for c in _CODE_ORDER if head in scopes.get(c, ())), None,
+            (c for c in _CODE_ORDER if head in scopes.get(c, ())),
+            None,
         )
         if carrier is None:
             continue
@@ -1070,24 +1068,28 @@ def resettle_slots(
         return False
 
     rendered = render(
-        scopes, dict(read("flag_details", None) or {}), notes, low,
+        scopes,
+        dict(read("flag_details", None) or {}),
+        notes,
+        low,
     )
     if callable(getattr(result, "update", None)):
         result.update(rendered)
     else:
         for key, value in rendered.items():
             setattr(result, key, value)
-    logger.info({
-        "record_id": read("record_id", None),
-        "step": "flags_resettled_after_repack",
-        "moved": moved,
-        "silenced": _sorted_fields(silenced),
-        "truncated": {
-            head: _sorted_fields(set(tail))
-            for head, tail in (truncated or {}).items()
-        },
-        "flag_codes": rendered["flag_codes"],
-    })
+    logger.info(
+        {
+            "record_id": read("record_id", None),
+            "step": "flags_resettled_after_repack",
+            "moved": moved,
+            "silenced": _sorted_fields(silenced),
+            "truncated": {
+                head: _sorted_fields(set(tail)) for head, tail in (truncated or {}).items()
+            },
+            "flag_codes": rendered["flag_codes"],
+        }
+    )
     return True
 
 
@@ -1166,13 +1168,15 @@ def retract(result: Any, codes: Iterable[str], field: str) -> tuple[str, ...]:
     notes = dict(getattr(result, "flag_notes", None) or {})
     for key, value in render(scopes, details, notes, low_now).items():
         setattr(result, key, value)
-    logger.info({
-        "record_id": getattr(result, "record_id", None),
-        "step": "flags_retracted",
-        "field": field,
-        "retracted": withdrawn,
-        "flag_codes": getattr(result, "flag_codes", None),
-    })
+    logger.info(
+        {
+            "record_id": getattr(result, "record_id", None),
+            "step": "flags_retracted",
+            "field": field,
+            "retracted": withdrawn,
+            "flag_codes": getattr(result, "flag_codes", None),
+        }
+    )
     return tuple(withdrawn)
 
 
@@ -1395,9 +1399,7 @@ def compute_flags(result: dict[str, Any]) -> None:
         # ordinary evidence-free inference keeps the prose it already had.
         was = (evidence.get("_ev_name_was") or {}).get(field)
         verdicts = evidence.get("_ev_name_verdict") or {}
-        if was and verdicts.get(field) == "undecidable" and (
-            UNVERIFIED_INFERENCE not in details
-        ):
+        if was and verdicts.get(field) == "undecidable" and (UNVERIFIED_INFERENCE not in details):
             details[UNVERIFIED_INFERENCE] = f"was '{was}'"
         raise_flag(UNVERIFIED_INFERENCE, field)
 
@@ -1533,7 +1535,8 @@ def compute_flags(result: dict[str, Any]) -> None:
 
     low_confidence = _sorted_fields(
         {
-            f for f in (set(low_confidence_core_fields(result)) | marker_low)
+            f
+            for f in (set(low_confidence_core_fields(result)) | marker_low)
             if _still_as_supplied(f) and f not in opaque_fields
         },
     )
@@ -1543,16 +1546,20 @@ def compute_flags(result: dict[str, Any]) -> None:
     result.update(
         render(
             {c: scopes.get(c, set()) for c in codes},
-            details, notes, low_confidence,
+            details,
+            notes,
+            low_confidence,
         ),
     )
     ordered = result["flag_codes"]
 
     if ordered or low_confidence:
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "flags_computed",
-            "flag_codes": ordered,
-            "flagged_fields": result["flagged_fields"],
-            "low_confidence_fields": low_confidence,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "flags_computed",
+                "flag_codes": ordered,
+                "flagged_fields": result["flagged_fields"],
+                "low_confidence_fields": low_confidence,
+            }
+        )

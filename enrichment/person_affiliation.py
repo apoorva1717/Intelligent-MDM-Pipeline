@@ -35,17 +35,39 @@ logger = logging.getLogger(__name__)
 
 # Free/consumer email domains carry no organisation signal — do not query on them.
 _FREEMAIL = {
-    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "hotmail.com",
-    "hotmail.co.uk", "outlook.com", "live.com", "msn.com", "aol.com",
-    "icloud.com", "me.com", "mac.com", "protonmail.com", "proton.me",
-    "gmx.com", "gmx.de", "gmx.net", "web.de", "t-online.de", "qq.com",
-    "163.com", "126.com", "yandex.com", "mail.com", "zoho.com",
+    "gmail.com",
+    "googlemail.com",
+    "yahoo.com",
+    "yahoo.co.uk",
+    "hotmail.com",
+    "hotmail.co.uk",
+    "outlook.com",
+    "live.com",
+    "msn.com",
+    "aol.com",
+    "icloud.com",
+    "me.com",
+    "mac.com",
+    "protonmail.com",
+    "proton.me",
+    "gmx.com",
+    "gmx.de",
+    "gmx.net",
+    "web.de",
+    "t-online.de",
+    "qq.com",
+    "163.com",
+    "126.com",
+    "yandex.com",
+    "mail.com",
+    "zoho.com",
 }
 
 
 @dataclass
 class PersonAffiliation:
     """A proposed affiliation. institution is None when nothing could be found."""
+
     institution: str | None = None
     department: str | None = None
     confidence: str = "low"  # "high" | "medium" | "low"
@@ -150,8 +172,7 @@ async def run_person_affiliation(
     # and could get two different answers; now they build one prompt.
     results = sorted(results[:5], key=lambda r: ((r.url or ""), (r.title or "")))
     blob = "\n\n".join(
-        f"[{i + 1}] {r.title}\nURL: {r.url}\n{r.snippet}"
-        for i, r in enumerate(results)
+        f"[{i + 1}] {r.title}\nURL: {r.url}\n{r.snippet}" for i, r in enumerate(results)
     )
     user_prompt = PERSON_AFFILIATION_USER_PROMPT_TEMPLATE.format(
         contact=contact,
@@ -161,7 +182,8 @@ async def run_person_affiliation(
 
     try:
         data = await llm_client.extract_json(
-            PERSON_AFFILIATION_SYSTEM_PROMPT, user_prompt,
+            PERSON_AFFILIATION_SYSTEM_PROMPT,
+            user_prompt,
         )
     except Exception:
         logger.exception("person_affiliation: LLM extraction failed for %r", contact)
@@ -169,7 +191,7 @@ async def run_person_affiliation(
 
     institution = _clean(data.get("institution"))
     department = _clean(data.get("department"))
-    confidence = (data.get("confidence") or "low")
+    confidence = data.get("confidence") or "low"
     confidence = confidence.strip().lower() if isinstance(confidence, str) else "low"
     if confidence not in {"high", "medium", "low"}:
         confidence = "low"
@@ -177,14 +199,16 @@ async def run_person_affiliation(
     if not institution:
         return PersonAffiliation(confidence=confidence)
 
-    logger.info({
-        "step": "person_affiliation",
-        "contact": contact,
-        "query": used_query,
-        "institution": institution,
-        "department": department,
-        "confidence": confidence,
-    })
+    logger.info(
+        {
+            "step": "person_affiliation",
+            "contact": contact,
+            "query": used_query,
+            "institution": institution,
+            "department": department,
+            "confidence": confidence,
+        }
+    )
     return PersonAffiliation(
         institution=institution,
         department=department,

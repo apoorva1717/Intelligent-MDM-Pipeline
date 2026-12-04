@@ -72,6 +72,7 @@ from tests.mocks.serp_mock import MockSearchClient
 # Harness
 # ---------------------------------------------------------------------------
 
+
 def _record(**kw) -> EnrichedRecord:
     return _init_result(EnrichmentRecord(record_id="P1", country="US", **kw))
 
@@ -79,8 +80,10 @@ def _record(**kw) -> EnrichedRecord:
 def _orch(**over) -> Orchestrator:
     st = Settings()
     clients = {
-        "ror": MockRORClient(st), "lei": MockLEIClient(st),
-        "search": MockSearchClient(), "page_fetcher": MockPageFetcher(),
+        "ror": MockRORClient(st),
+        "lei": MockLEIClient(st),
+        "search": MockSearchClient(),
+        "page_fetcher": MockPageFetcher(),
         "llm": MockOpenAIClient(),
     }
     clients.update(over)
@@ -90,6 +93,7 @@ def _orch(**over) -> Orchestrator:
 # ---------------------------------------------------------------------------
 # Step 1 — unattributed writes are impossible
 # ---------------------------------------------------------------------------
+
 
 class TestTheWriteIsLocked:
     """This class is what makes the principle a property of the code rather
@@ -139,7 +143,8 @@ class TestTheWriteIsLocked:
         with pytest.raises(UnattributedWriteError):
             result.ror_id = "https://ror.org/fake"
         result.write(
-            "ror_id", "https://ror.org/fake",
+            "ror_id",
+            "https://ror.org/fake",
             registry_evidence("ror", "https://ror.org/fake"),
         )
         assert result.ror_id == "https://ror.org/fake"
@@ -150,27 +155,30 @@ class TestTheWriteIsLocked:
 # Step 2 — the three situations the model must represent
 # ---------------------------------------------------------------------------
 
+
 class TestTheEventModel:
     def test_different_fields_from_different_producers(self):
         """Independent attributions, not a conflict. Record-level `source`
         collapses these into one label; the log does not."""
         record = _record(name1="MIT")
         record.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
         record.write(
-            "name2_enriched", "Department of Chemical Engineering",
+            "name2_enriched",
+            "Department of Chemical Engineering",
             llm_evidence(
-                ("serp", "fetch", "llm_tier2b"), tier=2,
+                ("serp", "fetch", "llm_tier2b"),
+                tier=2,
                 prompt_version="tier2b_dept/v1:abc",
-                deployment="test-deployment", self_reported="medium",
+                deployment="test-deployment",
+                self_reported="medium",
                 source_url="https://cheme.mit.edu",
             ),
         )
-        producers = {
-            e.field: e.producer_chain[-1] for e in record.provenance.events
-        }
+        producers = {e.field: e.producer_chain[-1] for e in record.provenance.events}
         assert producers == {"name1": "ror", "name2": "llm_tier2b"}
 
     def test_a_tier2b_write_is_one_event_with_a_three_element_chain(self):
@@ -178,11 +186,14 @@ class TestTheEventModel:
         by several tools in sequence — the search, the fetch, the model."""
         record = _record(name1="MIT")
         record.write(
-            "name2_enriched", "Department of Chemical Engineering",
+            "name2_enriched",
+            "Department of Chemical Engineering",
             llm_evidence(
-                ("serp", "fetch", "llm_tier2b"), tier=2,
+                ("serp", "fetch", "llm_tier2b"),
+                tier=2,
                 prompt_version="tier2b_dept/v1:abc",
-                deployment="test-deployment", self_reported="medium",
+                deployment="test-deployment",
+                self_reported="medium",
                 source_url="https://cheme.mit.edu",
             ),
         )
@@ -196,7 +207,8 @@ class TestTheEventModel:
         record = _record(name1="MIT")
         record.write("name1_enriched", "Mass. Inst. of Tech", tier3_evidence())
         record.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
         events = record.provenance.events_for("name1_enriched")
@@ -221,10 +233,14 @@ class TestTheEventModel:
         them, and deployments are not permanent."""
         record = _record(name1="Acme")
         record.write(
-            "name1_enriched", "Acme Laboratories Incorporated",
+            "name1_enriched",
+            "Acme Laboratories Incorporated",
             llm_evidence(
-                ("llm_tier3",), tier=3, prompt_version=TIER3_PROMPT_VERSION,
-                deployment="gpt-5.4-deployment", temperature=0.0,
+                ("llm_tier3",),
+                tier=3,
+                prompt_version=TIER3_PROMPT_VERSION,
+                deployment="gpt-5.4-deployment",
+                temperature=0.0,
                 self_reported="medium",
             ),
         )
@@ -240,9 +256,12 @@ class TestTheEventModel:
 
         record = _record(name1="Acme")
         record.write(
-            "name1_enriched", "Acme Inc",
+            "name1_enriched",
+            "Acme Inc",
             llm_evidence(
-                ("llm_tier2a",), tier=2, prompt_version=TIER2A_PROMPT_VERSION,
+                ("llm_tier2a",),
+                tier=2,
+                prompt_version=TIER2A_PROMPT_VERSION,
                 deployment="d",
             ),
         )
@@ -263,6 +282,7 @@ class TestTheEventModel:
 # ---------------------------------------------------------------------------
 # Step 3 — confidence is not one scale
 # ---------------------------------------------------------------------------
+
 
 class TestConfidenceScales:
     def test_values_from_different_scales_are_not_comparable(self):
@@ -292,15 +312,13 @@ class TestConfidenceScales:
     def test_the_same_number_bands_differently_on_different_scales(self):
         """The proof that the scale is load-bearing: 0.9 is a strong ROR
         rescore and a strong self-report, and those are not the same claim."""
-        assert (
-            confidence_band("ror_local", 0.9)
-            != confidence_band("llm_self_reported", 0.9)
-        )
+        assert confidence_band("ror_local", 0.9) != confidence_band("llm_self_reported", 0.9)
 
 
 # ---------------------------------------------------------------------------
 # Step 4 — guard-rejected candidates
 # ---------------------------------------------------------------------------
+
 
 class TestGuardRejections:
     def test_a_domain_the_ownership_guard_refused_is_logged(self):
@@ -339,6 +357,7 @@ class TestGuardRejections:
 # ---------------------------------------------------------------------------
 # Step 5 — the admissibility gate
 # ---------------------------------------------------------------------------
+
 
 class TestAdmissibility:
     def test_a_field_with_no_event_is_reverted_to_input_and_flagged(self):
@@ -396,12 +415,18 @@ class TestAdmissibility:
         """The end-to-end form of the acceptance criterion."""
         orch = _orch()
         records = [
-            EnrichmentRecord(record_id="A", name1="MIT", name2="Chemistry Dept",
-                             city="Cambridge", state="MA", country="US"),
-            EnrichmentRecord(record_id="B", name1="Univ of Florida",
-                             city="Gainesville", state="FL", country="US"),
-            EnrichmentRecord(record_id="C", name1="Nonexistent Widgets Ltd",
-                             country="US"),
+            EnrichmentRecord(
+                record_id="A",
+                name1="MIT",
+                name2="Chemistry Dept",
+                city="Cambridge",
+                state="MA",
+                country="US",
+            ),
+            EnrichmentRecord(
+                record_id="B", name1="Univ of Florida", city="Gainesville", state="FL", country="US"
+            ),
+            EnrichmentRecord(record_id="C", name1="Nonexistent Widgets Ltd", country="US"),
         ]
         resp = await orch.enrich_batch(records, EnrichmentOptions())
         for result in resp.results:
@@ -419,11 +444,13 @@ class TestAdmissibility:
 # Step 6 — the two projections
 # ---------------------------------------------------------------------------
 
+
 class TestDerivedScalars:
     def test_the_scalar_format(self):
         record = _record(name1="MIT")
         record.write(
-            "ror_id", "https://ror.org/042nb2s44",
+            "ror_id",
+            "https://ror.org/042nb2s44",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
         assert derived_scalar(record.provenance, "ror_id") == "ror:verified"
@@ -434,7 +461,8 @@ class TestDerivedScalars:
         record = _record(name1="MIT")
         record.write("name1_enriched", "Mass. Inst. of Tech", tier3_evidence())
         record.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
         out = finalise(record, time.monotonic())
@@ -447,29 +475,29 @@ class TestDerivedScalars:
     def test_the_scalar_follows_the_LAST_producer(self):
         record = _record(name1="MIT")
         record.write("name1_enriched", "Mass. Inst. of Tech", tier3_evidence())
-        assert derived_scalar(
-            record.provenance, "name1_enriched") == "llm:provisional"
+        assert derived_scalar(record.provenance, "name1_enriched") == "llm:provisional"
         record.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
-        assert derived_scalar(
-            record.provenance, "name1_enriched") == "ror:verified"
+        assert derived_scalar(record.provenance, "name1_enriched") == "ror:verified"
 
     def test_a_transform_never_becomes_the_attribution(self):
         """Output casing did not decide the name; ROR did."""
         record = _record(name1="MIT")
         record.write(
-            "name1_enriched", "massachusetts institute of technology",
+            "name1_enriched",
+            "massachusetts institute of technology",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
         record.transform(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             rule_id="rule7:output-casing",
         )
         assert len(record.provenance.events_for("name1_enriched")) == 2
-        assert derived_scalar(
-            record.provenance, "name1_enriched") == "ror:verified"
+        assert derived_scalar(record.provenance, "name1_enriched") == "ror:verified"
 
     def test_a_null_field_carries_a_null_scalar(self):
         record = _record(name1="Acme")
@@ -493,6 +521,7 @@ class TestDerivedScalars:
 # Step 7 — interactions with the earlier fixes
 # ---------------------------------------------------------------------------
 
+
 class TestEarlierFixes:
     @pytest.mark.asyncio
     async def test_fix2_retry_shows_two_name1_events_llm_then_registry(self):
@@ -506,7 +535,8 @@ class TestEarlierFixes:
         result["_tier1_query_name"] = "MASSACHUSETTS INSITUTE OF TECHNOLOGY"
         result["_tier1_country_code"] = "US"
         result.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             tier3_evidence(),
         )
         await orch._retry_tier1_after_canonicalisation(record, result)
@@ -522,18 +552,27 @@ class TestEarlierFixes:
         """An inherited ROR ID must not be indistinguishable from a
         first-hand one."""
         donor = EnrichmentResult(
-            record_id="DONOR", name1_enriched="Coastal Diagnostics, Inc.",
-            postal_code="12345", city="Springfield", country_region_key="US",
-            street_cleaned="1 Main St", record_type="company",
+            record_id="DONOR",
+            name1_enriched="Coastal Diagnostics, Inc.",
+            postal_code="12345",
+            city="Springfield",
+            country_region_key="US",
+            street_cleaned="1 Main St",
+            record_type="company",
         )
         donor.write(
-            "ror_id", "https://ror.org/coastal",
+            "ror_id",
+            "https://ror.org/coastal",
             registry_evidence("ror", "https://ror.org/coastal"),
         )
         receiver = EnrichmentResult(
-            record_id="RECEIVER", name1_enriched="Coastal Diagnostics, Inc.",
-            postal_code="12345", city="Springfield", country_region_key="US",
-            street_cleaned="1 Main St", record_type="company",
+            record_id="RECEIVER",
+            name1_enriched="Coastal Diagnostics, Inc.",
+            postal_code="12345",
+            city="Springfield",
+            country_region_key="US",
+            street_cleaned="1 Main St",
+            record_type="company",
         )
         apply_batch_consensus([donor, receiver])
 
@@ -554,15 +593,19 @@ class TestEarlierFixes:
         itself would be exactly the indistinguishability the rule forbids."""
         rows = [
             EnrichmentResult(
-                record_id=rid, name1_enriched="Coastal Diagnostics, Inc.",
-                postal_code="12345", city="Springfield",
-                country_region_key="US", street_cleaned="1 Main St",
+                record_id=rid,
+                name1_enriched="Coastal Diagnostics, Inc.",
+                postal_code="12345",
+                city="Springfield",
+                country_region_key="US",
+                street_cleaned="1 Main St",
                 record_type="company",
             )
             for rid in ("X", "Y", "Z")
         ]
         rows[0].write(
-            "lei_id", "LEI0000000000000001",
+            "lei_id",
+            "LEI0000000000000001",
             registry_evidence("gleif", "LEI0000000000000001"),
         )
         apply_batch_consensus(rows)
@@ -577,8 +620,7 @@ class TestEarlierFixes:
         field last, which is what the log records — and a field a registry
         overwrote is no longer the LLM's claim."""
         weak = _record(name1="Cardinal Rsch GRP")
-        seed(weak, tier3_evidence(),
-             name1_enriched="Cardinal Research Group Incorporated")
+        seed(weak, tier3_evidence(), name1_enriched="Cardinal Research Group Incorporated")
         weak["tier_used"] = 3
         weak["source"] = "LLM"
         weak["confidence"] = "high"
@@ -587,10 +629,10 @@ class TestEarlierFixes:
         assert out_weak["flagged_fields"] == ["name1"]
 
         rescued = _record(name1="Cardinal Rsch GRP")
-        seed(rescued, tier3_evidence(),
-             name1_enriched="Cardinal Research Group Incorporated")
+        seed(rescued, tier3_evidence(), name1_enriched="Cardinal Research Group Incorporated")
         rescued.write(
-            "name1_enriched", "Cardinal Research Group Inc",
+            "name1_enriched",
+            "Cardinal Research Group Inc",
             registry_evidence("gleif", "LEI000000000000000X"),
         )
         rescued["tier_used"] = 3
@@ -604,6 +646,7 @@ class TestEarlierFixes:
 # The API stays stateless
 # ---------------------------------------------------------------------------
 
+
 class TestStateless:
     @pytest.mark.asyncio
     async def test_the_log_ships_in_the_response_and_is_not_persisted(self):
@@ -611,8 +654,11 @@ class TestStateless:
         not a database. ADF decides what to store."""
         orch = _orch()
         resp = await orch.enrich_batch(
-            [EnrichmentRecord(record_id="A", name1="MIT", city="Cambridge",
-                              state="MA", country="US")],
+            [
+                EnrichmentRecord(
+                    record_id="A", name1="MIT", city="Cambridge", state="MA", country="US"
+                )
+            ],
             EnrichmentOptions(),
         )
         body = resp.results[0].model_dump(by_alias=True)
@@ -631,8 +677,7 @@ class TestStateless:
             [EnrichmentRecord(record_id="A", name1="MIT", country="US")],
             EnrichmentOptions(),
         )
-        assert len(first.results[0].provenance) == len(
-            second.results[0].provenance)
+        assert len(first.results[0].provenance) == len(second.results[0].provenance)
 
     def test_fix6_names_a_first_hand_donor_not_one_that_also_inherited(self):
         """Donors are resolved against the group's state BEFORE the pass. A
@@ -641,14 +686,19 @@ class TestStateless:
         actually resolved the organisation."""
         rows = [
             EnrichmentResult(
-                record_id=rid, name1_enriched="Harbor Clinic, Inc.",
-                postal_code="99999", city="Harbor", country_region_key="US",
-                street_cleaned="7 Dock Rd", record_type="company",
+                record_id=rid,
+                name1_enriched="Harbor Clinic, Inc.",
+                postal_code="99999",
+                city="Harbor",
+                country_region_key="US",
+                street_cleaned="7 Dock Rd",
+                record_type="company",
             )
             for rid in ("FIRST", "SECOND", "THIRD", "FOURTH")
         ]
         rows[3].write(
-            "ror_id", "https://ror.org/harbor",
+            "ror_id",
+            "https://ror.org/harbor",
             registry_evidence("ror", "https://ror.org/harbor"),
         )
         apply_batch_consensus(rows)
@@ -671,23 +721,24 @@ class TestOriginalValue:
 
     def test_it_returns_the_value_the_record_arrived_with(self):
         record = _record(name1="COASTAL DIAGNOSTICS")
-        record.write("name1_enriched", "COASTAL DIAGNOSTICS",
-                     deterministic_evidence("input-passthrough",
-                                            producer="input"))
-        record.write("name1_enriched", "Coastal Diagnostics, Inc.",
-                     tier3_evidence())
-        assert record.provenance.original_value("name1_enriched") == \
-            "COASTAL DIAGNOSTICS"
+        record.write(
+            "name1_enriched",
+            "COASTAL DIAGNOSTICS",
+            deterministic_evidence("input-passthrough", producer="input"),
+        )
+        record.write("name1_enriched", "Coastal Diagnostics, Inc.", tier3_evidence())
+        assert record.provenance.original_value("name1_enriched") == "COASTAL DIAGNOSTICS"
 
     def test_later_writes_never_move_it(self):
         record = _record(name1="Uni Stuttgart")
-        record.write("name1_enriched", "Uni Stuttgart",
-                     deterministic_evidence("input-passthrough",
-                                            producer="input"))
+        record.write(
+            "name1_enriched",
+            "Uni Stuttgart",
+            deterministic_evidence("input-passthrough", producer="input"),
+        )
         for value in ("Universitat Stuttgart", "University of Stuttgart"):
             record.write("name1_enriched", value, tier3_evidence())
-        assert record.provenance.original_value("name1_enriched") == \
-            "Uni Stuttgart"
+        assert record.provenance.original_value("name1_enriched") == "Uni Stuttgart"
 
     def test_a_field_with_no_events_has_no_original(self):
         record = _record(name1="MIT")
@@ -703,12 +754,13 @@ class TestOriginalValue:
         """Batch consensus rebuilds the log from the serialised events rather
         than holding the record, so the answer has to survive that."""
         record = _record(name1="Coastal Diagnostics, Inc")
-        record.write("name1_enriched", "Coastal Diagnostics, Inc",
-                     deterministic_evidence("input-passthrough",
-                                            producer="input"))
+        record.write(
+            "name1_enriched",
+            "Coastal Diagnostics, Inc",
+            deterministic_evidence("input-passthrough", producer="input"),
+        )
         rebuilt = log_from_dicts(record.provenance.as_dicts(), [], {})
-        assert rebuilt.original_value("name1_enriched") == \
-            "Coastal Diagnostics, Inc"
+        assert rebuilt.original_value("name1_enriched") == "Coastal Diagnostics, Inc"
 
 
 class TestAnInheritedValueCarriesTheDonorsDoubt:
@@ -741,9 +793,14 @@ class TestAnInheritedValueCarriesTheDonorsDoubt:
         """
         return [
             EnrichmentResult(
-                record_id=rid, name1_enriched=name, name1_supplied="CALM/UCSD",
-                postal_code="92121", city="San Diego", country_region_key="US",
-                street_cleaned="10300 Campus Point Dr", record_type="company",
+                record_id=rid,
+                name1_enriched=name,
+                name1_supplied="CALM/UCSD",
+                postal_code="92121",
+                city="San Diego",
+                country_region_key="US",
+                street_cleaned="10300 Campus Point Dr",
+                record_type="company",
             )
             for rid, name in zip(("DONOR", "HEIR"), names)
         ]
@@ -752,18 +809,23 @@ class TestAnInheritedValueCarriesTheDonorsDoubt:
         rows = self._pair()
         for row in rows:
             row.write(
-                "name1_enriched", row.name1_enriched,
+                "name1_enriched",
+                row.name1_enriched,
                 deterministic_evidence("passthrough"),
             )
         donor_before = derived_scalar(
-            log_from_dicts(rows[0].provenance), "name1_enriched", rows[0],
+            log_from_dicts(rows[0].provenance),
+            "name1_enriched",
+            rows[0],
         )
         assert donor_before == "input:low"
 
         apply_batch_consensus(rows)
 
         heir = derived_scalar(
-            log_from_dicts(rows[1].provenance), "name1_enriched", rows[1],
+            log_from_dicts(rows[1].provenance),
+            "name1_enriched",
+            rows[1],
         )
         assert heir == donor_before == "input:low"
 
@@ -774,7 +836,8 @@ class TestAnInheritedValueCarriesTheDonorsDoubt:
         rows = self._pair()
         for row in rows:
             row.write(
-                "name1_enriched", row.name1_enriched,
+                "name1_enriched",
+                row.name1_enriched,
                 deterministic_evidence("passthrough"),
             )
         assert _donor_scale(rows[0], "name1_enriched") == "deterministic"
@@ -795,12 +858,15 @@ class TestAnInheritedValueCarriesTheDonorsDoubt:
         # the same name — the name-form election is not what is under test.
         rows = self._pair(names=("CALM/UCSD", "CALM/UCSD"))
         rows[0].write(
-            "ror_id", "https://ror.org/calm",
+            "ror_id",
+            "https://ror.org/calm",
             registry_evidence("ror", "https://ror.org/calm"),
         )
         apply_batch_consensus(rows)
 
         heir = derived_scalar(
-            log_from_dicts(rows[1].provenance), "ror_id", rows[1],
+            log_from_dicts(rows[1].provenance),
+            "ror_id",
+            rows[1],
         )
         assert heir == "ror:provisional"

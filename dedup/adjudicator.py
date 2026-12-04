@@ -56,6 +56,7 @@ class _CandidateConfig:
 # Internal working types
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Entity:
     """A specific (institution, department) — the unit duplicates map to."""
@@ -152,7 +153,8 @@ def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[
         if populated and empty:
             logger.warning(
                 "Dedup: LLM merged empty- and populated-Name2 signatures in "
-                "entity %s; splitting deterministically", ent.entity_id,
+                "entity %s; splitting deterministically",
+                ent.entity_id,
             )
             ent.signatures = populated
             result.append(ent)
@@ -220,8 +222,10 @@ def _enforce_identity_split(
         kind = "ROR" if len(rors) >= 2 else "LEI"
         ids = sorted(rors if len(rors) >= 2 else leis)
         logger.warning(
-            "Dedup: entity %s merged conflicting %s ids %s; splitting to "
-            "manual_review", ent.entity_id, kind, ids,
+            "Dedup: entity %s merged conflicting %s ids %s; splitting to manual_review",
+            ent.entity_id,
+            kind,
+            ids,
         )
         reason = (
             f"Split: different non-empty {kind} ids ({', '.join(ids)}) "
@@ -236,14 +240,16 @@ def _enforce_identity_split(
             else:
                 entity_id = f"e{next_index}"
                 next_index += 1
-            result.append(Entity(
-                entity_id=entity_id,
-                signatures=[sig],
-                institution=ent.institution,
-                department=ent.department,
-                confidence=ent.confidence,
-                reasoning=reason,
-            ))
+            result.append(
+                Entity(
+                    entity_id=entity_id,
+                    signatures=[sig],
+                    institution=ent.institution,
+                    department=ent.department,
+                    confidence=ent.confidence,
+                    reasoning=reason,
+                )
+            )
     return result, next_index, fired
 
 
@@ -328,16 +334,14 @@ def _route_identity_conflict(entities: List[Entity]) -> List[Entity]:
                 continue
             logger.warning(
                 "Dedup: entity %s holds conflicting %s ids %s; routing to "
-                "manual_review with the cluster intact", ent.entity_id, kind, ids,
+                "manual_review with the cluster intact",
+                ent.entity_id,
+                kind,
+                ids,
             )
-            reason = (
-                f"id conflict: {kind} "
-                + " vs ".join(_short_id(value) for value in ids)
-            )
+            reason = f"id conflict: {kind} " + " vs ".join(_short_id(value) for value in ids)
             notes = [
-                note for note in (
-                    _inferred_from_short_name(sig, kind) for sig in ordered
-                ) if note
+                note for note in (_inferred_from_short_name(sig, kind) for sig in ordered) if note
             ]
             if notes:
                 reason = f"{reason} — {'; '.join(dict.fromkeys(notes))}"
@@ -394,10 +398,10 @@ def _enforce_address_split(
         split: List[Signature] = []
         for sig in ent.signatures[1:]:
             others = rows_of(sig)
-            incompatible = bool(anchor) and bool(others) and all(
-                address_compatible(a, b) == "incompatible"
-                for a in anchor
-                for b in others
+            incompatible = (
+                bool(anchor)
+                and bool(others)
+                and all(address_compatible(a, b) == "incompatible" for a in anchor for b in others)
             )
             (split if incompatible else kept).append(sig)
         if not split:
@@ -405,7 +409,9 @@ def _enforce_address_split(
             continue
         logger.warning(
             "Dedup: entity %s spans incompatible delivery points; splitting "
-            "%d signature(s) to manual_review", ent.entity_id, len(split),
+            "%d signature(s) to manual_review",
+            ent.entity_id,
+            len(split),
         )
         ent.signatures = kept
         result.append(ent)
@@ -416,9 +422,13 @@ def _enforce_address_split(
                 "number, or postcodes more than one edit apart); routed to "
                 "manual review."
             )
-            result.append(Entity(
-                entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-            ))
+            result.append(
+                Entity(
+                    entity_id=f"e{next_index}",
+                    signatures=[sig],
+                    adjudicated=True,
+                )
+            )
             next_index += 1
     return result, next_index
 
@@ -463,7 +473,8 @@ def _split_street_mismatch(
                 for group in groups:
                     first = addresses.get(group[0])
                     if (
-                        parsed is None or first is None
+                        parsed is None
+                        or first is None
                         or address_compatible(parsed, first) != "incompatible"
                     ):
                         group.append(rid)
@@ -475,23 +486,29 @@ def _split_street_mismatch(
             tag = f"{block_id}:{sig.signature_id}"
             sig.row_ids = groups[0]
             for index, group in enumerate(groups[1:], start=2):
-                extra.append(replace(
-                    sig,
-                    signature_id=f"{sig.signature_id}.{index}",
-                    row_ids=group,
-                    aliases=list(sig.aliases),
-                    hints=list(sig.hints),
-                    address=addresses.get(group[0]),
-                ))
-            for part in [sig, *extra[-(len(groups) - 1):]]:
+                extra.append(
+                    replace(
+                        sig,
+                        signature_id=f"{sig.signature_id}.{index}",
+                        row_ids=group,
+                        aliases=list(sig.aliases),
+                        hints=list(sig.hints),
+                        address=addresses.get(group[0]),
+                    )
+                )
+            for part in [sig, *extra[-(len(groups) - 1) :]]:
                 part.street_split_of = tag
                 part.uncertain = True
                 part.merge_reasoning = STREET_MISMATCH_REASON
         result.append(ent)
         for sig in extra:
-            result.append(Entity(
-                entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-            ))
+            result.append(
+                Entity(
+                    entity_id=f"e{next_index}",
+                    signatures=[sig],
+                    adjudicated=True,
+                )
+            )
             next_index += 1
     return result, next_index
 
@@ -513,6 +530,7 @@ def _reasoning_disowns_membership(entities: List[Entity]) -> bool:
 # ---------------------------------------------------------------------------
 # Mode A — one partition call per Name 2 bucket
 # ---------------------------------------------------------------------------
+
 
 async def _mode_a(
     signatures: List[Signature],
@@ -551,7 +569,7 @@ async def _mode_a(
             evidence = [
                 (left.signature_id, right.signature_id, pair_evidence(left, right))
                 for index, left in enumerate(bucket)
-                for right in bucket[index + 1:]
+                for right in bucket[index + 1 :]
             ]
             user_prompt = build_mode_a_user_prompt_v2(payload, evidence)
         else:
@@ -570,13 +588,20 @@ async def _mode_a(
             logger.error(
                 "Dedup Mode A: unusable LLM response for block=%s bucket_size=%d "
                 "signatures=%s error=%s",
-                stats.block_id, len(bucket), list(by_id.keys()), call.error,
+                stats.block_id,
+                len(bucket),
+                list(by_id.keys()),
+                call.error,
             )
             for sig in bucket:
                 sig.uncertain = True
-                entities.append(Entity(
-                    entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-                ))
+                entities.append(
+                    Entity(
+                        entity_id=f"e{next_index}",
+                        signatures=[sig],
+                        adjudicated=True,
+                    )
+                )
                 next_index += 1
             continue
 
@@ -591,22 +616,24 @@ async def _mode_a(
             assigned.update(s.signature_id for s in members)
             decision_counts["entity"] += 1
             confidence = _confidence_to_float(ent_obj.get("confidence"))
-            reasoning = (ent_obj.get("reasoning") or None)
+            reasoning = ent_obj.get("reasoning") or None
             # The partition rationale is this group's merge rationale — attach
             # it to every member so each output row carries the reasoning for
             # its own membership.
             for member in members:
                 member.merge_reasoning = reasoning
                 member.merge_confidence = confidence
-            entities.append(Entity(
-                entity_id=f"e{next_index}",
-                signatures=members,
-                institution=(ent_obj.get("institution") or None),
-                department=(ent_obj.get("department") or None),
-                confidence=confidence,
-                reasoning=reasoning,
-                adjudicated=True,
-            ))
+            entities.append(
+                Entity(
+                    entity_id=f"e{next_index}",
+                    signatures=members,
+                    institution=(ent_obj.get("institution") or None),
+                    department=(ent_obj.get("department") or None),
+                    confidence=confidence,
+                    reasoning=reasoning,
+                    adjudicated=True,
+                )
+            )
             next_index += 1
 
         # v2 gives an uncertain verdict somewhere to put its reason. Without
@@ -628,9 +655,13 @@ async def _mode_a(
             reason = uncertain_reasons.get(sid)
             if isinstance(reason, str) and reason.strip():
                 sig.merge_reasoning = reason.strip()
-            entities.append(Entity(
-                entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-            ))
+            entities.append(
+                Entity(
+                    entity_id=f"e{next_index}",
+                    signatures=[sig],
+                    adjudicated=True,
+                )
+            )
             next_index += 1
 
         # Any signature the LLM dropped from its partition: treat as uncertain
@@ -639,9 +670,13 @@ async def _mode_a(
             if sig.signature_id not in assigned:
                 decision_counts["missing"] += 1
                 sig.uncertain = True
-                entities.append(Entity(
-                    entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-                ))
+                entities.append(
+                    Entity(
+                        entity_id=f"e{next_index}",
+                        signatures=[sig],
+                        adjudicated=True,
+                    )
+                )
                 next_index += 1
 
         _log_llm_call("A", stats, call, dict(decision_counts))
@@ -655,6 +690,7 @@ async def _mode_a(
 # ---------------------------------------------------------------------------
 # Mode B — incremental canonical assignment
 # ---------------------------------------------------------------------------
+
 
 async def _mode_b(
     signatures: List[Signature],
@@ -693,8 +729,11 @@ async def _mode_b(
                 "entity_id": e.entity_id,
                 "institution": e.institution or e.signatures[0].name1,
                 "department": e.department or e.signatures[0].name2,
-                **{k: v for k, v in _signature_payload(e.signatures[0], anchor).items()
-                   if k != "signature_id"},
+                **{
+                    k: v
+                    for k, v in _signature_payload(e.signatures[0], anchor).items()
+                    if k != "signature_id"
+                },
                 "ror_id": next((s.ror_id for s in e.signatures if s.ror_id), "none"),
                 "lei_id": next((s.lei_id for s in e.signatures if s.lei_id), "none"),
             }
@@ -705,9 +744,7 @@ async def _mode_b(
                 (sig.signature_id, e.entity_id, pair_evidence(sig, e.signatures[0]))
                 for e in compatible
             ]
-            user_prompt = build_mode_b_user_prompt_v2(
-                candidate, canonical_payload, evidence
-            )
+            user_prompt = build_mode_b_user_prompt_v2(candidate, canonical_payload, evidence)
         else:
             user_prompt = build_mode_b_user_prompt(candidate, canonical_payload)
 
@@ -718,13 +755,16 @@ async def _mode_b(
 
         parsed = parse_json_object(call.raw) if call.error is None else None
         if parsed is not None:
-            _record_institution_relation({sig.signature_id: sig},
-                                         {sig.signature_id: parsed.get("institution_relation")})
+            _record_institution_relation(
+                {sig.signature_id: sig}, {sig.signature_id: parsed.get("institution_relation")}
+            )
         if parsed is None:
             stats.errors += 1
             logger.error(
                 "Dedup Mode B: unusable LLM response for block=%s signature=%s error=%s",
-                stats.block_id, sig.signature_id, call.error,
+                stats.block_id,
+                sig.signature_id,
+                call.error,
             )
             sig.uncertain = True
             canonicals.append(Entity(entity_id=f"e{next_index}", signatures=[sig]))
@@ -754,24 +794,33 @@ async def _mode_b(
                 continue
             # Claimed a match to an unknown/incompatible id → treat as new.
             logger.warning(
-                "Dedup Mode B: match to unknown entity_id %r for signature %s; "
-                "treating as new", parsed.get("matched_entity_id"), sig.signature_id,
+                "Dedup Mode B: match to unknown entity_id %r for signature %s; treating as new",
+                parsed.get("matched_entity_id"),
+                sig.signature_id,
             )
             sig.merge_reasoning = reasoning
-            canonicals.append(Entity(
-                entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-                reasoning=reasoning,
-            ))
+            canonicals.append(
+                Entity(
+                    entity_id=f"e{next_index}",
+                    signatures=[sig],
+                    adjudicated=True,
+                    reasoning=reasoning,
+                )
+            )
             next_index += 1
             _log_llm_call("B", stats, call, {"new": 1})
         elif decision == "new":
             # Adjudicated as a distinct entity — record the reason so the row is
             # never left with an empty (never-nominated) Reasoning field.
             sig.merge_reasoning = reasoning
-            canonicals.append(Entity(
-                entity_id=f"e{next_index}", signatures=[sig], adjudicated=True,
-                reasoning=reasoning,
-            ))
+            canonicals.append(
+                Entity(
+                    entity_id=f"e{next_index}",
+                    signatures=[sig],
+                    adjudicated=True,
+                    reasoning=reasoning,
+                )
+            )
             next_index += 1
             _log_llm_call("B", stats, call, {"new": 1})
         else:
@@ -797,6 +846,7 @@ async def _mode_b(
 # Residue candidate pass — nominate + adjudicate the pairs bucketing skipped
 # ---------------------------------------------------------------------------
 
+
 def _entity_unit(index: int, ent: Entity) -> CandidateUnit:
     return CandidateUnit(
         index=index,
@@ -806,13 +856,9 @@ def _entity_unit(index: int, ent: Entity) -> CandidateUnit:
         has_name2=ent.has_name2,
         adjudicated=ent.adjudicated,
         row_ids=tuple(ent.row_ids),
-        aliases=tuple(
-            alias for sig in ent.signatures for alias in sig.aliases
-        ),
-        operating_name=next(
-            (s.operating_name for s in ent.signatures if s.operating_name), None),
-        suggested_name=next(
-            (s.suggested_name for s in ent.signatures if s.suggested_name), None),
+        aliases=tuple(alias for sig in ent.signatures for alias in sig.aliases),
+        operating_name=next((s.operating_name for s in ent.signatures if s.operating_name), None),
+        suggested_name=next((s.suggested_name for s in ent.signatures if s.suggested_name), None),
     )
 
 
@@ -921,7 +967,10 @@ async def _adjudicate_residue(
         stats.candidate_cap_exceeded = True
         logger.warning(
             "Dedup: block %s generated %d candidate pairs > cap %d; routing the "
-            "whole block to manual_review", block_id, len(candidates), cfg.max_candidates,
+            "whole block to manual_review",
+            block_id,
+            len(candidates),
+            cfg.max_candidates,
         )
         marker = (
             f"candidate_cap_exceeded: {len(candidates)} candidate pairs exceed the "
@@ -964,17 +1013,23 @@ async def _adjudicate_residue(
             "entity_id": canon_ent.entity_id,
             "institution": canon_ent.institution or canon_ent.signatures[0].name1,
             "department": canon_ent.department or canon_ent.signatures[0].name2,
-            **{k: v for k, v in _entity_prompt_fields(canon_ent, anchor).items()
-               if k != "signature_id"},
+            **{
+                k: v
+                for k, v in _entity_prompt_fields(canon_ent, anchor).items()
+                if k != "signature_id"
+            },
         }
         if v2_name2():
             user_prompt = build_mode_b_user_prompt_v2(
-                _entity_prompt_fields(cand_ent, anchor), [canonical],
-                [(
-                    cand_ent.signatures[0].signature_id,
-                    canon_ent.entity_id,
-                    pair_evidence(cand_ent.signatures[0], canon_ent.signatures[0]),
-                )],
+                _entity_prompt_fields(cand_ent, anchor),
+                [canonical],
+                [
+                    (
+                        cand_ent.signatures[0].signature_id,
+                        canon_ent.entity_id,
+                        pair_evidence(cand_ent.signatures[0], canon_ent.signatures[0]),
+                    )
+                ],
             )
         else:
             user_prompt = build_mode_b_user_prompt(
@@ -1052,15 +1107,17 @@ async def _adjudicate_residue(
             rebuilt.append(ent)
             continue
         members = [entities[i] for i in idxs]
-        rebuilt.append(Entity(
-            entity_id=entities[root].entity_id,
-            signatures=[s for e in members for s in e.signatures],
-            institution=entities[root].institution,
-            department=entities[root].department,
-            confidence=next((e.confidence for e in members if e.confidence is not None), None),
-            reasoning=next((e.reasoning for e in members if e.reasoning), None),
-            adjudicated=True,
-        ))
+        rebuilt.append(
+            Entity(
+                entity_id=entities[root].entity_id,
+                signatures=[s for e in members for s in e.signatures],
+                institution=entities[root].institution,
+                department=entities[root].department,
+                confidence=next((e.confidence for e in members if e.confidence is not None), None),
+                reasoning=next((e.reasoning for e in members if e.reasoning), None),
+                adjudicated=True,
+            )
+        )
     return rebuilt
 
 
@@ -1155,7 +1212,7 @@ def _institution_links(
 
     conflicts: List[tuple] = []
     for index, left in enumerate(signatures):
-        for offset, right in enumerate(signatures[index + 1:], start=index + 1):
+        for offset, right in enumerate(signatures[index + 1 :], start=index + 1):
             shared_id = _ids_converge_pair(left, right)
             if left.street_split_of and left.street_split_of == right.street_split_of:
                 # One signature split only by street: same organisation.
@@ -1259,8 +1316,6 @@ def _flag_institution_conflicts(conflicts: List[tuple]) -> None:
         sig.uncertain = True
 
 
-
-
 def _emit_rows(
     block_id: str,
     entities: List[Entity],
@@ -1317,9 +1372,7 @@ def _emit_rows(
                 # bucket that never reached the LLM).
                 if ent.adjudicated or sig.uncertain:
                     reasoning = (
-                        sig.merge_reasoning
-                        if sig.merge_reasoning is not None
-                        else ent.reasoning
+                        sig.merge_reasoning if sig.merge_reasoning is not None else ent.reasoning
                     )
                 else:
                     reasoning = None
@@ -1329,9 +1382,7 @@ def _emit_rows(
                 # confidence would wrongly trip the election confidence gate.
                 if ent.llm_merged or sig.uncertain:
                     confidence = (
-                        sig.merge_confidence
-                        if sig.merge_confidence is not None
-                        else ent.confidence
+                        sig.merge_confidence if sig.merge_confidence is not None else ent.confidence
                     )
                 else:
                     confidence = None
@@ -1343,26 +1394,29 @@ def _emit_rows(
                         else UNVERIFIED_DELIVERY_POINT
                     )
 
-                out.append(DedupResultRow(
-                    row_id=rid,
-                    block_id=block_id,
-                    cluster_id=cluster_id,
-                    link_id=(link_ids or {}).get(rid),
-                    routing=routing,
-                    llm_flag=ent.llm_merged,
-                    signature_id=sig.signature_id,
-                    confidence=confidence,
-                    reasoning=reasoning,
-                    model=model,
-                    model_version=model_version,
-                    prompt_version=prompt_version(),
-                ))
+                out.append(
+                    DedupResultRow(
+                        row_id=rid,
+                        block_id=block_id,
+                        cluster_id=cluster_id,
+                        link_id=(link_ids or {}).get(rid),
+                        routing=routing,
+                        llm_flag=ent.llm_merged,
+                        signature_id=sig.signature_id,
+                        confidence=confidence,
+                        reasoning=reasoning,
+                        model=model,
+                        model_version=model_version,
+                        prompt_version=prompt_version(),
+                    )
+                )
     return out
 
 
 # ---------------------------------------------------------------------------
 # Telemetry helpers
 # ---------------------------------------------------------------------------
+
 
 def _record_call_stats(stats: BlockStats, call: Any) -> None:
     stats.prompt_tokens += call.prompt_tokens
@@ -1392,6 +1446,7 @@ def _log_llm_call(mode: str, stats: BlockStats, call: Any, decisions: dict) -> N
 # Per-block driver
 # ---------------------------------------------------------------------------
 
+
 async def _process_block(
     block_id: str,
     rows: List[DedupRow],
@@ -1408,6 +1463,7 @@ async def _process_block(
     # be two places for them to drift apart.
     if v2_blocking():
         from dedup.address import parse_address
+
         addresses = {row.row_id: parse_address(row) for row in rows}
         address_gate = _address_gate(addresses)
     else:
@@ -1432,7 +1488,13 @@ async def _process_block(
     # compared (cross-Name2-boundary, lone-bucket). Runs BEFORE the identity
     # guard so a bad name/token merge across conflicting ROR/LEI is still split.
     entities = await _adjudicate_residue(
-        block_id, entities, llm, semaphore, stats, cfg, address_gate,
+        block_id,
+        entities,
+        llm,
+        semaphore,
+        stats,
+        cfg,
+        address_gate,
         # The acronym and cross-slot rules are for blocks the bucketed pass
         # cannot cover in one call — the same size test that selects Mode B.
         extra_rules=v2_name2() and n > threshold,
@@ -1442,9 +1504,7 @@ async def _process_block(
     #    before the identity guard for the same reason the residue pass does:
     #    the later guards should see the address-corrected grouping.
     if v2_blocking():
-        entities, _ = _enforce_address_split(
-            entities, addresses, _next_entity_index(entities)
-        )
+        entities, _ = _enforce_address_split(entities, addresses, _next_entity_index(entities))
         entities, _ = _split_street_mismatch(
             entities, addresses, block_id, _next_entity_index(entities)
         )
@@ -1459,7 +1519,8 @@ async def _process_block(
     if _reasoning_disowns_membership(entities):
         logger.warning(
             "Dedup: reasoning contradicts membership in block %s; routing the "
-            "whole block to manual_review", block_id,
+            "whole block to manual_review",
+            block_id,
         )
         for ent in entities:
             for sig in ent.signatures:
@@ -1473,7 +1534,11 @@ async def _process_block(
         _flag_institution_conflicts(conflicts)
 
     out = _emit_rows(
-        block_id, entities, llm.model, stats.model_version or llm.model, stats,
+        block_id,
+        entities,
+        llm.model,
+        stats.model_version or llm.model,
+        stats,
         unverified_block=unverified_block,
     )
 
@@ -1499,6 +1564,7 @@ async def _process_block(
 
 def _resolve_candidate_config(settings: Any) -> _CandidateConfig:
     """Residue knobs: settings attrs > env vars > module defaults."""
+
     def pick(attr: str, env: str, cast, default):
         if settings is not None and getattr(settings, attr, None) is not None:
             return getattr(settings, attr)
@@ -1512,20 +1578,30 @@ def _resolve_candidate_config(settings: Any) -> _CandidateConfig:
 
     return _CandidateConfig(
         name_threshold=pick(
-            "name_candidate_threshold", "NAME_CANDIDATE_THRESHOLD",
-            float, DEFAULT_NAME_CANDIDATE_THRESHOLD),
+            "name_candidate_threshold",
+            "NAME_CANDIDATE_THRESHOLD",
+            float,
+            DEFAULT_NAME_CANDIDATE_THRESHOLD,
+        ),
         token_threshold=pick(
-            "token_candidate_threshold", "TOKEN_CANDIDATE_THRESHOLD",
-            float, DEFAULT_TOKEN_CANDIDATE_THRESHOLD),
+            "token_candidate_threshold",
+            "TOKEN_CANDIDATE_THRESHOLD",
+            float,
+            DEFAULT_TOKEN_CANDIDATE_THRESHOLD,
+        ),
         max_candidates=pick(
-            "max_candidates_per_block", "MAX_CANDIDATES_PER_BLOCK",
-            int, DEFAULT_MAX_CANDIDATES_PER_BLOCK),
+            "max_candidates_per_block",
+            "MAX_CANDIDATES_PER_BLOCK",
+            int,
+            DEFAULT_MAX_CANDIDATES_PER_BLOCK,
+        ),
     )
 
 
 # ---------------------------------------------------------------------------
 # Request-level entry point
 # ---------------------------------------------------------------------------
+
 
 async def cluster_blocks(
     rows: List[DedupRow],
@@ -1554,7 +1630,12 @@ async def cluster_blocks(
     block_outputs = await asyncio.gather(
         *[
             _process_block(
-                block.block_id, block.rows, llm, threshold, semaphore, cfg,
+                block.block_id,
+                block.rows,
+                llm,
+                threshold,
+                semaphore,
+                cfg,
                 unverified_block=block.unverified,
             )
             for block in blocks.values()

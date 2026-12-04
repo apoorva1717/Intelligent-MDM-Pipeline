@@ -52,26 +52,46 @@ GROUPS = (RIGHT_OWN, RIGHT_DIRECTORY, DOUBTFUL, WRONG)
 NO_VAT_PERSON = "no VAT expected (private person)"
 SEARCH = "search by hand"
 #: Not_Found_Reason values for which no number is expected.
-NO_VAT_REASONS = {"PUBLIC_BODY_NO_VAT": "no VAT expected (public body)",
-                  "PAGE_SAYS_COMPANY_CLOSED": "no VAT expected (company closed)",
-                  "PAGE_SAYS_NO_VAT_ID": "no VAT expected (page says no VAT number)"}
+NO_VAT_REASONS = {
+    "PUBLIC_BODY_NO_VAT": "no VAT expected (public body)",
+    "PAGE_SAYS_COMPANY_CLOSED": "no VAT expected (company closed)",
+    "PAGE_SAYS_NO_VAT_ID": "no VAT expected (page says no VAT number)",
+}
 
 #: Flags that point to another company.
-OTHER_COMPANY = frozenset({"MAYBE_PARENT_COMPANY", "SEVERAL_NUMBERS_ON_PAGE", "SISTER_COMPANY_ON_PAGE",
-                           "IN_LIQUIDATION"})
+OTHER_COMPANY = frozenset(
+    {"MAYBE_PARENT_COMPANY", "SEVERAL_NUMBERS_ON_PAGE", "SISTER_COMPANY_ON_PAGE", "IN_LIQUIDATION"}
+)
 #: Flags that make a row doubtful.
-SOFT = frozenset({"NAME_SHARED_BY_OTHERS", "LEGAL_FORM_DIFFERS", "MAYBE_RENAMED_OR_SUCCESSOR", "FROM_OLD_ARCHIVE"})
+SOFT = frozenset(
+    {
+        "NAME_SHARED_BY_OTHERS",
+        "LEGAL_FORM_DIFFERS",
+        "MAYBE_RENAMED_OR_SUCCESSOR",
+        "FROM_OLD_ARCHIVE",
+    }
+)
 SAME = ("SAME_NAME", "SAP_NAME_PLUS_MORE")
 NEAR = ("SAME_ADDRESS", "OTHER_STREET_SAME_TOWN")
 
-_NAME = {"SAME_NAME": "same name", "SAP_NAME_PLUS_MORE": "SAP name plus more words",
-         "SIMILAR_NAME": "similar name", "DIFFERENT_NAME": "different name"}
-_ADDRESS = {"SAME_ADDRESS": "same address", "OTHER_STREET_SAME_TOWN": "same town, other street",
-            "OTHER_TOWN": "other town", "NO_ADDRESS_ON_PAGE": "no address on the page"}
+_NAME = {
+    "SAME_NAME": "same name",
+    "SAP_NAME_PLUS_MORE": "SAP name plus more words",
+    "SIMILAR_NAME": "similar name",
+    "DIFFERENT_NAME": "different name",
+}
+_ADDRESS = {
+    "SAME_ADDRESS": "same address",
+    "OTHER_STREET_SAME_TOWN": "same town, other street",
+    "OTHER_TOWN": "other town",
+    "NO_ADDRESS_ON_PAGE": "no address on the page",
+}
 
 
 def flags_of(row: dict[str, Any]) -> set[str]:
-    return {f.split(":")[0].strip() for f in str(row.get("Issue_Flags") or "").split(";") if f.strip()}
+    return {
+        f.split(":")[0].strip() for f in str(row.get("Issue_Flags") or "").split(";") if f.strip()
+    }
 
 
 def group_of(row: dict[str, Any]) -> tuple[str, str]:
@@ -79,16 +99,29 @@ def group_of(row: dict[str, Any]) -> tuple[str, str]:
     name, address = row.get("Name_Check"), row.get("Address_Check")
     own = row.get("VAT_Found_Source_Class") == "A"
     flags = flags_of(row)
-    why = "; ".join(x for x in (
-        "own legal notice / Peppol" if own else "directory only",
-        _NAME.get(name, name or "no name check"), _ADDRESS.get(address, address or "no address check"),
-        ", ".join(sorted(flags & (OTHER_COMPANY | SOFT))) or None) if x)
-    if name == "DIFFERENT_NAME" or (name == "SIMILAR_NAME" and address == "OTHER_TOWN") or flags & OTHER_COMPANY:
+    why = "; ".join(
+        x
+        for x in (
+            "own legal notice / Peppol" if own else "directory only",
+            _NAME.get(name, name or "no name check"),
+            _ADDRESS.get(address, address or "no address check"),
+            ", ".join(sorted(flags & (OTHER_COMPANY | SOFT))) or None,
+        )
+        if x
+    )
+    if (
+        name == "DIFFERENT_NAME"
+        or (name == "SIMILAR_NAME" and address == "OTHER_TOWN")
+        or flags & OTHER_COMPANY
+    ):
         return WRONG, why
     if flags & SOFT:
         return DOUBTFUL, why
-    if own and ((name == "SAME_NAME") or (name in SAME and address in NEAR)
-                or (name == "SIMILAR_NAME" and address in NEAR)):
+    if own and (
+        (name == "SAME_NAME")
+        or (name in SAME and address in NEAR)
+        or (name == "SIMILAR_NAME" and address in NEAR)
+    ):
         return RIGHT_OWN, why
     if not own and name in SAME:
         return RIGHT_DIRECTORY, why
@@ -102,13 +135,22 @@ CONFLICT_GROUPS = (CONFLICT_RIGHT, DOUBTFUL, WRONG)
 #: Flags that point to another company on a Conflict row. Not "several
 #: numbers on the page": that is the conflict itself, and the proposed number
 #: may still be the customer's (doubtful, not wrong).
-CONFLICT_OTHER_COMPANY = frozenset({"MAYBE_PARENT_COMPANY", "SISTER_COMPANY_ON_PAGE", "IN_LIQUIDATION"})
+CONFLICT_OTHER_COMPANY = frozenset(
+    {"MAYBE_PARENT_COMPANY", "SISTER_COMPANY_ON_PAGE", "IN_LIQUIDATION"}
+)
 #: Flags that keep a Conflict row out of "likely right".
 CONFLICT_NOT_RIGHT = SOFT | {"SEVERAL_NUMBERS_ON_PAGE", "OTHER_SOURCE_OTHER_NUMBER"}
 
 
 def _numbers(value: Any) -> list[str]:
-    return [n for n in (x.strip().upper().replace(" ", "") for x in str(value or "").replace(",", ";").split(";")) if n]
+    return [
+        n
+        for n in (
+            x.strip().upper().replace(" ", "")
+            for x in str(value or "").replace(",", ";").split(";")
+        )
+        if n
+    ]
 
 
 def conflict_group(row: dict[str, Any]) -> tuple[str, str]:
@@ -119,14 +161,29 @@ def conflict_group(row: dict[str, Any]) -> tuple[str, str]:
     proposed = "".join(str(row.get("VAT_Proposed") or "").upper().split())
     numbers = _numbers(row.get("Page_DE_Numbers"))
     only_number = bool(proposed) and numbers == [proposed]
-    page = ("page shows only this number" if only_number
-            else f"page shows {len(numbers)} numbers" if numbers else "no number listed for the page")
-    why = "; ".join(x for x in (
-        "own legal notice / Peppol" if own else "directory only",
-        _NAME.get(name, name or "no name check"), _ADDRESS.get(address, address or "no address check"),
-        page, ", ".join(sorted(flags & (CONFLICT_OTHER_COMPANY | CONFLICT_NOT_RIGHT))) or None) if x)
-    if name == "DIFFERENT_NAME" or (name == "SIMILAR_NAME" and address == "OTHER_TOWN") \
-            or flags & CONFLICT_OTHER_COMPANY:
+    page = (
+        "page shows only this number"
+        if only_number
+        else f"page shows {len(numbers)} numbers"
+        if numbers
+        else "no number listed for the page"
+    )
+    why = "; ".join(
+        x
+        for x in (
+            "own legal notice / Peppol" if own else "directory only",
+            _NAME.get(name, name or "no name check"),
+            _ADDRESS.get(address, address or "no address check"),
+            page,
+            ", ".join(sorted(flags & (CONFLICT_OTHER_COMPANY | CONFLICT_NOT_RIGHT))) or None,
+        )
+        if x
+    )
+    if (
+        name == "DIFFERENT_NAME"
+        or (name == "SIMILAR_NAME" and address == "OTHER_TOWN")
+        or flags & CONFLICT_OTHER_COMPANY
+    ):
         return WRONG, why
     if own and only_number and name in SAME and address in NEAR and not flags & CONFLICT_NOT_RIGHT:
         return CONFLICT_RIGHT, why

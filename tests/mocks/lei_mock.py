@@ -140,7 +140,9 @@ class MockLEIClient(LEIClient):
         }
         logger.info(
             "[MOCK] LEI: '%s' → matched, LEI=%s, name='%s'",
-            name[:40], result["lei_id"], result["legal_name"],
+            name[:40],
+            result["lei_id"],
+            result["legal_name"],
         )
         return result
 
@@ -174,23 +176,27 @@ class MockLEIClient(LEIClient):
             score = _name_match_score(query_name or "", data["legal_name"])
             if score < float(self._threshold):
                 logger.info(
-                    "[MOCK] LEI by-id: %s → '%s' rejected by name guard "
-                    "(%.1f < %.1f)",
-                    identifier, data["legal_name"], score, self._threshold,
+                    "[MOCK] LEI by-id: %s → '%s' rejected by name guard (%.1f < %.1f)",
+                    identifier,
+                    data["legal_name"],
+                    score,
+                    self._threshold,
                 )
                 return {
-                    "matched": False, "strategy": "by_id", "score": score,
-                    "guard_rejections": [{
-                        "guard": "gleif_name_verification",
-                        "candidate_name": data["legal_name"],
-                        "candidate_id": data["lei_id"],
-                        "score": score,
-                        "threshold": self._threshold,
-                        "detail": (
-                            "legal-name match score below the guard threshold"
-                        ),
-                        "query": query_name,
-                    }],
+                    "matched": False,
+                    "strategy": "by_id",
+                    "score": score,
+                    "guard_rejections": [
+                        {
+                            "guard": "gleif_name_verification",
+                            "candidate_name": data["legal_name"],
+                            "candidate_id": data["lei_id"],
+                            "score": score,
+                            "threshold": self._threshold,
+                            "detail": ("legal-name match score below the guard threshold"),
+                            "query": query_name,
+                        }
+                    ],
                 }
             return {
                 "matched": True,

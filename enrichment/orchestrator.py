@@ -354,7 +354,9 @@ def _retry_trace(result: Any, record_id: str | None = None) -> dict[str, Any]:
 
 
 def _retry_trace_guards(
-    trace: dict[str, Any], registry: str, res: dict[str, Any] | None,
+    trace: dict[str, Any],
+    registry: str,
+    res: dict[str, Any] | None,
 ) -> None:
     """Copy a registry client's guard rejections into the trace.
 
@@ -365,14 +367,16 @@ def _retry_trace_guards(
     if not res or not isinstance(res, dict):
         return
     for raw in res.get("guard_rejections") or ():
-        trace["guard_rejections"].append({
-            "registry": registry,
-            "guard": raw.get("guard"),
-            "candidate": raw.get("candidate_name"),
-            "score": raw.get("score"),
-            "threshold": raw.get("threshold"),
-            "detail": raw.get("detail"),
-        })
+        trace["guard_rejections"].append(
+            {
+                "registry": registry,
+                "guard": raw.get("guard"),
+                "candidate": raw.get("candidate_name"),
+                "score": raw.get("score"),
+                "threshold": raw.get("threshold"),
+                "detail": raw.get("detail"),
+            }
+        )
 
 
 # ── Department-domain probe helpers ───────────────────────────────────────────
@@ -380,27 +384,96 @@ def _retry_trace_guards(
 # Generic words that aren't unit-distinguishing (every department has
 # them; matching on them produces false positives).
 _DEPT_GENERIC_TOKENS = {
-    "department", "dept", "school", "institute", "center", "centre",
-    "division", "faculty", "office", "group", "lab", "laboratory",
-    "of", "for", "the", "and", "in", "on", "at", "to", "a", "an", "&",
-    "research", "studies", "programme", "program",
+    "department",
+    "dept",
+    "school",
+    "institute",
+    "center",
+    "centre",
+    "division",
+    "faculty",
+    "office",
+    "group",
+    "lab",
+    "laboratory",
+    "of",
+    "for",
+    "the",
+    "and",
+    "in",
+    "on",
+    "at",
+    "to",
+    "a",
+    "an",
+    "&",
+    "research",
+    "studies",
+    "programme",
+    "program",
 }
 
 # Subdomains that are administrative/cross-cutting, never a department
 # home — pre-empt the SERP probe from latching onto them.
 _GENERIC_HOST_PREFIXES = {
-    "professorships", "inside", "calendar", "news", "alumni", "admin",
-    "hr", "store", "shop", "give", "donate", "support", "events",
-    "directory", "library", "libraries", "career", "careers", "jobs",
-    "search", "secure", "my", "mail", "email", "wiki", "intranet",
-    "media", "press",
+    "professorships",
+    "inside",
+    "calendar",
+    "news",
+    "alumni",
+    "admin",
+    "hr",
+    "store",
+    "shop",
+    "give",
+    "donate",
+    "support",
+    "events",
+    "directory",
+    "library",
+    "libraries",
+    "career",
+    "careers",
+    "jobs",
+    "search",
+    "secure",
+    "my",
+    "mail",
+    "email",
+    "wiki",
+    "intranet",
+    "media",
+    "press",
     # Newsroom / magazine / marketing hosts an institution publishes its
     # stories on. A story about a department is not that department's home.
-    "newsroom", "blog", "blogs", "stories", "story", "magazine", "today",
-    "video", "videos", "podcast", "photos", "gallery",
-    "giving", "apply", "admissions", "visit", "map", "maps", "about",
-    "portal", "login", "auth", "sso", "help", "status", "sitemap",
-    "archive", "archives",
+    "newsroom",
+    "blog",
+    "blogs",
+    "stories",
+    "story",
+    "magazine",
+    "today",
+    "video",
+    "videos",
+    "podcast",
+    "photos",
+    "gallery",
+    "giving",
+    "apply",
+    "admissions",
+    "visit",
+    "map",
+    "maps",
+    "about",
+    "portal",
+    "login",
+    "auth",
+    "sso",
+    "help",
+    "status",
+    "sitemap",
+    "archive",
+    "archives",
     # Cross-cutting *services* an institution runs for every one of its
     # units. Each publishes a page PER department — a repository collection,
     # a catalogue entry, a library subject guide, an award citation — so the
@@ -408,16 +481,48 @@ _GENERIC_HOST_PREFIXES = {
     # names the service. §5i drops most of these on its own (the host labels
     # carry no unit needle); listing them stops the probe a stage earlier,
     # before a verification fetch is spent.
-    "digitalcommons", "scholarworks", "scholarcommons", "scholarship",
-    "repository", "repositories", "commons", "dspace", "eprints",
-    "catalog", "catalogue", "bulletin", "courses", "coursecatalog",
-    "libguides", "guides", "libanswers",
-    "facultyhonors", "awards", "profiles", "experts",
-    "research", "researchguides", "publications", "scholar",
-    "canvas", "blackboard", "moodle", "elearning", "online",
-    "registrar", "bursar", "procurement", "purchasing",
-    "tickets", "bookstore", "dining",
-    "webmail", "forms", "docs", "hub", "connect",
+    "digitalcommons",
+    "scholarworks",
+    "scholarcommons",
+    "scholarship",
+    "repository",
+    "repositories",
+    "commons",
+    "dspace",
+    "eprints",
+    "catalog",
+    "catalogue",
+    "bulletin",
+    "courses",
+    "coursecatalog",
+    "libguides",
+    "guides",
+    "libanswers",
+    "facultyhonors",
+    "awards",
+    "profiles",
+    "experts",
+    "research",
+    "researchguides",
+    "publications",
+    "scholar",
+    "canvas",
+    "blackboard",
+    "moodle",
+    "elearning",
+    "online",
+    "registrar",
+    "bursar",
+    "procurement",
+    "purchasing",
+    "tickets",
+    "bookstore",
+    "dining",
+    "webmail",
+    "forms",
+    "docs",
+    "hub",
+    "connect",
     # Deliberately NOT listed, though each is a service host at some
     # institutions: `finance`, `athletics`, `sports`, `housing`, `honors`,
     # `extension`, `foundation`. Every one of them also names a real unit
@@ -431,30 +536,77 @@ _GENERIC_HOST_PREFIXES = {
 # Registrable domains that are third-party platforms — never represent
 # a department's web home. Used to filter no-site SERP results.
 _THIRD_PARTY_DOMAINS = {
-    "wikipedia.org", "linkedin.com", "facebook.com", "twitter.com",
-    "x.com", "youtube.com", "instagram.com", "reddit.com",
-    "researchgate.net", "scholar.google.com", "google.com",
-    "amazon.com", "indeed.com", "glassdoor.com", "pubmed.gov",
-    "ncbi.nlm.nih.gov", "nih.gov", "doi.org", "academia.edu",
-    "github.com", "github.io", "medium.com", "substack.com",
+    "wikipedia.org",
+    "linkedin.com",
+    "facebook.com",
+    "twitter.com",
+    "x.com",
+    "youtube.com",
+    "instagram.com",
+    "reddit.com",
+    "researchgate.net",
+    "scholar.google.com",
+    "google.com",
+    "amazon.com",
+    "indeed.com",
+    "glassdoor.com",
+    "pubmed.gov",
+    "ncbi.nlm.nih.gov",
+    "nih.gov",
+    "doi.org",
+    "academia.edu",
+    "github.com",
+    "github.io",
+    "medium.com",
+    "substack.com",
     # Blogging / site builders. A unit's account on one of these carries the
     # unit's name in the SUBDOMAIN, so §5i alone would accept
     # "nationwidechildrenshospital.tumblr.com" as a hospital department's web
     # home; the registrable domain is what disqualifies it.
-    "tumblr.com", "wordpress.com", "blogspot.com", "weebly.com",
-    "wixsite.com", "squarespace.com", "webflow.io", "notion.site",
-    "pinterest.com", "flickr.com", "vimeo.com", "issuu.com",
-    "eventbrite.com", "meetup.com", "tiktok.com", "threads.net",
+    "tumblr.com",
+    "wordpress.com",
+    "blogspot.com",
+    "weebly.com",
+    "wixsite.com",
+    "squarespace.com",
+    "webflow.io",
+    "notion.site",
+    "pinterest.com",
+    "flickr.com",
+    "vimeo.com",
+    "issuu.com",
+    "eventbrite.com",
+    "meetup.com",
+    "tiktok.com",
+    "threads.net",
     # Third-party directories that profile institutions. They rank well for
     # "<department> <institution>" and their pages genuinely describe the
     # unit — but the host belongs to the directory, not the institution.
-    "collegeboard.org", "usnews.com", "niche.com", "petersons.com",
-    "ratemyprofessors.com", "gradschools.com", "unigo.com",
-    "crunchbase.com", "zoominfo.com", "dnb.com", "bloomberg.com",
-    "yelp.com", "mapquest.com", "healthgrades.com", "vitals.com",
-    "orcid.org", "semanticscholar.org", "jstor.org", "arxiv.org",
-    "biorxiv.org", "sciencedirect.com", "springer.com", "wiley.com",
-    "nature.com", "elsevier.com",
+    "collegeboard.org",
+    "usnews.com",
+    "niche.com",
+    "petersons.com",
+    "ratemyprofessors.com",
+    "gradschools.com",
+    "unigo.com",
+    "crunchbase.com",
+    "zoominfo.com",
+    "dnb.com",
+    "bloomberg.com",
+    "yelp.com",
+    "mapquest.com",
+    "healthgrades.com",
+    "vitals.com",
+    "orcid.org",
+    "semanticscholar.org",
+    "jstor.org",
+    "arxiv.org",
+    "biorxiv.org",
+    "sciencedirect.com",
+    "springer.com",
+    "wiley.com",
+    "nature.com",
+    "elsevier.com",
 }
 
 
@@ -468,6 +620,7 @@ def _is_third_party_host(host: str) -> bool:
         if last_two in _THIRD_PARTY_DOMAINS:
             return True
     return False
+
 
 def _host_prefix_is_generic(host: str, base: str | None = None) -> bool:
     """True when *host* is an administrative / newsroom subdomain rather
@@ -495,7 +648,7 @@ def _host_prefix_is_generic(host: str, base: str | None = None) -> bool:
     elif host.count(".") >= 2:
         prefix = host.split(".", 1)[0]
     else:
-        return False                    # bare registrable domain — no prefix
+        return False  # bare registrable domain — no prefix
     first_seg = prefix.split(".", 1)[0]
     return first_seg in _GENERIC_HOST_PREFIXES
 
@@ -504,33 +657,59 @@ def _host_prefix_is_generic(host: str, base: str | None = None) -> bool:
 # stories, calendars). A candidate whose path contains one of these is not a
 # department landing page. Mirrors _GENERIC_HOST_PREFIXES but for the path.
 _GENERIC_PATH_SEGMENTS = {
-    "news", "news-events", "events", "event", "story", "stories",
-    "article", "articles", "blog", "calendar", "archive", "colloquium",
-    "seminar", "admin", "hr", "library", "libraries", "careers", "career",
-    "directory", "media", "press",
+    "news",
+    "news-events",
+    "events",
+    "event",
+    "story",
+    "stories",
+    "article",
+    "articles",
+    "blog",
+    "calendar",
+    "archive",
+    "colloquium",
+    "seminar",
+    "admin",
+    "hr",
+    "library",
+    "libraries",
+    "careers",
+    "career",
+    "directory",
+    "media",
+    "press",
 }
 # §5c: sub-pages of a department (penalised, not rejected — the landing page is
 # preferred over "…/chemistry/undergrad/").
 _SUBPAGE_PATH_SEGMENTS = {
-    "undergrad", "undergraduate", "graduate", "grad", "people", "faculty",
-    "staff", "contact", "admissions", "apply", "courses", "alumni", "giving",
+    "undergrad",
+    "undergraduate",
+    "graduate",
+    "grad",
+    "people",
+    "faculty",
+    "staff",
+    "contact",
+    "admissions",
+    "apply",
+    "courses",
+    "alumni",
+    "giving",
 }
 _YEAR_SEG_RE = re.compile(r"^\d{4}$")
 
 
 def _path_is_generic(path: str) -> bool:
     """True when any path segment is non-department content (§5b)."""
-    return any(
-        seg.lower() in _GENERIC_PATH_SEGMENTS
-        for seg in (path or "").split("/") if seg
-    )
+    return any(seg.lower() in _GENERIC_PATH_SEGMENTS for seg in (path or "").split("/") if seg)
 
 
 def _path_canonicality_penalty(path: str) -> int:
     """§5c: a penalty (≥0) for deep / dated / sub-page paths, so a department
     landing page outranks an archived or sub-section page at the same host."""
     segs = [s for s in (path or "").split("/") if s]
-    penalty = max(0, len(segs) - 1)              # prefer shallower
+    penalty = max(0, len(segs) - 1)  # prefer shallower
     if any(_YEAR_SEG_RE.match(s) for s in segs):  # dated / archive content
         penalty += 5
     if any(s.lower() in _SUBPAGE_PATH_SEGMENTS for s in segs):
@@ -548,9 +727,7 @@ def _significant_dept_tokens(text: str) -> set[str]:
     result is what we expect to see in a real department URL.
     """
     return {
-        t.lower()
-        for t in _TOKEN_RE.findall(text or "")
-        if t.lower() not in _DEPT_GENERIC_TOKENS
+        t.lower() for t in _TOKEN_RE.findall(text or "") if t.lower() not in _DEPT_GENERIC_TOKENS
     }
 
 
@@ -563,13 +740,10 @@ def _seg_matches_needle(seg: str, needle: str) -> bool:
     needle = (needle or "").lower()
     if not seg or not needle:
         return False
-    if needle in seg:               # substring (e.g. "cs" in "csail")
+    if needle in seg:  # substring (e.g. "cs" in "csail")
         return True
     # Shared leading prefix of ≥3 chars — abbreviation either direction.
-    return (
-        min(len(seg), len(needle)) >= 3
-        and (needle.startswith(seg) or seg.startswith(needle))
-    )
+    return min(len(seg), len(needle)) >= 3 and (needle.startswith(seg) or seg.startswith(needle))
 
 
 def _score_dept_candidate(
@@ -667,7 +841,9 @@ def _dept_needles(name2: str | None) -> set[str]:
 
 
 def _host_names_the_unit(
-    host: str, org_domain: str | None, needles: set[str],
+    host: str,
+    org_domain: str | None,
+    needles: set[str],
 ) -> bool:
     """§5i — True when *host* itself names the unit.
 
@@ -702,7 +878,7 @@ def _host_names_the_unit(
     registrable = (extract_domain(f"https://{host}") or "").strip().lower()
     if registrable and (host == registrable or host.endswith("." + registrable)):
         prefix = host[: -len(registrable)].rstrip(".")
-    else:                       # unparseable suffix — judge every label
+    else:  # unparseable suffix — judge every label
         registrable, prefix = "", host
     labels = [seg for seg in prefix.split(".") if seg]
     if registrable and registrable != (org_domain or "").strip().lower():
@@ -713,13 +889,14 @@ def _host_names_the_unit(
     # strings, so the parts have to be offered to it separately.
     for label in list(labels):
         labels.extend(part for part in re.split(r"[-_]+", label) if part)
-    return any(
-        _label_matches_needle(label, n) for label in labels for n in needles
-    )
+    return any(_label_matches_needle(label, n) for label in labels for n in needles)
 
 
 def _dept_host_is_admissible(
-    host: str, org_domain: str | None, base: str | None, needles: set[str],
+    host: str,
+    org_domain: str | None,
+    base: str | None,
+    needles: set[str],
 ) -> bool:
     """The one admissibility test every probe stage and the emit point share:
     not a third-party platform (§5g), not a cross-cutting service or newsroom
@@ -735,6 +912,7 @@ def _dept_host_is_admissible(
 
 # ── Result helpers ────────────────────────────────────────────────────────────
 
+
 def _init_result(record: EnrichmentRecord) -> EnrichedRecord:
     """Create a blank result record with originals populated.
 
@@ -746,112 +924,114 @@ def _init_result(record: EnrichmentRecord) -> EnrichedRecord:
     """
     # Map the legacy single 'street' input into street1 if street1 is blank.
     street1_original = record.street1 or record.street
-    return EnrichedRecord.initialise({
-        "record_id": record.record_id,
-        # SAP master-data columns carried through verbatim (not enriched).
-        "ecc_customer_number": record.ecc_customer_number,
-        "central_deletion_flag": record.central_deletion_flag,
-        "comments": record.comments,
-        "account_group": record.account_group,
-        "company_code": record.company_code,
-        "sales_organization": record.sales_organization,
-        "distribution_channel": record.distribution_channel,
-        "division": record.division,
-        "country_region_key": record.country_region_key,
-        "postal_code": record.postal_code,
-        "city": record.city,
-        "region": record.region,
-        "language_key": record.language_key,
-        "reconciliation_acct": record.reconciliation_acct,
-        "tax_jurisdiction": record.tax_jurisdiction,
-        "central_delivery_block": record.central_delivery_block,
-        "delivery_priority": record.delivery_priority,
-        "shipping_conditions": record.shipping_conditions,
-        "delivering_plant": record.delivering_plant,
-        "created_on": record.created_on,
-        "created_by": record.created_by,
-        "vat_registration_no": record.vat_registration_no,
-        "terms_of_payment": record.terms_of_payment_contact,
-        **{f"{slot}_original": getattr(record, slot, None) for slot in NAME_SLOTS},
-        **{f"{slot}_enriched": None for slot in NAME_SLOTS},
-        **{f"{slot}_changed": False for slot in NAME_SLOTS},
-        # Both derived in finalise(), from enriched values only. The input's
-        # own Search Term 1/2 are deliberately not carried here: they are
-        # pre-enrichment customer text and must not survive into the output
-        # of a record whose names we just corrected.
-        "search_term_1": None,
-        "search_term_2": None,
-        "department_domain": None,
-        # Internal carrier — populated when ROR returns an acronym variant.
-        # Stripped out in finalise() so it doesn't leak into the response.
-        "_ror_acronym": None,
-        "care_of_original": record.care_of,
-        "care_of_enriched": None,
-        "care_of_changed": False,
-        "contact_original": record.contact,
-        "contact_enriched": None,
-        "contact_changed": False,
-        "email_original": record.email,
-        "email_enriched": None,
-        "email_changed": False,
-        "street1_original": street1_original,
-        "street1_changed": False,
-        # Passed through verbatim — enrichment never alters the house number.
-        "house_number": record.house_number,
-        "street2_original": record.street2,
-        "street2_changed": False,
-        "street3_original": record.street3,
-        "street3_changed": False,
-        "street4_original": record.street4,
-        "street4_changed": False,
-        "street5_original": record.street5,
-        "street5_changed": False,
-        # Address Stage 1 outputs — populated by _run_address_stage.
-        "street_cleaned": None,
-        "street_2_cleaned": None,
-        "street_3_cleaned": None,
-        "street_4_cleaned": None,
-        "street_5_cleaned": None,
-        "suite": None,
-        "building": None,
-        "floor": None,
-        "room": None,
-        "unit": None,
-        "mail_stop": None,
-        "po_box_extracted": None,
-        "unloading_point": None,
-        "mail_code": None,
-        "unclear_address_info": None,
-        "address_issues": [],
-        "record_type": "unknown",
-        # Provisional type. Drives branch selection and tier gating during the
-        # run; internal only, never serialised. The final `record_type` is
-        # decided once in finalise() by enrichment.classifier — see the module
-        # docstring there for why the two cannot be the same value.
-        "routing_type": "unknown",
-        "tier_used": 1,
-        "tier2_mode": None,
-        "confidence": "none",
-        "source": "none",
-        "ror_id": None,
-        "lei_id": None,
-        "source_url": None,
-        "domain": None,
-        "website_url": None,
-        "contact_used": False,
-        "name2_match_result": "not_applicable",
-        "use_cases_triggered": [],
-        # Written once, by enrichment.flags.compute_flags, at the end of
-        # finalise. No tier touches them; tiers leave `_ev_*` evidence behind
-        # and finalisation decides what it means.
-        "flag_for_review": False,
-        "flag_codes": [],
-        "flagged_fields": [],
-        "flag_reason": None,
-        "enrichment_status": "failed",
-        "duration_ms": 0,
-        "error": None,
-    })
+    return EnrichedRecord.initialise(
+        {
+            "record_id": record.record_id,
+            # SAP master-data columns carried through verbatim (not enriched).
+            "ecc_customer_number": record.ecc_customer_number,
+            "central_deletion_flag": record.central_deletion_flag,
+            "comments": record.comments,
+            "account_group": record.account_group,
+            "company_code": record.company_code,
+            "sales_organization": record.sales_organization,
+            "distribution_channel": record.distribution_channel,
+            "division": record.division,
+            "country_region_key": record.country_region_key,
+            "postal_code": record.postal_code,
+            "city": record.city,
+            "region": record.region,
+            "language_key": record.language_key,
+            "reconciliation_acct": record.reconciliation_acct,
+            "tax_jurisdiction": record.tax_jurisdiction,
+            "central_delivery_block": record.central_delivery_block,
+            "delivery_priority": record.delivery_priority,
+            "shipping_conditions": record.shipping_conditions,
+            "delivering_plant": record.delivering_plant,
+            "created_on": record.created_on,
+            "created_by": record.created_by,
+            "vat_registration_no": record.vat_registration_no,
+            "terms_of_payment": record.terms_of_payment_contact,
+            **{f"{slot}_original": getattr(record, slot, None) for slot in NAME_SLOTS},
+            **{f"{slot}_enriched": None for slot in NAME_SLOTS},
+            **{f"{slot}_changed": False for slot in NAME_SLOTS},
+            # Both derived in finalise(), from enriched values only. The input's
+            # own Search Term 1/2 are deliberately not carried here: they are
+            # pre-enrichment customer text and must not survive into the output
+            # of a record whose names we just corrected.
+            "search_term_1": None,
+            "search_term_2": None,
+            "department_domain": None,
+            # Internal carrier — populated when ROR returns an acronym variant.
+            # Stripped out in finalise() so it doesn't leak into the response.
+            "_ror_acronym": None,
+            "care_of_original": record.care_of,
+            "care_of_enriched": None,
+            "care_of_changed": False,
+            "contact_original": record.contact,
+            "contact_enriched": None,
+            "contact_changed": False,
+            "email_original": record.email,
+            "email_enriched": None,
+            "email_changed": False,
+            "street1_original": street1_original,
+            "street1_changed": False,
+            # Passed through verbatim — enrichment never alters the house number.
+            "house_number": record.house_number,
+            "street2_original": record.street2,
+            "street2_changed": False,
+            "street3_original": record.street3,
+            "street3_changed": False,
+            "street4_original": record.street4,
+            "street4_changed": False,
+            "street5_original": record.street5,
+            "street5_changed": False,
+            # Address Stage 1 outputs — populated by _run_address_stage.
+            "street_cleaned": None,
+            "street_2_cleaned": None,
+            "street_3_cleaned": None,
+            "street_4_cleaned": None,
+            "street_5_cleaned": None,
+            "suite": None,
+            "building": None,
+            "floor": None,
+            "room": None,
+            "unit": None,
+            "mail_stop": None,
+            "po_box_extracted": None,
+            "unloading_point": None,
+            "mail_code": None,
+            "unclear_address_info": None,
+            "address_issues": [],
+            "record_type": "unknown",
+            # Provisional type. Drives branch selection and tier gating during the
+            # run; internal only, never serialised. The final `record_type` is
+            # decided once in finalise() by enrichment.classifier — see the module
+            # docstring there for why the two cannot be the same value.
+            "routing_type": "unknown",
+            "tier_used": 1,
+            "tier2_mode": None,
+            "confidence": "none",
+            "source": "none",
+            "ror_id": None,
+            "lei_id": None,
+            "source_url": None,
+            "domain": None,
+            "website_url": None,
+            "contact_used": False,
+            "name2_match_result": "not_applicable",
+            "use_cases_triggered": [],
+            # Written once, by enrichment.flags.compute_flags, at the end of
+            # finalise. No tier touches them; tiers leave `_ev_*` evidence behind
+            # and finalisation decides what it means.
+            "flag_for_review": False,
+            "flag_codes": [],
+            "flagged_fields": [],
+            "flag_reason": None,
+            "enrichment_status": "failed",
+            "duration_ms": 0,
+            "error": None,
+        }
+    )
 
 
 def _record_domain_hint(result: dict[str, Any], record: Any = None) -> str | None:
@@ -975,15 +1155,15 @@ def _variant_is_acronym(variant: str, display: str) -> bool:
         if not letters:
             continue
         if acronym_matches_name(letters, display) or any(
-            _acronym_expansion(letters.lower(), target, i) >= 2
-            for i in range(len(target))
+            _acronym_expansion(letters.lower(), target, i) >= 2 for i in range(len(target))
         ):
             return True
     return False
 
 
 def _canonical_short_circuit_enriched(
-    result: dict[str, Any], record: Any,
+    result: dict[str, Any],
+    record: Any,
 ) -> bool:
     """Did Tier 2 canonicalisation actually establish a department name?
 
@@ -994,14 +1174,15 @@ def _canonical_short_circuit_enriched(
     by any other test could disagree with the branch that then labels it.
     """
     return any(
-        result.get(f"{f}_enriched")
-        and result.get(f"{f}_enriched") != getattr(record, f)
+        result.get(f"{f}_enriched") and result.get(f"{f}_enriched") != getattr(record, f)
         for f in DEPT_SLOTS
     )
 
 
 def _match_was_exact(
-    result: dict[str, Any], registry: str | None, match_tier: str | None,
+    result: dict[str, Any],
+    registry: str | None,
+    match_tier: str | None,
 ) -> bool:
     """Whether the registry match rested on the record's own wording.
 
@@ -1020,7 +1201,8 @@ def _match_was_exact(
 
 
 def _registry_match_was_exact(
-    result: dict[str, Any], registry: str | None,
+    result: dict[str, Any],
+    registry: str | None,
 ) -> bool:
     """True when the record stated the registry's name verbatim.
 
@@ -1058,7 +1240,9 @@ def _settings_for(result: dict[str, Any]) -> Any:
 
 
 def _dept_domain_from_registry(
-    result: dict[str, Any], slot: str, proposal: Any,
+    result: dict[str, Any],
+    slot: str,
+    proposal: Any,
 ) -> None:
     """Take the department's own domain from the registry that identified it.
 
@@ -1085,23 +1269,27 @@ def _dept_domain_from_registry(
     if not host or host == result.get("domain"):
         return
     acronym = _registry_unit_acronym(
-        getattr(proposal, "value", None), getattr(proposal, "variants", None),
+        getattr(proposal, "value", None),
+        getattr(proposal, "variants", None),
     )
     if acronym and not result.get("_dept_acronym"):
         result["_dept_acronym"] = acronym
 
     result["department_domain"] = host
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "dept_domain_from_registry",
-        "field": slot,
-        "registry": getattr(proposal, "registry", None),
-        "host": host,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "dept_domain_from_registry",
+            "field": slot,
+            "registry": getattr(proposal, "registry", None),
+            "host": host,
+        }
+    )
 
 
 def _registry_unit_acronym(
-    official_name: str | None, variants: Any,
+    official_name: str | None,
+    variants: Any,
 ) -> str | None:
     """The unit's acronym, taken from the names its registry publishes.
 
@@ -1131,10 +1319,7 @@ def _registry_unit_acronym(
         token = head[0].strip(".,")
         if not (token.isupper() and 2 <= len(token) <= 6 and token.isalpha()):
             continue
-        if not any(
-            _acronym_expansion(token.lower(), target, i) >= 2
-            for i in range(len(target))
-        ):
+        if not any(_acronym_expansion(token.lower(), target, i) >= 2 for i in range(len(target))):
             continue
         if best is None or len(token) < len(best):
             best = token
@@ -1191,11 +1376,12 @@ def _write_registry_name(
     # separate decision and is left alone; this refuses only the NAME, and
     # says so where a reviewer can see it.
     incumbent_value = (
-        _stated_name(result, "name1") if field == "name1"
-        else _comparison_incumbent(result, field)
+        _stated_name(result, "name1") if field == "name1" else _comparison_incumbent(result, field)
     )
     decision = name_gate.evaluate(
-        result, field, value,
+        result,
+        field,
+        value,
         incumbent=incumbent_value,
         street=result.get("street1_original"),
         country=result.get("country_region_key") or result.get("country"),
@@ -1219,19 +1405,17 @@ def _write_registry_name(
         # — it had latched onto "EPI" — and the record shipped a Washington
         # think tank as `ror:verified` for a Long Beach semiconductor site,
         # its own `infineon.com` e-mail sitting two columns away.
-        check_identity=(
-            model_proposed
-            or not _match_was_exact(result, registry, match_tier)
-        ),
+        check_identity=(model_proposed or not _match_was_exact(result, registry, match_tier)),
         settings=_settings_for(result),
     )
     if not decision.allow:
-        result.setdefault("_ev_name_suggestion", {})[field] = (
-            decision.suggestion or value
-        )
+        result.setdefault("_ev_name_suggestion", {})[field] = decision.suggestion or value
         _note_suggestion(
-            result, field=field, value=decision.suggestion or value,
-            lane=registry.lower(), reason=str(decision.reason or "refused"),
+            result,
+            field=field,
+            value=decision.suggestion or value,
+            lane=registry.lower(),
+            reason=str(decision.reason or "refused"),
         )
         # The refusal is about the CANDIDATE, not about the column. A field
         # left empty here would be a worse outcome than the one being
@@ -1240,10 +1424,13 @@ def _write_registry_name(
         # produced it.
         if not result.get(f"{field}_enriched") and incumbent_value:
             _write(
-                result, f"{field}_enriched", str(incumbent_value).strip(),
+                result,
+                f"{field}_enriched",
+                str(incumbent_value).strip(),
                 deterministic_evidence(
                     "name-gate:registry-refused-input-kept",
-                    producer="input", tier=1,
+                    producer="input",
+                    tier=1,
                     evidence_ref={
                         "registry": registry,
                         "refused": value,
@@ -1263,24 +1450,30 @@ def _write_registry_name(
             # entity whose NAME was just refused, and shipping one without the
             # other leaves a record pointing at an organisation it is not.
             result.setdefault("_ev_registry_name_refused", set()).add(field)
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "registry_name_write_refused",
-            "field": field,
-            "registry": registry,
-            "reason": decision.reason,
-            "value": value,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "registry_name_write_refused",
+                "field": field,
+                "registry": registry,
+                "reason": decision.reason,
+                "value": value,
+            }
+        )
         return False
     # ``identifier`` is the evidence_ref — the registry id a reviewer opens to
     # check the name. A registry-supplied name is exact by definition: the
     # scored comparison happened upstream, at the match, and its score is
     # recorded on the identifier's own event rather than re-asserted here.
     _write(
-        result, f"{field}_enriched", value.strip(),
+        result,
+        f"{field}_enriched",
+        value.strip(),
         registry_evidence(
-            registry.lower(), identifier,
-            score=score, scale=scale,
+            registry.lower(),
+            identifier,
+            score=score,
+            scale=scale,
             rule_id=rule_id or f"registry-name:{registry.lower()}",
         ),
     )
@@ -1303,14 +1496,16 @@ def _write_registry_name(
     # and setting this first would make every registry write look like an
     # upgrade.
     result.setdefault("_ev_name_verdict", {})[field] = decision.verdict
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "registry_name_write",
-        "field": field,
-        "registry": registry,
-        "value": value.strip(),
-        "verdict": decision.verdict,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "registry_name_write",
+            "field": field,
+            "registry": registry,
+            "value": value.strip(),
+            "verdict": decision.verdict,
+        }
+    )
     return accepted
 
 
@@ -1365,24 +1560,26 @@ def _origin_for(evidence: Evidence) -> str | None:
 #: `not_in_evidence` is evidence-absence: nothing read it anywhere. None of
 #: the three tells a steward what this record should be called; only a
 #: proposal that passed the comparison and lost to a policy does.
-_IDENTITY_REFUSALS: frozenset[str] = frozenset({
-    # The gate's verdict on two names it compared, on any lane. Also the
-    # `undecidable`-not-written case: that branch carries this same reason.
-    name_gate.REASON_DIFFERENT_ENTITY,
-    # The grounded lane's own comparison, before the gate sees it.
-    "identity_not_preserved",
-    # A registry match that disagreed with the record on BOTH its name and its
-    # region — see `_refuse_region_contradicted_registry_match`.
-    "registry_region_mismatch",
-    # A registry match written into a DEPARTMENT slot that nothing tied to the
-    # record — see `_dept_registry_match_anchored`.
-    "registry_unanchored",
-    # The Sol resolver: a name the record call found and the checks held back.
-    # Whatever the reason, the reviewer is shown what was found.
-    "sol_cited_page_did_not_load",
-    "sol_name_not_on_cited_page",
-    "sol_refused_address_like",
-})
+_IDENTITY_REFUSALS: frozenset[str] = frozenset(
+    {
+        # The gate's verdict on two names it compared, on any lane. Also the
+        # `undecidable`-not-written case: that branch carries this same reason.
+        name_gate.REASON_DIFFERENT_ENTITY,
+        # The grounded lane's own comparison, before the gate sees it.
+        "identity_not_preserved",
+        # A registry match that disagreed with the record on BOTH its name and its
+        # region — see `_refuse_region_contradicted_registry_match`.
+        "registry_region_mismatch",
+        # A registry match written into a DEPARTMENT slot that nothing tied to the
+        # record — see `_dept_registry_match_anchored`.
+        "registry_unanchored",
+        # The Sol resolver: a name the record call found and the checks held back.
+        # Whatever the reason, the reviewer is shown what was found.
+        "sol_cited_page_did_not_load",
+        "sol_name_not_on_cited_page",
+        "sol_refused_address_like",
+    }
+)
 
 #: Lane precedence. Refusal strength is COMPARISON strength, not source
 #: prestige: the grounded lane refused a name it had read and compared against
@@ -1391,9 +1588,12 @@ _IDENTITY_REFUSALS: frozenset[str] = frozenset({
 #: strongest comparison goes first, which is the reverse of how authoritative
 #: the three sources are for WRITING a value.
 _SUGGESTION_RANK: dict[str, int] = {
-    "grounded": 0, "page": 0,
+    "grounded": 0,
+    "page": 0,
     "llm": 1,
-    "ror": 2, "gleif": 2, "wikidata": 2,
+    "ror": 2,
+    "gleif": 2,
+    "wikidata": 2,
 }
 
 
@@ -1406,8 +1606,10 @@ REASON_REGISTRY_REGION_MISMATCH = "registry_region_mismatch"
 #: and is the only writer of `record_type` — re-derives from what is left, as
 #: if the match had never happened. Existing machinery, not a second opinion.
 _REGISTRY_DERIVED_INPUTS: tuple[str, ...] = (
-    "_ror_is_research", "_gleif_category",
-    "_gleif_legal_form_id", "_gleif_legal_form_other",
+    "_ror_is_research",
+    "_gleif_category",
+    "_gleif_legal_form_id",
+    "_gleif_legal_form_other",
 )
 
 
@@ -1429,7 +1631,9 @@ def _event_cites_registry(event: Any, registry: str, identifier: Any) -> bool:
 
 
 def _withdraw_registry_dependents(
-    result: Any, registry: str, identifiers: list[Any],
+    result: Any,
+    registry: str,
+    identifiers: list[Any],
 ) -> list[dict[str, Any]]:
     """Take down every field whose provenance cites the withdrawn match.
 
@@ -1456,24 +1660,24 @@ def _withdraw_registry_dependents(
         if field in ("ror_id", "lei_id", "name1_enriched"):
             continue  # the identifier itself, and the name, are handled above
         event = log.attributing_event(field)
-        if event is None or not any(
-            _event_cites_registry(event, registry, i) for i in identifiers
-        ):
+        if event is None or not any(_event_cites_registry(event, registry, i) for i in identifiers):
             continue
         _label = FIELD_LABELS.get(field, field)
         witness = next(
             (
-                e for e in reversed(log.events)
-                if e.field == _label and e.new_value
-                and not any(
-                    _event_cites_registry(e, registry, i) for i in identifiers
-                )
+                e
+                for e in reversed(log.events)
+                if e.field == _label
+                and e.new_value
+                and not any(_event_cites_registry(e, registry, i) for i in identifiers)
             ),
             None,
         )
         if witness is not None:
             _write(
-                result, field, witness.new_value,
+                result,
+                field,
+                witness.new_value,
                 Evidence(
                     producer_chain=tuple(witness.producer_chain or ()),
                     tier=witness.tier,
@@ -1485,7 +1689,9 @@ def _withdraw_registry_dependents(
             )
         else:
             _write(
-                result, field, None,
+                result,
+                field,
+                None,
                 Evidence(
                     producer_chain=("registry_guard",),
                     tier=None,
@@ -1498,13 +1704,15 @@ def _withdraw_registry_dependents(
                     rule_id=f"{registry}:region-contradicted-match-refused",
                 ),
             )
-        moved.append({
-            "field": field,
-            "cited": event.rule_id,
-            "was": event.new_value,
-            "now": witness.new_value if witness is not None else None,
-            "witness": witness.rule_id if witness is not None else None,
-        })
+        moved.append(
+            {
+                "field": field,
+                "cited": event.rule_id,
+                "was": event.new_value,
+                "now": witness.new_value if witness is not None else None,
+                "witness": witness.rule_id if witness is not None else None,
+            }
+        )
     # `record_type` is not withdrawn, it is RE-DERIVED: `_classify_record`
     # runs later in `finalise` and is its only writer, so removing the
     # registry's own inputs is all this has to do.
@@ -1514,7 +1722,8 @@ def _withdraw_registry_dependents(
 
 
 def _refuse_region_contradicted_registry_match(
-    result: Any, line: dict[str, Any] | None,
+    result: Any,
+    line: dict[str, Any] | None,
 ) -> None:
     """Withdraw a registry match that is neither the record's name nor in the
     record's region.
@@ -1578,26 +1787,33 @@ def _refuse_region_contradicted_registry_match(
     if isinstance(_log, list):
         _log = log_from_dicts(_log)
     _scalar = derived_scalar(_log, "name1_enriched", result) if _log else None
-    _registry_wrote_the_name = bool(
-        _scalar and _scalar.split(":", 1)[0] in ("ror", "gleif")
-    )
+    _registry_wrote_the_name = bool(_scalar and _scalar.split(":", 1)[0] in ("ror", "gleif"))
     # The name the REGISTRY proposed, which is not always the one in the
     # column: on 13104777 Tier 3 overwrote ROR's "American Welding Society"
     # with "AWS", and suggesting "AWS" would hand the steward the record's own
     # value back instead of the match that was refused.
-    _registry_name = next(
-        (
-            e.new_value for e in reversed(_log.events)
-            # `log.events` records the LABEL ("name1"), not the field key.
-            if _log is not None and e.field == FIELD_LABELS["name1_enriched"]
-            and registry in tuple(e.producer_chain or ()) and e.new_value
-        ),
-        None,
-    ) if _log is not None else None
+    _registry_name = (
+        next(
+            (
+                e.new_value
+                for e in reversed(_log.events)
+                # `log.events` records the LABEL ("name1"), not the field key.
+                if _log is not None
+                and e.field == FIELD_LABELS["name1_enriched"]
+                and registry in tuple(e.producer_chain or ())
+                and e.new_value
+            ),
+            None,
+        )
+        if _log is not None
+        else None
+    )
 
     if _registry_wrote_the_name:
         _write(
-            result, "name1_enriched", supplied,
+            result,
+            "name1_enriched",
+            supplied,
             Evidence(
                 producer_chain=("registry_guard",),
                 tier=None,
@@ -1619,30 +1835,34 @@ def _refuse_region_contradicted_registry_match(
         # flag. Left stale, the name is restored and silently UNFLAGGED, which
         # is the half of the defect that made the wrong name invisible.
         result["name1_changed"] = bool(
-            str(supplied).casefold()
-            != str(result.get("name1_original") or "").casefold()
+            str(supplied).casefold() != str(result.get("name1_original") or "").casefold()
         )
     # The refusal is surfaced whoever wrote the name. The steward's question
     # is "what did the pipeline refuse", and the answer does not depend on
     # which lane happened to hold the name column at the time — 13104777 lost
     # its ROR id with no trace of `American Welding Society` anywhere.
     result.reject(
-        "name1", matched, f"{registry}:region-contradicted-match",
+        "name1",
+        matched,
+        f"{registry}:region-contradicted-match",
         reason=REASON_REGISTRY_REGION_MISMATCH,
     )
     _note_suggestion(
-        result, field="name1", value=_registry_name or matched, lane=registry,
+        result,
+        field="name1",
+        value=_registry_name or matched,
+        lane=registry,
         reason=REASON_REGISTRY_REGION_MISMATCH,
     )
 
-    _withdrawn: list[Any] = [
-        result.get(_i) for _i in ("lei_id", "ror_id") if result.get(_i)
-    ]
+    _withdrawn: list[Any] = [result.get(_i) for _i in ("lei_id", "ror_id") if result.get(_i)]
     for _id in ("lei_id", "ror_id"):
         if not result.get(_id):
             continue
         _write(
-            result, _id, None,
+            result,
+            _id,
+            None,
             Evidence(
                 producer_chain=("registry_guard",),
                 tier=None,
@@ -1656,17 +1876,19 @@ def _refuse_region_contradicted_registry_match(
     # would ask a reviewer to confirm the address of an identification that
     # has been withdrawn.
     result.pop("_ev_registry_location_mismatch", None)
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "registry_match_refused_region",
-        "registry": registry,
-        "supplied": supplied,
-        "refused": _registry_name or matched,
-        "name_in_column": matched,
-        "detail": line.get("detail"),
-        "name_match_tier": line.get("name_match_tier"),
-        "dependents": _dependents,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "registry_match_refused_region",
+            "registry": registry,
+            "supplied": supplied,
+            "refused": _registry_name or matched,
+            "name_in_column": matched,
+            "detail": line.get("detail"),
+            "name_match_tier": line.get("name_match_tier"),
+            "dependents": _dependents,
+        }
+    )
 
 
 #: Refusals that are never promoted: the candidate was judged not to be a
@@ -1723,7 +1945,9 @@ def _promote_completed_name(result: Any) -> None:
         if not is_additive_completion(shipped, value, context):
             continue
         _write(
-            result, "name1_enriched", value,
+            result,
+            "name1_enriched",
+            value,
             llm_evidence(
                 ("llm_grounded",),
                 tier=3,
@@ -1753,19 +1977,26 @@ def _promote_completed_name(result: Any) -> None:
             _unchanged.discard("name1")
         if result.get("unchanged_name1_state"):
             result["unchanged_name1_state"] = None
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "suggestion_promoted",
-            "was": shipped,
-            "written": value,
-            "lane": s.get("lane"),
-            "refused_as": s.get("reason"),
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "suggestion_promoted",
+                "was": shipped,
+                "written": value,
+                "lane": s.get("lane"),
+                "refused_as": s.get("reason"),
+            }
+        )
         return
 
 
 def _note_suggestion(
-    result: Any, *, field: str, value: Any, lane: str, reason: str,
+    result: Any,
+    *,
+    field: str,
+    value: Any,
+    lane: str,
+    reason: str,
 ) -> None:
     """Record a name this record's pipeline proposed and did not write.
 
@@ -1779,14 +2010,16 @@ def _note_suggestion(
         return
     if reason not in _IDENTITY_REFUSALS:
         return
-    result.setdefault("_ev_suggestions", []).append({
-        "field": field,
-        "value": str(value).strip(),
-        "lane": lane,
-        "reason": reason,
-        "rank": _SUGGESTION_RANK.get(lane, 3),
-        "seq": len(result.get("_ev_suggestions") or ()),
-    })
+    result.setdefault("_ev_suggestions", []).append(
+        {
+            "field": field,
+            "value": str(value).strip(),
+            "lane": lane,
+            "reason": reason,
+            "rank": _SUGGESTION_RANK.get(lane, 3),
+            "seq": len(result.get("_ev_suggestions") or ()),
+        }
+    )
 
 
 #: A trailing site qualifier: "X at Y", "X - Y", "X, Y". The head is what a
@@ -1794,15 +2027,23 @@ def _note_suggestion(
 #: record is about, and no registry publishes it as part of the name.
 #: A head made only of these is not a name — refusing it is what stops a
 #: one-word or article-only query from colliding with everything in ROR.
-_STOPWORD_HEAD_TOKENS: frozenset[str] = frozenset({
-    "of", "and", "for", "the", "in", "at", "a", "an", "&",
-})
+_STOPWORD_HEAD_TOKENS: frozenset[str] = frozenset(
+    {
+        "of",
+        "and",
+        "for",
+        "the",
+        "in",
+        "at",
+        "a",
+        "an",
+        "&",
+    }
+)
 
 #: Legal forms, lowercased and stripped of punctuation. A tail that is one of
 #: these is not a site — see `_site_qualifier_head`.
-_LEGAL_TAILS: frozenset[str] = frozenset(
-    t.strip().strip(".,").lower() for t in LEGAL_SUFFIXES
-)
+_LEGAL_TAILS: frozenset[str] = frozenset(t.strip().strip(".,").lower() for t in LEGAL_SUFFIXES)
 
 #: Legal forms that are also ordinary words or abbreviations in a unit name —
 #: "Dept of Ag Economics", "Facilities SE". Read as a legal form only when
@@ -1822,19 +2063,13 @@ def _names_a_legal_entity(value: str | None) -> bool:
         return False
     if dba_payload(value) is not None:
         return True
-    tokens = [
-        t.strip(".,;:()").lower() for t in value.split() if t.strip(".,;:()&")
-    ]
+    tokens = [t.strip(".,;:()").lower() for t in value.split() if t.strip(".,;:()&")]
     if not tokens:
         return False
     last = tokens[-1]
     if last in _LEGAL_TAILS and last not in _AMBIGUOUS_LEGAL_TAILS:
         return True
-    return (
-        last in _AMBIGUOUS_LEGAL_TAILS
-        and len(tokens) >= 2
-        and tokens[-2] in _LEGAL_TAILS
-    )
+    return last in _AMBIGUOUS_LEGAL_TAILS and len(tokens) >= 2 and tokens[-2] in _LEGAL_TAILS
 
 
 _SITE_QUALIFIER_RE = re.compile(
@@ -1879,9 +2114,13 @@ def _site_qualifier_head(name: str | None) -> str | None:
 
 #: Origins that mean the slot's value was RELOCATED into it — the record put
 #: it somewhere else, or in another slot, and preprocessing moved it here.
-_RELOCATED_ORIGINS: frozenset[str] = frozenset({
-    dept_block.ORIGIN_STREET, dept_block.ORIGIN_SPLIT, dept_block.ORIGIN_MOVED,
-})
+_RELOCATED_ORIGINS: frozenset[str] = frozenset(
+    {
+        dept_block.ORIGIN_STREET,
+        dept_block.ORIGIN_SPLIT,
+        dept_block.ORIGIN_MOVED,
+    }
+)
 
 
 def _stated_name(result: Any, slot: str) -> str | None:
@@ -1976,9 +2215,7 @@ def _write(result: Any, field: str, value: Any, evidence: Evidence) -> None:
         # so a lane that passes a value through cannot silently re-attribute
         # it however it declares itself.
         if origin is not None and not _same_value_folded(value, incumbent):
-            result.setdefault("_slot_origin", {})[
-                field[: -len("_enriched")]
-            ] = origin
+            result.setdefault("_slot_origin", {})[field[: -len("_enriched")]] = origin
 
 
 def _same_value_folded(a: Any, b: Any) -> bool:
@@ -2005,7 +2242,9 @@ _LEI_NAME_THRESHOLD = float(os.getenv("LEI_NAME_MATCH_THRESHOLD", "88"))
 
 
 def _name_disagreement_stands(
-    name1: str, stated: str, domain: str,
+    name1: str,
+    stated: str,
+    domain: str,
 ) -> bool:
     """True when a page's stated identity really does name a DIFFERENT
     organisation from *name1* — the one predicate, used by both rules that
@@ -2042,8 +2281,7 @@ def _name_disagreement_stands(
     record_tokens = distinctive_tokens(name1)
     stated_tokens = distinctive_tokens(stated)
     if any(
-        any(token in other or other in token for other in stated_tokens)
-        for token in record_tokens
+        any(token in other or other in token for other in stated_tokens) for token in record_tokens
     ):
         return False
     if acronym_matches_name(stated, " ".join(record_tokens)):
@@ -2077,17 +2315,22 @@ def _page_refutes_candidate(result: Any) -> bool:
     name1 = str(result.get("name1_enriched") or "").strip()
     if not _name_disagreement_stands(name1, stated, candidate_domain):
         return False
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "unverified_domain_refused_by_page",
-        "domain": candidate_domain or None,
-        "stated_org_name": stated,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "unverified_domain_refused_by_page",
+            "domain": candidate_domain or None,
+            "stated_org_name": stated,
+        }
+    )
     return True
 
 
 def _revoke_domain_witness(
-    result: Any, domain: str, stated: str | None, corroboration: Any,
+    result: Any,
+    domain: str,
+    stated: str | None,
+    corroboration: Any,
 ) -> None:
     """Take back a Name 1 upgrade whose witness was the domain just withdrawn.
 
@@ -2124,7 +2367,9 @@ def _revoke_domain_witness(
         return
     value = result.get("name1_enriched")
     _write(
-        result, "name1_enriched", value,
+        result,
+        "name1_enriched",
+        value,
         Evidence(
             producer_chain=("page_read",),
             tier=None,
@@ -2138,13 +2383,15 @@ def _revoke_domain_witness(
             rule_id=DOMAIN_WITNESS_REVOKED_RULE,
         ),
     )
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "domain_witness_revoked",
-        "domain": domain,
-        "stated_org_name": stated,
-        "name1": value,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "domain_witness_revoked",
+            "domain": domain,
+            "stated_org_name": stated,
+            "name1": value,
+        }
+    )
 
 
 def _ship_unverified_domain(result: Any) -> None:
@@ -2193,7 +2440,9 @@ def _ship_unverified_domain(result: Any) -> None:
         return
     domain = candidate.strip().lower()
     _write(
-        result, "domain", domain,
+        result,
+        "domain",
+        domain,
         Evidence(
             producer_chain=("domain_resolver",),
             tier="finalise",
@@ -2205,11 +2454,13 @@ def _ship_unverified_domain(result: Any) -> None:
             rule_id=UNVERIFIED_DOMAIN_RULE,
         ),
     )
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "unverified_domain_shipped",
-        "domain": domain,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "unverified_domain_shipped",
+            "domain": domain,
+        }
+    )
 
 
 # ── Output normalisation — one function, every exit path ──────────────────────
@@ -2221,10 +2472,15 @@ _CASE_NAME_FIELDS = ENRICHED_NAME_FIELDS
 # ("WAY", "OAK", "DR"), because that is what it almost always is in a street,
 # a city or a person's name.
 _CASE_TEXT_FIELDS = (
-    "care_of_enriched", "contact_enriched",
-    "street_cleaned", "street_2_cleaned", "street_3_cleaned",
-    "street_4_cleaned", "street_5_cleaned",
-    "city", "po_box_extracted",
+    "care_of_enriched",
+    "contact_enriched",
+    "street_cleaned",
+    "street_2_cleaned",
+    "street_3_cleaned",
+    "street_4_cleaned",
+    "street_5_cleaned",
+    "city",
+    "po_box_extracted",
     # The delivery point is a line of an address like any street line
     # ("UBOAT LAB MAIN DOCK" -> "Uboat Lab Main Dock").
     "unloading_point",
@@ -2299,11 +2555,7 @@ def _scoped_scalars(result: Any) -> dict[str, str | None]:
     scalars: dict[str, str | None] = {}
     for field, column in DERIVED_SCALAR_FIELDS.items():
         value = result.get(field)
-        scalars[column] = (
-            derived_scalar(log, field, result)
-            if value not in (None, "")
-            else None
-        )
+        scalars[column] = derived_scalar(log, field, result) if value not in (None, "") else None
     return scalars
 
 
@@ -2331,10 +2583,31 @@ def _raise_unattributed_flag(result: Any, fields: list[str]) -> None:
 #: Words that say WHAT KIND of unit a department slot names. Dropping one
 #: changes the thing the slot points at, however tidy the result reads.
 _UNIT_WORDS_KEPT = {
-    "lab", "labs", "laboratory", "laboratories", "center", "centre",
-    "institute", "group", "division", "department", "dept", "office",
-    "facility", "plant", "works", "school", "faculty", "college", "clinic",
-    "programme", "program", "unit", "branch", "section", "bureau",
+    "lab",
+    "labs",
+    "laboratory",
+    "laboratories",
+    "center",
+    "centre",
+    "institute",
+    "group",
+    "division",
+    "department",
+    "dept",
+    "office",
+    "facility",
+    "plant",
+    "works",
+    "school",
+    "faculty",
+    "college",
+    "clinic",
+    "programme",
+    "program",
+    "unit",
+    "branch",
+    "section",
+    "bureau",
 }
 
 
@@ -2392,9 +2665,7 @@ def _echoes_name1(value: str | None, name1: str | None) -> bool:
     # no distinctive tokens at all, and `classify_name_change` is permissive
     # by design on an empty side — it returns SAME, which here would read as
     # "this repeats Name 1" and clear the tail of a repacked name.
-    if _identity_tokens_present(value) and (
-        classify_name_change(value, name1) == VERDICT_SAME
-    ):
+    if _identity_tokens_present(value) and (classify_name_change(value, name1) == VERDICT_SAME):
         return True
     # Every word of the slot already present in Name 1. The verdict above is
     # a two-way identity question and answers "no" here, correctly: Name 1
@@ -2452,14 +2723,36 @@ def _dropped_unit_word(supplied: str | None, proposed: str | None) -> str | None
 #: been extracted into its own column the label is all that remains, and a
 #: label alone names no organisation.
 _ROUTING_LABEL_WORDS = {
-    "email", "e", "mail", "to", "ref", "reference", "attn", "attention",
-    "no", "number", "num", "nbr", "id", "code", "c", "o", "care", "of",
-    "cc", "fao", "re", "acct", "account",
+    "email",
+    "e",
+    "mail",
+    "to",
+    "ref",
+    "reference",
+    "attn",
+    "attention",
+    "no",
+    "number",
+    "num",
+    "nbr",
+    "id",
+    "code",
+    "c",
+    "o",
+    "care",
+    "of",
+    "cc",
+    "fao",
+    "re",
+    "acct",
+    "account",
 }
 
 
 def _slot_is_noise(
-    value: str | None, city: str | None, region: str | None,
+    value: str | None,
+    city: str | None,
+    region: str | None,
     captured_email: bool = False,
 ) -> str | None:
     """Why *value* names nothing, or None when it names something.
@@ -2493,9 +2786,7 @@ def _slot_is_noise(
         return "routing label with no value"
 
     place = {
-        w.lower()
-        for source in (city, region)
-        for w in re.findall(r"[A-Za-z0-9]+", source or "")
+        w.lower() for source in (city, region) for w in re.findall(r"[A-Za-z0-9]+", source or "")
     }
     if place and all(w in place for w in words):
         return "restates the record's own city/region"
@@ -2570,7 +2861,9 @@ def _repack_merged_name_block(result: dict[str, Any]) -> None:
         # produced the value — a ROR-verified name stays ROR-verified after
         # being cut across two columns.
         _write(
-            result, field, packed[index],
+            result,
+            field,
+            packed[index],
             deterministic_evidence(
                 "uc0:name-block-repacked",
                 producer="finalise",
@@ -2589,7 +2882,8 @@ def _repack_merged_name_block(result: dict[str, Any]) -> None:
     registry_named = result.get("_registry_name_fields") or set()
     if registry_named:
         result["_registry_name_fields"] = {
-            NAME_SLOTS[dest] for dest, source in origin.items()
+            NAME_SLOTS[dest]
+            for dest, source in origin.items()
             if NAME_SLOTS[source] in registry_named
         }
 
@@ -2627,11 +2921,13 @@ def _repack_merged_name_block(result: dict[str, Any]) -> None:
         result["uc0_continuation_slots"] = list(_continuations)
 
     if dropped:
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "uc0_repack_dropped",
-            "dropped": dropped,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "uc0_repack_dropped",
+                "dropped": dropped,
+            }
+        )
         raise_after(result, OVERFLOW, NAME_SLOTS)
 
 
@@ -2717,7 +3013,8 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # tier has since answered for is not in this set: the tier's value is the
     # authority on its own wording, whatever it was before.
     _names_from_street = {
-        slot for slot, placed in (result.get("_names_from_street") or {}).items()
+        slot
+        for slot, placed in (result.get("_names_from_street") or {}).items()
         if _same_name_text(result.get(f"{slot}_enriched"), placed)
     }
 
@@ -2731,7 +3028,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         if _is_droppable_tier3_guess(result, _slot):
             logger.info(
                 "[%s] Tier 3 %s guess dropped (input blank, confidence=%s): %r",
-                result.get("record_id"), _slot, result.get("confidence"),
+                result.get("record_id"),
+                _slot,
+                result.get("confidence"),
                 result.get(f"{_slot}_enriched"),
             )
             # No flag: the input slot was blank and the output slot is
@@ -2741,10 +3040,13 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             # a decision about the field, and the log is what shows a
             # reviewer that Tier 3 offered one and the rule refused it.
             _write(
-                result, f"{_slot}_enriched", None,
+                result,
+                f"{_slot}_enriched",
+                None,
                 deterministic_evidence(
                     "item6c:tier3-guess-dropped",
-                    producer="finalise", tier=3,
+                    producer="finalise",
+                    tier=3,
                     evidence_ref={
                         "dropped": result.get(f"{_slot}_enriched"),
                         "confidence": result.get("confidence"),
@@ -2770,12 +3072,14 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     if name1_val:
         if result.get("source") == "passthrough":
             result.transform(
-                "name1_enriched", clean_passthrough_org_name(name1_val),
+                "name1_enriched",
+                clean_passthrough_org_name(name1_val),
                 rule_id="rule7:passthrough-org-name-cleanup",
             )
         else:
             result.transform(
-                "name1_enriched", smart_title_case(name1_val) or name1_val,
+                "name1_enriched",
+                smart_title_case(name1_val) or name1_val,
                 rule_id="rule7:smart-title-case",
             )
 
@@ -2799,7 +3103,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         if _split_ap_suffix(val) or _trailing_ap_phrase(val):
             continue
         result.transform(
-            field, AP_CANONICAL, rule_id="uc6:accounts-payable-normalised",
+            field,
+            AP_CANONICAL,
+            rule_id="uc6:accounts-payable-normalised",
         )
 
     # Expand organisational abbreviations in the OUTPUT name fields. Before
@@ -2823,7 +3129,8 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         val = result.get(f"{field}_enriched")
         if val:
             result.transform(
-                f"{field}_enriched", expand_abbreviations(val) or val,
+                f"{field}_enriched",
+                expand_abbreviations(val) or val,
                 rule_id="fix4:expand-abbreviations",
             )
 
@@ -2839,14 +3146,12 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         if field in registry_named:
             continue
         val = result.get(f"{field}_enriched")
-        letters = (
-            _acronym_token(val.strip())
-            if val and len(val.split()) == 1 else None
-        )
+        letters = _acronym_token(val.strip()) if val and len(val.split()) == 1 else None
         full = PARENT_ORG_ACRONYMS.get(letters) if letters else None
         if full:
             result.transform(
-                f"{field}_enriched", full,
+                f"{field}_enriched",
+                full,
                 rule_id="acronym:expand-bare-acronym",
             )
 
@@ -2866,7 +3171,8 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         val = result.get(field)
         if val:
             result.transform(
-                field, collapse_legal_suffix(val),
+                field,
+                collapse_legal_suffix(val),
                 rule_id="uc17:collapse-legal-suffix",
             )
 
@@ -2913,13 +3219,17 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         slot = field[: -len("_enriched")]
         if _origins.get(slot) in dept_block.RESOLVED_ORIGINS:
             continue
-        if val and not has_no_canonical_form(val, result) and (
-            slot in _names_from_street or not is_granular_unit(val)
+        if (
+            val
+            and not has_no_canonical_form(val, result)
+            and (slot in _names_from_street or not is_granular_unit(val))
         ):
             canonical = canonicalise_unit_name(val)
             if canonical and canonical != val:
                 result.transform(
-                    field, canonical, rule_id="uc5:canonicalise-unit-name",
+                    field,
+                    canonical,
+                    rule_id="uc5:canonicalise-unit-name",
                 )
 
     # A named building lifted out of a name field (see preprocess) fills the
@@ -2946,23 +3256,21 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # but must also respect preprocessing's decision to empty a field.
     for field in DEPT_SLOTS:
         if result.get(f"{field}_enriched") is None and field not in preprocess_cleared:
-            orig = (
-                merged_names.get(field) if merged_names
-                else result.get(f"{field}_original")
-            )
+            orig = merged_names.get(field) if merged_names else result.get(f"{field}_original")
             if orig and str(orig).strip():
                 # The input value IS the producer here. Attributing it to the
                 # record itself is what separates "nothing found it, so the
                 # supplied value stands" from "a tier confirmed it".
                 _write(
-                    result, f"{field}_enriched", str(orig).strip(),
+                    result,
+                    f"{field}_enriched",
+                    str(orig).strip(),
                     deterministic_evidence(
                         "passthrough:input-retained",
                         producer="input",
                         evidence_ref={
                             "input_field": (
-                                f"{field}:merged" if merged_names
-                                else f"{field}_original"
+                                f"{field}:merged" if merged_names else f"{field}_original"
                             ),
                         },
                     ),
@@ -2973,8 +3281,16 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # original value in the enriched slot. This means "enriched"
     # always reflects the final state after the pipeline runs, not
     # only what changed.
-    for base in ("care_of", "contact", "email", "street1", "street2",
-                 "street3", "street4", "street5"):
+    for base in (
+        "care_of",
+        "contact",
+        "email",
+        "street1",
+        "street2",
+        "street3",
+        "street4",
+        "street5",
+    ):
         if result.get(f"{base}_enriched") is None:
             orig = result.get(f"{base}_original")
             if orig and str(orig).strip():
@@ -2989,8 +3305,13 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # street output slot. name1 (the institution) is never touched. Only
     # rewrite a name field when every fragment finds a slot, so a record
     # with all street slots full never silently drops part of an address.
-    _street_out = ("street_cleaned", "street_2_cleaned", "street_3_cleaned",
-                   "street_4_cleaned", "street_5_cleaned")
+    _street_out = (
+        "street_cleaned",
+        "street_2_cleaned",
+        "street_3_cleaned",
+        "street_4_cleaned",
+        "street_5_cleaned",
+    )
     for _nf in DEPT_ENRICHED_FIELDS:
         _nval = result.get(_nf)
         if not (_nval and str(_nval).strip()):
@@ -3005,7 +3326,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             if _slot is not None:
                 result[_slot] = _normalise_street_value(_frag) or _frag
                 _write(
-                    result, _nf, None,
+                    result,
+                    _nf,
+                    None,
                     deterministic_evidence(
                         "uc9:location-fragment-moved-to-street",
                         producer="finalise",
@@ -3025,7 +3348,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             result[_slot] = _normalise_street_value(_addr) or _addr
         if _placed_all:
             _write(
-                result, _nf, _cleaned or None,
+                result,
+                _nf,
+                _cleaned or None,
                 deterministic_evidence(
                     "uc9:address-in-name-extracted",
                     producer="finalise",
@@ -3057,19 +3382,23 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             result["operating_name"] = smart_title_case(_payload) or _payload
             result["operating_name_provenance"] = "input:verified+dba"
             result["_src_name_input_dba"] = result["operating_name"]
-            logger.info({
-                "record_id": result.get("record_id"),
-                "step": "operating_name_from_dba",
-                "slot": _slot,
-                "marked_value": _marked,
-                "operating_name": result["operating_name"],
-            })
+            logger.info(
+                {
+                    "record_id": result.get("record_id"),
+                    "step": "operating_name_from_dba",
+                    "slot": _slot,
+                    "marked_value": _marked,
+                    "operating_name": result["operating_name"],
+                }
+            )
             break
 
     for base, preprocessed in dba_values.items():
         if preprocessed and result.get(f"{base}_enriched") != preprocessed:
             _write(
-                result, f"{base}_enriched", preprocessed,
+                result,
+                f"{base}_enriched",
+                preprocessed,
                 deterministic_evidence(
                     "uc11:dba-marker-is-user-intent",
                     producer="preprocess",
@@ -3096,7 +3425,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         stripped = strip_parentheticals(str(val))
         if stripped != val:
             result.transform(
-                field, stripped, rule_id="uc12:strip-parentheticals",
+                field,
+                stripped,
+                rule_id="uc12:strip-parentheticals",
             )
 
     # Post-tier dedup of the department slots. Preprocess already deduped, but
@@ -3151,19 +3482,22 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             continue
         _still_supplied = is_pure_repair(str(_supplied), str(_val))
         if introduces_nothing_new(str(_above), str(_val)) or (
-            _still_supplied
-            and introduces_nothing_new(str(_above), str(_supplied))
+            _still_supplied and introduces_nothing_new(str(_above), str(_supplied))
         ):
-            logger.info({
-                "record_id": result.get("record_id"),
-                "step": f"{_f}_continuation_absorbed",
-                "supplied": _supplied,
-                "absorbed_by": _above,
-                "dropped": _val,
-                "still_holds_supplied": _still_supplied,
-            })
+            logger.info(
+                {
+                    "record_id": result.get("record_id"),
+                    "step": f"{_f}_continuation_absorbed",
+                    "supplied": _supplied,
+                    "absorbed_by": _above,
+                    "dropped": _val,
+                    "still_holds_supplied": _still_supplied,
+                }
+            )
             result.transform(
-                _f, None, rule_id="dept-slot-continuation:absorbed",
+                _f,
+                None,
+                rule_id="dept-slot-continuation:absorbed",
             )
 
     # Compute all changed flags.
@@ -3209,16 +3543,18 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             _supplied = _slot_input_value(result, _slot)
             _same_value = bool(_supplied) and is_pure_repair(_supplied, _val)
             if _val and (
-                _echoes_name1(_val, _n1)
-                or (_same_value and _echoes_name1(_supplied, _n1))
+                _echoes_name1(_val, _n1) or (_same_value and _echoes_name1(_supplied, _n1))
             ):
-                logger.info({
-                    "record_id": result.get("record_id"),
-                    "step": f"{_slot}_equals_name1_dropped",
-                    "value": _val,
-                })
+                logger.info(
+                    {
+                        "record_id": result.get("record_id"),
+                        "step": f"{_slot}_equals_name1_dropped",
+                        "value": _val,
+                    }
+                )
                 result.transform(
-                    f"{_slot}_enriched", None,
+                    f"{_slot}_enriched",
+                    None,
                     rule_id="dept-slot-echoes-name1:dropped",
                 )
 
@@ -3226,19 +3562,24 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     for _slot in DEPT_SLOTS:
         _value = result.get(f"{_slot}_enriched")
         _why = _slot_is_noise(
-            _value, _city, _region,
+            _value,
+            _city,
+            _region,
             captured_email=bool(result.get("email_enriched") or result.get("email")),
         )
         if not _why:
             continue
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": f"{_slot}_noise_cleared",
-            "value": _value,
-            "reason": _why,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": f"{_slot}_noise_cleared",
+                "value": _value,
+                "reason": _why,
+            }
+        )
         result.transform(
-            f"{_slot}_enriched", None,
+            f"{_slot}_enriched",
+            None,
             rule_id="name-post-check:slot-names-nothing",
         )
 
@@ -3269,21 +3610,27 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         for f in DEPT_ENRICHED_FIELDS
     ]
     _settled, _settled_origins, _block_log = dept_block.normalise(
-        _block, _block_origins, result,
+        _block,
+        _block_origins,
+        result,
     )
     if _block_log:
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "dept_block_normalised",
-            "before": _block,
-            "after": _settled,
-            "log": _block_log,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "dept_block_normalised",
+                "before": _block,
+                "after": _settled,
+                "log": _block_log,
+            }
+        )
     for _i, _field in enumerate(DEPT_ENRICHED_FIELDS):
         if _settled[_i] == _block[_i]:
             continue
         _write(
-            result, _field, _settled[_i],
+            result,
+            _field,
+            _settled[_i],
             deterministic_evidence(
                 "dept-block:normalise",
                 producer="finalise",
@@ -3300,7 +3647,6 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             else:
                 _slot_origin_map.pop(_slot, None)
 
-
     # Standardisation: a shipped name carries no punctuation except "&" and
     # the apostrophe. Every name slot, whoever wrote it — a registry, the
     # model, or the record itself on a row left as it arrived. Placed after
@@ -3314,12 +3660,22 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         _plain = strip_name_punctuation(_val)
         if _plain != _val:
             result.transform(
-                f"{_slot}_enriched", _plain,
+                f"{_slot}_enriched",
+                _plain,
                 rule_id="std:name-punctuation-removed",
             )
 
-    for f in (*NAME_SLOTS, "care_of", "contact",
-              "email", "street1", "street2", "street3", "street4", "street5"):
+    for f in (
+        *NAME_SLOTS,
+        "care_of",
+        "contact",
+        "email",
+        "street1",
+        "street2",
+        "street3",
+        "street4",
+        "street5",
+    ):
         result[f"{f}_changed"] = _changed(f)
 
     # §1f — the two facts the flag layer needs about a CHANGED name, recorded
@@ -3346,7 +3702,8 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         )
 
     block_is_repair = introduces_nothing_new(
-        _block("original"), _block("enriched"),
+        _block("original"),
+        _block("enriched"),
     )
 
     pure_repair: set[str] = set()
@@ -3398,10 +3755,12 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # function with no Settings in hand, and a NEW threshold for this
     # comparison is exactly what the fix forbids.
     apply_cross_source_gate(
-        result, float(os.getenv("LEI_NAME_MATCH_THRESHOLD", "88")),
+        result,
+        float(os.getenv("LEI_NAME_MATCH_THRESHOLD", "88")),
     )
     _refuse_region_contradicted_registry_match(
-        result, apply_registry_location_check(result),
+        result,
+        apply_registry_location_check(result),
     )
 
     # A "department domain" that reduces to the organisation's own domain is
@@ -3441,19 +3800,24 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         )
         if not _dept_host or _dept_host == _org_domain:
             logger.info(
-                "[%s] department_domain dropped: %r reduces to the "
-                "organisation domain %r",
-                result.get("record_id"), _dept_raw, result.get("domain"),
+                "[%s] department_domain dropped: %r reduces to the organisation domain %r",
+                result.get("record_id"),
+                _dept_raw,
+                result.get("domain"),
             )
             result["department_domain"] = None
         elif not _dept_host_is_admissible(
-            _dept_host, _org_domain, _org_domain, _needles,
+            _dept_host,
+            _org_domain,
+            _org_domain,
+            _needles,
         ):
             logger.info(
-                "[%s] department_domain dropped (§5i): %r names no unit — "
-                "name2=%r needles=%s",
-                result.get("record_id"), _dept_host,
-                result.get("name2_enriched"), sorted(_needles),
+                "[%s] department_domain dropped (§5i): %r names no unit — name2=%r needles=%s",
+                result.get("record_id"),
+                _dept_host,
+                result.get("name2_enriched"),
+                sorted(_needles),
             )
             result["department_domain"] = None
 
@@ -3498,7 +3862,8 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         _shipped = " ".join(str(result.get("name1_enriched") or "").split()).casefold()
         _elected = next(
             (
-                s for s in sorted(
+                s
+                for s in sorted(
                     (result.get("_ev_suggestions") or ()),
                     key=lambda s: (s["rank"], s["seq"]),
                 )
@@ -3512,9 +3877,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             # proposal can be about Name 1 or about a department line, and a
             # steward has to know which one to apply it to.
             _slot = re.fullmatch(r"name([1-5])", str(_elected.get("field") or ""))
-            _line = f"Name {_slot.group(1)}" if _slot else str(
-                _elected.get("field") or "Name 1"
-            )
+            _line = f"Name {_slot.group(1)}" if _slot else str(_elected.get("field") or "Name 1")
             result["suggestion_source"] = (
                 f"{_line}: {_elected['lane']}, refused: {_elected['reason']}"
             )
@@ -3540,9 +3903,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     dept_dom = (result.get("department_domain") or "").strip()
     if dept_dom:
         dept_host = canonicalise_host(dept_dom)
-        result["department_domain"] = (
-            f"https://{dept_host}" if dept_host else None
-        )
+        result["department_domain"] = f"https://{dept_host}" if dept_host else None
 
     # Single classification authority — every tier before this point wrote
     # `routing_type`, never `record_type`.
@@ -3589,9 +3950,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # one, because a consumer reads it as an attribution. `operating_name`
     # is in scope even though it is not one of the six write-locked fields —
     # the grammar is a property of the COLUMN, not of the write path.
-    validate_provenance_strings(
-        result.get(column) for column in PROVENANCE_COLUMNS
-    )
+    validate_provenance_strings(result.get(column) for column in PROVENANCE_COLUMNS)
 
     result["duration_ms"] = int((time.monotonic() - start) * 1000)
     # Strip transient non-schema keys before pydantic validation.
@@ -3696,17 +4055,20 @@ def _resolve_unchanged_name1(result: Any) -> None:
     # run of this fix showed, reporting a process error because a new
     # short-circuit returned before any tier set the field.
     result["enrichment_status"] = unchanged_status(
-        outcome, result.get("enrichment_status"),
+        outcome,
+        result.get("enrichment_status"),
     )
     result["unchanged_name1_state"] = outcome.state
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "unchanged_name1_state",
-        "state": outcome.state,
-        "evidence": outcome.evidence,
-        "evidence_ref": outcome.evidence_ref,
-        "name1": result.get("name1_enriched"),
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "unchanged_name1_state",
+            "state": outcome.state,
+            "evidence": outcome.evidence,
+            "evidence_ref": outcome.evidence_ref,
+            "name1": result.get("name1_enriched"),
+        }
+    )
 
 
 def _log_registry_rejections(
@@ -3730,14 +4092,14 @@ def _log_registry_rejections(
         field = _GUARD_FIELDS.get(guard, "ror_id")
         score = raw.get("score")
         result.reject(
-            field, raw.get("candidate_name"), guard,
+            field,
+            raw.get("candidate_name"),
+            guard,
             reason=raw.get("detail"),
             evidence=Evidence(
                 producer_chain=(registry,),
                 tier=1,
-                confidence_scale=(
-                    ROR_LOCAL if registry == "ror" else FUZZY_RATIO
-                ),
+                confidence_scale=(ROR_LOCAL if registry == "ror" else FUZZY_RATIO),
                 confidence_value=score,
                 evidence_ref={
                     "candidate_id": raw.get("candidate_id"),
@@ -3790,7 +4152,9 @@ def _classify_record(result: dict[str, Any]) -> None:
     # research flag outranks a GLEIF category, which outranks a keyword. The
     # rule that fired is the attribution, and `record_type_source` names it.
     _write(
-        result, "record_type", record_type,
+        result,
+        "record_type",
+        record_type,
         deterministic_evidence(
             f"classifier:{source}",
             producer="classifier",
@@ -3810,18 +4174,18 @@ def _classify_record(result: dict[str, Any]) -> None:
     # so Tier 2B never ran, then finally classified research_institution). The
     # record is NOT re-run — the count just makes the size of it visible.
     result["routing_type_mismatch"] = bool(
-        routing and routing != "unknown"
-        and record_type != "unknown"
-        and routing != record_type
+        routing and routing != "unknown" and record_type != "unknown" and routing != record_type
     )
     if result["routing_type_mismatch"]:
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "routing_type_mismatch",
-            "routed_as": routing,
-            "classified_as": record_type,
-            "source": source,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "routing_type_mismatch",
+                "routed_as": routing,
+                "classified_as": record_type,
+                "source": source,
+            }
+        )
 
 
 def _domain_evidence_name1(result: dict[str, Any]) -> str | None:
@@ -3913,17 +4277,11 @@ def _apply_domain(
         result,
         candidate_url,
         evidence,
-        producer_chain=(
-            (registry.lower(),) if registry else producer_chain
-        ),
+        producer_chain=((registry.lower(),) if registry else producer_chain),
         registry_identifier=result.get("ror_id") or result.get("lei_id"),
         threshold=settings.domain_name_match_threshold if settings else None,
-        guard_enabled=(
-            settings.domain_ownership_guard_enabled if settings else None
-        ),
-        country_gate_enabled=(
-            settings.domain_country_gate_enabled if settings else None
-        ),
+        guard_enabled=(settings.domain_ownership_guard_enabled if settings else None),
+        country_gate_enabled=(settings.domain_country_gate_enabled if settings else None),
         # The tier that was running when the candidate was decided. Falls back
         # to the record's current tier rather than being left unstated: a
         # domain accepted during Tier 1 and one accepted during the Tier 2B
@@ -3934,8 +4292,10 @@ def _apply_domain(
         logger.info(
             "[%s] domain rejected as unverified: candidate=%s name1=%r "
             "rejected_by=%s record_country=%s",
-            result.get("record_id"), decision.candidate,
-            (evidence.name1 or "")[:60], decision.rejected_by,
+            result.get("record_id"),
+            decision.candidate,
+            (evidence.name1 or "")[:60],
+            decision.rejected_by,
             evidence.country,
         )
     return decision
@@ -4029,22 +4389,21 @@ def _dept_registry_match_anchored(
 
     # ── (a) the registry states the containment ──────────────────────────
     if record_ror and registry == "ROR":
-        parent_ids = {
-            str(p.get("id") or "").strip()
-            for p in (res.get("parents") or [])
-        }
+        parent_ids = {str(p.get("id") or "").strip() for p in (res.get("parents") or [])}
         if record_ror in parent_ids:
             return True, None
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "dept_registry_match_unanchored",
-            "field": slot,
-            "registry": registry,
-            "matched": matched,
-            "matched_id": getattr(proposal, "registry_id", None),
-            "matched_parents": sorted(parent_ids) or None,
-            "record_ror_id": record_ror,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "dept_registry_match_unanchored",
+                "field": slot,
+                "registry": registry,
+                "matched": matched,
+                "matched_id": getattr(proposal, "registry_id", None),
+                "matched_parents": sorted(parent_ids) or None,
+                "record_ror_id": record_ror,
+            }
+        )
         return False, REASON_REGISTRY_UNANCHORED
 
     # ── (b) no identifier to anchor to: the two-disagreement rule ────────
@@ -4062,22 +4421,27 @@ def _dept_registry_match_anchored(
     contradicted = str(res.get("location_verdict") or "") in _CONTRADICTED_LOCATION
     if fold_exact or not contradicted:
         return True, None
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "dept_registry_match_region_contradicted",
-        "field": slot,
-        "registry": registry,
-        "matched": matched,
-        "matched_id": getattr(proposal, "registry_id", None),
-        "supplied": supplied,
-        "location_detail": res.get("location_detail"),
-        "location_scope": res.get("location_scope"),
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "dept_registry_match_region_contradicted",
+            "field": slot,
+            "registry": registry,
+            "matched": matched,
+            "matched_id": getattr(proposal, "registry_id", None),
+            "supplied": supplied,
+            "location_detail": res.get("location_detail"),
+            "location_scope": res.get("location_scope"),
+        }
+    )
     return False, REASON_REGISTRY_REGION_MISMATCH
 
 
 def _refuse_dept_registry_match(
-    result: Any, slot: str, proposal: Any, reason: str,
+    result: Any,
+    slot: str,
+    proposal: Any,
+    reason: str,
 ) -> None:
     """Record a refused department match without emptying the slot.
 
@@ -4089,12 +4453,16 @@ def _refuse_dept_registry_match(
     same wrong unit.
     """
     _note_suggestion(
-        result, field=slot, value=getattr(proposal, "value", None),
+        result,
+        field=slot,
+        value=getattr(proposal, "value", None),
         lane=str(getattr(proposal, "registry", "") or "ror").lower(),
         reason=reason,
     )
     result.setdefault("_ev_name_suggestion", {})[slot] = getattr(
-        proposal, "value", None,
+        proposal,
+        "value",
+        None,
     )
 
 
@@ -4147,21 +4515,27 @@ def _keep_unit_construction(result: Any, slot: str, proposal: str | None) -> Any
     completed = complete_unit_construction(supplied, text)
     if completed == text:
         return proposal
-    logger.info({
-        "record_id": result.get("record_id"),
-        "step": "dept_unit_construction_restored",
-        "field": slot,
-        "supplied": supplied,
-        "proposal": text,
-        "completed": completed,
-    })
+    logger.info(
+        {
+            "record_id": result.get("record_id"),
+            "step": "dept_unit_construction_restored",
+            "field": slot,
+            "supplied": supplied,
+            "proposal": text,
+            "completed": completed,
+        }
+    )
     return completed
 
 
 # ── Tier result application helpers ───────────────────────────────────────────
 
+
 def _apply_tier2a(
-    result: dict, tier2a: Tier2AResult, mode: str, deployment: str = "unknown",
+    result: dict,
+    tier2a: Tier2AResult,
+    mode: str,
+    deployment: str = "unknown",
 ) -> None:
     """Transfer Tier 2A outcome into the result dict."""
     result["tier_used"] = 2
@@ -4198,7 +4572,9 @@ def _apply_tier2a(
         # the contact's page, the fetch that retrieved it, and the model that
         # read the department off its structured elements.
         _write(
-            result, "name2_enriched", tier2a.name2_enriched.strip(),
+            result,
+            "name2_enriched",
+            tier2a.name2_enriched.strip(),
             llm_evidence(
                 ("serp", "fetch", "llm_tier2a"),
                 tier=2,
@@ -4215,7 +4591,8 @@ def _apply_tier2a(
     # contact's page — but we should not introduce a name3 the user
     # didn't ask for.
     if (
-        tier2a.name3_enriched and tier2a.name3_enriched.strip()
+        tier2a.name3_enriched
+        and tier2a.name3_enriched.strip()
         and result.get("name3_original")
         and str(result["name3_original"]).strip()
     ):
@@ -4226,7 +4603,9 @@ def _apply_tier2a(
 
 
 def _apply_tier3(
-    result: dict, tier3: Tier3Result, deployment: str = "unknown",
+    result: dict,
+    tier3: Tier3Result,
+    deployment: str = "unknown",
 ) -> None:
     """Transfer Tier 3 outcome into the result dict."""
     result["tier_used"] = 3
@@ -4290,11 +4669,7 @@ def _apply_tier3(
                 result.get("record_id"),
                 result.get("name1_enriched") or result.get("name1_original"),
             )
-        if (
-            tier3.name1_suggestion
-            and tier3.name1_suggestion.strip()
-            and not name1_is_incumbent
-        ):
+        if tier3.name1_suggestion and tier3.name1_suggestion.strip() and not name1_is_incumbent:
             suggestion = tier3.name1_suggestion.strip()
             # §2 — the one gate. It used to be `canonical_preserves_identity`,
             # a boolean that collapsed "this is another entity" and "the
@@ -4306,7 +4681,9 @@ def _apply_tier3(
             # a form Tier 3 had just established.
             original_name1 = result.get("name1_original")
             decision = name_gate.evaluate(
-                result, "name1", suggestion,
+                result,
+                "name1",
+                suggestion,
                 incumbent=original_name1,
                 street=result.get("street1_original"),
                 country=result.get("country_region_key") or result.get("country"),
@@ -4314,7 +4691,9 @@ def _apply_tier3(
             )
             if decision.allow:
                 _write(
-                    result, "name1_enriched", suggestion,
+                    result,
+                    "name1_enriched",
+                    suggestion,
                     llm_evidence(
                         ("llm_tier3",),
                         tier=3,
@@ -4329,9 +4708,7 @@ def _apply_tier3(
                     ),
                 )
                 written.add("name1")
-                result.setdefault("_ev_name_verdict", {})["name1"] = (
-                    decision.verdict
-                )
+                result.setdefault("_ev_name_verdict", {})["name1"] = decision.verdict
                 counts = result.get("_name_counts")
                 if counts is not None:
                     counts["llm_name_written"] += 1
@@ -4346,16 +4723,20 @@ def _apply_tier3(
                     decision.suggestion or suggestion
                 )
                 _note_suggestion(
-                    result, field="name1",
+                    result,
+                    field="name1",
                     value=decision.suggestion or suggestion,
-                    lane="llm", reason=str(decision.reason or "refused"),
+                    lane="llm",
+                    reason=str(decision.reason or "refused"),
                 )
                 counts = result.get("_name_counts")
                 if counts is not None:
                     counts["suggestion_only"] += 1
                 logger.warning(
                     "[%s] Tier 3: REJECTED name1 '%s' → '%s' (%s)",
-                    result.get("record_id"), original_name1, suggestion,
+                    result.get("record_id"),
+                    original_name1,
+                    suggestion,
                     decision.reason,
                 )
         # Every department slot takes its suggestion the same way. Name 2
@@ -4394,9 +4775,7 @@ def _apply_tier3(
                 # is untouched — UC 11 restores the marker in finalise.
                 _dba_here = (result.get("_dba_values") or {}).get(slot)
                 _payload = dba_payload(_dba_here) if _dba_here else None
-                _compare_against = (
-                    _payload if _payload and _dba_here == original else original
-                )
+                _compare_against = _payload if _payload and _dba_here == original else original
                 if original and not subject_preserved(_compare_against, suggestion):
                     # No write, so the slot stays None and finalise's
                     # department passthrough restores the input value with
@@ -4406,12 +4785,16 @@ def _apply_tier3(
                     logger.warning(
                         "[%s] Tier 3: REJECTED %s '%s' → '%s' "
                         "(different unit — subject not preserved)",
-                        result.get("record_id"), slot, original,
+                        result.get("record_id"),
+                        slot,
+                        original,
                         suggestion.strip(),
                     )
                     continue
                 _write(
-                    result, f"{slot}_enriched", suggestion.strip(),
+                    result,
+                    f"{slot}_enriched",
+                    suggestion.strip(),
                     llm_evidence(
                         ("llm_tier3",),
                         tier=3,
@@ -4444,14 +4827,14 @@ def _apply_tier3(
         enriched = result.get(f"{field}_enriched")
         original = result.get(f"{field}_original")
         if enriched and (
-            str(enriched).strip().casefold()
-            != str(original or "").strip().casefold()
+            str(enriched).strip().casefold() != str(original or "").strip().casefold()
         ):
             continue
         unchanged.add(field)
 
 
 # ── The Sol resolver: per-record state ────────────────────────────────────────
+
 
 class _SolRestart(Exception):
     """The record call decided something the rules had left open and that
@@ -4505,10 +4888,14 @@ def _sol_page_text(page: Any) -> str:
     if page is None:
         return ""
     return " ".join(
-        str(part) for part in (
-            getattr(page, "page_title", ""), getattr(page, "h1", ""),
-            getattr(page, "body_text", ""), getattr(page, "footer_text", ""),
-        ) if part
+        str(part)
+        for part in (
+            getattr(page, "page_title", ""),
+            getattr(page, "h1", ""),
+            getattr(page, "body_text", ""),
+            getattr(page, "footer_text", ""),
+        )
+        if part
     )
 
 
@@ -4523,7 +4910,7 @@ def _sol_name_window(text: str, name: str) -> str:
     if not match:
         return ""
     start = max(0, match.start() - _SOL_NAME_WINDOW)
-    return " ".join(text[start:match.end() + _SOL_NAME_WINDOW].split())
+    return " ".join(text[start : match.end() + _SOL_NAME_WINDOW].split())
 
 
 def _sol_fold(value: Any) -> str:
@@ -4531,6 +4918,7 @@ def _sol_fold(value: Any) -> str:
 
 
 # ── Orchestrator ──────────────────────────────────────────────────────────────
+
 
 class Orchestrator:
     """Coordinates the multi-tier enrichment pipeline for a batch of records."""
@@ -4560,21 +4948,27 @@ class Orchestrator:
             self._ror_client: RORClient = mock_clients.get("ror", RORClient(settings))
             self._lei_client: LEIClient = mock_clients.get("lei", LEIClient(settings))
             self._wikidata_client: WikidataClient = mock_clients.get(
-                "wikidata", WikidataClient(settings, cache=self._wikidata_cache),
+                "wikidata",
+                WikidataClient(settings, cache=self._wikidata_cache),
             )
             self._search_client: SearchClient = mock_clients.get(
-                "search", self._build_search_client(settings))
-            self._page_fetcher: PageFetcher = mock_clients.get("page_fetcher", PageFetcher(
-                timeout=settings.page_fetch_timeout_seconds,
-                max_chars=settings.max_page_content_chars,
-                store=self._evidence_cache.namespace("fetch"),
-            ))
+                "search", self._build_search_client(settings)
+            )
+            self._page_fetcher: PageFetcher = mock_clients.get(
+                "page_fetcher",
+                PageFetcher(
+                    timeout=settings.page_fetch_timeout_seconds,
+                    max_chars=settings.max_page_content_chars,
+                    store=self._evidence_cache.namespace("fetch"),
+                ),
+            )
             self._llm_client: OpenAIClient = mock_clients.get("llm", OpenAIClient(settings))
         else:
             self._ror_client = RORClient(settings)
             self._lei_client = LEIClient(settings)
             self._wikidata_client = WikidataClient(
-                settings, cache=self._wikidata_cache,
+                settings,
+                cache=self._wikidata_cache,
             )
             self._search_client = self._build_search_client(settings)
             self._page_fetcher = PageFetcher(
@@ -4595,7 +4989,8 @@ class Orchestrator:
             else:
                 try:
                     self._sol = sol.SolResolver.from_settings(
-                        settings, self._evidence_cache,
+                        settings,
+                        self._evidence_cache,
                     )
                 except Exception:  # noqa: BLE001 - never fail to start
                     logger.exception(
@@ -4670,21 +5065,34 @@ class Orchestrator:
         """Fresh per-batch Sol resolver counters: what the record call was
         asked for, and what was done with its answers."""
         return {
-            "records_asked": 0, "records_restarted": 0,
-            "org_from_store": 0, "org_registry": 0, "org_adopted": 0,
-            "org_confirmed": 0, "org_refused": 0, "org_pages_did_not_load": 0,
+            "records_asked": 0,
+            "records_restarted": 0,
+            "org_from_store": 0,
+            "org_registry": 0,
+            "org_adopted": 0,
+            "org_confirmed": 0,
+            "org_refused": 0,
+            "org_pages_did_not_load": 0,
             "org_adopted_unverified": 0,
-            "overflow_by_rule": 0, "overflow_by_call": 0,
-            "persons_by_call": 0, "lines_judged": 0, "lines_acted": 0,
-            "locked_lines": 0, "superseded_flagged": 0, "call_failed": 0,
+            "overflow_by_rule": 0,
+            "overflow_by_call": 0,
+            "persons_by_call": 0,
+            "lines_judged": 0,
+            "lines_acted": 0,
+            "locked_lines": 0,
+            "superseded_flagged": 0,
+            "call_failed": 0,
         }
 
     @staticmethod
     def _new_lei_counts() -> dict[str, int]:
         """Fresh per-batch GLEIF/LEI telemetry counters."""
         return {
-            "attempts": 0, "hits_exact": 0, "hits_fuzzy": 0,
-            "misses": 0, "errors": 0,
+            "attempts": 0,
+            "hits_exact": 0,
+            "hits_fuzzy": 0,
+            "misses": 0,
+            "errors": 0,
         }
 
     @staticmethod
@@ -4697,10 +5105,17 @@ class Orchestrator:
         """Fresh per-batch page-read counters. The outcome keys partition the
         attempts; `flag_cleared` and `withdrawn` count the two consequences."""
         return {
-            "attempted": 0, "flag_cleared": 0, "withdrawn": 0,
-            "mismatch_not_withdrawn": 0, "domain_accepted": 0,
-            CORROBORATED: 0, CONTRADICTED: 0, NAME_MISMATCH: 0,
-            FETCH_UNAVAILABLE: 0, NO_IDENTITY: 0, PARKED: 0,
+            "attempted": 0,
+            "flag_cleared": 0,
+            "withdrawn": 0,
+            "mismatch_not_withdrawn": 0,
+            "domain_accepted": 0,
+            CORROBORATED: 0,
+            CONTRADICTED: 0,
+            NAME_MISMATCH: 0,
+            FETCH_UNAVAILABLE: 0,
+            NO_IDENTITY: 0,
+            PARKED: 0,
         }
 
     @staticmethod
@@ -4718,9 +5133,12 @@ class Orchestrator:
         ``checked`` by however much the per-batch memo saved.
         """
         return {
-            "checked": 0, "flagged": 0,
-            "ror_queried": 0, "ror_flagged": 0,
-            "gleif_flagged": 0, "redirect_flagged": 0,
+            "checked": 0,
+            "flagged": 0,
+            "ror_queried": 0,
+            "ror_flagged": 0,
+            "gleif_flagged": 0,
+            "redirect_flagged": 0,
         }
 
     @staticmethod
@@ -4740,18 +5158,27 @@ class Orchestrator:
         recovered, and what the witness path did.
         """
         return {
-            "queried": 0, "matched": 0, "no_match": 0, "ambiguous": 0,
-            "unavailable": 0, "type_rejected": 0, "country_rejected": 0,
-            "crosswalk_ror": 0, "crosswalk_lei": 0,
-            "crosswalk_registry_hit": 0, "superseded_flagged": 0,
-            "witness_only": 0, "domain_corroborated": 0,
+            "queried": 0,
+            "matched": 0,
+            "no_match": 0,
+            "ambiguous": 0,
+            "unavailable": 0,
+            "type_rejected": 0,
+            "country_rejected": 0,
+            "crosswalk_ror": 0,
+            "crosswalk_lei": 0,
+            "crosswalk_registry_hit": 0,
+            "superseded_flagged": 0,
+            "witness_only": 0,
+            "domain_corroborated": 0,
             "domain_disagree": 0,
             # The corroboration-only pass on registry-resolved records:
             # how often it ran, and how often it came back with a website
             # claim to compare. Kept apart from `queried`/`matched`, which
             # measure the crosswalk lane, so neither number is diluted by
             # the other's population.
-            "corroboration_queried": 0, "corroboration_matched": 0,
+            "corroboration_queried": 0,
+            "corroboration_matched": 0,
         }
 
     @staticmethod
@@ -4815,7 +5242,8 @@ class Orchestrator:
                 if isinstance(res, Exception):
                     logger.error(
                         "Unhandled exception for record %s: %s",
-                        records[i].record_id, str(res),
+                        records[i].record_id,
+                        str(res),
                     )
                     # Carry every original column through even on failure so
                     # the result workbook still round-trips the input row.
@@ -4837,7 +5265,9 @@ class Orchestrator:
             # next run instead of being echoed back as finished.
             for res in enriched_results:
                 res.enriched = res.error is None and res.resolver_call not in (
-                    sol.FAILED, sol.BUDGET, sol.FROZEN_MISS,
+                    sol.FAILED,
+                    sol.BUDGET,
+                    sol.FROZEN_MISS,
                 )
 
             # Fix 6 — batch consensus. Runs AFTER every record has been
@@ -4891,9 +5321,7 @@ class Orchestrator:
             summary.page_parked = self._page_counts[PARKED]
             summary.page_domains_withdrawn = self._page_counts["withdrawn"]
             summary.page_flags_cleared = self._page_counts["flag_cleared"]
-            summary.page_mismatch_not_withdrawn = (
-                self._page_counts["mismatch_not_withdrawn"]
-            )
+            summary.page_mismatch_not_withdrawn = self._page_counts["mismatch_not_withdrawn"]
             summary.page_domains_accepted = self._page_counts["domain_accepted"]
             # Wikidata crosswalk lane. Maintained unconditionally, like the
             # page-read counters: WIKIDATA_TRACE gates the per-record JSON
@@ -4924,9 +5352,7 @@ class Orchestrator:
                 1 for r in final_results if r.routing_type_mismatch
             )
             summary.cache_hits_after_normalisation = (
-                ror_normalised_hits()
-                + lei_normalised_hits()
-                + cache.normalised_hits
+                ror_normalised_hits() + lei_normalised_hits() + cache.normalised_hits
             )
             # Fix B — what this run had to go and get, and what a frozen run
             # went without. `evidence_network_calls == 0` on a warm second run
@@ -4936,9 +5362,7 @@ class Orchestrator:
             summary.evidence_network_calls = self._evidence_cache.network_calls
             summary.evidence_frozen_misses = self._evidence_cache.frozen_misses
             summary.evidence_cache_hits = self._evidence_cache.hits
-            summary.registry_location_unconfirmed = (
-                registry_location_unconfirmed_count()
-            )
+            summary.registry_location_unconfirmed = registry_location_unconfirmed_count()
             summary.registry_agreement = registry_agreement_count()
             summary.evidence_network_calls_by_namespace = dict(
                 sorted(self._evidence_cache.network_calls_by_namespace.items())
@@ -4947,8 +5371,11 @@ class Orchestrator:
             logger.info(
                 "Batch complete: %d records, %d enriched, %d failed, "
                 "%d skipped (already enriched) in %dms",
-                summary.total, summary.enriched, summary.failed,
-                summary.skipped, batch_ms,
+                summary.total,
+                summary.enriched,
+                summary.failed,
+                summary.skipped,
+                batch_ms,
             )
 
             return EnrichmentResponse(results=final_results, summary=summary)
@@ -5041,24 +5468,22 @@ class Orchestrator:
             # refuses is still refused, and a record whose every candidate
             # fails ends exactly where it ended before.
             attempts: list[dict[str, Any]] = []
-            for candidate_url in (serp_res.url, *serp_res.alternates)[
-                :_DOMAIN_MAX_ATTEMPTS
-            ]:
+            for candidate_url in (serp_res.url, *serp_res.alternates)[:_DOMAIN_MAX_ATTEMPTS]:
                 decision = _apply_domain(
                     result,
                     candidate_url,
-                    serp_title=(
-                        serp_res.title if candidate_url == serp_res.url else None
-                    ),
+                    serp_title=(serp_res.title if candidate_url == serp_res.url else None),
                     serp_url=candidate_url,
                     settings=self._settings,
                 )
-                attempts.append({
-                    "host": extract_domain(candidate_url) or candidate_url,
-                    "verdict": "accepted" if decision.accepted else "refused",
-                    "reason": decision.verified_by or decision.rejected_by,
-                    "candidate": decision.candidate,
-                })
+                attempts.append(
+                    {
+                        "host": extract_domain(candidate_url) or candidate_url,
+                        "verdict": "accepted" if decision.accepted else "refused",
+                        "reason": decision.verified_by or decision.rejected_by,
+                        "candidate": decision.candidate,
+                    }
+                )
                 # No provenance flag. "Resolved by SERP with low confidence"
                 # described where the URL came from, not whether it belongs to
                 # this organisation — which is the question `_apply_domain`'s
@@ -5082,21 +5507,24 @@ class Orchestrator:
                 # the ordered list is carried forward for the page read — the
                 # one stage that can tell these candidates apart with evidence
                 # rather than with a host-token heuristic.
-                refused = [
-                    a["candidate"] for a in attempts if a.get("candidate")
-                ]
+                refused = [a["candidate"] for a in attempts if a.get("candidate")]
                 if refused:
                     result["_domain_unverified"] = refused[0]
                     result["_domain_candidates"] = refused
             if len(attempts) > 1:
                 # Only a multi-candidate decision needs explaining; a single
                 # attempt is already fully described by the Path B trace.
-                website_trace_logger.info(json.dumps({
-                    "record_id": record.record_id,
-                    "step": "domain_candidate_retry",
-                    "name1": pp_name1,
-                    "attempts": attempts,
-                }, default=str))
+                website_trace_logger.info(
+                    json.dumps(
+                        {
+                            "record_id": record.record_id,
+                            "step": "domain_candidate_retry",
+                            "name1": pp_name1,
+                            "attempts": attempts,
+                        },
+                        default=str,
+                    )
+                )
             return
 
         # Path C: LLM fallback when SERP returned nothing usable.
@@ -5118,7 +5546,9 @@ class Orchestrator:
             _apply_domain(result, llm_res.url, settings=self._settings)
 
     async def _resolve_final_url_cached(
-        self, website: str, cache: BatchCache,
+        self,
+        website: str,
+        cache: BatchCache,
     ) -> str | None:
         """Follow *website*'s redirect chain once, memoised for the batch.
 
@@ -5143,7 +5573,10 @@ class Orchestrator:
         return final
 
     async def _resolve_probe_base(
-        self, result: dict[str, Any], registrable: str, cache: BatchCache,
+        self,
+        result: dict[str, Any],
+        registrable: str,
+        cache: BatchCache,
     ) -> str:
         """§5e/§5f: the base host the department probe keys off.
 
@@ -5158,9 +5591,8 @@ class Orchestrator:
         # other campuses, and §5f needs the original link to follow its
         # redirect chain.
         website = (
-            (result.get("_website_raw") or result.get("website_url") or "").strip()
-            or f"https://{registrable}/"
-        )
+            result.get("_website_raw") or result.get("website_url") or ""
+        ).strip() or f"https://{registrable}/"
         cached = cache.get_resolved_host(website)
         if cached is not None:
             return cached
@@ -5171,18 +5603,20 @@ class Orchestrator:
             host = (urlparse(final).hostname or "").lower()
             for pref in ("www.", "web."):
                 if host.startswith(pref):
-                    host = host[len(pref):]
+                    host = host[len(pref) :]
             if host:
                 final_registrable = extract_domain(final) or host
                 if final_registrable and final_registrable != registrable:
-                    base = final_registrable   # §5f: redirect landed on a new domain
+                    base = final_registrable  # §5f: redirect landed on a new domain
                 else:
-                    base = host                # §5e: subdomain (or == registrable)
+                    base = host  # §5e: subdomain (or == registrable)
         cache.set_resolved_host(website, base)
         if base != registrable:
             logger.info(
                 "[%s] dept probe base resolved: %s → %s",
-                result.get("record_id"), registrable, base,
+                result.get("record_id"),
+                registrable,
+                base,
             )
         return base
 
@@ -5245,7 +5679,8 @@ class Orchestrator:
             # Not the supplied value when the Sol stage moved the line out of
             # the name block: there is no department left to find a site for.
             or (
-                "" if "name2" in (result.get("_sol_cleared") or ())
+                ""
+                if "name2" in (result.get("_sol_cleared") or ())
                 else (result.get("name2_original") or "").strip()
             )
         )
@@ -5258,9 +5693,9 @@ class Orchestrator:
         # research-only.
         if _is_droppable_tier3_guess(result, "name2"):
             logger.info(
-                "[%s] dept domain probe: skipped (Tier 3 guess finalise "
-                "drops, name2=%r)",
-                record_id, name2,
+                "[%s] dept domain probe: skipped (Tier 3 guess finalise drops, name2=%r)",
+                record_id,
+                name2,
             )
             return
         # §5a: an administrative desk (accounts payable, finance, …) has no
@@ -5269,7 +5704,8 @@ class Orchestrator:
         if is_admin_unit(name2):
             logger.info(
                 "[%s] dept domain probe: skipped (admin unit name2=%r)",
-                record_id, name2,
+                record_id,
+                name2,
             )
             return
         # A phrase whose every token is a facility function or a scope
@@ -5280,9 +5716,9 @@ class Orchestrator:
         # search_term_2 for these rows; skipped BEFORE any fetch, as above.
         if identifies_nothing(name2, result):
             logger.info(
-                "[%s] dept domain probe: skipped (name2 identifies nothing "
-                "%r)",
-                record_id, name2,
+                "[%s] dept domain probe: skipped (name2 identifies nothing %r)",
+                record_id,
+                name2,
             )
             return
         # An address or pure location fragment that a tier dropped into name2
@@ -5293,15 +5729,16 @@ class Orchestrator:
         _name2_addrs, _name2_rem = _extract_addresses(name2)
         if (_name2_addrs and not _name2_rem.strip()) or _location_fragment(name2):
             logger.info(
-                "[%s] dept domain probe: skipped (name2 is an address/"
-                "location fragment %r)",
-                record_id, name2,
+                "[%s] dept domain probe: skipped (name2 is an address/location fragment %r)",
+                record_id,
+                name2,
             )
             return
         if is_granular_unit(name2):
             logger.info(
                 "[%s] dept domain probe: skipped (granular unit name2=%r)",
-                record_id, name2,
+                record_id,
+                name2,
             )
             return
         # A legal entity or a trading name ("Billerud Quinnesec LLC",
@@ -5312,7 +5749,8 @@ class Orchestrator:
         if _names_a_legal_entity(name2):
             logger.info(
                 "[%s] dept domain probe: skipped (legal entity name2=%r)",
-                record_id, name2,
+                record_id,
+                name2,
             )
             return
 
@@ -5331,9 +5769,10 @@ class Orchestrator:
         needles = _dept_needles(name2)
         if not tokens and not acronym:
             logger.info(
-                "[%s] dept domain probe: no significant tokens/acronym "
-                "in %r (core=%r)",
-                record_id, cleaned, core,
+                "[%s] dept domain probe: no significant tokens/acronym in %r (core=%r)",
+                record_id,
+                cleaned,
+                core,
             )
             return
 
@@ -5369,7 +5808,9 @@ class Orchestrator:
         if acronym and 2 <= len(acronym) <= 6:
             candidates.append(acronym.lower())
         sorted_tokens = sorted(
-            (t for t in tokens if len(t) >= 4), key=len, reverse=True,
+            (t for t in tokens if len(t) >= 4),
+            key=len,
+            reverse=True,
         )
         for tok in sorted_tokens[:2]:
             tok_l = tok.lower()
@@ -5385,13 +5826,11 @@ class Orchestrator:
                         candidates.append(pref)
 
         hosts_to_probe = [
-            f"{c}.{base}" for c in candidates
-            if not _host_prefix_is_generic(f"{c}.{base}", base)
+            f"{c}.{base}" for c in candidates if not _host_prefix_is_generic(f"{c}.{base}", base)
         ]
         if hosts_to_probe:
             verified = await asyncio.gather(
-                *(self._verify_candidate_host(h, cleaned, tokens, acronym)
-                  for h in hosts_to_probe),
+                *(self._verify_candidate_host(h, cleaned, tokens, acronym) for h in hosts_to_probe),
                 return_exceptions=True,
             )
             for host, ok in zip(hosts_to_probe, verified):
@@ -5399,26 +5838,26 @@ class Orchestrator:
                     result["department_domain"] = host
                     logger.info(
                         "[%s] dept domain via verified probe: %s",
-                        record_id, host,
+                        record_id,
+                        host,
                     )
                     return
 
         # ── 1) Homepage scrape ────────────────────────────────────────
         # Raw candidate first — the real institution host links to its
         # departments; the canonical https://<domain> may not.
-        homepage = (
-            result.get("_website_raw")
-            or result.get("website_url")
-            or f"https://{base}/"
-        )
+        homepage = result.get("_website_raw") or result.get("website_url") or f"https://{base}/"
         try:
             links = await self._page_fetcher.fetch_outgoing_links(
-                homepage, base,
+                homepage,
+                base,
             )
         except Exception as exc:
             logger.info(
                 "[%s] dept domain probe: homepage fetch failed (%s): %s",
-                record_id, homepage[:80], exc,
+                record_id,
+                homepage[:80],
+                exc,
             )
             links = []
 
@@ -5439,7 +5878,12 @@ class Orchestrator:
             except Exception:
                 path = ""
             score = _score_dept_candidate(
-                host, base, path, text, tokens, acronym,
+                host,
+                base,
+                path,
+                text,
+                tokens,
+                acronym,
             )
             if score > 0:
                 scored.append((score, host))
@@ -5450,12 +5894,17 @@ class Orchestrator:
         scored.sort(key=lambda t: (-t[0], t[1]))
         for score, host in scored[:5]:
             if await self._verify_candidate_host(
-                host, cleaned, tokens, acronym,
+                host,
+                cleaned,
+                tokens,
+                acronym,
             ):
                 result["department_domain"] = host
                 logger.info(
                     "[%s] dept domain via homepage: %s (score=%d, verified)",
-                    record_id, host, score,
+                    record_id,
+                    host,
+                    score,
                 )
                 return
 
@@ -5467,13 +5916,17 @@ class Orchestrator:
         probe_country = result.get("country_region_key") or result.get("country")
         try:
             serp_results = await cached_serp(
-                cache, self._search_client, query,
-                num_results=5, country=probe_country,
+                cache,
+                self._search_client,
+                query,
+                num_results=5,
+                country=probe_country,
             )
         except Exception as exc:
             logger.info(
                 "[%s] dept domain probe: SERP failed: %s",
-                record_id, exc,
+                record_id,
+                exc,
             )
             serp_results = []
 
@@ -5488,7 +5941,12 @@ class Orchestrator:
             except Exception:
                 path = ""
             score = _score_dept_candidate(
-                host, base, path, sr.title or "", tokens, acronym,
+                host,
+                base,
+                path,
+                sr.title or "",
+                tokens,
+                acronym,
             )
             if score > 0:
                 scored.append((score, host))
@@ -5497,13 +5955,18 @@ class Orchestrator:
         scored.sort(key=lambda t: (-t[0], t[1]))
         for score, host in scored[:5]:
             if await self._verify_candidate_host(
-                host, cleaned, tokens, acronym,
+                host,
+                cleaned,
+                tokens,
+                acronym,
             ):
                 result["department_domain"] = host
                 logger.info(
-                    "[%s] dept domain via SERP: %s (score=%d, verified) "
-                    "for name2=%r",
-                    record_id, host, score, name2,
+                    "[%s] dept domain via SERP: %s (score=%d, verified) for name2=%r",
+                    record_id,
+                    host,
+                    score,
+                    name2,
                 )
                 return
 
@@ -5572,7 +6035,9 @@ class Orchestrator:
                 result["department_domain"] = cand_url
                 logger.info(
                     "[%s] dept domain via on-domain path page: %s for name2=%r",
-                    record_id, cand_url, name2,
+                    record_id,
+                    cand_url,
+                    name2,
                 )
                 return
 
@@ -5592,21 +6057,23 @@ class Orchestrator:
                 record_id,
             )
             return
-        name1 = (
-            result.get("name1_enriched") or result.get("name1_original") or ""
-        ).strip()
+        name1 = (result.get("name1_enriched") or result.get("name1_original") or "").strip()
         if name1:
             query2 = f"{cleaned} {name1}"
         else:
             query2 = cleaned
         try:
             serp_results2 = await cached_serp(
-                cache, self._search_client, query2, num_results=5,
+                cache,
+                self._search_client,
+                query2,
+                num_results=5,
             )
         except Exception as exc:
             logger.info(
                 "[%s] dept domain probe: no-site SERP failed: %s",
-                record_id, exc,
+                record_id,
+                exc,
             )
             serp_results2 = []
 
@@ -5625,26 +6092,35 @@ class Orchestrator:
             # Brigham and Women's department), which verifies on the page body
             # and names the unit nowhere.
             if not _host_names_the_unit(
-                host, result.get("domain"), needles,
+                host,
+                result.get("domain"),
+                needles,
             ):
                 continue
             # Verify the page actually describes this dept before
             # accepting a cross-domain host.
             if await self._verify_candidate_host(
-                host, cleaned, tokens, acronym,
+                host,
+                cleaned,
+                tokens,
+                acronym,
             ):
                 result["department_domain"] = host
                 logger.info(
-                    "[%s] dept domain via cross-domain SERP: %s "
-                    "for name2=%r",
-                    record_id, host, name2,
+                    "[%s] dept domain via cross-domain SERP: %s for name2=%r",
+                    record_id,
+                    host,
+                    name2,
                 )
                 return
 
         logger.info(
-            "[%s] dept domain probe: no host matched for name2=%r "
-            "core=%r tokens=%s acronym=%r",
-            record_id, name2, core, sorted(tokens), acronym,
+            "[%s] dept domain probe: no host matched for name2=%r core=%r tokens=%s acronym=%r",
+            record_id,
+            name2,
+            core,
+            sorted(tokens),
+            acronym,
         )
 
     async def _verify_candidate_host(
@@ -5656,7 +6132,10 @@ class Orchestrator:
     ) -> bool:
         """Verify ``https://<host>/`` describes the department."""
         return await self._verify_candidate_url(
-            f"https://{host}/", cleaned_phrase, tokens, acronym,
+            f"https://{host}/",
+            cleaned_phrase,
+            tokens,
+            acronym,
         )
 
     async def _verify_candidate_url(
@@ -5684,11 +6163,13 @@ class Orchestrator:
         if page is None or page.is_empty():
             return False
 
-        text = " ".join([
-            (page.page_title or ""),
-            (page.h1 or ""),
-            (page.breadcrumb or ""),
-        ]).lower()
+        text = " ".join(
+            [
+                (page.page_title or ""),
+                (page.h1 or ""),
+                (page.breadcrumb or ""),
+            ]
+        ).lower()
         if not text.strip():
             return False
 
@@ -5779,7 +6260,8 @@ class Orchestrator:
                 )
             except Exception:
                 logger.exception(
-                    "[%s] person_affiliation: ROR confirm failed", record.record_id,
+                    "[%s] person_affiliation: ROR confirm failed",
+                    record.record_id,
                 )
                 confirmed = None
         _log_registry_rejections(result, "ror", confirmed)
@@ -5792,7 +6274,9 @@ class Orchestrator:
             # one value — not four competing sources.
             _affil_chain = ("serp", "fetch", "llm_person_affiliation", "ror")
             _write(
-                result, "name1_enriched", official,
+                result,
+                "name1_enriched",
+                official,
                 Evidence(
                     producer_chain=_affil_chain,
                     tier=1,
@@ -5822,9 +6306,12 @@ class Orchestrator:
                 ),
             )
             _write(
-                result, "ror_id", confirmed.get("ror_id"),
+                result,
+                "ror_id",
+                confirmed.get("ror_id"),
                 registry_evidence(
-                    "ror", confirmed.get("ror_id"),
+                    "ror",
+                    confirmed.get("ror_id"),
                     rule_id="person-affiliation:ror-confirmed",
                 ),
             )
@@ -5836,9 +6323,7 @@ class Orchestrator:
             result["confidence"] = "medium"
             result["_ror_is_research"] = bool(confirmed.get("is_research_institution"))
             result["routing_type"] = (
-                "research_institution"
-                if confirmed.get("is_research_institution")
-                else "company"
+                "research_institution" if confirmed.get("is_research_institution") else "company"
             )
             # ROR-confirmed in the record's country — registry provenance, so
             # the ownership guard passes on condition 1.
@@ -5886,7 +6371,9 @@ class Orchestrator:
                     )
             if department and is_blank(pp_name2):
                 _write(
-                    result, "name2_enriched", department,
+                    result,
+                    "name2_enriched",
+                    department,
                     llm_evidence(
                         ("serp", "fetch", "llm_tier2a"),
                         tier=2,
@@ -5902,23 +6389,27 @@ class Orchestrator:
             # match, and the record leaves with the registry's official name,
             # its id and its domain — evidence a reviewer can audit.
             result["_pp_name1"] = official
-            logger.info({
-                "record_id": record.record_id,
-                "step": "person_affiliation_confirmed",
-                "contact": contact,
-                "institution": official,
-                "department": result.get("name2_enriched"),
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "person_affiliation_confirmed",
+                    "contact": contact,
+                    "institution": official,
+                    "department": result.get("name2_enriched"),
+                }
+            )
         else:
             result["_ev_person_unresolved"] = True
             result["_pp_name1"] = None
-            logger.info({
-                "record_id": record.record_id,
-                "step": "person_affiliation_unresolved",
-                "contact": contact,
-                "proposed": affil.institution,
-                "confidence": affil.confidence,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "person_affiliation_unresolved",
+                    "contact": contact,
+                    "proposed": affil.institution,
+                    "confidence": affil.confidence,
+                }
+            )
 
         # The Sol resolver states the outcome. This lane never set a status,
         # so a record whose employer ROR had just confirmed shipped the
@@ -5931,14 +6422,15 @@ class Orchestrator:
             and not result.get("error")
         ):
             result["enrichment_status"] = (
-                "enriched" if confirmed and confirmed.get("matched")
-                else "unresolved"
+                "enriched" if confirmed and confirmed.get("matched") else "unresolved"
             )
 
         return await self._finalise_and_return(result, start, record, cache)
 
     def _apply_grounded(
-        self, result: dict[str, Any], grounded: GroundedResult,
+        self,
+        result: dict[str, Any],
+        grounded: GroundedResult,
         *,
         prompt_version: str | None = None,
         deployment: str | None = None,
@@ -5987,10 +6479,14 @@ class Orchestrator:
             # Institute for Biomedical Research Inc." makes "Research" look
             # invented, and the gate refuses the very name it asked for.
             incumbent = (
-                (result.get("_lane_inputs") or {}).get("name1")
-                or result.get("_pp_name1")
-                or result.get("name1_original")
-            ) if field == "name1" else _comparison_incumbent(result, field)
+                (
+                    (result.get("_lane_inputs") or {}).get("name1")
+                    or result.get("_pp_name1")
+                    or result.get("name1_original")
+                )
+                if field == "name1"
+                else _comparison_incumbent(result, field)
+            )
 
             # §2 — one gate, recomputed here, for a registry name and a model
             # name alike. The lane already asked the identity question; asking
@@ -5998,7 +6494,9 @@ class Orchestrator:
             # unchecked" a property of the write rather than a promise each
             # lane keeps separately.
             decision = name_gate.evaluate(
-                result, field, proposal.value,
+                result,
+                field,
+                proposal.value,
                 incumbent=incumbent,
                 street=result.get("street1_original"),
                 country=result.get("country_region_key") or result.get("country"),
@@ -6009,25 +6507,27 @@ class Orchestrator:
             )
             if not decision.allow:
                 self._name_counts[
-                    "gate_rejected_registry" if proposal.from_registry
-                    else "suggestion_only"
+                    "gate_rejected_registry" if proposal.from_registry else "suggestion_only"
                 ] += 1
                 result.setdefault("_ev_name_suggestion", {})[field] = (
                     decision.suggestion or proposal.value
                 )
                 _note_suggestion(
-                    result, field=field,
+                    result,
+                    field=field,
                     value=decision.suggestion or proposal.value,
                     lane="ror" if proposal.from_registry else "grounded",
                     reason=str(decision.reason or "refused"),
                 )
-                logger.info({
-                    "record_id": result.get("record_id"),
-                    "step": "name_gate_refused_grounded",
-                    "field": field,
-                    "reason": decision.reason,
-                    "candidate": proposal.value,
-                })
+                logger.info(
+                    {
+                        "record_id": result.get("record_id"),
+                        "step": "name_gate_refused_grounded",
+                        "field": field,
+                        "reason": decision.reason,
+                        "candidate": proposal.value,
+                    }
+                )
                 continue
             result.setdefault("_ev_name_verdict", {})[field] = decision.verdict
             if decision.verdict == VERDICT_UNDECIDABLE:
@@ -6040,8 +6540,10 @@ class Orchestrator:
             # confirmed it. On the non-registry paths this IS the write; on
             # the registry path it is the audit trail behind the query.
             _write(
-                result, f"{field}_enriched",
-                proposal.proposed if field == "name1"
+                result,
+                f"{field}_enriched",
+                proposal.proposed
+                if field == "name1"
                 else _keep_unit_construction(result, field, proposal.proposed),
                 llm_evidence(
                     ("serp", "fetch", "llm_grounded")
@@ -6061,11 +6563,7 @@ class Orchestrator:
                 ),
             )
 
-            if (
-                proposal.from_registry
-                and proposal.registry_response
-                and field != "name1"
-            ):
+            if proposal.from_registry and proposal.registry_response and field != "name1":
                 # Same anchor test as the dept fall-through: a unit matched by
                 # its bare name is not this record's unit until something says
                 # so. Name 1 is untouched — it is identified by the record's
@@ -6084,8 +6582,7 @@ class Orchestrator:
                             proposal,
                             value=proposal.proposed,
                             origin=(
-                                ORIGIN_SERP if proposal.evidence_index is not None
-                                else ORIGIN_LLM
+                                ORIGIN_SERP if proposal.evidence_index is not None else ORIGIN_LLM
                             ),
                             registry=None,
                             registry_id=None,
@@ -6097,7 +6594,9 @@ class Orchestrator:
             if proposal.from_registry and proposal.registry_response:
                 res = proposal.registry_response
                 _write_registry_name(
-                    result, field, proposal.value,
+                    result,
+                    field,
+                    proposal.value,
                     registry=proposal.registry or "ROR",
                     identifier=proposal.registry_id,
                     rule_id="grounded:registry-reverified-canonical",
@@ -6105,15 +6604,17 @@ class Orchestrator:
                     variants=proposal.variants,
                 )
                 record_registry_identity(
-                    result, proposal.registry or "ROR", res,
+                    result,
+                    proposal.registry or "ROR",
+                    res,
                     name=proposal.value,
                 )
                 if field == "name1":
-                    id_field = (
-                        "ror_id" if proposal.origin == ORIGIN_ROR else "lei_id"
-                    )
+                    id_field = "ror_id" if proposal.origin == ORIGIN_ROR else "lei_id"
                     _write(
-                        result, id_field, proposal.registry_id,
+                        result,
+                        id_field,
+                        proposal.registry_id,
                         registry_evidence(
                             (proposal.registry or "ROR").lower(),
                             proposal.registry_id,
@@ -6123,7 +6624,8 @@ class Orchestrator:
                     )
                     if proposal.website:
                         _apply_domain(
-                            result, proposal.website,
+                            result,
+                            proposal.website,
                             registry=proposal.registry,
                             settings=self._settings,
                         )
@@ -6148,10 +6650,13 @@ class Orchestrator:
             # `alias_of_name1` or `noise`. The slot named nothing the record
             # did not already say, or nothing at all.
             _write(
-                result, "name2_enriched", None,
+                result,
+                "name2_enriched",
+                None,
                 deterministic_evidence(
                     f"grounded:name2-{grounded.name2_kind}-cleared",
-                    producer="pipeline", tier=3,
+                    producer="pipeline",
+                    tier=3,
                     evidence_ref={"dropped": result.get("name2_enriched")},
                 ),
             )
@@ -6199,12 +6704,14 @@ class Orchestrator:
             if slot == "name1" or not value:
                 continue
             result.setdefault("_ev_input_confirmed", set()).add(slot)
-            logger.info({
-                "record_id": result.get("record_id"),
-                "step": "dept_input_confirmed",
-                "field": slot,
-                "value": value,
-            })
+            logger.info(
+                {
+                    "record_id": result.get("record_id"),
+                    "step": "dept_input_confirmed",
+                    "field": slot,
+                    "value": value,
+                }
+            )
 
         if not wrote:
             if grounded.confirmed:
@@ -6228,16 +6735,21 @@ class Orchestrator:
                 for field, text in grounded.suggestions.items():
                     result.setdefault("_ev_name_suggestion", {})[field] = text
                     _note_suggestion(
-                        result, field=field, value=text, lane="grounded",
+                        result,
+                        field=field,
+                        value=text,
+                        lane="grounded",
                         reason=str(
                             (grounded.dropped or {}).get(field) or "refused",
                         ),
                     )
-                logger.info({
-                    "record_id": result.get("record_id"),
-                    "step": "grounded_proposal_refused",
-                    "fields": sorted(grounded.suggestions),
-                })
+                logger.info(
+                    {
+                        "record_id": result.get("record_id"),
+                        "step": "grounded_proposal_refused",
+                        "fields": sorted(grounded.suggestions),
+                    }
+                )
                 return
             # The lane ran and established nothing — every field null. The
             # record ends exactly where the passthrough it came from would
@@ -6255,8 +6767,10 @@ class Orchestrator:
         rank = {ORIGIN_ROR: 3, ORIGIN_LEI: 3, ORIGIN_SERP: 2, ORIGIN_LLM: 1}
         best = max(wrote, key=lambda p: rank.get(p.origin, 0))
         result["source"] = {
-            ORIGIN_ROR: "ROR", ORIGIN_LEI: "gleif",
-            ORIGIN_SERP: "SERP+LLM", ORIGIN_LLM: "LLM",
+            ORIGIN_ROR: "ROR",
+            ORIGIN_LEI: "gleif",
+            ORIGIN_SERP: "SERP+LLM",
+            ORIGIN_LLM: "LLM",
         }[best.origin]
         if best.from_registry:
             result["confidence"] = "high"
@@ -6266,9 +6780,7 @@ class Orchestrator:
             # A value a page supports is an enrichment a reviewer can check;
             # a value only the model supports is still an open question, and
             # `unresolved` is what says so.
-            result["enrichment_status"] = (
-                "enriched" if best.origin == ORIGIN_SERP else "unresolved"
-            )
+            result["enrichment_status"] = "enriched" if best.origin == ORIGIN_SERP else "unresolved"
 
     async def _return_canonical_short_circuit(
         self,
@@ -6307,7 +6819,9 @@ class Orchestrator:
         return await self._finalise_and_return(result, start, record, cache)
 
     async def _site_qualifier_retry(
-        self, record: EnrichmentRecord, result: dict[str, Any],
+        self,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
     ) -> None:
         """Re-run the Tier 1 ladder on a site-qualified name's head. Once.
 
@@ -6338,24 +6852,21 @@ class Orchestrator:
             # with its parent.
             return
         supplied = (
-            (result.get("_lane_inputs") or {}).get("name1")
-            or result.get("name1_original")
-            or ""
+            (result.get("_lane_inputs") or {}).get("name1") or result.get("name1_original") or ""
         )
         head = _site_qualifier_head(supplied)
         if not head:
             return
         result["_site_retry_attempted"] = True
-        country_code = (
-            result.get("_tier1_country_code")
-            or country_to_iso_code(record.country)
+        country_code = result.get("_tier1_country_code") or country_to_iso_code(record.country)
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "site_qualifier_retry",
+                "supplied": supplied,
+                "stripped_query": head,
+            }
         )
-        logger.info({
-            "record_id": record.record_id,
-            "step": "site_qualifier_retry",
-            "supplied": supplied,
-            "stripped_query": head,
-        })
 
         hit: str | None = None
         try:
@@ -6369,49 +6880,64 @@ class Orchestrator:
             )
         except Exception:  # noqa: BLE001 — a retry must never fail a record
             logger.exception(
-                "[%s] site-qualifier retry: ROR call failed", record.record_id,
+                "[%s] site-qualifier retry: ROR call failed",
+                record.record_id,
             )
             ror_res = {"matched": False}
         _log_registry_rejections(result, "ror", ror_res)
 
         if ror_res.get("matched") and _write_registry_name(
-            result, "name1", ror_res.get("official_name"), registry="ROR",
+            result,
+            "name1",
+            ror_res.get("official_name"),
+            registry="ROR",
             identifier=ror_res["ror_id"],
             rule_id="tier1:site-qualifier-retry",
             incumbent=head,
             variants=ror_res.get("name_variants"),
         ):
             record_registry_identity(
-                result, "ROR", ror_res, name=ror_res.get("official_name"),
+                result,
+                "ROR",
+                ror_res,
+                name=ror_res.get("official_name"),
             )
             _write(
-                result, "ror_id", ror_res["ror_id"],
+                result,
+                "ror_id",
+                ror_res["ror_id"],
                 registry_evidence(
-                    "ror", ror_res["ror_id"],
+                    "ror",
+                    ror_res["ror_id"],
                     rule_id="tier1:site-qualifier-retry",
                 ),
             )
-            result["_ror_is_research"] = bool(
-                ror_res.get("is_research_institution")
-            )
+            result["_ror_is_research"] = bool(ror_res.get("is_research_institution"))
             _apply_domain(
-                result, ror_res.get("website"), registry="ROR",
+                result,
+                ror_res.get("website"),
+                registry="ROR",
                 settings=self._settings,
             )
             hit = "ROR"
         elif await self._run_lei_lookup(record, result, head, country_code):
             hit = "GLEIF"
         elif await self._wikidata_crosswalk(
-            record, result, head, country_code,
+            record,
+            result,
+            head,
+            country_code,
         ):
             hit = "wikidata"
 
         if not hit:
-            logger.info({
-                "record_id": record.record_id,
-                "step": "site_qualifier_retry_miss",
-                "stripped_query": head,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "site_qualifier_retry_miss",
+                    "stripped_query": head,
+                }
+            )
             return
 
         result["tier_used"] = 1
@@ -6429,16 +6955,18 @@ class Orchestrator:
         if not (result.get("operating_name") or "").strip():
             result["operating_name"] = supplied.strip()
             result["operating_name_provenance"] = "input:provisional"
-        logger.info({
-            "record_id": record.record_id,
-            "step": "site_qualifier_retry_hit",
-            "registry": hit,
-            "stripped_query": head,
-            "official_name": result.get("name1_enriched"),
-            "ror_id": result.get("ror_id"),
-            "lei_id": result.get("lei_id"),
-            "operating_name": result.get("operating_name"),
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "site_qualifier_retry_hit",
+                "registry": hit,
+                "stripped_query": head,
+                "official_name": result.get("name1_enriched"),
+                "ror_id": result.get("ror_id"),
+                "lei_id": result.get("lei_id"),
+                "operating_name": result.get("operating_name"),
+            }
+        )
 
     async def _retry_tier1_after_canonicalisation(
         self,
@@ -6479,10 +7007,7 @@ class Orchestrator:
         trace["called"] = True
         # The page-fed entry point has its own budget. Both are once per
         # record, and neither can consume the other's.
-        attempt_key = (
-            "tier1_page_retry_attempted" if candidate
-            else "tier1_retry_attempted"
-        )
+        attempt_key = "tier1_page_retry_attempted" if candidate else "tier1_retry_attempted"
 
         if result.get(attempt_key):
             trace["skipped_reason"] = RETRY_SKIP_ALREADY_ATTEMPTED
@@ -6515,13 +7040,15 @@ class Orchestrator:
         self._tier1_retry_counts["attempts"] += 1
         country_code = result.get("_tier1_country_code")
 
-        logger.info({
-            "record_id": record.record_id,
-            "step": "tier1_retry",
-            "original_query": original,
-            "canonical_query": canonical,
-            "country_filter": country_code,
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "tier1_retry",
+                "original_query": original,
+                "canonical_query": canonical,
+                "country_filter": country_code,
+            }
+        )
 
         def _note_type_conflict(registry: str, registry_type: str) -> None:
             """Log where the registry disagrees with the branch the record was
@@ -6538,13 +7065,15 @@ class Orchestrator:
                     "registry_type": registry_type,
                     "routing_type": current,
                 }
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "tier1_retry_type_conflict",
-                    "registry": registry,
-                    "registry_says": registry_type,
-                    "routed_as": current,
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "tier1_retry_type_conflict",
+                        "registry": registry,
+                        "registry_says": registry_type,
+                        "routed_as": current,
+                    }
+                )
 
         # ── ROR first, exactly as the first pass does ────────────────────
         trace["registries_queried"].append("ror")
@@ -6560,7 +7089,8 @@ class Orchestrator:
         except Exception as exc:  # noqa: BLE001 — a retry must never fail a record
             logger.warning(
                 "[%s] Tier 1 retry ROR raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             ror_res = {"matched": False}
         _log_registry_rejections(result, "ror", ror_res)
@@ -6577,7 +7107,10 @@ class Orchestrator:
             # record's official name. The retry runs through the identical
             # guards as the first pass, so a hit here is equally verified.
             _write_registry_name(
-                result, "name1", ror_res.get("official_name"), registry="ROR",
+                result,
+                "name1",
+                ror_res.get("official_name"),
+                registry="ROR",
                 model_proposed=True,
                 identifier=ror_res["ror_id"],
                 rule_id="fix2:tier1-retry-after-canonicalisation",
@@ -6587,15 +7120,21 @@ class Orchestrator:
                 variants=ror_res.get("name_variants"),
             )
             record_registry_identity(
-                result, "ROR", ror_res, name=ror_res.get("official_name"),
+                result,
+                "ROR",
+                ror_res,
+                name=ror_res.get("official_name"),
             )
             # The SECOND event on name1 for a record the retry rescues. The
             # first came from whichever tier produced the corrected name, and
             # the final value alone would not show that an LLM wrote first.
             _write(
-                result, "ror_id", ror_res["ror_id"],
+                result,
+                "ror_id",
+                ror_res["ror_id"],
                 registry_evidence(
-                    "ror", ror_res["ror_id"],
+                    "ror",
+                    ror_res["ror_id"],
                     rule_id="fix2:tier1-retry-after-canonicalisation",
                 ),
             )
@@ -6604,14 +7143,10 @@ class Orchestrator:
             result["confidence"] = "high"
             result["enrichment_status"] = "enriched"
             result["tier1_retry_hit"] = "ROR"
-            result["_ror_is_research"] = bool(
-                ror_res.get("is_research_institution")
-            )
+            result["_ror_is_research"] = bool(ror_res.get("is_research_institution"))
             _note_type_conflict(
                 "ROR",
-                "research_institution"
-                if ror_res.get("is_research_institution")
-                else "company",
+                "research_institution" if ror_res.get("is_research_institution") else "company",
             )
             # Registry provenance: the match passed ROR's country guard, so
             # the domain guard accepts on condition 1. This is what lets a
@@ -6626,13 +7161,15 @@ class Orchestrator:
             for uc in (2, 3):
                 if uc not in result["use_cases_triggered"]:
                     result["use_cases_triggered"].append(uc)
-            logger.info({
-                "record_id": record.record_id,
-                "step": "tier1_retry_hit",
-                "registry": "ROR",
-                "ror_id": result["ror_id"],
-                "query": canonical,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "tier1_retry_hit",
+                    "registry": "ROR",
+                    "ror_id": result["ror_id"],
+                    "query": canonical,
+                }
+            )
             return
 
         # ── LEI on the company branch, same rule as the first pass ───────
@@ -6648,8 +7185,10 @@ class Orchestrator:
         self._lei_counts["attempts"] += 1
         try:
             lei_res = await self._lei_client.call(
-                canonical, country_code=country_code,
-                city=record.city, state=record.state,
+                canonical,
+                country_code=country_code,
+                city=record.city,
+                state=record.state,
                 record_domain=_record_domain_hint(result, record),
             )
         except Exception as exc:  # noqa: BLE001 — GLEIF must never fail a record
@@ -6657,7 +7196,8 @@ class Orchestrator:
             trace["gleif_outcome"] = f"exception:{type(exc).__name__}"
             logger.warning(
                 "[%s] Tier 1 retry LEI raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return
         _log_registry_rejections(result, "gleif", lei_res)
@@ -6680,17 +7220,26 @@ class Orchestrator:
         trace["hit"] = "gleif"
         self._tier1_retry_counts["hits_lei"] += 1
         _write_registry_name(
-            result, "name1", lei_res.get("legal_name"), registry="GLEIF",
+            result,
+            "name1",
+            lei_res.get("legal_name"),
+            registry="GLEIF",
             identifier=lei_res.get("lei_id"),
             rule_id="fix2:tier1-retry-after-canonicalisation",
         )
         record_registry_identity(
-            result, "GLEIF", lei_res, name=lei_res.get("legal_name"),
+            result,
+            "GLEIF",
+            lei_res,
+            name=lei_res.get("legal_name"),
         )
         _write(
-            result, "lei_id", lei_res.get("lei_id"),
+            result,
+            "lei_id",
+            lei_res.get("lei_id"),
             registry_evidence(
-                "gleif", lei_res.get("lei_id"),
+                "gleif",
+                lei_res.get("lei_id"),
                 rule_id="fix2:tier1-retry-after-canonicalisation",
             ),
         )
@@ -6704,13 +7253,15 @@ class Orchestrator:
         for uc in (2, 3):
             if uc not in result["use_cases_triggered"]:
                 result["use_cases_triggered"].append(uc)
-        logger.info({
-            "record_id": record.record_id,
-            "step": "tier1_retry_hit",
-            "registry": "GLEIF",
-            "lei_id": result["lei_id"],
-            "query": canonical,
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "tier1_retry_hit",
+                "registry": "GLEIF",
+                "lei_id": result["lei_id"],
+                "query": canonical,
+            }
+        )
 
     # ── Wikidata crosswalk lane ──────────────────────────────────────────
 
@@ -6767,7 +7318,8 @@ class Orchestrator:
             counts["unavailable"] += 1
             logger.warning(
                 "[%s] Wikidata lane raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return False
 
@@ -6799,13 +7351,15 @@ class Orchestrator:
         if detail:
             result["_ev_entity_superseded"] = detail
             counts["superseded_flagged"] += 1
-            logger.info({
-                "record_id": record.record_id,
-                "step": "wikidata_entity_superseded",
-                "qid": item.qid,
-                "detail": detail,
-                "name1": result.get("name1_enriched") or name,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "wikidata_entity_superseded",
+                    "qid": item.qid,
+                    "detail": detail,
+                    "name1": result.get("name1_enriched") or name,
+                }
+            )
 
         # P856, stashed for the deferred domain check: at this point in the
         # waterfall the website paths have not run, so there is no candidate
@@ -6823,7 +7377,11 @@ class Orchestrator:
         if item.lei_id:
             counts["crosswalk_lei"] += 1
             if await self._crosswalk_to_gleif(
-                record, result, item, name, country_code,
+                record,
+                result,
+                item,
+                name,
+                country_code,
             ):
                 counts["crosswalk_registry_hit"] += 1
                 return True
@@ -6858,31 +7416,40 @@ class Orchestrator:
         """
         try:
             ror_res = await self._ror_client.call_by_id(
-                item.ror_id, country_code=country_code,
+                item.ror_id,
+                country_code=country_code,
                 # Fix D(2) — the crosswalk lane compares its registered
                 # locality like every other lane. It is the one route that
                 # picks an organisation without reading its name, so it is
                 # the last route that should skip the address check.
-                country=record.country, city=record.city, state=record.state,
+                country=record.country,
+                city=record.city,
+                state=record.state,
             )
         except Exception as exc:  # noqa: BLE001 — never fail a record
             logger.warning(
                 "[%s] Wikidata→ROR crosswalk raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return False
         _log_registry_rejections(result, "ror", ror_res)
         if not ror_res.get("matched"):
-            logger.info({
-                "record_id": record.record_id,
-                "step": "wikidata_crosswalk_ror_miss",
-                "qid": item.qid,
-                "ror_id": item.ror_id,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "wikidata_crosswalk_ror_miss",
+                    "qid": item.qid,
+                    "ror_id": item.ror_id,
+                }
+            )
             return False
 
         _write_registry_name(
-            result, "name1", ror_res.get("official_name"), registry="ROR",
+            result,
+            "name1",
+            ror_res.get("official_name"),
+            registry="ROR",
             identifier=ror_res["ror_id"],
             rule_id="wikidata:crosswalk-ror",
         )
@@ -6893,12 +7460,19 @@ class Orchestrator:
         # whose address was never checked against the record's. The client had
         # already done the comparison; nothing was listening.
         record_registry_identity(
-            result, "ROR", ror_res, name=ror_res.get("official_name"),
+            result,
+            "ROR",
+            ror_res,
+            name=ror_res.get("official_name"),
         )
         _write(
-            result, "ror_id", ror_res["ror_id"],
+            result,
+            "ror_id",
+            ror_res["ror_id"],
             registry_evidence(
-                "ror", ror_res["ror_id"], score=ror_res.get("score"),
+                "ror",
+                ror_res["ror_id"],
+                score=ror_res.get("score"),
                 rule_id="wikidata:crosswalk-ror",
             ),
         )
@@ -6911,25 +7485,27 @@ class Orchestrator:
         result["enrichment_status"] = "enriched"
         result["_ror_is_research"] = bool(ror_res.get("is_research_institution"))
         result["routing_type"] = (
-            "research_institution"
-            if ror_res.get("is_research_institution")
-            else "company"
+            "research_institution" if ror_res.get("is_research_institution") else "company"
         )
         _apply_domain(
-            result, ror_res.get("website"), registry="ROR",
+            result,
+            ror_res.get("website"),
+            registry="ROR",
             settings=self._settings,
         )
         for uc in (2, 3):
             if uc not in result["use_cases_triggered"]:
                 result["use_cases_triggered"].append(uc)
-        logger.info({
-            "record_id": record.record_id,
-            "step": "wikidata_crosswalk_hit",
-            "registry": "ROR",
-            "qid": item.qid,
-            "ror_id": result["ror_id"],
-            "official_name": result.get("name1_enriched"),
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "wikidata_crosswalk_hit",
+                "registry": "ROR",
+                "qid": item.qid,
+                "ror_id": result["ror_id"],
+                "official_name": result.get("name1_enriched"),
+            }
+        )
         return True
 
     async def _crosswalk_to_gleif(
@@ -6956,40 +7532,55 @@ class Orchestrator:
         """
         try:
             lei_res = await self._lei_client.call_by_id(
-                item.lei_id, name, country_code=country_code,
-                city=record.city, state=record.state,
+                item.lei_id,
+                name,
+                country_code=country_code,
+                city=record.city,
+                state=record.state,
             )
         except Exception as exc:  # noqa: BLE001 — never fail a record
             logger.warning(
                 "[%s] Wikidata→GLEIF crosswalk raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return False
         _log_registry_rejections(result, "gleif", lei_res)
         if lei_res.get("error") or not lei_res.get("matched"):
-            logger.info({
-                "record_id": record.record_id,
-                "step": "wikidata_crosswalk_lei_miss",
-                "qid": item.qid,
-                "lei_id": item.lei_id,
-                "score": lei_res.get("score"),
-                "error": bool(lei_res.get("error")),
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "wikidata_crosswalk_lei_miss",
+                    "qid": item.qid,
+                    "lei_id": item.lei_id,
+                    "score": lei_res.get("score"),
+                    "error": bool(lei_res.get("error")),
+                }
+            )
             return False
 
         _write_registry_name(
-            result, "name1", lei_res.get("legal_name"), registry="GLEIF",
+            result,
+            "name1",
+            lei_res.get("legal_name"),
+            registry="GLEIF",
             identifier=lei_res.get("lei_id"),
             rule_id="wikidata:crosswalk-lei",
         )
         # Fix D — as on the ROR crosswalk above, and for the same reason.
         record_registry_identity(
-            result, "GLEIF", lei_res, name=lei_res.get("legal_name"),
+            result,
+            "GLEIF",
+            lei_res,
+            name=lei_res.get("legal_name"),
         )
         _write(
-            result, "lei_id", lei_res.get("lei_id"),
+            result,
+            "lei_id",
+            lei_res.get("lei_id"),
             registry_evidence(
-                "gleif", lei_res.get("lei_id"),
+                "gleif",
+                lei_res.get("lei_id"),
                 rule_id="wikidata:crosswalk-lei",
             ),
         )
@@ -7001,19 +7592,22 @@ class Orchestrator:
         for uc in (2, 3):
             if uc not in result["use_cases_triggered"]:
                 result["use_cases_triggered"].append(uc)
-        logger.info({
-            "record_id": record.record_id,
-            "step": "wikidata_crosswalk_hit",
-            "registry": "GLEIF",
-            "qid": item.qid,
-            "lei_id": result["lei_id"],
-            "legal_name": result.get("name1_enriched"),
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "wikidata_crosswalk_hit",
+                "registry": "GLEIF",
+                "qid": item.qid,
+                "lei_id": result["lei_id"],
+                "legal_name": result.get("name1_enriched"),
+            }
+        )
         return True
 
     @staticmethod
     def _write_wikidata_witness(
-        result: dict[str, Any], outcome: WikidataOutcome,
+        result: dict[str, Any],
+        outcome: WikidataOutcome,
     ) -> None:
         """The most a registry-pointerless match is allowed to do.
 
@@ -7044,7 +7638,9 @@ class Orchestrator:
         }
 
     async def _retain_wikidata_website(
-        self, record: EnrichmentRecord, result: dict[str, Any],
+        self,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
     ) -> None:
         """The lane's corroboration-only pass, for a record that ALREADY holds
         a registry identity.
@@ -7079,9 +7675,9 @@ class Orchestrator:
         if not (settings.wikidata_enabled and settings.wikidata_domain_corroboration):
             return
         if not (result.get("ror_id") or result.get("lei_id")):
-            return          # the crosswalk lane's own population
+            return  # the crosswalk lane's own population
         if result.get("_wikidata_qid") or result.get("_wikidata_website"):
-            return          # the lane already ran on this record
+            return  # the lane already ran on this record
         if (result.get("domain_verified_by") or "") == "registry":
             return
         name = (result.get("name1_enriched") or record.name1 or "").strip()
@@ -7104,7 +7700,8 @@ class Orchestrator:
             counts["unavailable"] += 1
             logger.warning(
                 "[%s] Wikidata corroboration raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return
 
@@ -7113,13 +7710,15 @@ class Orchestrator:
             return
         counts["corroboration_matched"] += 1
         result["_wikidata_website"] = item.website
-        logger.info({
-            "record_id": record.record_id,
-            "step": "wikidata_website_retained",
-            "qid": item.qid,
-            "website": item.website,
-            "resolved_by": "ROR" if result.get("ror_id") else "GLEIF",
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "wikidata_website_retained",
+                "qid": item.qid,
+                "website": item.website,
+                "resolved_by": "ROR" if result.get("ror_id") else "GLEIF",
+            }
+        )
 
     def _corroborate_domain_from_wikidata(self, result: dict[str, Any]) -> None:
         """Compare the item's ``P856`` with the record's candidate domain.
@@ -7158,13 +7757,15 @@ class Orchestrator:
                 corroboration["domain_corroborated"] = True
         else:
             self._wikidata_counts["domain_disagree"] += 1
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "wikidata_domain_check",
-            "stated": stated,
-            "candidate": candidate,
-            "agrees": agrees,
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "wikidata_domain_check",
+                "stated": stated,
+                "candidate": candidate,
+                "agrees": agrees,
+            }
+        )
 
     async def _check_liveness(
         self,
@@ -7205,7 +7806,8 @@ class Orchestrator:
             # this catches the paths between them.
             logger.warning(
                 "[%s] liveness lane raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
 
     async def _check_liveness_inner(
@@ -7264,7 +7866,9 @@ class Orchestrator:
             if website and domain:
                 final = await self._resolve_final_url_cached(website, cache)
                 redirect = liveness_redirect_verdict(
-                    name, domain, final,
+                    name,
+                    domain,
+                    final,
                     threshold=settings.liveness_redirect_name_threshold,
                 )
                 if redirect is not None:
@@ -7284,13 +7888,15 @@ class Orchestrator:
         parts = [p for p in (existing, detail) if p]
         result["_ev_entity_superseded"] = "; ".join(dict.fromkeys(parts))
         counts["flagged"] += 1
-        logger.info({
-            "record_id": record.record_id,
-            "step": "liveness_entity_superseded",
-            "name1": name,
-            "sources": sorted({f.source for f in findings}),
-            "detail": detail,
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "liveness_entity_superseded",
+                "name1": name,
+                "sources": sorted({f.source for f in findings}),
+                "detail": detail,
+            }
+        )
 
     def _name1_unresolved(self, result: dict[str, Any]) -> bool:
         """True when nothing has established what Name 1 should say.
@@ -7378,25 +7984,31 @@ class Orchestrator:
             lost = _dropped_unit_word(supplied, enriched)
             if not lost:
                 continue
-            logger.info({
-                "record_id": result.get("record_id"),
-                "step": f"{slot}_unit_word_dropped_restored",
-                "supplied": supplied,
-                "proposed": enriched,
-                "unit_word": lost,
-            })
+            logger.info(
+                {
+                    "record_id": result.get("record_id"),
+                    "step": f"{slot}_unit_word_dropped_restored",
+                    "supplied": supplied,
+                    "proposed": enriched,
+                    "unit_word": lost,
+                }
+            )
             result.setdefault("_ev_name_suggestion", {})[slot] = enriched
             _write(
-                result, f"{slot}_enriched", supplied.strip(),
+                result,
+                f"{slot}_enriched",
+                supplied.strip(),
                 deterministic_evidence(
                     "name-post-check:unit-word-dropped",
-                    producer="input", tier=3,
+                    producer="input",
+                    tier=3,
                     evidence_ref={"refused": enriched, "unit_word": lost},
                 ),
             )
 
     def _dept_slots_needing_search(
-        self, result: dict[str, Any],
+        self,
+        result: dict[str, Any],
     ) -> list[str]:
         """Department slots that hold a value nothing has resolved.
 
@@ -7435,7 +8047,9 @@ class Orchestrator:
             # phrase that names no unit, a DBA line) is settled. Nothing
             # searches for it and nothing may rewrite it.
             if result.get("_sol_ctx") is not None and name_locks.is_locked(
-                slot, str(value), result,
+                slot,
+                str(value),
+                result,
             ):
                 continue
             out.append(slot)
@@ -7465,12 +8079,14 @@ class Orchestrator:
         name1 = result.get("name1_enriched") or ""
         for slot in slots:
             value = str(result.get(f"{slot}_enriched") or "").strip()
-            logger.info({
-                "record_id": record.record_id,
-                "step": "dept_fallthrough",
-                "field": slot,
-                "value": value,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "dept_fallthrough",
+                    "field": slot,
+                    "value": value,
+                }
+            )
             try:
                 grounded = await run_grounded_resolver(
                     record.record_id,
@@ -7481,14 +8097,12 @@ class Orchestrator:
                     state=record.state,
                     country=record.country,
                     country_code=(
-                        result.get("_tier1_country_code")
-                        or country_to_iso_code(record.country)
+                        result.get("_tier1_country_code") or country_to_iso_code(record.country)
                     ),
                     routing_type=result.get("routing_type") or "unknown",
                     domain=result.get("domain"),
                     name1_registry_ids=[
-                        i for i in (result.get("ror_id"), result.get("lei_id"))
-                        if i
+                        i for i in (result.get("ror_id"), result.get("lei_id")) if i
                     ],
                     search_client=self._search_client,
                     page_fetcher=self._page_fetcher,
@@ -7513,7 +8127,8 @@ class Orchestrator:
             except Exception:
                 logger.exception(
                     "[%s] dept fall-through failed for %s",
-                    record.record_id, slot,
+                    record.record_id,
+                    slot,
                 )
                 continue
 
@@ -7535,19 +8150,23 @@ class Orchestrator:
             # in.
             if grounded.confirmed.get("name2"):
                 result.setdefault("_ev_input_confirmed", set()).add(slot)
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "dept_input_confirmed",
-                    "field": slot,
-                    "value": grounded.confirmed["name2"],
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "dept_input_confirmed",
+                        "field": slot,
+                        "value": grounded.confirmed["name2"],
+                    }
+                )
 
             proposal = grounded.name2
             if proposal is None or not proposal.value:
                 continue
 
             decision = name_gate.evaluate(
-                result, slot, proposal.value,
+                result,
+                slot,
+                proposal.value,
                 incumbent=value,
                 street=result.get("street1_original"),
                 country=result.get("country_region_key") or result.get("country"),
@@ -7560,7 +8179,8 @@ class Orchestrator:
                     decision.suggestion or proposal.value
                 )
                 _note_suggestion(
-                    result, field=slot,
+                    result,
+                    field=slot,
                     value=decision.suggestion or proposal.value,
                     lane="ror" if proposal.from_registry else "grounded",
                     reason=str(decision.reason or "refused"),
@@ -7577,7 +8197,9 @@ class Orchestrator:
                     _refuse_dept_registry_match(result, slot, proposal, _why)
                     continue
                 _write_registry_name(
-                    result, slot, proposal.value,
+                    result,
+                    slot,
+                    proposal.value,
                     registry=proposal.registry or "ROR",
                     identifier=proposal.registry_id,
                     rule_id="dept-fallthrough:registry-reverified",
@@ -7587,7 +8209,8 @@ class Orchestrator:
                 _dept_domain_from_registry(result, slot, proposal)
             else:
                 _write(
-                    result, f"{slot}_enriched",
+                    result,
+                    f"{slot}_enriched",
                     _keep_unit_construction(result, slot, proposal.value),
                     llm_evidence(
                         ("serp", "fetch", "llm_grounded")
@@ -7635,12 +8258,14 @@ class Orchestrator:
         result["_lane_ran"] = True
 
         inputs = result.get("_lane_inputs") or {}
-        logger.info({
-            "record_id": record.record_id,
-            "step": "grounded_fallthrough",
-            "name1": inputs.get("name1"),
-            "reason": "early_return_left_name1_unresolved",
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "grounded_fallthrough",
+                "name1": inputs.get("name1"),
+                "reason": "early_return_left_name1_unresolved",
+            }
+        )
         try:
             grounded = await run_grounded_resolver(
                 record.record_id,
@@ -7651,14 +8276,11 @@ class Orchestrator:
                 state=record.state,
                 country=record.country,
                 country_code=(
-                    result.get("_tier1_country_code")
-                    or country_to_iso_code(record.country)
+                    result.get("_tier1_country_code") or country_to_iso_code(record.country)
                 ),
                 routing_type=result.get("routing_type") or "unknown",
                 domain=result.get("domain"),
-                name1_registry_ids=[
-                    i for i in (result.get("ror_id"), result.get("lei_id")) if i
-                ],
+                name1_registry_ids=[i for i in (result.get("ror_id"), result.get("lei_id")) if i],
                 search_client=self._search_client,
                 page_fetcher=self._page_fetcher,
                 llm_client=self._llm_client,
@@ -7669,7 +8291,8 @@ class Orchestrator:
             )
         except Exception:
             logger.exception(
-                "[%s] grounded fall-through failed", record.record_id,
+                "[%s] grounded fall-through failed",
+                record.record_id,
             )
             return
 
@@ -7709,7 +8332,10 @@ class Orchestrator:
         """
         if result.get("_sol_ctx") is not None:
             return await self._finalise_and_return_sol(
-                result, start, record, cache,
+                result,
+                start,
+                record,
+                cache,
             )
         await self._grounded_fallthrough(result, record, cache)
         await self._dept_fallthrough(result, record, cache)
@@ -7734,7 +8360,9 @@ class Orchestrator:
         # rather than leaving the department probe without a base domain.
         if not result.get("domain") and result.get("website_url"):
             _apply_domain(
-                result, result["website_url"], settings=self._settings,
+                result,
+                result["website_url"],
+                settings=self._settings,
             )
         # Wikidata's P856, settled now that there IS a candidate domain to
         # compare it against. Counts only, plus the corroboration marker —
@@ -7782,7 +8410,9 @@ class Orchestrator:
         await self._maybe_resolve_website_bc(record, result, cache)
         if not result.get("domain") and result.get("website_url"):
             _apply_domain(
-                result, result["website_url"], settings=self._settings,
+                result,
+                result["website_url"],
+                settings=self._settings,
             )
         self._corroborate_domain_from_wikidata(result)
         await self._corroborate_domain(record, result)
@@ -7802,9 +8432,7 @@ class Orchestrator:
         result.pop("_sol_cleared", None)
         if ctx is not None and ctx.answer is not None:
             result["resolver_call"] = ctx.answer.status
-        result["_promote_completed_name"] = (
-            self._settings.sol_promote_completed_name
-        )
+        result["_promote_completed_name"] = self._settings.sol_promote_completed_name
         result = finalise(result, start)
         self._emit_retry_trace(record, result)
         return EnrichmentResult(**result)
@@ -7828,22 +8456,18 @@ class Orchestrator:
         for slot in DEPT_SLOTS:
             if result.get(f"{slot}_enriched") is not None or slot in cleared:
                 continue
-            orig = (
-                merged_names.get(slot) if merged_names
-                else result.get(f"{slot}_original")
-            )
+            orig = merged_names.get(slot) if merged_names else result.get(f"{slot}_original")
             if not (orig and str(orig).strip()):
                 continue
             _write(
-                result, f"{slot}_enriched", str(orig).strip(),
+                result,
+                f"{slot}_enriched",
+                str(orig).strip(),
                 deterministic_evidence(
                     "passthrough:input-retained",
                     producer="input",
                     evidence_ref={
-                        "input_field": (
-                            f"{slot}:merged" if merged_names
-                            else f"{slot}_original"
-                        ),
+                        "input_field": (f"{slot}:merged" if merged_names else f"{slot}_original"),
                     },
                 ),
             )
@@ -7877,9 +8501,7 @@ class Orchestrator:
         """
         if not self._settings.street_department_early:
             return
-        if not any(
-            (getattr(pre, f"street{n}", None) or "").strip() for n in range(1, 6)
-        ):
+        if not any((getattr(pre, f"street{n}", None) or "").strip() for n in range(1, 6)):
             return
         target = next(
             (s for s in DEPT_SLOTS if not (getattr(pre, s, None) or "").strip()),
@@ -7912,7 +8534,8 @@ class Orchestrator:
         except Exception as exc:  # noqa: BLE001 — the late run still happens
             logger.warning(
                 "[%s] early street-department pass failed (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return
         department = _trim_fragment(addr.department_addendum)
@@ -7920,21 +8543,21 @@ class Orchestrator:
             return
         # Already stated in the name block: nothing to add.
         folded = residual_memo_key(department)
-        if any(
-            residual_memo_key(getattr(pre, s, None)) == folded for s in NAME_SLOTS
-        ):
+        if any(residual_memo_key(getattr(pre, s, None)) == folded for s in NAME_SLOTS):
             return
         department = smart_title_case(department) or department
         setattr(pre, target, department)
         pre.names_from_street.add(target)
         pre.slot_origins[target] = dept_block.ORIGIN_STREET
         result["_street_dept_early"] = {target: department}
-        logger.info({
-            "record_id": record.record_id,
-            "step": "street_department_early",
-            "field": target,
-            "value": department,
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "street_department_early",
+                "field": target,
+                "value": department,
+            }
+        )
 
     # ── The Sol stage ────────────────────────────────────────────────────
 
@@ -7971,14 +8594,17 @@ class Orchestrator:
             self._sol_counts["overflow_by_rule"] += by_rule
         self._sol_counts["overflow_by_call"] += by_call
         if decisions or undecided:
-            logger.info({
-                "record_id": record.record_id,
-                "step": "sol_overflow_gate",
-                "joined": [f"{a}/{b}" for (a, b), v in decisions.items() if v],
-                "undecided": [f"{a}/{b}" for a, b in undecided],
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_overflow_gate",
+                    "joined": [f"{a}/{b}" for (a, b), v in decisions.items() if v],
+                    "undecided": [f"{a}/{b}" for a, b in undecided],
+                }
+            )
         return block_from_decisions(
-            block_names, decisions,
+            block_names,
+            decisions,
             reasoning="rule gate / record call (Sol resolver)",
         )
 
@@ -8009,18 +8635,20 @@ class Orchestrator:
         pre = result.get("_sol_pre")
         ctx: _SolContext = result["_sol_ctx"]
         names = {
-            slot: (getattr(pre, slot, None) if pre is not None
-                   else getattr(record, slot, None))
+            slot: (getattr(pre, slot, None) if pre is not None else getattr(record, slot, None))
             for slot in NAME_SLOTS
         }
         # The street lines as the rules left them: a line preprocessing
         # emptied (its content routed to a name line) must not reappear.
         streets = [
-            s for s in (
-                getattr(pre, f"street{n}", None) if pre is not None
+            s
+            for s in (
+                getattr(pre, f"street{n}", None)
+                if pre is not None
                 else (record.street if n == 1 else getattr(record, f"street{n}", None))
                 for n in range(1, 6)
-            ) if s
+            )
+            if s
         ]
         locked = name_locks.locked_lines(names, result)
         judge = name_locks.open_lines(names, result)
@@ -8041,10 +8669,8 @@ class Orchestrator:
             city=record.city,
             state=record.state,
             country=record.country,
-            email=(getattr(pre, "email", None) if pre is not None else None)
-            or record.email,
-            contact=(getattr(pre, "contact", None) if pre is not None else None)
-            or record.contact,
+            email=(getattr(pre, "email", None) if pre is not None else None) or record.email,
+            contact=(getattr(pre, "contact", None) if pre is not None else None) or record.contact,
             identify_organisation=identify,
             find_affiliation=affiliation,
             known_organisation=known,
@@ -8055,7 +8681,9 @@ class Orchestrator:
         )
 
     async def _sol_ask(
-        self, record: EnrichmentRecord, result: dict[str, Any],
+        self,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
         view: "sol.RecordView",
     ) -> "sol.SolAnswer":
         """Make the record call and keep its answer on the record's context."""
@@ -8067,28 +8695,31 @@ class Orchestrator:
         self._sol_counts["lines_judged"] += len(answer.lines)
         if not answer.ok:
             self._sol_counts["call_failed"] += 1
-        logger.info({
-            "record_id": record.record_id,
-            "step": "sol_record_call",
-            "status": answer.status,
-            "error": answer.error,
-            "search": view.search,
-            "from_cache": answer.from_cache,
-            "usd": answer.usd,
-            "name1_kind": answer.name1_kind,
-            "organisation": answer.org.official_name if answer.org else None,
-            "website": answer.org.website if answer.org else None,
-            "relation": answer.org.relation if answer.org else None,
-            "lines": {
-                s: f"{l.kind}/{l.confidence}" for s, l in answer.lines.items()
-            },
-            "locked": sorted(view.locked),
-            "reasoning": answer.reasoning,
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "sol_record_call",
+                "status": answer.status,
+                "error": answer.error,
+                "search": view.search,
+                "from_cache": answer.from_cache,
+                "usd": answer.usd,
+                "name1_kind": answer.name1_kind,
+                "organisation": answer.org.official_name if answer.org else None,
+                "website": answer.org.website if answer.org else None,
+                "relation": answer.org.relation if answer.org else None,
+                "lines": {s: f"{l.kind}/{l.confidence}" for s, l in answer.lines.items()},
+                "locked": sorted(view.locked),
+                "reasoning": answer.reasoning,
+            }
+        )
         return answer
 
     async def _sol_person_affiliation(
-        self, record: EnrichmentRecord, result: dict[str, Any], contact: str,
+        self,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
+        contact: str,
     ) -> PersonAffiliation:
         """Where the person in Name 1 works, from the record call.
 
@@ -8238,7 +8869,10 @@ class Orchestrator:
                     view.known_website = stored.website
                 answer = await self._sol_ask(record, result, view)
         elif (
-            org_name and stored is None and answer.ok and answer.org is None
+            org_name
+            and stored is None
+            and answer.ok
+            and answer.org is None
             and not ctx.search_asked
         ):
             # Second pass, and the name the registries were now asked about
@@ -8268,7 +8902,8 @@ class Orchestrator:
             # that identified nobody is stored too, as an empty entry.
             org = answer.org
             self._sol.store.put(  # type: ignore[union-attr]
-                key, org if org is not None else sol.SolOrg(),
+                key,
+                org if org is not None else sol.SolOrg(),
             )
         if org_name and org is not None:
             await self._sol_apply_org(record, result, cache, org, org_name)
@@ -8325,7 +8960,8 @@ class Orchestrator:
                         continue
                     line = answer.line_for_value(value)
                     if (
-                        line is not None and line.confidence == "high"
+                        line is not None
+                        and line.confidence == "high"
                         and line.kind in (sol.KIND_PERSON, sol.KIND_CARE_OF)
                         and not name_locks.is_locked(slot, value, result)
                     ):
@@ -8364,20 +9000,23 @@ class Orchestrator:
         # "Christ Hospital, The" is how a directory sorts a name, not how it
         # is written; a page states it in reading order.
         official = sol.article_first(org.official_name)
-        urls = list(dict.fromkeys(
-            u for u in (org.source_url, org.website) if u and str(u).strip()
-        ))[:_SOL_MAX_VERIFY_FETCHES]
+        urls = list(
+            dict.fromkeys(u for u in (org.source_url, org.website) if u and str(u).strip())
+        )[:_SOL_MAX_VERIFY_FETCHES]
         evidence: list[EvidenceItem] = []
         texts: dict[str, str] = {}
         for url in urls:
             page = await self._sol_fetch_page(url)
             text = _sol_page_text(page)
             texts[url] = text
-            evidence.append(EvidenceItem(
-                index=len(evidence), url=url,
-                serp_snippet=_sol_name_window(text, official) if official else "",
-                page=page,
-            ))
+            evidence.append(
+                EvidenceItem(
+                    index=len(evidence),
+                    url=url,
+                    serp_snippet=_sol_name_window(text, official) if official else "",
+                    page=page,
+                )
+            )
         fetched = any(item.fetched for item in evidence)
 
         # The record states the organisation's legal form and the answer does
@@ -8390,7 +9029,8 @@ class Orchestrator:
         supplied_key = normalize_key(name1)
         official_key = normalize_key(official)
         legal_form_only = bool(
-            official_key and official_key != supplied_key
+            official_key
+            and official_key != supplied_key
             and official_key == normalize_key(strip_legal_suffix(official))
             and official_key == normalize_key(strip_legal_suffix(name1))
         )
@@ -8400,51 +9040,60 @@ class Orchestrator:
         unverified_reason: str | None = None
         if legal_form_only:
             hit = next(
-                (item for item in evidence
-                 if item.fetched
-                 and _grounded_appears_in(official, _grounded_flatten(item.render()))),
+                (
+                    item
+                    for item in evidence
+                    if item.fetched
+                    and _grounded_appears_in(official, _grounded_flatten(item.render()))
+                ),
                 None,
             )
             if hit is None and official and not fetched:
                 self._sol_counts["org_pages_did_not_load"] += 1
             if hit is not None:
                 grounded = GroundedResult(
-                    ran=True, query="sol:record-call", evidence=evidence,
+                    ran=True,
+                    query="sol:record-call",
+                    evidence=evidence,
                     confirmed={"name1": name1},
                     confirmed_source={"name1": hit.url},
                 )
-            logger.info({
-                "record_id": record.record_id,
-                "step": "sol_legal_form_kept",
-                "supplied": name1,
-                "proposed": official,
-                "confirmed_on": hit.url if hit is not None else None,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_legal_form_kept",
+                    "supplied": name1,
+                    "proposed": official,
+                    "confirmed_on": hit.url if hit is not None else None,
+                }
+            )
         elif official and not fetched:
             self._sol_counts["org_pages_did_not_load"] += 1
             visited = {str(u).rstrip("/") for u in (org.visited or [])}
             cited = str(org.source_url or "").rstrip("/")
-            if (
-                self._settings.sol_trust_model_opened_page
-                and cited and cited in visited
-            ):
+            if self._settings.sol_trust_model_opened_page and cited and cited in visited:
                 # ENRICHMENT_SOL_TRUST_MODEL_OPENED_PAGE: our fetch was
                 # refused, but the API reports the model opened this page.
                 # Its statement of what the page says stands in for our read.
-                evidence = [EvidenceItem(
-                    index=0, url=org.source_url or "",
-                    serp_title=official,
-                    serp_snippet="stated on the page the model opened "
-                                 "(our own fetch was refused)",
-                )]
+                evidence = [
+                    EvidenceItem(
+                        index=0,
+                        url=org.source_url or "",
+                        serp_title=official,
+                        serp_snippet="stated on the page the model opened "
+                        "(our own fetch was refused)",
+                    )
+                ]
                 fetched = True
             else:
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "sol_cited_pages_did_not_load",
-                    "proposed": official,
-                    "urls": urls,
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "sol_cited_pages_did_not_load",
+                        "proposed": official,
+                        "urls": urls,
+                    }
+                )
                 # No page of ours states the name. It goes to the fallback
                 # below, as a name only the model supports.
                 unverified_reason = "sol_cited_page_did_not_load"
@@ -8452,8 +9101,7 @@ class Orchestrator:
         if official and fetched and not legal_form_only:
             haystacks = [_grounded_flatten(item.render()) for item in evidence]
             index = next(
-                (i for i, hay in enumerate(haystacks)
-                 if _grounded_appears_in(official, hay)),
+                (i for i, hay in enumerate(haystacks) if _grounded_appears_in(official, hay)),
                 None,
             )
             try:
@@ -8461,14 +9109,12 @@ class Orchestrator:
                     record.record_id,
                     name1=name1,
                     name2=None,
-                    street=(result.get("_lane_inputs") or {}).get("street1")
-                    or record.street,
+                    street=(result.get("_lane_inputs") or {}).get("street1") or record.street,
                     city=record.city,
                     state=record.state,
                     country=record.country,
                     country_code=(
-                        result.get("_tier1_country_code")
-                        or country_to_iso_code(record.country)
+                        result.get("_tier1_country_code") or country_to_iso_code(record.country)
                     ),
                     routing_type=result.get("routing_type") or "unknown",
                     domain=result.get("domain"),
@@ -8493,7 +9139,8 @@ class Orchestrator:
                 )
             except Exception:  # noqa: BLE001
                 logger.exception(
-                    "[%s] Sol stage: grounded check failed", record.record_id,
+                    "[%s] Sol stage: grounded check failed",
+                    record.record_id,
                 )
                 grounded = None
             if grounded is not None and grounded.dropped.get("name1") == "not_in_evidence":
@@ -8501,7 +9148,10 @@ class Orchestrator:
             elif grounded is not None and grounded.dropped.get("name1") == "address_like":
                 # Refused, and it stays refused. The reviewer still sees it.
                 _note_suggestion(
-                    result, field="name1", value=official, lane="grounded",
+                    result,
+                    field="name1",
+                    value=official,
+                    lane="grounded",
                     reason="sol_refused_address_like",
                 )
 
@@ -8519,49 +9169,55 @@ class Orchestrator:
             verdict = classify_name_change(name1, official)
             if grounded is None:
                 grounded = GroundedResult(
-                    ran=True, query="sol:record-call", evidence=evidence,
+                    ran=True,
+                    query="sol:record-call",
+                    evidence=evidence,
                 )
-            if (
-                self._settings.sol_accept_unverified_name
-                and verdict != VERDICT_DIFFERENT
-            ):
+            if self._settings.sol_accept_unverified_name and verdict != VERDICT_DIFFERENT:
                 grounded.dropped.pop("name1", None)
                 grounded.suggestions.pop("name1", None)
                 grounded.name1 = GroundedProposal(
-                    field="name1", value=official, proposed=official,
-                    origin=ORIGIN_LLM, self_reported=org.confidence,
+                    field="name1",
+                    value=official,
+                    proposed=official,
+                    origin=ORIGIN_LLM,
+                    self_reported=org.confidence,
                     verdict=verdict,
                 )
                 unverified = True
             else:
                 grounded.dropped["name1"] = (
-                    "identity_not_preserved" if verdict == VERDICT_DIFFERENT
-                    else unverified_reason
+                    "identity_not_preserved" if verdict == VERDICT_DIFFERENT else unverified_reason
                 )
                 grounded.suggestions["name1"] = official
-            logger.info({
-                "record_id": record.record_id,
-                "step": "sol_unverified_name",
-                "reason": unverified_reason,
-                "proposed": official,
-                "verdict": verdict,
-                "to_gate": unverified,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_unverified_name",
+                    "reason": unverified_reason,
+                    "proposed": official,
+                    "verdict": verdict,
+                    "to_gate": unverified,
+                }
+            )
 
-        if grounded is not None and (
-            grounded.settled_anything or grounded.suggestions
-        ):
+        if grounded is not None and (grounded.settled_anything or grounded.suggestions):
             self._apply_grounded(
-                result, grounded,
+                result,
+                grounded,
                 prompt_version=sol.PROMPT_VERSION,
                 deployment=self._sol.deployment if self._sol else None,
             )
             proposal = grounded.name1
             outcome = (
-                "org_registry" if proposal and proposal.from_registry
-                else "org_adopted_unverified" if proposal and unverified
-                else "org_adopted" if proposal
-                else "org_confirmed" if grounded.confirmed.get("name1")
+                "org_registry"
+                if proposal and proposal.from_registry
+                else "org_adopted_unverified"
+                if proposal and unverified
+                else "org_adopted"
+                if proposal
+                else "org_confirmed"
+                if grounded.confirmed.get("name1")
                 else "org_refused"
             )
             self._sol_counts[outcome] += 1
@@ -8577,28 +9233,37 @@ class Orchestrator:
                 and not looks_like_research_institution(name1)
             ):
                 result["routing_type"] = "company"
-            logger.info({
-                "record_id": record.record_id,
-                "step": "sol_org_outcome",
-                "outcome": outcome,
-                "proposed": official,
-                "written": proposal.value if proposal else None,
-                "dropped": grounded.dropped,
-                "from_store": org.from_store,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_org_outcome",
+                    "outcome": outcome,
+                    "proposed": official,
+                    "written": proposal.value if proposal else None,
+                    "dropped": grounded.dropped,
+                    "from_store": org.from_store,
+                }
+            )
 
         # The call's answer was about another organisation (or an address):
         # then its website and its "renamed" verdict are about that one too.
-        refused = bool(grounded is not None and grounded.dropped.get("name1") in (
-            "identity_not_preserved", "address_like",
-        ))
+        refused = bool(
+            grounded is not None
+            and grounded.dropped.get("name1")
+            in (
+                "identity_not_preserved",
+                "address_like",
+            )
+        )
         if refused:
             return
 
         # ── Website ─────────────────────────────────────────────────────
         if (
-            org.website and not result.get("domain")
-            and not result.get("website_url") and not result.get("domain_rejected")
+            org.website
+            and not result.get("domain")
+            and not result.get("website_url")
+            and not result.get("domain_rejected")
         ):
             site = canonicalise_domain(org.website)
             # The organisation's own site states the name this record now
@@ -8608,16 +9273,20 @@ class Orchestrator:
             # through — never on a name they refused.
             shipped = str(result.get("name1_enriched") or "").strip()
             own_page = bool(
-                grounded is not None and "name1" not in grounded.dropped
-                and shipped and site
+                grounded is not None
+                and "name1" not in grounded.dropped
+                and shipped
+                and site
                 and any(
-                    item.fetched and canonicalise_domain(item.url) == site
+                    item.fetched
+                    and canonicalise_domain(item.url) == site
                     and _sol_name_window(texts.get(item.url, ""), shipped)
                     for item in evidence
                 )
             )
             _apply_domain(
-                result, org.website,
+                result,
+                org.website,
                 settings=self._settings,
                 producer_chain=("page_read",) if own_page else ("website_resolver",),
                 page_identity=bool(own_page),
@@ -8627,7 +9296,9 @@ class Orchestrator:
         words = sol.SUPERSEDING.get(org.relation)
         current = (org.current_name or "").strip()
         if (
-            words and current and org.confidence in ("high", "medium")
+            words
+            and current
+            and org.confidence in ("high", "medium")
             and normalize_key(current) != normalize_key(name1)
             and normalize_key(current) != normalize_key(result.get("name1_enriched") or "")
         ):
@@ -8637,13 +9308,14 @@ class Orchestrator:
             stated = any(_sol_name_window(text, current) for text in texts.values())
             where = org.current_name_url
             if not stated and where:
-                stated = bool(_sol_name_window(
-                    _sol_page_text(await self._sol_fetch_page(where)), current,
-                ))
-            if stated:
-                detail = f"web: {words}, now \"{current}\"" + (
-                    f" ({where})" if where else ""
+                stated = bool(
+                    _sol_name_window(
+                        _sol_page_text(await self._sol_fetch_page(where)),
+                        current,
+                    )
                 )
+            if stated:
+                detail = f'web: {words}, now "{current}"' + (f" ({where})" if where else "")
                 existing = str(result.get("_ev_entity_superseded") or "").strip()
                 result["_ev_entity_superseded"] = "; ".join(
                     dict.fromkeys(p for p in (existing, detail) if p),
@@ -8695,30 +9367,39 @@ class Orchestrator:
 
             action: str | None = None
             if line.kind in (sol.KIND_ALIAS, sol.KIND_NOISE):
-                if (result.get("name1_enriched") or getattr(pre, "name1", None)):
+                if result.get("name1_enriched") or getattr(pre, "name1", None):
                     action = "cleared"
             elif line.kind == sol.KIND_CARE_OF:
                 if not (
-                    result.get("care_of_enriched") or result.get("care_of_original")
+                    result.get("care_of_enriched")
+                    or result.get("care_of_original")
                     or getattr(pre, "care_of", None)
                 ):
                     result["care_of_enriched"] = value
                     action = "moved_to_care_of"
             elif line.kind == sol.KIND_ADDRESS:
-                place = set(_sol_fold(" ".join(
-                    str(p) for p in (record.city, record.state, record.country, record.zip)
-                    if p
-                )).split())
+                place = set(
+                    _sol_fold(
+                        " ".join(
+                            str(p)
+                            for p in (record.city, record.state, record.country, record.zip)
+                            if p
+                        )
+                    ).split()
+                )
                 if place and set(_sol_fold(value).split()) <= place:
                     action = "dropped_repeats_place"
                 else:
-                    streets = result.setdefault("_pp_streets", {
-                        f"street{n}": result.get(f"street{n}_original")
-                        for n in range(1, 6)
-                    })
+                    streets = result.setdefault(
+                        "_pp_streets",
+                        {f"street{n}": result.get(f"street{n}_original") for n in range(1, 6)},
+                    )
                     free = next(
-                        (f"street{n}" for n in range(1, 6)
-                         if not (streets.get(f"street{n}") or "").strip()),
+                        (
+                            f"street{n}"
+                            for n in range(1, 6)
+                            if not (streets.get(f"street{n}") or "").strip()
+                        ),
                         None,
                     )
                     if free is not None:
@@ -8730,21 +9411,27 @@ class Orchestrator:
 
             self._sol_clear_line(result, pre, slot, value, line.kind, action)
             self._sol_counts["lines_acted"] += 1
-            logger.info({
-                "record_id": record.record_id,
-                "step": "sol_line_action",
-                "field": slot,
-                "value": value,
-                "kind": line.kind,
-                "action": action,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_line_action",
+                    "field": slot,
+                    "value": value,
+                    "kind": line.kind,
+                    "action": action,
+                }
+            )
         if kinds:
             result["_sol_line_kinds"] = kinds
 
     @staticmethod
     def _sol_clear_line(
-        result: dict[str, Any], pre: Any, slot: str, value: str,
-        kind: str, action: str,
+        result: dict[str, Any],
+        pre: Any,
+        slot: str,
+        value: str,
+        kind: str,
+        action: str,
     ) -> None:
         """Empty one department line the record call's judgement moved out of
         the name block, and keep every reader of the block in step: the
@@ -8758,9 +9445,13 @@ class Orchestrator:
             inputs[slot] = None
         if result.get(f"{slot}_enriched") is not None:
             _write(
-                result, f"{slot}_enriched", None,
+                result,
+                f"{slot}_enriched",
+                None,
                 deterministic_evidence(
-                    f"sol:line-{kind}", producer="pipeline", tier=2,
+                    f"sol:line-{kind}",
+                    producer="pipeline",
+                    tier=2,
                     evidence_ref={"dropped": value, "action": action},
                 ),
             )
@@ -8770,7 +9461,9 @@ class Orchestrator:
         )
 
     async def _corroborate_domain(
-        self, record: EnrichmentRecord, result: dict[str, Any],
+        self,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
     ) -> None:
         """Fix 3 — open the candidate website and see whether it names this
         organisation.
@@ -8832,7 +9525,10 @@ class Orchestrator:
         # guard ALREADY saw and refused — it adds no acceptance route.
         if not accepted:
             candidate = await self._page_chooses_candidate(
-                record, name1, result, candidate,
+                record,
+                name1,
+                result,
+                candidate,
             )
 
         self._page_counts["attempted"] += 1
@@ -8909,14 +9605,19 @@ class Orchestrator:
             # deleted from the export path into nothing. Measured — the first
             # version of this line was on `logger` and produced zero rows in
             # the batch trace.
-            page_trace_logger.info(json.dumps({
-                "record_id": result.get("record_id"),
-                "step": "operating_name_extracted",
-                "domain": candidate,
-                "fetched_at": corroboration.fetched_at,
-                "stated_org_name": stated,
-                "provenance": result["operating_name_provenance"],
-            }, default=str))
+            page_trace_logger.info(
+                json.dumps(
+                    {
+                        "record_id": result.get("record_id"),
+                        "step": "operating_name_extracted",
+                        "domain": candidate,
+                        "fetched_at": corroboration.fetched_at,
+                        "stated_org_name": stated,
+                        "provenance": result["operating_name_provenance"],
+                    },
+                    default=str,
+                )
+            )
             await self._maybe_feed_retry_from_page(record, result, corroboration)
             return
 
@@ -8964,11 +9665,11 @@ class Orchestrator:
             # `input:verified+web`. The floor stays for every withdrawal not
             # paired with a name mismatch.
             different_org = _name_disagreement_stands(
-                name1, stated or "", accepted or "",
+                name1,
+                stated or "",
+                accepted or "",
             )
-            city_contradicted = (
-                corroboration.location == "contradicted" and not elsewhere
-            )
+            city_contradicted = corroboration.location == "contradicted" and not elsewhere
             city_pair = (
                 different_org
                 and city_contradicted
@@ -8993,9 +9694,7 @@ class Orchestrator:
 
         if corroboration.outcome == CONTRADICTED and rejected:
             detail = corroboration.location_detail or "the page places it elsewhere"
-            result["_domain_page_note"] = (
-                f"its page names this organisation but {detail}"
-            )
+            result["_domain_page_note"] = f"its page names this organisation but {detail}"
 
     async def _maybe_feed_retry_from_page(
         self,
@@ -9035,20 +9734,27 @@ class Orchestrator:
         if result.get("ror_id") or result.get("lei_id"):
             return
 
-        logger.info({
-            "record_id": record.record_id,
-            "step": "page_extract_feeds_retry",
-            "candidate": extracted,
-            "name1": current,
-            "source_url": corroboration.source_url,
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "page_extract_feeds_retry",
+                "candidate": extracted,
+                "name1": current,
+                "source_url": corroboration.source_url,
+            }
+        )
         await self._retry_tier1_after_canonicalisation(
-            record, result, candidate=extracted,
+            record,
+            result,
+            candidate=extracted,
         )
 
     async def _page_chooses_candidate(
-        self, record: EnrichmentRecord, name1: str,
-        result: dict[str, Any], default: str,
+        self,
+        record: EnrichmentRecord,
+        name1: str,
+        result: dict[str, Any],
+        default: str,
     ) -> str:
         """The refused candidate whose own page identifies the record.
 
@@ -9057,8 +9763,7 @@ class Orchestrator:
         this cannot help is left exactly where it was.
         """
         candidates = [
-            c for c in (result.get("_domain_candidates") or ())
-            if isinstance(c, str) and c.strip()
+            c for c in (result.get("_domain_candidates") or ()) if isinstance(c, str) and c.strip()
         ]
         if len(candidates) < 2:
             return default
@@ -9079,12 +9784,17 @@ class Orchestrator:
             )
             if page_identifies_record(corroboration):
                 result["_domain_unverified"] = cand
-                page_trace_logger.info(json.dumps({
-                    "record_id": result.get("record_id"),
-                    "step": "page_chose_candidate",
-                    "chosen": cand,
-                    "over": [c for c in candidates if c != cand],
-                }, default=str))
+                page_trace_logger.info(
+                    json.dumps(
+                        {
+                            "record_id": result.get("record_id"),
+                            "step": "page_chose_candidate",
+                            "chosen": cand,
+                            "over": [c for c in candidates if c != cand],
+                        },
+                        default=str,
+                    )
+                )
                 return cand
         result["_domain_unverified"] = candidates[0]
         return candidates[0]
@@ -9105,7 +9815,9 @@ class Orchestrator:
         it, which is the case most worth being able to defend afterwards.
         """
         _write(
-            result, "domain", None,
+            result,
+            "domain",
+            None,
             Evidence(
                 producer_chain=("page_read",),
                 confidence_scale=FUZZY_RATIO,
@@ -9114,8 +9826,7 @@ class Orchestrator:
                     "withdrawn": domain,
                     "source_url": corroboration.source_url,
                     "stated_org_name": (
-                        corroboration.statement.stated_org_name
-                        if corroboration.statement else None
+                        corroboration.statement.stated_org_name if corroboration.statement else None
                     ),
                 },
                 rule_id="fix3:page-read-withdraws-domain",
@@ -9135,11 +9846,10 @@ class Orchestrator:
         # candidate worth shipping.
         result["_domain_refuted"] = True
         result.reject(
-            "domain", domain, GUARD_PAGE_IDENTITY,
-            reason=(
-                "the site's own page states a different organisation's "
-                "identity"
-            ),
+            "domain",
+            domain,
+            GUARD_PAGE_IDENTITY,
+            reason=("the site's own page states a different organisation's identity"),
             evidence=Evidence(
                 producer_chain=("page_read",),
                 confidence_scale=FUZZY_RATIO,
@@ -9148,26 +9858,28 @@ class Orchestrator:
                     "claimed_for": name1,
                     "source_url": corroboration.source_url,
                     "stated_org_name": (
-                        corroboration.statement.stated_org_name
-                        if corroboration.statement else None
+                        corroboration.statement.stated_org_name if corroboration.statement else None
                     ),
                 },
                 rule_id="page-identity-guard",
             ),
         )
-        logger.info({
-            "record_id": result.get("record_id"),
-            "step": "domain_withdrawn_by_page_read",
-            "domain": domain,
-            "claimed_for": name1,
-            "stated_org_name": (
-                corroboration.statement.stated_org_name
-                if corroboration.statement else None
-            ),
-        })
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "domain_withdrawn_by_page_read",
+                "domain": domain,
+                "claimed_for": name1,
+                "stated_org_name": (
+                    corroboration.statement.stated_org_name if corroboration.statement else None
+                ),
+            }
+        )
 
     def _emit_retry_trace(
-        self, record: EnrichmentRecord, result: dict[str, Any],
+        self,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
     ) -> None:
         """Emit one Stage 5 trace line, then drop the transient slot.
 
@@ -9197,20 +9909,20 @@ class Orchestrator:
         except ProvenanceGrammarError:
             source = ""
         has_id = bool(result.get("ror_id") or result.get("lei_id"))
-        trace["eligible"] = (
-            bool(source) and source != SOURCE_INPUT and not has_id
-        )
+        trace["eligible"] = bool(source) and source != SOURCE_INPUT and not has_id
         if not trace["called"]:
             trace["skipped_reason"] = RETRY_SKIP_NOT_CALLED
-        trace.update({
-            "name1_original": record.name1,
-            "name1_final": result.get("name1_enriched"),
-            "name1_provenance": result.get("name1_provenance"),
-            "ror_id": result.get("ror_id"),
-            "lei_id": result.get("lei_id"),
-            "flag_codes": list(result.get("flag_codes") or ()),
-            "country": record.country,
-        })
+        trace.update(
+            {
+                "name1_original": record.name1,
+                "name1_final": result.get("name1_enriched"),
+                "name1_provenance": result.get("name1_provenance"),
+                "ror_id": result.get("ror_id"),
+                "lei_id": result.get("lei_id"),
+                "flag_codes": list(result.get("flag_codes") or ()),
+                "country": record.country,
+            }
+        )
         retry_trace_logger.info(json.dumps(trace, default=str))
 
     async def _run_address_stage(
@@ -9236,10 +9948,7 @@ class Orchestrator:
         pre_cleared = result.get("_preprocess_cleared") or ()
 
         def _pick(base: str) -> str | None:
-            if (
-                (base in sol_cleared or base in pre_cleared)
-                and not result.get(f"{base}_enriched")
-            ):
+            if (base in sol_cleared or base in pre_cleared) and not result.get(f"{base}_enriched"):
                 return None
             return result.get(f"{base}_enriched") or result.get(f"{base}_original")
 
@@ -9281,7 +9990,8 @@ class Orchestrator:
         except Exception as exc:  # noqa: BLE001
             logger.warning(
                 "Address Stage 1 failed for %s: %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return
         early = result.get("_street_dept_early") or {}
@@ -9293,13 +10003,14 @@ class Orchestrator:
             addr.department_addendum = None
             placed = {residual_memo_key(v) for v in early.values()}
             fields = (
-                "street_cleaned", "street_2_cleaned", "street_3_cleaned",
-                "street_4_cleaned", "street_5_cleaned",
+                "street_cleaned",
+                "street_2_cleaned",
+                "street_3_cleaned",
+                "street_4_cleaned",
+                "street_5_cleaned",
             )
             lines = [getattr(addr, f) for f in fields]
-            kept = [
-                v for v in lines if v and residual_memo_key(v) not in placed
-            ]
+            kept = [v for v in lines if v and residual_memo_key(v) not in placed]
             if len(kept) != sum(1 for v in lines if v):
                 for f, v in zip(fields, kept + [None] * len(fields)):
                     setattr(addr, f, v)
@@ -9332,29 +10043,34 @@ class Orchestrator:
         self._lei_counts["attempts"] += 1
         try:
             lei_res = await self._lei_client.call(
-                name, country_code=country_code,
-                city=record.city, state=record.state,
+                name,
+                country_code=country_code,
+                city=record.city,
+                state=record.state,
                 record_domain=_record_domain_hint(result, record),
             )
         except Exception as exc:  # noqa: BLE001 — GLEIF must never fail a record
             self._lei_counts["errors"] += 1
             logger.warning(
                 "[%s] Tier 1 LEI lookup raised (non-fatal): %s",
-                record.record_id, exc,
+                record.record_id,
+                exc,
             )
             return False
 
-        logger.info({
-            "record_id": record.record_id,
-            "step": "tier1_lei",
-            "query": name,
-            "country_filter": country_code,
-            "matched": lei_res.get("matched"),
-            "strategy": lei_res.get("strategy"),
-            "lei_id": lei_res.get("lei_id"),
-            "legal_name": lei_res.get("legal_name"),
-            "score": lei_res.get("score"),
-        })
+        logger.info(
+            {
+                "record_id": record.record_id,
+                "step": "tier1_lei",
+                "query": name,
+                "country_filter": country_code,
+                "matched": lei_res.get("matched"),
+                "strategy": lei_res.get("strategy"),
+                "lei_id": lei_res.get("lei_id"),
+                "legal_name": lei_res.get("legal_name"),
+                "score": lei_res.get("score"),
+            }
+        )
 
         _log_registry_rejections(result, "gleif", lei_res)
 
@@ -9373,19 +10089,28 @@ class Orchestrator:
         # The GLEIF token_sort_ratio guard has already verified this match,
         # so the legal name is written unconditionally — same rule as ROR.
         _write_registry_name(
-            result, "name1", lei_res.get("legal_name"), registry="GLEIF",
+            result,
+            "name1",
+            lei_res.get("legal_name"),
+            registry="GLEIF",
             identifier=lei_res.get("lei_id"),
             rule_id="tier1-lei:name-verified",
         )
         # Fix D — GLEIF's claim about this organisation's identity and
         # registered address, for the cross-source gate in finalise.
         record_registry_identity(
-            result, "GLEIF", lei_res, name=lei_res.get("legal_name"),
+            result,
+            "GLEIF",
+            lei_res,
+            name=lei_res.get("legal_name"),
         )
         _write(
-            result, "lei_id", lei_res.get("lei_id"),
+            result,
+            "lei_id",
+            lei_res.get("lei_id"),
             registry_evidence(
-                "gleif", lei_res.get("lei_id"),
+                "gleif",
+                lei_res.get("lei_id"),
                 rule_id=f"tier1-lei:{lei_res.get('strategy')}",
             ),
         )
@@ -9426,12 +10151,14 @@ class Orchestrator:
         except _SolRestart:
             ctx.restarted = True
             self._sol_counts["records_restarted"] += 1
-            logger.info({
-                "record_id": record.record_id,
-                "step": "sol_restart",
-                "overflow": {f"{a}/{b}": v for (a, b), v in ctx.overflow.items()},
-                "persons": sorted(k for k, v in ctx.persons.items() if v),
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_restart",
+                    "overflow": {f"{a}/{b}": v for (a, b), v in ctx.overflow.items()},
+                    "persons": sorted(k for k, v in ctx.persons.items() if v),
+                }
+            )
             return await self._enrich_single_pass(record, options, cache, ctx)
 
     async def _enrich_single_pass(
@@ -9503,29 +10230,31 @@ class Orchestrator:
                 )
             if overflow.is_overflow:
                 merged, merged_runs = merge_split_runs(
-                    block_names, overflow.pairs,
+                    block_names,
+                    overflow.pairs,
                 )
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "uc0_overflow_merged",
-                    "fields": overflow.fields,
-                    "confidence": overflow.confidence,
-                    "reasoning": overflow.reasoning,
-                    "merged_runs": merged_runs,
-                    "merged_names": {
-                        slot: value for slot, value in merged.items() if value
-                    },
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "uc0_overflow_merged",
+                        "fields": overflow.fields,
+                        "confidence": overflow.confidence,
+                        "reasoning": overflow.reasoning,
+                        "merged_runs": merged_runs,
+                        "merged_names": {slot: value for slot, value in merged.items() if value},
+                    }
+                )
                 # The rest of the pipeline reads the record, not the
                 # original block, so the merge is made once, here. The
                 # `*_original` values in `result` were captured by
                 # `_init_result` BEFORE this and still hold what SAP
                 # supplied — which is what the `*_changed` flags and the
                 # response's original columns must keep reporting.
-                record = record.model_copy(update={
-                    field: merged[slot]
-                    for slot, field in zip(NAME_SLOTS, RECORD_NAME_FIELDS)
-                })
+                record = record.model_copy(
+                    update={
+                        field: merged[slot] for slot, field in zip(NAME_SLOTS, RECORD_NAME_FIELDS)
+                    }
+                )
                 # Read twice in finalise: by the department passthrough,
                 # which must restore the MERGED block rather than the raw
                 # `*_original` fragments a merge consumed, and by
@@ -9565,13 +10294,19 @@ class Orchestrator:
                 # the separate classifier call applied.
                 sol_ctx.suspicious = list(suspicious)
                 person_verdicts = {
-                    name.lower(): "person" for name in suspicious
+                    name.lower(): "person"
+                    for name in suspicious
                     if sol_ctx.persons.get(name.lower())
                 }
             else:
-                person_verdicts = await llm_classify_plain_names_async(
-                    self._llm_client, suspicious,
-                ) if suspicious else {}
+                person_verdicts = (
+                    await llm_classify_plain_names_async(
+                        self._llm_client,
+                        suspicious,
+                    )
+                    if suspicious
+                    else {}
+                )
 
             pre = preprocess_record(
                 name1=record.name1,
@@ -9598,12 +10333,14 @@ class Orchestrator:
                 await self._street_department_early(record, result, pre, sol_ctx)
 
             if pre.use_cases:
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "preprocess",
-                    "use_cases": pre.use_cases,
-                    "flags": pre.flags,
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "preprocess",
+                        "use_cases": pre.use_cases,
+                        "flags": pre.flags,
+                    }
+                )
             for uc in pre.use_cases:
                 if uc not in result["use_cases_triggered"]:
                     result["use_cases_triggered"].append(uc)
@@ -9633,7 +10370,9 @@ class Orchestrator:
                     # doesn't overwrite it with the original. Example:
                     # "Accounts Payable Dept" → "Accounts Payable".
                     _write(
-                        result, f"{base}_enriched", pre_stripped,
+                        result,
+                        f"{base}_enriched",
+                        pre_stripped,
                         deterministic_evidence(
                             "preprocess:value-rewritten",
                             producer="preprocess",
@@ -9646,7 +10385,9 @@ class Orchestrator:
                     # so downstream tiers and finalise() see it.
                     preprocess_populated[base] = pre_stripped
                     _write(
-                        result, f"{base}_enriched", pre_stripped,
+                        result,
+                        f"{base}_enriched",
+                        pre_stripped,
                         deterministic_evidence(
                             "preprocess:slot-populated",
                             producer="preprocess",
@@ -9681,11 +10422,7 @@ class Orchestrator:
             # restore it if any downstream tier (company_canonical,
             # tier2_canonical, tier3) overwrites with an LLM "cleanup"
             # that strips the DBA marker.
-            result["_dba_values"] = {
-                f: getattr(pre, f)
-                for f in pre.dba_fields
-                if getattr(pre, f)
-            }
+            result["_dba_values"] = {f: getattr(pre, f) for f in pre.dba_fields if getattr(pre, f)}
             # If preprocessing populated any care_of/contact/email/
             # street/name field, record the enriched value now. (Final
             # passthrough in finalise() will retain originals for
@@ -9736,9 +10473,13 @@ class Orchestrator:
             # branch, the fall-through is applied once, at the choke point they
             # all pass through.
             result["_lane_inputs"] = {
-                "name1": pp_name1, "name2": pp_name2, "name3": pp_name3,
-                "name4": pp_name4, "name5": pp_name5,
-                "contact": pp_contact, "street1": pp_street1,
+                "name1": pp_name1,
+                "name2": pp_name2,
+                "name3": pp_name3,
+                "name4": pp_name4,
+                "name5": pp_name5,
+                "contact": pp_contact,
+                "street1": pp_street1,
             }
             # The preprocessed block itself, for the Sol stage: it reads the
             # lines as the rules left them and, when it moves one, keeps this
@@ -9766,10 +10507,7 @@ class Orchestrator:
             # lands in Name 2, but a slot the packing could not reach (or a
             # value a tier writes later) is just as much a signal.
             result["_has_dept_signal"] = bool(
-                any(
-                    (getattr(pre, slot, None) or "").strip()
-                    for slot in DEPT_SLOTS
-                )
+                any((getattr(pre, slot, None) or "").strip() for slot in DEPT_SLOTS)
                 or (pp_contact and pp_contact.strip())
             )
             result["_multi_contact"] = has_multiple_contacts(pp_contact)
@@ -9803,11 +10541,17 @@ class Orchestrator:
             #     confirmed one.
             if (
                 is_blank(pp_name1)
-                and pp_contact and pp_contact.strip()
+                and pp_contact
+                and pp_contact.strip()
                 and getattr(pre, "name1_was_person", False)
             ):
                 return await self._resolve_person_affiliation(
-                    result, record, pp_contact, pp_name2, start, cache,
+                    result,
+                    record,
+                    pp_contact,
+                    pp_name2,
+                    start,
+                    cache,
                 )
 
             # Stash for the post-Tier-1 website resolver. Read by
@@ -9827,21 +10571,26 @@ class Orchestrator:
                 # (preprocessing may have already pulled some out; this
                 # is a second defensive pass that uses pp_street1 in
                 # case preprocessing moved content there).
-                name1_cleaned = strip_address_fragments(
-                    pp_name1,
-                    street=pp_street1 or record.street,
-                    city=record.city,
-                    state=record.state,
-                    zip_code=record.zip,
-                ) or (pp_name1 or "").strip()
+                name1_cleaned = (
+                    strip_address_fragments(
+                        pp_name1,
+                        street=pp_street1 or record.street,
+                        city=record.city,
+                        state=record.state,
+                        zip_code=record.zip,
+                    )
+                    or (pp_name1 or "").strip()
+                )
 
                 if name1_cleaned != (pp_name1 or "").strip():
-                    logger.info({
-                        "record_id": record.record_id,
-                        "step": "tier1_name1_cleaned",
-                        "original": pp_name1,
-                        "cleaned": name1_cleaned,
-                    })
+                    logger.info(
+                        {
+                            "record_id": record.record_id,
+                            "step": "tier1_name1_cleaned",
+                            "original": pp_name1,
+                            "cleaned": name1_cleaned,
+                        }
+                    )
 
                 # The name Tier 1 was actually queried with. A later tier may
                 # replace name1_enriched with the organisation's real name
@@ -9862,18 +10611,20 @@ class Orchestrator:
 
                 _log_registry_rejections(result, "ror", ror_parent)
 
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "tier1_ror_parent",
-                    "query": name1_cleaned,
-                    "country": record.country,
-                    "country_filter": country_code,
-                    "matched": ror_parent["matched"],
-                    "score": ror_parent.get("score"),
-                    "official_name": ror_parent.get("official_name"),
-                    "is_research": ror_parent.get("is_research_institution"),
-                    "domain": ror_parent.get("domain"),
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "tier1_ror_parent",
+                        "query": name1_cleaned,
+                        "country": record.country,
+                        "country_filter": country_code,
+                        "matched": ror_parent["matched"],
+                        "score": ror_parent.get("score"),
+                        "official_name": ror_parent.get("official_name"),
+                        "is_research": ror_parent.get("is_research_institution"),
+                        "domain": ror_parent.get("domain"),
+                    }
+                )
 
                 # A FUZZY match whose name the gate reads as a different
                 # organisation is demoted to a miss, here, before the branch
@@ -9890,26 +10641,33 @@ class Orchestrator:
                 if (
                     ror_parent["matched"]
                     and not _match_was_exact(
-                        result, "ROR", ror_parent.get("name_match_tier"),
+                        result,
+                        "ROR",
+                        ror_parent.get("name_match_tier"),
                     )
                     and name_gate.evaluate(
-                        result, "name1", ror_parent.get("official_name"),
+                        result,
+                        "name1",
+                        ror_parent.get("official_name"),
                         incumbent=name1_cleaned,
                         street=pp_street1 or record.street,
                         country=record.country,
                         registry="ROR",
                         from_registry=True,
                         settings=self._settings,
-                    ).reason == name_gate.REASON_DIFFERENT_ENTITY
+                    ).reason
+                    == name_gate.REASON_DIFFERENT_ENTITY
                 ):
-                    logger.info({
-                        "record_id": record.record_id,
-                        "step": "tier1_ror_match_demoted_different_entity",
-                        "queried": name1_cleaned,
-                        "official_name": ror_parent.get("official_name"),
-                        "ror_id": ror_parent.get("ror_id"),
-                        "name_match_tier": ror_parent.get("name_match_tier"),
-                    })
+                    logger.info(
+                        {
+                            "record_id": record.record_id,
+                            "step": "tier1_ror_match_demoted_different_entity",
+                            "queried": name1_cleaned,
+                            "official_name": ror_parent.get("official_name"),
+                            "ror_id": ror_parent.get("ror_id"),
+                            "name_match_tier": ror_parent.get("name_match_tier"),
+                        }
+                    )
                     result.setdefault("_ev_name_suggestion", {})["name1"] = (
                         ror_parent.get("official_name") or ""
                     )
@@ -9947,7 +10705,8 @@ class Orchestrator:
                     # cannot match. Local child matching writes name2/3/4 only,
                     # never name1.
                     _write_registry_name(
-                        result, "name1",
+                        result,
+                        "name1",
                         ror_parent.get("official_name"),
                         registry="ROR",
                         identifier=ror_parent["ror_id"],
@@ -9968,7 +10727,9 @@ class Orchestrator:
                     # where it is registered. Recorded, not acted on; the gate
                     # at the end of finalise compares it with GLEIF's answer.
                     record_registry_identity(
-                        result, "ROR", ror_parent,
+                        result,
+                        "ROR",
+                        ror_parent,
                         name=ror_parent.get("official_name"),
                     )
 
@@ -9979,9 +10740,12 @@ class Orchestrator:
                         result["_ror_acronym"] = ror_acronym.strip()
 
                     _write(
-                        result, "ror_id", ror_parent["ror_id"],
+                        result,
+                        "ror_id",
+                        ror_parent["ror_id"],
                         registry_evidence(
-                            "ror", ror_parent["ror_id"],
+                            "ror",
+                            ror_parent["ror_id"],
                             score=ror_parent.get("score"),
                             rule_id="tier1-ror:parent-match",
                         ),
@@ -9990,9 +10754,7 @@ class Orchestrator:
                     result["source"] = "ROR"
                     result["confidence"] = "high"
 
-                    result["_ror_is_research"] = bool(
-                        ror_parent.get("is_research_institution")
-                    )
+                    result["_ror_is_research"] = bool(ror_parent.get("is_research_institution"))
                     result["routing_type"] = (
                         "research_institution"
                         if ror_parent.get("is_research_institution")
@@ -10019,7 +10781,10 @@ class Orchestrator:
                     # ROR's institution result is never touched.
                     if result["routing_type"] == "company":
                         await self._run_lei_lookup(
-                            record, result, name1_cleaned, country_code,
+                            record,
+                            result,
+                            name1_cleaned,
+                            country_code,
                         )
 
                     # Mark Tier 1 success and UC 2/3 triggered.
@@ -10037,36 +10802,41 @@ class Orchestrator:
                         pp_contact and pp_contact.strip()
                     ):
                         return await self._finalise_and_return(
-                            result, start, record, cache,
+                            result,
+                            start,
+                            record,
+                            cache,
                         )
 
                     # ── Child match across every department slot ─────
                     children = ror_parent.get("children", [])
                     for field_key, field_val in zip(
-                        DEPT_SLOTS, (pp_name2, pp_name3, pp_name4, pp_name5),
+                        DEPT_SLOTS,
+                        (pp_name2, pp_name3, pp_name4, pp_name5),
                     ):
                         if not (field_val and field_val.strip()):
                             continue
-                        val_for_match = (
-                            expand_abbreviations(field_val.strip())
-                            or field_val.strip()
-                        )
+                        val_for_match = expand_abbreviations(field_val.strip()) or field_val.strip()
                         child_match = _match_child_locally(
-                            val_for_match, children,
+                            val_for_match,
+                            children,
                         )
-                        logger.info({
-                            "record_id": record.record_id,
-                            "step": f"tier1_child_local_match_{field_key}",
-                            field_key: field_val,
-                            "num_children": len(children),
-                            "best_child": child_match.get("name") if child_match else None,
-                            "best_score": child_match.get("score") if child_match else 0,
-                        })
+                        logger.info(
+                            {
+                                "record_id": record.record_id,
+                                "step": f"tier1_child_local_match_{field_key}",
+                                field_key: field_val,
+                                "num_children": len(children),
+                                "best_child": child_match.get("name") if child_match else None,
+                                "best_score": child_match.get("score") if child_match else 0,
+                            }
+                        )
                         if child_match:
                             # A matched child name comes straight from the ROR
                             # record, so it is registry-owned like name1.
                             _write_registry_name(
-                                result, field_key,
+                                result,
+                                field_key,
                                 child_match.get("name"),
                                 registry="ROR",
                             )
@@ -10082,12 +10852,14 @@ class Orchestrator:
                     # through the original and flag for review instead.
                     looks_research = looks_like_research_institution(name1_cleaned)
 
-                    logger.info({
-                        "record_id": record.record_id,
-                        "step": "tier1_ror_miss",
-                        "name1_cleaned": name1_cleaned,
-                        "looks_research": looks_research,
-                    })
+                    logger.info(
+                        {
+                            "record_id": record.record_id,
+                            "step": "tier1_ror_miss",
+                            "name1_cleaned": name1_cleaned,
+                            "looks_research": looks_research,
+                        }
+                    )
 
                     if looks_research:
                         # ── Wikidata crosswalk lane ──────────────────
@@ -10101,7 +10873,10 @@ class Orchestrator:
                         # WIKIDATA_ENABLED off this is a no-op and the
                         # branch behaves exactly as it did before.
                         wd_registry_hit = await self._wikidata_crosswalk(
-                            record, result, name1_cleaned, country_code,
+                            record,
+                            result,
+                            name1_cleaned,
+                            country_code,
                         )
                         if wd_registry_hit:
                             # The registry authored the name and the id, and
@@ -10117,10 +10892,13 @@ class Orchestrator:
                             # recording that is what separates a retained value
                             # from a confirmed one.
                             _write(
-                                result, "name1_enriched", name1_cleaned,
+                                result,
+                                "name1_enriched",
+                                name1_cleaned,
                                 deterministic_evidence(
                                     "tier1-ror-miss:research-passthrough",
-                                    producer="input", tier=1,
+                                    producer="input",
+                                    tier=1,
                                     evidence_ref={
                                         "queried": name1_cleaned,
                                         "registry": "ROR",
@@ -10145,7 +10923,10 @@ class Orchestrator:
                             pp_contact and pp_contact.strip()
                         ):
                             return await self._finalise_and_return(
-                                result, start, record, cache,
+                                result,
+                                start,
+                                record,
+                                cache,
                             )
                         # Otherwise fall through to Tier 2/3 for name2.
                         company_res = None
@@ -10157,7 +10938,10 @@ class Orchestrator:
                         # only on a miss/error do we fall back to the LLM
                         # company-canonical path (unchanged).
                         lei_matched = await self._run_lei_lookup(
-                            record, result, name1_cleaned, country_code,
+                            record,
+                            result,
+                            name1_cleaned,
+                            country_code,
                         )
                         # ── Wikidata crosswalk lane ──────────────────
                         # ROR missed AND GLEIF missed, so the record holds
@@ -10170,9 +10954,13 @@ class Orchestrator:
                         # registry name must not be re-litigated by a
                         # model. Config-gated; a no-op when off.
                         wd_registry_hit = (
-                            False if lei_matched
+                            False
+                            if lei_matched
                             else await self._wikidata_crosswalk(
-                                record, result, name1_cleaned, country_code,
+                                record,
+                                result,
+                                name1_cleaned,
+                                country_code,
                             )
                         )
                         if lei_matched or wd_registry_hit:
@@ -10181,7 +10969,10 @@ class Orchestrator:
                             # return now so Tier 3 can't overwrite it.
                             if not (pp_name2 and pp_name2.strip()):
                                 return await self._finalise_and_return(
-                                    result, start, record, cache,
+                                    result,
+                                    start,
+                                    record,
+                                    cache,
                                 )
                         elif sol_ctx is not None:
                             # The Sol resolver: no recall-only model call. The
@@ -10213,9 +11004,7 @@ class Orchestrator:
                             # never shown the record's answer as a candidate,
                             # so a proposal that reproduces it is evidence
                             # rather than assent. Transient; popped in finalise.
-                            result["_canonical_proposal"] = (
-                                company_res.returned_name
-                            )
+                            result["_canonical_proposal"] = company_res.returned_name
                             # ── Registry re-verify of a typo'd company name ──
                             # GLEIF's name search is not typo-tolerant, so a
                             # misspelling ("Bayr AG") misses on the raw name
@@ -10232,26 +11021,34 @@ class Orchestrator:
                                 not company_res.success
                                 and company_res.proposed_name
                                 and canonical_is_spelling_variant(
-                                    name1_cleaned, company_res.proposed_name,
+                                    name1_cleaned,
+                                    company_res.proposed_name,
                                 )
                             ):
                                 confirmed = await self._run_lei_lookup(
-                                    record, result,
-                                    company_res.proposed_name, country_code,
+                                    record,
+                                    result,
+                                    company_res.proposed_name,
+                                    country_code,
                                 )
                                 if confirmed:
-                                    logger.info({
-                                        "record_id": record.record_id,
-                                        "step": "tier1_lei_typo_recovered",
-                                        "input_name": name1_cleaned,
-                                        "llm_proposed": company_res.proposed_name,
-                                        "legal_name": result.get("name1_enriched"),
-                                        "lei_id": result.get("lei_id"),
-                                    })
+                                    logger.info(
+                                        {
+                                            "record_id": record.record_id,
+                                            "step": "tier1_lei_typo_recovered",
+                                            "input_name": name1_cleaned,
+                                            "llm_proposed": company_res.proposed_name,
+                                            "legal_name": result.get("name1_enriched"),
+                                            "lei_id": result.get("lei_id"),
+                                        }
+                                    )
                                     company_res = None
                                     if not (pp_name2 and pp_name2.strip()):
                                         return await self._finalise_and_return(
-                                            result, start, record, cache,
+                                            result,
+                                            start,
+                                            record,
+                                            cache,
                                         )
 
                     # Fix 2 — the model agreed with the record. Its answer and
@@ -10271,10 +11068,13 @@ class Orchestrator:
                     )
                     if canonical_confirms_input:
                         _write(
-                            result, "name1_enriched", name1_cleaned,
+                            result,
+                            "name1_enriched",
+                            name1_cleaned,
                             deterministic_evidence(
                                 "tier2:company-canonical-confirms-input",
-                                producer="input", tier=1,
+                                producer="input",
+                                tier=1,
                                 evidence_ref={
                                     "queried": name1_cleaned,
                                     "proposal": company_res.name1_enriched,
@@ -10292,19 +11092,25 @@ class Orchestrator:
                         # default standing, which would ship a DATAshaper
                         # "Error — investigate" severity on a confirmed record.
                         result["enrichment_status"] = "unresolved"
-                        logger.info({
-                            "record_id": record.record_id,
-                            "step": "company_canonical_confirms_input",
-                            "input": name1_cleaned,
-                            "proposal": company_res.name1_enriched,
-                        })
+                        logger.info(
+                            {
+                                "record_id": record.record_id,
+                                "step": "company_canonical_confirms_input",
+                                "input": name1_cleaned,
+                                "proposal": company_res.name1_enriched,
+                            }
+                        )
                         if not (pp_name2 and pp_name2.strip()):
                             return await self._finalise_and_return(
-                                result, start, record, cache,
+                                result,
+                                start,
+                                record,
+                                cache,
                             )
                     elif company_res and company_res.success and company_res.name1_enriched:
                         _write(
-                            result, "name1_enriched",
+                            result,
+                            "name1_enriched",
                             company_res.name1_enriched,
                             llm_evidence(
                                 ("llm_company_canonical",),
@@ -10334,15 +11140,21 @@ class Orchestrator:
                         # so Tier 3 doesn't overwrite the canonical name.
                         if not (pp_name2 and pp_name2.strip()):
                             return await self._finalise_and_return(
-                                result, start, record, cache,
+                                result,
+                                start,
+                                record,
+                                cache,
                             )
                     elif company_res is not None:
                         # Company canonical was attempted but failed.
                         _write(
-                            result, "name1_enriched", name1_cleaned,
+                            result,
+                            "name1_enriched",
+                            name1_cleaned,
                             deterministic_evidence(
                                 "tier2:company-canonical-failed-passthrough",
-                                producer="input", tier=1,
+                                producer="input",
+                                tier=1,
                                 evidence_ref={"queried": name1_cleaned},
                             ),
                         )
@@ -10376,12 +11188,13 @@ class Orchestrator:
             if sol_ctx is not None:
                 await self._sol_stage(record, result, cache)
                 pp_name2, pp_name3, pp_name4, pp_name5 = (
-                    pre.name2, pre.name3, pre.name4, pre.name5,
+                    pre.name2,
+                    pre.name3,
+                    pre.name4,
+                    pre.name5,
                 )
                 # Only a domain the ownership guard accepted is in `domain`.
-                institution_domain = (
-                    institution_domain or (result.get("domain") or None)
-                )
+                institution_domain = institution_domain or (result.get("domain") or None)
 
             name2_already_filled = any(
                 (getattr(pre, slot, None) or "").strip() for slot in DEPT_SLOTS
@@ -10393,19 +11206,22 @@ class Orchestrator:
             # Check every name slot for AP normalisation. If any AP field
             # is present, return immediately.
             any_ap = any(
-                (getattr(pre, f) or "").strip().lower() == "accounts payable"
-                for f in NAME_SLOTS
+                (getattr(pre, f) or "").strip().lower() == "accounts payable" for f in NAME_SLOTS
             )
             if any_ap:
                 for f, pp_val in zip(
-                    DEPT_SLOTS, (pp_name2, pp_name3, pp_name4, pp_name5),
+                    DEPT_SLOTS,
+                    (pp_name2, pp_name3, pp_name4, pp_name5),
                 ):
                     if pp_val and pp_val.strip():
                         _write(
-                            result, f"{f}_enriched", pp_val.strip(),
+                            result,
+                            f"{f}_enriched",
+                            pp_val.strip(),
                             deterministic_evidence(
                                 "uc6:accounts-payable-normalised",
-                                producer="preprocess", tier=2,
+                                producer="preprocess",
+                                tier=2,
                             ),
                         )
                 result["tier_used"] = 2
@@ -10445,8 +11261,7 @@ class Orchestrator:
             ror_child_enriched_name2 = result.get("name2_enriched")
             ror_child_resolved = bool(
                 ror_child_enriched_name2
-                and ror_child_enriched_name2.strip().lower()
-                    != (pp_name2 or "").strip().lower()
+                and ror_child_enriched_name2.strip().lower() != (pp_name2 or "").strip().lower()
                 and not is_granular_unit(ror_child_enriched_name2)
             )
             can_lab_resolve = (
@@ -10484,39 +11299,38 @@ class Orchestrator:
                     lab_res.parent_department,
                     result["name1_enriched"] or pp_name1,
                 )
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "uc13_lab_resolver_result",
-                    "lab": pp_name2,
-                    "parent": lab_res.parent_department,
-                    "confidence": lab_res.confidence,
-                    "url": lab_res.source_url,
-                    "rejected_echoes_name1": lab_parent_echoes_name1,
-                })
-                if (
-                    lab_res.success
-                    and lab_res.parent_department
-                    and not lab_parent_echoes_name1
-                ):
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "uc13_lab_resolver_result",
+                        "lab": pp_name2,
+                        "parent": lab_res.parent_department,
+                        "confidence": lab_res.confidence,
+                        "url": lab_res.source_url,
+                        "rejected_echoes_name1": lab_parent_echoes_name1,
+                    }
+                )
+                if lab_res.success and lab_res.parent_department and not lab_parent_echoes_name1:
                     # Demote the original lab name into the first free slot
                     # below Name 2. Name 3 is the natural landing spot, but
                     # when it is occupied the slots below it will do just as
                     # well — the parent/child order is preserved either way.
                     # Only a name block with no free slot at all loses the
                     # lab name, and that is what the flag reports.
-                    pp_dept_values = {
-                        slot: getattr(pre, slot, None) for slot in DEPT_SLOTS
-                    }
+                    pp_dept_values = {slot: getattr(pre, slot, None) for slot in DEPT_SLOTS}
                     demote_target = next(
                         (
-                            slot for slot in DEPT_SLOTS[1:]
+                            slot
+                            for slot in DEPT_SLOTS[1:]
                             if not (pp_dept_values.get(slot) or "").strip()
                         ),
                         None,
                     )
                     name3_already_set = demote_target is None
                     _write(
-                        result, "name2_enriched", lab_res.parent_department,
+                        result,
+                        "name2_enriched",
+                        lab_res.parent_department,
                         llm_evidence(
                             ("serp", "fetch", "llm_lab_parent"),
                             tier=2,
@@ -10589,13 +11403,14 @@ class Orchestrator:
             # first (already done above), then Tier 2 canonical LLM,
             # then UC 5 scope filter. Zero SerpAPI calls.
             # Uses a shared helper to avoid duplication.
-            can_canonical = (
-                result["routing_type"] in ("research_institution", "company")
-                and result.get("name1_enriched")
-            )
+            can_canonical = result["routing_type"] in (
+                "research_institution",
+                "company",
+            ) and result.get("name1_enriched")
             any_canonical_ran = False
             for field_key, pp_val in zip(
-                DEPT_SLOTS, (pp_name2, pp_name3, pp_name4, pp_name5),
+                DEPT_SLOTS,
+                (pp_name2, pp_name3, pp_name4, pp_name5),
             ):
                 if not (pp_val and pp_val.strip()):
                     continue
@@ -10623,10 +11438,13 @@ class Orchestrator:
                 # the preprocessed value as a safety net.
                 if field_key in (result.get("_dba_values") or {}):
                     _write(
-                        result, f"{field_key}_enriched", pp_val,
+                        result,
+                        f"{field_key}_enriched",
+                        pp_val,
                         deterministic_evidence(
                             "uc11:dba-marker-skips-canonicalisation",
-                            producer="preprocess", tier=2,
+                            producer="preprocess",
+                            tier=2,
                         ),
                     )
                     continue
@@ -10649,18 +11467,23 @@ class Orchestrator:
                 # flag decision both read, so the four agree by construction.
                 if has_no_canonical_form(pp_val, result):
                     _write(
-                        result, f"{field_key}_enriched", pp_val,
+                        result,
+                        f"{field_key}_enriched",
+                        pp_val,
                         deterministic_evidence(
                             "uc6:admin-desk-skips-canonicalisation",
-                            producer="preprocess", tier=2,
+                            producer="preprocess",
+                            tier=2,
                         ),
                     )
-                    logger.info({
-                        "record_id": record.record_id,
-                        "step": f"tier2_canonical_skipped_{field_key}",
-                        "reason": "admin_desk",
-                        "value": pp_val,
-                    })
+                    logger.info(
+                        {
+                            "record_id": record.record_id,
+                            "step": f"tier2_canonical_skipped_{field_key}",
+                            "reason": "admin_desk",
+                            "value": pp_val,
+                        }
+                    )
                     continue
 
                 canonical = await run_tier2_canonical(
@@ -10669,13 +11492,15 @@ class Orchestrator:
                     name2=pp_val,  # type: ignore[arg-type]
                     llm_client=self._llm_client,
                 )
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": f"tier2_canonical_result_{field_key}",
-                    "found": canonical.success,
-                    "confidence": canonical.confidence,
-                    "enriched": canonical.name2_enriched,
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": f"tier2_canonical_result_{field_key}",
+                        "found": canonical.success,
+                        "confidence": canonical.confidence,
+                        "enriched": canonical.name2_enriched,
+                    }
+                )
                 any_canonical_ran = True
 
                 if canonical.success and canonical.name2_enriched:
@@ -10696,29 +11521,37 @@ class Orchestrator:
                     # it held — and hands the proposal to the suggestion
                     # machinery as the identity refusal it is.
                     if _echoes_name1(
-                        canonical.name2_enriched, result["name1_enriched"],
+                        canonical.name2_enriched,
+                        result["name1_enriched"],
                     ):
-                        logger.info({
-                            "record_id": record.record_id,
-                            "step": f"tier2_canonical_rejected_echo_{field_key}",
-                            "rejected": canonical.name2_enriched,
-                        })
+                        logger.info(
+                            {
+                                "record_id": record.record_id,
+                                "step": f"tier2_canonical_rejected_echo_{field_key}",
+                                "rejected": canonical.name2_enriched,
+                            }
+                        )
                         result.reject(
-                            field_key, canonical.name2_enriched,
+                            field_key,
+                            canonical.name2_enriched,
                             "uc5:tier2-canonical",
                             reason=name_gate.REASON_DIFFERENT_ENTITY,
                         )
                         _note_suggestion(
-                            result, field=field_key,
+                            result,
+                            field=field_key,
                             value=canonical.name2_enriched,
                             lane="llm",
                             reason=name_gate.REASON_DIFFERENT_ENTITY,
                         )
                         _write(
-                            result, f"{field_key}_enriched", pp_val,
+                            result,
+                            f"{field_key}_enriched",
+                            pp_val,
                             deterministic_evidence(
                                 "uc5:echoes-name1-rejected-passthrough",
-                                producer="input", tier=2,
+                                producer="input",
+                                tier=2,
                                 evidence_ref={
                                     "rejected": canonical.name2_enriched,
                                 },
@@ -10726,23 +11559,29 @@ class Orchestrator:
                         )
                     # UC 5 scope filter: reject granular units.
                     elif is_granular_unit(canonical.name2_enriched):
-                        logger.info({
-                            "record_id": record.record_id,
-                            "step": f"tier2_canonical_rejected_scope_{field_key}",
-                            "rejected": canonical.name2_enriched,
-                        })
+                        logger.info(
+                            {
+                                "record_id": record.record_id,
+                                "step": f"tier2_canonical_rejected_scope_{field_key}",
+                                "rejected": canonical.name2_enriched,
+                            }
+                        )
                         _write(
-                            result, f"{field_key}_enriched", pp_val,
+                            result,
+                            f"{field_key}_enriched",
+                            pp_val,
                             deterministic_evidence(
                                 "uc5:granular-unit-rejected-passthrough",
-                                producer="input", tier=2,
+                                producer="input",
+                                tier=2,
                                 evidence_ref={
                                     "rejected": canonical.name2_enriched,
                                 },
                             ),
                         )
                     elif _same_value_folded(
-                        canonical.name2_enriched, result.get(f"{field_key}_enriched"),
+                        canonical.name2_enriched,
+                        result.get(f"{field_key}_enriched"),
                     ):
                         # The model returned the value the slot already held.
                         # Nothing was established, so nothing is re-attributed
@@ -10750,12 +11589,14 @@ class Orchestrator:
                         # relocated doubt while shipping the same
                         # "Citrus Memorial Health System" it always did.
                         result.transform(
-                            f"{field_key}_enriched", canonical.name2_enriched,
+                            f"{field_key}_enriched",
+                            canonical.name2_enriched,
                             rule_id="uc5:tier2-canonical-agreed",
                         )
                     else:
                         _write(
-                            result, f"{field_key}_enriched",
+                            result,
+                            f"{field_key}_enriched",
                             canonical.name2_enriched,
                             llm_evidence(
                                 ("llm_canonical",),
@@ -10781,7 +11622,8 @@ class Orchestrator:
                     # enforces this for any writer; saying it correctly at
                     # the call site is the other half.
                     result.transform(
-                        f"{field_key}_enriched", pp_val,
+                        f"{field_key}_enriched",
+                        pp_val,
                         rule_id="tier2-canonical:below-threshold-passthrough",
                     )
 
@@ -10817,7 +11659,10 @@ class Orchestrator:
                 # Tier 3 position — where GATE CHANGE 2 receives it.
                 if _canonical_short_circuit_enriched(result, record):
                     return await self._return_canonical_short_circuit(
-                        result, start, record, cache,
+                        result,
+                        start,
+                        record,
+                        cache,
                     )
                 canonical_short_circuit = False
 
@@ -10832,12 +11677,14 @@ class Orchestrator:
             # surname of the contact reach the page fetch / LLM step.
             # That blocks near-miss matches like 'Sarah Knox' for a
             # 'Sarah Chen' query.
-            logger.info({
-                "record_id": record.record_id,
-                "step": "tier_contact_decision",
-                "attempting": can_do_contact_lookup,
-                "name2_already_filled": name2_already_filled,
-            })
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "tier_contact_decision",
+                    "attempting": can_do_contact_lookup,
+                    "name2_already_filled": name2_already_filled,
+                }
+            )
 
             if can_do_contact_lookup:
                 tier2a_result = await run_tier2a(
@@ -10855,29 +11702,32 @@ class Orchestrator:
                     extra_departments=(pp_name4, pp_name5),
                 )
 
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "tier_contact_result",
-                    "found": tier2a_result.success,
-                    "mode": tier2a_result.mode,
-                    "confidence": tier2a_result.confidence,
-                    "name2_enriched": tier2a_result.name2_enriched,
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "tier_contact_result",
+                        "found": tier2a_result.success,
+                        "mode": tier2a_result.mode,
+                        "confidence": tier2a_result.confidence,
+                        "name2_enriched": tier2a_result.name2_enriched,
+                    }
+                )
 
                 if tier2a_result.success:
                     # UC 4 scope: reject lab/group/centre/facility
                     # canonicalisations. If the raw Tier 2A answer is
                     # itself granular, skip the upgrade and the result.
-                    if (
+                    if tier2a_result.name2_enriched and is_granular_unit(
                         tier2a_result.name2_enriched
-                        and is_granular_unit(tier2a_result.name2_enriched)
                     ):
-                        logger.info({
-                            "record_id": record.record_id,
-                            "step": "tier_contact_rejected_scope",
-                            "reason": "lab/group/centre/facility out of scope",
-                            "rejected": tier2a_result.name2_enriched,
-                        })
+                        logger.info(
+                            {
+                                "record_id": record.record_id,
+                                "step": "tier_contact_rejected_scope",
+                                "reason": "lab/group/centre/facility out of scope",
+                                "rejected": tier2a_result.name2_enriched,
+                            }
+                        )
                     else:
                         # Canonicalise bare-subject answers like
                         # "Anesthesia" → full institutional name.
@@ -10890,27 +11740,36 @@ class Orchestrator:
                             )
                             if canon.success and canon.name2_enriched:
                                 if is_granular_unit(canon.name2_enriched):
-                                    logger.info({
-                                        "record_id": record.record_id,
-                                        "step": "tier_contact_canonical_rejected_scope",
-                                        "rejected": canon.name2_enriched,
-                                    })
+                                    logger.info(
+                                        {
+                                            "record_id": record.record_id,
+                                            "step": "tier_contact_canonical_rejected_scope",
+                                            "rejected": canon.name2_enriched,
+                                        }
+                                    )
                                 else:
-                                    logger.info({
-                                        "record_id": record.record_id,
-                                        "step": "tier_contact_canonicalised",
-                                        "before": tier2a_result.name2_enriched,
-                                        "after": canon.name2_enriched,
-                                    })
+                                    logger.info(
+                                        {
+                                            "record_id": record.record_id,
+                                            "step": "tier_contact_canonicalised",
+                                            "before": tier2a_result.name2_enriched,
+                                            "after": canon.name2_enriched,
+                                        }
+                                    )
                                     tier2a_result.name2_enriched = canon.name2_enriched
                         _apply_tier2a(
-                            result, tier2a_result, tier2a_result.mode,
+                            result,
+                            tier2a_result,
+                            tier2a_result.mode,
                             self._settings.openai_model,
                         )
                         if 4 not in result["use_cases_triggered"]:
                             result["use_cases_triggered"].append(4)
                         return await self._finalise_and_return(
-                            result, start, record, cache,
+                            result,
+                            start,
+                            record,
+                            cache,
                         )
 
             # Tier 2A was eligible but produced nothing usable (no
@@ -10921,7 +11780,10 @@ class Orchestrator:
             # overwrite the canonical Name 2 with a fabricated one.
             if canonical_short_circuit:
                 return await self._return_canonical_short_circuit(
-                    result, start, record, cache,
+                    result,
+                    start,
+                    record,
+                    cache,
                 )
 
             # ── GROUNDED RESOLVER (was: TIER 3) ──────────────────────────
@@ -10941,35 +11803,40 @@ class Orchestrator:
             # on the organisation's own site first. Neither the open-web
             # search for Name 1 nor Tier 3's recall runs.
             if sol_ctx is None:
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "grounded_start",
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "grounded_start",
+                    }
+                )
 
-            grounded = None if sol_ctx is not None else await run_grounded_resolver(
-                record.record_id,
-                name1=pp_name1,
-                name2=pp_name2,
-                street=pp_street1 or record.street,
-                city=record.city,
-                state=record.state,
-                country=record.country,
-                country_code=(
-                    result.get("_tier1_country_code")
-                    or country_to_iso_code(record.country)
-                ),
-                routing_type=result["routing_type"],
-                domain=institution_domain or result.get("domain"),
-                name1_registry_ids=[
-                    i for i in (result.get("ror_id"), result.get("lei_id")) if i
-                ],
-                search_client=self._search_client,
-                page_fetcher=self._page_fetcher,
-                llm_client=self._llm_client,
-                ror_client=self._ror_client,
-                lei_client=self._lei_client,
-                cache=cache,
-                settings=self._settings,
+            grounded = (
+                None
+                if sol_ctx is not None
+                else await run_grounded_resolver(
+                    record.record_id,
+                    name1=pp_name1,
+                    name2=pp_name2,
+                    street=pp_street1 or record.street,
+                    city=record.city,
+                    state=record.state,
+                    country=record.country,
+                    country_code=(
+                        result.get("_tier1_country_code") or country_to_iso_code(record.country)
+                    ),
+                    routing_type=result["routing_type"],
+                    domain=institution_domain or result.get("domain"),
+                    name1_registry_ids=[
+                        i for i in (result.get("ror_id"), result.get("lei_id")) if i
+                    ],
+                    search_client=self._search_client,
+                    page_fetcher=self._page_fetcher,
+                    llm_client=self._llm_client,
+                    ror_client=self._ror_client,
+                    lei_client=self._lei_client,
+                    cache=cache,
+                    settings=self._settings,
+                )
             )
 
             if grounded is None:
@@ -10985,12 +11852,14 @@ class Orchestrator:
                     if not result.get("confidence"):
                         result["confidence"] = "low"
             elif grounded.degraded:
-                logger.info({
-                    "record_id": record.record_id,
-                    "step": "tier3_start",
-                    "degraded_from": "grounded",
-                    "reason": grounded.degraded_reason,
-                })
+                logger.info(
+                    {
+                        "record_id": record.record_id,
+                        "step": "tier3_start",
+                        "degraded_from": "grounded",
+                        "reason": grounded.degraded_reason,
+                    }
+                )
                 tier3_result: Tier3Result = await run_tier3(
                     record_id=record.record_id,
                     name1=pp_name1,
@@ -11013,10 +11882,13 @@ class Orchestrator:
             # Last resort: if nothing enriched name1, pass through the preprocessed original
             if not result.get("name1_enriched") and not is_blank(pp_name1):
                 _write(
-                    result, "name1_enriched", (pp_name1 or "").strip(),
+                    result,
+                    "name1_enriched",
+                    (pp_name1 or "").strip(),
                     deterministic_evidence(
                         "last-resort:preprocessed-input-retained",
-                        producer="preprocess", tier=3,
+                        producer="preprocess",
+                        tier=3,
                     ),
                 )
 
@@ -11030,10 +11902,13 @@ class Orchestrator:
                     if result.get(f"{_slot}_enriched") is None:
                         continue
                     _write(
-                        result, f"{_slot}_enriched", None,
+                        result,
+                        f"{_slot}_enriched",
+                        None,
                         deterministic_evidence(
                             "no-dept-signal:slot-cleared",
-                            producer="pipeline", tier=3,
+                            producer="pipeline",
+                            tier=3,
                             evidence_ref={
                                 "dropped": result.get(f"{_slot}_enriched"),
                             },
@@ -11044,27 +11919,35 @@ class Orchestrator:
             # (because it was actually a contact / email / address /
             # AP reference), do not let Tier 3 fabricate a replacement.
             pp_dept_values = {
-                "name2": pp_name2, "name3": pp_name3,
-                "name4": pp_name4, "name5": pp_name5,
+                "name2": pp_name2,
+                "name3": pp_name3,
+                "name4": pp_name4,
+                "name5": pp_name5,
             }
             for _slot in DEPT_SLOTS:
                 _original = getattr(record, _slot, None)
                 _preprocessed = pp_dept_values.get(_slot)
                 if (
-                    _original and _original.strip()
+                    _original
+                    and _original.strip()
                     and not (_preprocessed and _preprocessed.strip())
                 ):
-                    logger.info({
-                        "record_id": record.record_id,
-                        "step": f"{_slot}_cleared_by_preprocess",
-                        "original": _original,
-                    })
+                    logger.info(
+                        {
+                            "record_id": record.record_id,
+                            "step": f"{_slot}_cleared_by_preprocess",
+                            "original": _original,
+                        }
+                    )
                     if result.get(f"{_slot}_enriched") is not None:
                         _write(
-                            result, f"{_slot}_enriched", None,
+                            result,
+                            f"{_slot}_enriched",
+                            None,
                             deterministic_evidence(
                                 "preprocess-cleared:no-tier3-replacement",
-                                producer="preprocess", tier=3,
+                                producer="preprocess",
+                                tier=3,
                                 evidence_ref={
                                     "input": _original,
                                     "dropped": result.get(
@@ -11084,15 +11967,20 @@ class Orchestrator:
             # Not a failure: the record starts again with a decision in hand.
             raise
         except Exception as exc:
-            logger.error({
-                "record_id": record.record_id,
-                "step": "orchestrator_error",
-                "error": str(exc),
-            })
+            logger.error(
+                {
+                    "record_id": record.record_id,
+                    "step": "orchestrator_error",
+                    "error": str(exc),
+                }
+            )
             result["enrichment_status"] = "failed"
             result["error"] = str(exc)
             return await self._finalise_and_return(
-                result, start, record, cache,
+                result,
+                start,
+                record,
+                cache,
             )
 
     @staticmethod

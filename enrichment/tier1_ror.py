@@ -50,8 +50,13 @@ logger = logging.getLogger(__name__)
 
 # Classification derived from ROR org types, not keyword matching.
 ROR_RESEARCH_TYPES = {
-    "education", "healthcare", "government",
-    "facility", "nonprofit", "archive", "other",
+    "education",
+    "healthcare",
+    "government",
+    "facility",
+    "nonprofit",
+    "archive",
+    "other",
 }
 
 # Module-level cache — the ONE cache ROR lookups actually consult. (BatchCache
@@ -104,10 +109,12 @@ _INSTITUTION_ACRONYMS: dict[str, str] = {
 # are matched with flexible whitespace; longest key first so a phrase key wins
 # over a single-token key that is a prefix of it.
 _INSTITUTION_ACRONYM_RE = re.compile(
-    r"\b(" + "|".join(
+    r"\b("
+    + "|".join(
         re.escape(k).replace(r"\ ", r"\s+")
         for k in sorted(_INSTITUTION_ACRONYMS, key=len, reverse=True)
-    ) + r")\b",
+    )
+    + r")\b",
     re.IGNORECASE,
 )
 
@@ -119,9 +126,11 @@ def _expand_institution_acronyms(name: str) -> str:
     Technik Stuttgart", "GA Tech" → "Georgia Institute of Technology".
     Unknown tokens are left untouched.
     """
+
     def _sub(m: "re.Match[str]") -> str:
         key = _WS_RE.sub(" ", m.group(1).lower()).strip()
         return _INSTITUTION_ACRONYMS.get(key, m.group(0))
+
     return _INSTITUTION_ACRONYM_RE.sub(_sub, name)
 
 
@@ -132,13 +141,28 @@ def _expand_institution_acronyms(name: str) -> str:
 # global expand_abbreviations map so it never touches output names or search
 # terms. Two-letter postal codes are intentionally excluded (too collision-prone).
 _US_STATE_ABBREVS: dict[str, str] = {
-    "fla": "Florida", "calif": "California", "ariz": "Arizona",
-    "colo": "Colorado", "conn": "Connecticut", "tenn": "Tennessee",
-    "wisc": "Wisconsin", "minn": "Minnesota", "okla": "Oklahoma",
-    "nebr": "Nebraska", "mich": "Michigan", "tex": "Texas",
-    "wash": "Washington", "penn": "Pennsylvania", "ill": "Illinois",
-    "ind": "Indiana", "mass": "Massachusetts", "miss": "Mississippi",
-    "ore": "Oregon", "kan": "Kansas", "ark": "Arkansas", "ala": "Alabama",
+    "fla": "Florida",
+    "calif": "California",
+    "ariz": "Arizona",
+    "colo": "Colorado",
+    "conn": "Connecticut",
+    "tenn": "Tennessee",
+    "wisc": "Wisconsin",
+    "minn": "Minnesota",
+    "okla": "Oklahoma",
+    "nebr": "Nebraska",
+    "mich": "Michigan",
+    "tex": "Texas",
+    "wash": "Washington",
+    "penn": "Pennsylvania",
+    "ill": "Illinois",
+    "ind": "Indiana",
+    "mass": "Massachusetts",
+    "miss": "Mississippi",
+    "ore": "Oregon",
+    "kan": "Kansas",
+    "ark": "Arkansas",
+    "ala": "Alabama",
 }
 _US_STATE_ABBREV_RE = re.compile(r"\b([A-Za-z]{3,5})\b\.?")
 
@@ -157,9 +181,7 @@ _US_STATE_ABBREV_RE = re.compile(r"\b([A-Za-z]{3,5})\b\.?")
 _US_POSTAL_CODES: dict[str, str] = US_REGION_CODES
 
 # The closed set of following contexts. Nothing outside these four fires.
-_TWO_LETTER_CONTEXT = (
-    r"State\s+Univ(?:ersity)?|Institute\s+of\s+Technology|Tech"
-)
+_TWO_LETTER_CONTEXT = r"State\s+Univ(?:ersity)?|Institute\s+of\s+Technology|Tech"
 _TWO_LETTER_STATE_RE = re.compile(
     rf"\b([A-Za-z]{{2}})\b(?=\s+({_TWO_LETTER_CONTEXT})\b)",
     re.IGNORECASE,
@@ -178,6 +200,7 @@ def _expand_state_abbrevs(name: str) -> str:
     Two-letter postal codes are expanded only inside the bounded contexts of
     :data:`_TWO_LETTER_CONTEXT` ("FL State Univ" → "Florida State Univ").
     """
+
     def _sub(m: "re.Match[str]") -> str:
         return _US_STATE_ABBREVS.get(m.group(1).lower(), m.group(0))
 
@@ -219,7 +242,7 @@ _IDENTIFIER_TOKEN_RE = re.compile(r"[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*")
 _LEGAL_SUFFIX_SUBS = [
     (re.compile(r"\blimited liability company\b"), "llc"),
     (re.compile(r"\blimited liability partnership\b"), "llp"),
-    (re.compile(r"\bl l c\b"), "llc"),   # from "L.L.C." after dot removal
+    (re.compile(r"\bl l c\b"), "llc"),  # from "L.L.C." after dot removal
     (re.compile(r"\bl l p\b"), "llp"),
     (re.compile(r"\bincorporated\b"), "inc"),
     (re.compile(r"\bcorporation\b"), "corp"),
@@ -475,9 +498,7 @@ def _compute_name_score(
             continue
         if significant_query_tokens and significant_query_tokens.issubset(val_tokens):
             return 1.0
-        if _length_ok(query_lower, val, ratio=0.9) and (
-            query_lower in val or val in query_lower
-        ):
+        if _length_ok(query_lower, val, ratio=0.9) and (query_lower in val or val in query_lower):
             return 1.0
 
     # Step 4: token_sort_ratio against CANONICAL names only.
@@ -511,15 +532,15 @@ def _compute_name_score(
         # too — a fuzz hit that shares only the city ("… Stuttgart") is not a
         # trustworthy same-org signal, so it must not save the score.
         q_distinctive = {
-            t for t in query_tokens
+            t
+            for t in query_tokens
             if len(t) >= _DISTINCTIVE_TOKEN_MIN_LEN
             and t not in _COMMON_DOMAIN_WORDS
             and t not in _CONNECTOR_WORDS
             and t not in location_tokens
         }
         if q_distinctive and not all(
-            any(_fuzzy_token_covers(t, u) for u in v_tokens)
-            for t in q_distinctive
+            any(_fuzzy_token_covers(t, u) for u in v_tokens) for t in q_distinctive
         ):
             # A distinctive token of the query is not covered by the candidate —
             # cap at 0.7 so it cannot cross the 0.8 match threshold.
@@ -560,12 +581,43 @@ def _compute_name_score(
 
 
 _COMMON_DOMAIN_WORDS = {
-    "regional", "health", "medical", "center", "centre", "research",
-    "hospital", "clinic", "system", "systems", "services", "care",
-    "university", "college", "institute", "school", "department",
-    "division", "faculty", "laboratory", "laboratories", "labs", "group",
-    "company", "inc", "corporation", "corp", "ltd", "llc", "gmbh", "kgaa",
-    "sarl", "intl", "international", "national", "american", "united",
+    "regional",
+    "health",
+    "medical",
+    "center",
+    "centre",
+    "research",
+    "hospital",
+    "clinic",
+    "system",
+    "systems",
+    "services",
+    "care",
+    "university",
+    "college",
+    "institute",
+    "school",
+    "department",
+    "division",
+    "faculty",
+    "laboratory",
+    "laboratories",
+    "labs",
+    "group",
+    "company",
+    "inc",
+    "corporation",
+    "corp",
+    "ltd",
+    "llc",
+    "gmbh",
+    "kgaa",
+    "sarl",
+    "intl",
+    "international",
+    "national",
+    "american",
+    "united",
     "global",
 }
 
@@ -618,17 +670,54 @@ _DISTINCTIVE_TOKEN_MIN_LEN = 4
 # and the change would move every German match at once.
 _CONNECTOR_WORDS = {
     # English
-    "the", "of", "and", "for", "in", "at", "on",
+    "the",
+    "of",
+    "and",
+    "for",
+    "in",
+    "at",
+    "on",
     # German
-    "fuer", "für", "und", "der", "die", "das", "des", "dem", "den",
-    "von", "vom", "zur", "zum", "im",
+    "fuer",
+    "für",
+    "und",
+    "der",
+    "die",
+    "das",
+    "des",
+    "dem",
+    "den",
+    "von",
+    "vom",
+    "zur",
+    "zum",
+    "im",
     # French
-    "de", "du", "la", "le", "les", "et", "pour", "aux",
+    "de",
+    "du",
+    "la",
+    "le",
+    "les",
+    "et",
+    "pour",
+    "aux",
     # Spanish / Portuguese / Italian
-    "del", "della", "delle", "degli", "dei", "da", "do", "dos", "das",
-    "y", "e", "en",
+    "del",
+    "della",
+    "delle",
+    "degli",
+    "dei",
+    "da",
+    "do",
+    "dos",
+    "das",
+    "y",
+    "e",
+    "en",
     # Dutch
-    "van", "het", "voor",
+    "van",
+    "het",
+    "voor",
 }
 
 
@@ -667,7 +756,7 @@ def _initialism_score(query: str, canonical_values: list[str]) -> float:
                 continue
             # The matched run must contain a distinctive word, so an acronym
             # is not satisfied purely by short/common words.
-            run = words[start:start + len(acro)]
+            run = words[start : start + len(acro)]
             if any(len(w) >= 4 and w not in _COMMON_DOMAIN_WORDS for w in run):
                 return 1.0
     return 0.0
@@ -785,8 +874,7 @@ def _extract_org_fields(org: dict[str, Any]) -> dict[str, Any]:
     acronym_candidates = [
         (name_entry.get("value") or "").strip()
         for name_entry in org_names
-        if "acronym" in name_entry.get("types", [])
-        and (name_entry.get("value") or "").strip()
+        if "acronym" in name_entry.get("types", []) and (name_entry.get("value") or "").strip()
     ]
     for cand in acronym_candidates:
         if acronym_matches_name(cand, display_name):
@@ -962,18 +1050,23 @@ async def call_ror(
     guard_rejections: list[dict[str, Any]] = []
 
     def _note_rejection(
-        guard: str, org: dict[str, Any], score: float, detail: str,
+        guard: str,
+        org: dict[str, Any],
+        score: float,
+        detail: str,
     ) -> None:
         names = org.get("names") or [{}]
-        guard_rejections.append({
-            "guard": guard,
-            "candidate_name": (names[0].get("value") if names else None),
-            "candidate_id": org.get("id"),
-            "score": score,
-            "threshold": threshold,
-            "detail": detail,
-            "query": name,
-        })
+        guard_rejections.append(
+            {
+                "guard": guard,
+                "candidate_name": (names[0].get("value") if names else None),
+                "candidate_id": org.get("id"),
+                "score": score,
+                "threshold": threshold,
+                "detail": detail,
+                "query": name,
+            }
+        )
 
     def _cache(result: dict[str, Any]) -> dict[str, Any]:
         """Memory-cache the decision for the rest of this batch.
@@ -988,11 +1081,14 @@ async def call_ror(
         return result
 
     def _no_match(score: float = 0.0, refused_by: str | None = None) -> dict[str, Any]:
-        return _cache({
-            "matched": False, "score": score,
-            "guard_rejections": guard_rejections,
-            "refused_by": refused_by,
-        })
+        return _cache(
+            {
+                "matched": False,
+                "score": score,
+                "guard_rejections": guard_rejections,
+                "refused_by": refused_by,
+            }
+        )
 
     def _locality(
         fields: dict[str, Any],
@@ -1013,7 +1109,9 @@ async def call_ror(
         """
         return compare_registry_addresses(
             fields.get("addresses") or [],
-            city=city, region=state, country=country,
+            city=city,
+            region=state,
+            country=country,
         )
 
     def _name_tier(org: dict[str, Any], queries: list[str]) -> str:
@@ -1036,7 +1134,9 @@ async def call_ror(
         return name_match_tier(list(queries), _ror_name_variants(org))
 
     def _short_name_ok(
-        fields: dict[str, Any], score: float, org: dict[str, Any],
+        fields: dict[str, Any],
+        score: float,
+        org: dict[str, Any],
     ) -> bool:
         """Fix C(3) — a collision-prone name needs a corroborating signal.
 
@@ -1061,11 +1161,15 @@ async def call_ror(
             "ROR: refusing '%s' → '%s' (%s) — the name is too short to "
             "identify an organisation on its own and nothing corroborates it "
             "(location=%s)",
-            name[:60], fields.get("official_name"), fields.get("ror_id"),
+            name[:60],
+            fields.get("official_name"),
+            fields.get("ror_id"),
             fields.get("location_verdict"),
         )
         _note_rejection(
-            "short_name_uncorroborated", org, score,
+            "short_name_uncorroborated",
+            org,
+            score,
             "collision-prone name with no corroborating signal "
             f"(location={fields.get('location_verdict')})",
         )
@@ -1081,7 +1185,8 @@ async def call_ror(
         # and falls back to certifi off-VPN. Without this every ROR call
         # fails and downstream gets `ror_id: null` / `domain: null`.
         async with httpx.AsyncClient(
-            timeout=15.0, verify=resolve_tls_verify(),
+            timeout=15.0,
+            verify=resolve_tls_verify(),
         ) as client:
             # ── Strategy A: affiliation endpoint with location context ──
             # Run as a reusable attempt so we can try the raw name first and,
@@ -1129,8 +1234,7 @@ async def call_ror(
                 """
                 want = _fold_separators(expanded_query)
                 return any(
-                    _fold_separators(ne.get("value") or "") == want
-                    for ne in item.get("names", [])
+                    _fold_separators(ne.get("value") or "") == want for ne in item.get("names", [])
                 )
 
             def _is_exact(item: dict) -> bool:
@@ -1153,30 +1257,33 @@ async def call_ror(
                         display_name = ne.get("value") or ""
                 if not display_name and item.get("names"):
                     display_name = item["names"][0].get("value", "")
-                return abs(
-                    len(display_name.split()) - len(expanded_query.split())
-                )
-
+                return abs(len(display_name.split()) - len(expanded_query.split()))
 
             async def _try_affiliation(
-                aff_str: str, rescore_names: list[str], strategy: str,
+                aff_str: str,
+                rescore_names: list[str],
+                strategy: str,
             ) -> dict[str, Any] | None:
                 logger.info("ROR affiliation request: '%s'", aff_str[:120])
 
                 async def _fetch_affiliation() -> dict[str, Any]:
                     resp = await client.get(
-                        base_url, params={"affiliation": aff_str},
+                        base_url,
+                        params={"affiliation": aff_str},
                     )
                     resp.raise_for_status()
                     return resp.json()
 
                 data = await cached_registry_get(
-                    "ror", base_url, {"affiliation": aff_str},
+                    "ror",
+                    base_url,
+                    {"affiliation": aff_str},
                     _fetch_affiliation,
                 )
                 items = data.get("items", []) or []
                 ch = next(
-                    (it for it in items if it.get("chosen") is True), None,
+                    (it for it in items if it.get("chosen") is True),
+                    None,
                 )
                 if ch and ch.get("score", 0.0) >= threshold:
                     return _evaluate(ch, aff_str, rescore_names, strategy)
@@ -1205,13 +1312,11 @@ async def call_ror(
                 # silently-wrong registry identity is the costliest failure
                 # this pipeline has; three correct matches do not pay for one.
                 scored = [
-                    it for it in items
+                    it
+                    for it in items
                     if it.get("score", 0.0) >= threshold and it.get("organization")
                 ]
-                eligible = [
-                    it for it in scored
-                    if _is_exact_by_words(it["organization"])
-                ][:3]
+                eligible = [it for it in scored if _is_exact_by_words(it["organization"])][:3]
                 # A candidate ROR ranked above the threshold and the exact-only
                 # rule refused. Recorded as a guard rejection like every other
                 # refusal, which is what carries it to the steward-facing
@@ -1220,7 +1325,8 @@ async def call_ror(
                 # researching it again.
                 if not eligible and scored:
                     _note_rejection(
-                        "not_exact", scored[0]["organization"],
+                        "not_exact",
+                        scored[0]["organization"],
                         scored[0].get("score", 0.0),
                         "no name variant equals the query once separators fold",
                     )
@@ -1230,15 +1336,15 @@ async def call_ror(
                     # reviewer needs the name ROR shows, not whichever variant
                     # happens to sort first ("UNT" for University of North
                     # Texas).
-                    guard_rejections[-1]["display_name"] = (
-                        _extract_org_fields(scored[0]["organization"])
-                        .get("official_name")
-                    )
+                    guard_rejections[-1]["display_name"] = _extract_org_fields(
+                        scored[0]["organization"]
+                    ).get("official_name")
                 if not eligible:
                     logger.info(
-                        "ROR affiliation no confident match for '%s' "
-                        "(chosen=%s, items=%d)",
-                        aff_str[:80], ch is not None, len(items),
+                        "ROR affiliation no confident match for '%s' (chosen=%s, items=%d)",
+                        aff_str[:80],
+                        ch is not None,
+                        len(items),
                     )
                     return None
 
@@ -1251,9 +1357,9 @@ async def call_ror(
                 best_org = best["organization"]
                 _tier = (_is_exact(best_org), _token_diff(best_org))
                 _peers = [
-                    it for it in eligible[1:]
-                    if (_is_exact(it["organization"]),
-                        _token_diff(it["organization"])) == _tier
+                    it
+                    for it in eligible[1:]
+                    if (_is_exact(it["organization"]), _token_diff(it["organization"])) == _tier
                 ]
                 if _peers and ambiguity_verdict(
                     [best.get("score", 0.0), _peers[0].get("score", 0.0)],
@@ -1264,12 +1370,15 @@ async def call_ror(
                     logger.info(
                         "ROR affiliation: refusing '%s' — '%s' (%s) and '%s' "
                         "(%s) are within the ambiguity margin",
-                        aff_str[:60], best_named.get("official_name"),
+                        aff_str[:60],
+                        best_named.get("official_name"),
                         best_named.get("ror_id"),
-                        runner_up.get("official_name"), runner_up.get("ror_id"),
+                        runner_up.get("official_name"),
+                        runner_up.get("ror_id"),
                     )
                     _note_rejection(
-                        "registry_ambiguity", best_org,
+                        "registry_ambiguity",
+                        best_org,
                         best.get("score", 0.0),
                         "within the ambiguity margin of "
                         f"{runner_up.get('official_name')} "
@@ -1279,7 +1388,10 @@ async def call_ror(
 
                 for candidate in eligible:
                     accepted = _evaluate(
-                        candidate, aff_str, rescore_names, strategy,
+                        candidate,
+                        aff_str,
+                        rescore_names,
+                        strategy,
                     )
                     if accepted is not None:
                         return accepted
@@ -1304,20 +1416,19 @@ async def call_ror(
                 # dominates). The local check applies the identifier-token
                 # guard that ROR's scorer lacks.
                 caps: set[str] = set()
-                local_score = max(
-                    _score_org(n, org, location_tokens, caps)
-                    for n in rescore_names
-                )
+                local_score = max(_score_org(n, org, location_tokens, caps) for n in rescore_names)
                 if local_score < threshold:
                     logger.info(
-                        "ROR affiliation chosen '%s' rejected by local "
-                        "rescore (%.2f < %.2f)",
+                        "ROR affiliation chosen '%s' rejected by local rescore (%.2f < %.2f)",
                         (org.get("names") or [{}])[0].get("value", "?")[:60],
-                        local_score, threshold,
+                        local_score,
+                        threshold,
                     )
                     for _guard in sorted(caps) or ["local_rescore"]:
                         _note_rejection(
-                            _guard, org, local_score,
+                            _guard,
+                            org,
+                            local_score,
                             "local rescore below the match threshold",
                         )
                     return None
@@ -1328,15 +1439,16 @@ async def call_ror(
                 # country-filtered query endpoint instead.
                 if not _country_ok(org, country_code):
                     logger.info(
-                        "ROR affiliation chosen '%s' rejected — country %s != "
-                        "requested %s",
+                        "ROR affiliation chosen '%s' rejected — country %s != requested %s",
                         (org.get("names") or [{}])[0].get("value", "?")[:60],
-                        _org_country_code(org), country_code,
+                        _org_country_code(org),
+                        country_code,
                     )
                     _note_rejection(
-                        "ror_country", org, ch["score"],
-                        f"candidate country {_org_country_code(org)} != "
-                        f"requested {country_code}",
+                        "ror_country",
+                        org,
+                        ch["score"],
+                        f"candidate country {_org_country_code(org)} != requested {country_code}",
                     )
                     return None
                 fields = _extract_org_fields(org)
@@ -1362,7 +1474,9 @@ async def call_ror(
                 _cache(res)
                 logger.info(
                     "ROR affiliation matched '%s' → '%s' (score=%.2f)",
-                    aff_str[:80], fields["official_name"], ch["score"],
+                    aff_str[:80],
+                    fields["official_name"],
+                    ch["score"],
                 )
                 return res
 
@@ -1371,11 +1485,11 @@ async def call_ror(
             # local re-validation of ROR's chosen org uses the distinctive
             # geographic token too.
             ror_expanded = expand_abbreviations(ror_name) or ror_name
-            rescore_names = list(dict.fromkeys(
-                [name, expanded_name, ror_name, ror_expanded]
-            ))
+            rescore_names = list(dict.fromkeys([name, expanded_name, ror_name, ror_expanded]))
             result_a = await _try_affiliation(
-                affiliation_string, rescore_names, "affiliation",
+                affiliation_string,
+                rescore_names,
+                "affiliation",
             )
             if result_a is not None:
                 return result_a
@@ -1408,9 +1522,7 @@ async def call_ror(
             # "Florida State Univ" rather than matching every "State University".
             query_params: dict[str, str] = {"query": ror_name}
             if country_code:
-                query_params["filter"] = (
-                    f"locations.geonames_details.country_code:{country_code}"
-                )
+                query_params["filter"] = f"locations.geonames_details.country_code:{country_code}"
 
             async def _fetch_query(params: dict[str, str]) -> dict[str, Any]:
                 async def _go() -> dict[str, Any]:
@@ -1426,7 +1538,8 @@ async def call_ror(
             if not q_data.get("items") and country_code:
                 logger.info(
                     "ROR query returned 0 items for '%s' with country=%s, retrying without filter",
-                    name[:60], country_code,
+                    name[:60],
+                    country_code,
                 )
                 q_data = await _fetch_query({"query": ror_name})
 
@@ -1440,7 +1553,9 @@ async def call_ror(
                 for _dropped in items:
                     if _dropped not in kept:
                         _note_rejection(
-                            "ror_country", _dropped, 0.0,
+                            "ror_country",
+                            _dropped,
+                            0.0,
                             f"candidate country {_org_country_code(_dropped)} "
                             f"!= requested {country_code}",
                         )
@@ -1448,7 +1563,10 @@ async def call_ror(
                     logger.info(
                         "ROR query: dropped %d/%d wrong-country candidate(s) for "
                         "'%s' (requested %s)",
-                        len(items) - len(kept), len(items), name[:60], country_code,
+                        len(items) - len(kept),
+                        len(items),
+                        name[:60],
+                        country_code,
                     )
                 items = kept
 
@@ -1474,7 +1592,8 @@ async def call_ror(
                 # which candidates were even scored, and local scoring costs
                 # nothing next to the call that fetched them.
                 return rank_key(
-                    _item_score(item), item.get("id"),
+                    _item_score(item),
+                    item.get("id"),
                     -int(_is_exact(item)),
                 ) + (_token_diff(item),)
 
@@ -1518,24 +1637,30 @@ async def call_ror(
             # genuine confusability. Without the tiering, "AstraZeneca" was
             # refused because "AZHC Foundation" also scored 1.0.
             _tier = (_is_exact(best_org), _token_diff(best_org))
-            _peers = [
-                i for i in ranked[1:]
-                if (_is_exact(i), _token_diff(i)) == _tier
-            ]
-            if _peers and best_score >= threshold and ambiguity_verdict(
-                [best_score, _item_score(_peers[0])], scale_max=1.0,
+            _peers = [i for i in ranked[1:] if (_is_exact(i), _token_diff(i)) == _tier]
+            if (
+                _peers
+                and best_score >= threshold
+                and ambiguity_verdict(
+                    [best_score, _item_score(_peers[0])],
+                    scale_max=1.0,
+                )
             ):
                 runner_up = _extract_org_fields(_peers[0])
                 best_named = _extract_org_fields(best_org)
                 logger.info(
                     "ROR: refusing '%s' — '%s' (%s) and '%s' (%s) are within "
                     "the ambiguity margin; ROR has not identified one org",
-                    name[:60], best_named.get("official_name"),
-                    best_named.get("ror_id"), runner_up.get("official_name"),
+                    name[:60],
+                    best_named.get("official_name"),
+                    best_named.get("ror_id"),
+                    runner_up.get("official_name"),
                     runner_up.get("ror_id"),
                 )
                 _note_rejection(
-                    "registry_ambiguity", best_org, best_score,
+                    "registry_ambiguity",
+                    best_org,
+                    best_score,
                     "within the ambiguity margin of "
                     f"{runner_up.get('official_name')} "
                     f"({runner_up.get('ror_id')})",
@@ -1549,7 +1674,9 @@ async def call_ror(
             if score < threshold:
                 logger.info(
                     "ROR query: best score %.2f below threshold %.2f for '%s' (best: '%s')",
-                    score, threshold, name[:60],
+                    score,
+                    threshold,
+                    name[:60],
                     fields["official_name"] or "?",
                 )
                 _caps: set[str] = set()
@@ -1557,7 +1684,9 @@ async def call_ror(
                 _score_org(name, best_org, location_tokens, _caps)
                 for _guard in sorted(_caps):
                     _note_rejection(
-                        _guard, best_org, score,
+                        _guard,
+                        best_org,
+                        score,
                         "best candidate capped below the match threshold",
                     )
                 return _no_match(score)
@@ -1569,7 +1698,8 @@ async def call_ror(
                 fields["location_notes"],
             ) = _locality(fields)
             fields["name_match_tier"] = _name_tier(
-                org, [name, expanded_query],
+                org,
+                [name, expanded_query],
             )
             if not _short_name_ok(fields, score, org):
                 return _no_match(score, refused_by="short_name_uncorroborated")
@@ -1586,7 +1716,9 @@ async def call_ror(
             _cache(result)
             logger.info(
                 "ROR query matched '%s' → '%s' (score=%.2f)",
-                name[:60], fields["official_name"], score,
+                name[:60],
+                fields["official_name"],
+                score,
             )
             return result
 
@@ -1599,7 +1731,9 @@ async def call_ror(
     except httpx.HTTPStatusError as exc:
         logger.error(
             "ROR API HTTP %d for '%s': %s",
-            exc.response.status_code, name[:80], exc.response.text[:200],
+            exc.response.status_code,
+            name[:80],
+            exc.response.text[:200],
         )
         return _no_match()
     except Exception:
@@ -1667,7 +1801,8 @@ async def call_ror_by_id(
     by_id_url = f"{base_url.rstrip('/')}/{identifier}"
     try:
         async with httpx.AsyncClient(
-            timeout=15.0, verify=resolve_tls_verify(),
+            timeout=15.0,
+            verify=resolve_tls_verify(),
         ) as client:
             logger.info("ROR by-id request: %s", identifier)
 
@@ -1684,15 +1819,21 @@ async def call_ror_by_id(
             org = await cached_registry_get("ror", by_id_url, None, _fetch_by_id)
             if not org:
                 logger.info("ROR by-id: %s not found", identifier)
-                return _cache({
-                    "matched": False, "score": 0.0, "guard_rejections": [],
-                })
+                return _cache(
+                    {
+                        "matched": False,
+                        "score": 0.0,
+                        "guard_rejections": [],
+                    }
+                )
     except RegistryUnavailableFrozen:
         logger.info("ROR by-id: frozen cache has no response for %s", identifier)
         return {"matched": False, "score": 0.0, "guard_rejections": []}
     except httpx.HTTPStatusError as exc:
         logger.error(
-            "ROR by-id HTTP %d for %s", exc.response.status_code, identifier,
+            "ROR by-id HTTP %d for %s",
+            exc.response.status_code,
+            identifier,
         )
         return {"matched": False, "score": 0.0, "guard_rejections": []}
     except Exception:
@@ -1704,25 +1845,33 @@ async def call_ror_by_id(
 
     if not _country_ok(org, country_code):
         names = org.get("names") or [{}]
-        guard_rejections.append({
-            "guard": "ror_country",
-            "candidate_name": (names[0].get("value") if names else None),
-            "candidate_id": org.get("id"),
-            "score": None,
-            "threshold": None,
-            "detail": (
-                f"candidate country {_org_country_code(org) or '?'} != "
-                f"requested {(country_code or '').upper()}"
-            ),
-            "query": identifier,
-        })
+        guard_rejections.append(
+            {
+                "guard": "ror_country",
+                "candidate_name": (names[0].get("value") if names else None),
+                "candidate_id": org.get("id"),
+                "score": None,
+                "threshold": None,
+                "detail": (
+                    f"candidate country {_org_country_code(org) or '?'} != "
+                    f"requested {(country_code or '').upper()}"
+                ),
+                "query": identifier,
+            }
+        )
         logger.info(
             "ROR by-id: rejecting %s — country %s != requested %s",
-            identifier, _org_country_code(org) or "?", country_code,
+            identifier,
+            _org_country_code(org) or "?",
+            country_code,
         )
-        return _cache({
-            "matched": False, "score": 0.0, "guard_rejections": guard_rejections,
-        })
+        return _cache(
+            {
+                "matched": False,
+                "score": 0.0,
+                "guard_rejections": guard_rejections,
+            }
+        )
 
     fields = _extract_org_fields(org)
     # Fix D(2) on the crosswalk lane too. This path previously compared no
@@ -1737,7 +1886,9 @@ async def call_ror_by_id(
         fields["location_notes"],
     ) = compare_registry_addresses(
         fields.get("addresses") or [],
-        city=city, region=state, country=country,
+        city=city,
+        region=state,
+        country=country,
     )
     result = {
         "matched": True,
@@ -1754,7 +1905,9 @@ async def call_ror_by_id(
         "name_match_tier": CROSSWALK_TIER,
     }
     logger.info(
-        "ROR by-id matched %s → '%s'", identifier, fields["official_name"],
+        "ROR by-id matched %s → '%s'",
+        identifier,
+        fields["official_name"],
     )
     return _cache(result)
 
@@ -1798,6 +1951,10 @@ class RORClient:
     ) -> dict[str, Any]:
         """Resolve a known ROR ID, with the country guard unchanged."""
         return await call_ror_by_id(
-            ror_id, country_code=country_code, base_url=self._base_url,
-            country=country, city=city, state=state,
+            ror_id,
+            country_code=country_code,
+            base_url=self._base_url,
+            country=country,
+            city=city,
+            state=state,
         )

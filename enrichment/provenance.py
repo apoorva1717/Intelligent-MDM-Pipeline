@@ -165,16 +165,25 @@ INPUT_SELF_CONSISTENT = "input_self_consistent"
 NO_SCALE = "none"
 
 CONFIDENCE_SCALES: tuple[str, ...] = (
-    ROR_LOCAL, FUZZY_RATIO, LLM_SELF_REPORTED,
-    DETERMINISTIC, REGISTRY_EXACT, INHERITED,
-    INPUT_CORROBORATED, INPUT_SELF_CONSISTENT, NO_SCALE,
+    ROR_LOCAL,
+    FUZZY_RATIO,
+    LLM_SELF_REPORTED,
+    DETERMINISTIC,
+    REGISTRY_EXACT,
+    INHERITED,
+    INPUT_CORROBORATED,
+    INPUT_SELF_CONSISTENT,
+    NO_SCALE,
 )
 
 #: The self-reported label → float rendering. Documented, fixed, and NOT a
 #: calibration: it exists so the event carries a sortable number alongside the
 #: label, which is preserved verbatim in ``evidence_ref["self_reported"]``.
 _SELF_REPORT_VALUES: dict[str, float] = {
-    "high": 0.9, "medium": 0.7, "low": 0.4, "none": 0.0,
+    "high": 0.9,
+    "medium": 0.7,
+    "low": 0.4,
+    "none": 0.0,
 }
 
 
@@ -210,6 +219,7 @@ def comparable(a: str | None, b: str | None) -> bool:
 # Retained as a human-readable rendering of one (scale, value) pair for
 # diagnostics and for the tests that pin the banding thresholds. Nothing in the
 # pipeline calls it, and nothing should call it to decide anything.
+
 
 def confidence_band(scale: str | None, value: float | None) -> str:
     """The scale-namespaced band for one (scale, value) pair.
@@ -263,6 +273,7 @@ def confidence_band(scale: str | None, value: float | None) -> str:
 
 # ── Errors ────────────────────────────────────────────────────────────────────
 
+
 class UnattributedWriteError(RuntimeError):
     """A scoped field was assigned directly, bypassing :meth:`write`.
 
@@ -278,6 +289,7 @@ class MissingEvidenceError(ValueError):
 
 
 # ── The evidence model (Step 2) ───────────────────────────────────────────────
+
 
 @dataclass(frozen=True)
 class Evidence:
@@ -413,8 +425,12 @@ GUARD_GLEIF_NAME = "gleif_name_verification"
 GUARD_PAGE_IDENTITY = "page_identity"
 
 GUARDS: tuple[str, ...] = (
-    GUARD_ROR_COUNTRY, GUARD_DISTINCTIVE_TOKEN, GUARD_IDENTIFIER_TOKEN,
-    GUARD_DOMAIN_OWNERSHIP, GUARD_GLEIF_NAME, GUARD_PAGE_IDENTITY,
+    GUARD_ROR_COUNTRY,
+    GUARD_DISTINCTIVE_TOKEN,
+    GUARD_IDENTIFIER_TOKEN,
+    GUARD_DOMAIN_OWNERSHIP,
+    GUARD_GLEIF_NAME,
+    GUARD_PAGE_IDENTITY,
 )
 
 #: Rejections retained per field per record. Beyond it only the count is kept.
@@ -451,10 +467,7 @@ def registry_evidence(
     identifier is not scored, it is returned.
     """
     if scale is None:
-        scale = (
-            REGISTRY_SCALES.get(registry, FUZZY_RATIO)
-            if score is not None else REGISTRY_EXACT
-        )
+        scale = REGISTRY_SCALES.get(registry, FUZZY_RATIO) if score is not None else REGISTRY_EXACT
     return Evidence(
         producer_chain=(registry,),
         tier=tier,
@@ -595,6 +608,7 @@ def _now() -> str:
 
 # ── The log ───────────────────────────────────────────────────────────────────
 
+
 @dataclass
 class ProvenanceLog:
     """Every write to a scoped field on one record, in order.
@@ -614,7 +628,11 @@ class ProvenanceLog:
         return self._seq
 
     def record(
-        self, field: str, old_value: Any, new_value: Any, evidence: Evidence,
+        self,
+        field: str,
+        old_value: Any,
+        new_value: Any,
+        evidence: Evidence,
     ) -> ProvenanceEvent:
         event = ProvenanceEvent(
             seq=self._next_seq(),
@@ -649,9 +667,7 @@ class ProvenanceLog:
         label = FIELD_LABELS.get(field, field)
         kept = sum(1 for r in self.rejections if r.field == label)
         if kept >= MAX_REJECTIONS_PER_FIELD:
-            self.rejections_omitted[label] = (
-                self.rejections_omitted.get(label, 0) + 1
-            )
+            self.rejections_omitted[label] = self.rejections_omitted.get(label, 0) + 1
             return None
         rejection = RejectedCandidate(
             seq=self._next_seq(),
@@ -661,9 +677,7 @@ class ProvenanceLog:
             reason=reason,
             producer_chain=tuple(evidence.producer_chain) if evidence else (),
             evidence_ref=evidence.evidence_ref if evidence else None,
-            confidence_scale=(
-                evidence.confidence_scale if evidence else NO_SCALE
-            ),
+            confidence_scale=(evidence.confidence_scale if evidence else NO_SCALE),
             confidence_value=evidence.confidence_value if evidence else None,
             tier=evidence.tier if evidence else None,
         )
@@ -840,7 +854,8 @@ def _web_domain_for(event: ProvenanceEvent) -> str:
 
 
 def situation_for(
-    event: ProvenanceEvent, record: Any = None,
+    event: ProvenanceEvent,
+    record: Any = None,
 ) -> tuple[str, EvidenceSituation]:
     """``(source, EvidenceSituation)`` for one attributing event.
 
@@ -864,9 +879,7 @@ def situation_for(
             registry_authored=True,
             has_source=True,
             via_wikidata_crosswalk=rule_id.startswith(_CROSSWALK_RULE_PREFIX),
-            llm_involved=any(
-                link.startswith("llm") for link in event.producer_chain
-            ),
+            llm_involved=any(link.startswith("llm") for link in event.producer_chain),
         )
 
     # ── The classifier ────────────────────────────────────────────────────
@@ -878,7 +891,8 @@ def situation_for(
         decided = str(ref.get("decided_by") or "unresolved")
         if decided in _REGISTRY_PRODUCERS:
             return decided, EvidenceSituation(
-                registry_authored=True, has_source=True,
+                registry_authored=True,
+                has_source=True,
             )
         if decided == "unresolved":
             return SOURCE_INPUT, EvidenceSituation(has_source=False)
@@ -893,13 +907,15 @@ def situation_for(
     # `self_high` in an exported column was being read as.
     if producer.startswith("llm") or scale == LLM_SELF_REPORTED:
         return SOURCE_LLM, EvidenceSituation(
-            has_source=True, llm_involved=True,
+            has_source=True,
+            llm_involved=True,
         )
 
     # ── The record's own email domain ─────────────────────────────────────
     if producer == _EMAIL_PRODUCER:
         return confidence_web_source(_web_domain_for(event)), EvidenceSituation(
-            has_source=True, witness=WITNESS_DOMAIN,
+            has_source=True,
+            witness=WITNESS_DOMAIN,
         )
 
     # ── A page / a resolved website ───────────────────────────────────────
@@ -921,16 +937,13 @@ def situation_for(
         witness = _DOMAIN_WITNESSES.get(str(ref.get("verified_by") or ""))
         if witness is None and event.field == "domain" and record is not None:
             corroboration = (
-                record.get("_wikidata_corroboration")
-                if hasattr(record, "get") else None
+                record.get("_wikidata_corroboration") if hasattr(record, "get") else None
             )
-            if (
-                isinstance(corroboration, dict)
-                and corroboration.get("domain_corroborated")
-            ):
+            if isinstance(corroboration, dict) and corroboration.get("domain_corroborated"):
                 witness = WITNESS_WIKIDATA
         return confidence_web_source(_web_domain_for(event)), EvidenceSituation(
-            has_source=True, witness=witness,
+            has_source=True,
+            witness=witness,
         )
 
     # ── Batch consensus ───────────────────────────────────────────────────
@@ -940,7 +953,8 @@ def situation_for(
     # donor record id stays on the event, which is what a reviewer opens.
     if scale == INHERITED:
         source = {
-            "ror_id": SOURCE_ROR, "lei_id": SOURCE_GLEIF,
+            "ror_id": SOURCE_ROR,
+            "lei_id": SOURCE_GLEIF,
         }.get(event.field, SOURCE_INPUT)
         # An inherited value cannot be worth more than the value it inherited.
         # `has_source=True` was asserted unconditionally here, so a name form
@@ -983,7 +997,9 @@ def situation_for(
 
 
 def derived_scalar(
-    log: ProvenanceLog, field: str, record: Any = None,
+    log: ProvenanceLog,
+    field: str,
+    record: Any = None,
 ) -> str | None:
     """``source:confidence[+witness]`` for one scoped field.
 
@@ -1001,7 +1017,8 @@ def derived_scalar(
 
 
 def derived_scalars(
-    log: ProvenanceLog, record: Any = None,
+    log: ProvenanceLog,
+    record: Any = None,
 ) -> dict[str, str | None]:
     """The six derived scalar columns, regenerated from *log*."""
     return {
@@ -1061,6 +1078,7 @@ def registry_owned_fields(log: ProvenanceLog) -> set[str]:
 
 # ── The record ────────────────────────────────────────────────────────────────
 
+
 class EnrichedRecord(dict):
     """The pipeline's working record, with the six scoped fields write-locked.
 
@@ -1100,8 +1118,7 @@ class EnrichedRecord(dict):
             )
         if not isinstance(evidence, Evidence):
             raise MissingEvidenceError(
-                f"write to {field!r} needs an Evidence, got "
-                f"{type(evidence).__name__}",
+                f"write to {field!r} needs an Evidence, got {type(evidence).__name__}",
             )
         old = self.get(field)
         if field in SCOPED_FIELDS:
@@ -1122,18 +1139,24 @@ class EnrichedRecord(dict):
         if value == self.get(field):
             return
         self.write(
-            field, value,
+            field,
+            value,
             deterministic_evidence(
-                rule_id, producer=producer, kind="transform",
+                rule_id,
+                producer=producer,
+                kind="transform",
             ),
         )
 
     def revert(self, field: str, value: Any, *, rule_id: str) -> None:
         """Put the input value back — the admissibility gate's write."""
         self.write(
-            field, value,
+            field,
+            value,
             deterministic_evidence(
-                rule_id, producer="admissibility_gate", kind="revert",
+                rule_id,
+                producer="admissibility_gate",
+                kind="revert",
             ),
         )
 
@@ -1149,7 +1172,11 @@ class EnrichedRecord(dict):
         """Log a candidate a guard refused. Capped per field — see
         :meth:`ProvenanceLog.reject`."""
         self.provenance.reject(
-            field, candidate, guard, reason=reason, evidence=evidence,
+            field,
+            candidate,
+            guard,
+            reason=reason,
+            evidence=evidence,
         )
 
     # ── Enforcement ──────────────────────────────────────────────────────
@@ -1171,8 +1198,7 @@ class EnrichedRecord(dict):
         # which branch it will take. Reads use `.get`.
         if key in SCOPED_FIELDS:
             raise UnattributedWriteError(
-                f"{key!r} is write-locked: use record.write(), or .get() to "
-                "read it",
+                f"{key!r} is write-locked: use record.write(), or .get() to read it",
             )
         return dict.setdefault(self, key, default)
 
@@ -1203,8 +1229,7 @@ class EnrichedRecord(dict):
         unattributed write and is refused.
         """
         unattributed = [
-            k for k in SCOPED_FIELDS
-            if base.get(k) not in (None, INPUT_VALUE_DEFAULTS.get(k))
+            k for k in SCOPED_FIELDS if base.get(k) not in (None, INPUT_VALUE_DEFAULTS.get(k))
         ]
         if unattributed:
             raise UnattributedWriteError(
@@ -1242,18 +1267,18 @@ def enforce_admissibility(record: "EnrichedRecord") -> list[str]:
         if record.provenance.has_event(field):
             continue
         input_key = INPUT_VALUE_KEYS.get(field)
-        fallback = (
-            record.get(input_key) if input_key else INPUT_VALUE_DEFAULTS.get(field)
-        )
+        fallback = record.get(input_key) if input_key else INPUT_VALUE_DEFAULTS.get(field)
         if isinstance(fallback, str) and not fallback.strip():
             fallback = None
-        logger.warning({
-            "record_id": record.get("record_id"),
-            "step": "inadmissible_value_reverted",
-            "field": field,
-            "dropped": value,
-            "restored": fallback,
-        })
+        logger.warning(
+            {
+                "record_id": record.get("record_id"),
+                "step": "inadmissible_value_reverted",
+                "field": field,
+                "dropped": value,
+                "restored": fallback,
+            }
+        )
         record.revert(field, fallback, rule_id="admissibility-gate")
         reverted.append(FIELD_LABELS.get(field, field))
     return reverted
@@ -1266,7 +1291,8 @@ def assert_admissible(record: "EnrichedRecord") -> None:
     reverted and flagged, in tests it fails loudly.
     """
     missing = [
-        field for field in SCOPED_FIELDS
+        field
+        for field in SCOPED_FIELDS
         if record.get(field) not in (None, "", INPUT_VALUE_DEFAULTS.get(field))
         and not record.provenance.has_event(field)
     ]
@@ -1278,6 +1304,7 @@ def assert_admissible(record: "EnrichedRecord") -> None:
 
 
 # ── Shared helpers for the response layer ─────────────────────────────────────
+
 
 def log_from_dicts(
     events: Iterable[Mapping[str, Any]],
@@ -1291,32 +1318,36 @@ def log_from_dicts(
     """
     log = ProvenanceLog()
     for raw in events:
-        log.events.append(ProvenanceEvent(
-            seq=int(raw.get("seq", 0)),
-            field=str(raw.get("field")),
-            old_value=raw.get("old_value"),
-            new_value=raw.get("new_value"),
-            producer_chain=tuple(raw.get("producer_chain") or ()),
-            evidence_ref=raw.get("evidence_ref"),
-            confidence_scale=str(raw.get("confidence_scale") or NO_SCALE),
-            confidence_value=raw.get("confidence_value"),
-            rule_id=raw.get("rule_id"),
-            tier=raw.get("tier"),
-            kind=str(raw.get("kind") or "write"),
-        ))
+        log.events.append(
+            ProvenanceEvent(
+                seq=int(raw.get("seq", 0)),
+                field=str(raw.get("field")),
+                old_value=raw.get("old_value"),
+                new_value=raw.get("new_value"),
+                producer_chain=tuple(raw.get("producer_chain") or ()),
+                evidence_ref=raw.get("evidence_ref"),
+                confidence_scale=str(raw.get("confidence_scale") or NO_SCALE),
+                confidence_value=raw.get("confidence_value"),
+                rule_id=raw.get("rule_id"),
+                tier=raw.get("tier"),
+                kind=str(raw.get("kind") or "write"),
+            )
+        )
     for raw in rejections:
-        log.rejections.append(RejectedCandidate(
-            seq=int(raw.get("seq", 0)),
-            field=str(raw.get("field")),
-            candidate=raw.get("candidate"),
-            guard=str(raw.get("guard")),
-            reason=raw.get("reason"),
-            producer_chain=tuple(raw.get("producer_chain") or ()),
-            evidence_ref=raw.get("evidence_ref"),
-            confidence_scale=str(raw.get("confidence_scale") or NO_SCALE),
-            confidence_value=raw.get("confidence_value"),
-            tier=raw.get("tier"),
-        ))
+        log.rejections.append(
+            RejectedCandidate(
+                seq=int(raw.get("seq", 0)),
+                field=str(raw.get("field")),
+                candidate=raw.get("candidate"),
+                guard=str(raw.get("guard")),
+                reason=raw.get("reason"),
+                producer_chain=tuple(raw.get("producer_chain") or ()),
+                evidence_ref=raw.get("evidence_ref"),
+                confidence_scale=str(raw.get("confidence_scale") or NO_SCALE),
+                confidence_value=raw.get("confidence_value"),
+                tier=raw.get("tier"),
+            )
+        )
     log._seq = max(
         [e.seq for e in log.events] + [r.seq for r in log.rejections] + [0],
     )

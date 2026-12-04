@@ -94,7 +94,13 @@ from vat.lookup import (
     today,
 )
 from enrichment.page_corroborator import _readable_text
-from vat.entity_match import domain_resembles, entity_name_on_page, has_address, is_third_party_host, registrable_domain
+from vat.entity_match import (
+    domain_resembles,
+    entity_name_on_page,
+    has_address,
+    is_third_party_host,
+    registrable_domain,
+)
 from vat.lookup_grounded import (
     _VAT_KEYWORD_RE as _VAT_WORD_RE,
     FROZEN_CACHE_MISS,
@@ -129,7 +135,11 @@ from vat.prompts import (
     LLM_WEB_ZERO_RESULTS_RULE,
     LLM_WEB_USER_PROMPT_TEMPLATE,
 )
-from vat.prompts import LLM_WEB_RANK_SCHEMA, LLM_WEB_RANK_SYSTEM_PROMPT, LLM_WEB_RANK_USER_PROMPT_TEMPLATE
+from vat.prompts import (
+    LLM_WEB_RANK_SCHEMA,
+    LLM_WEB_RANK_SYSTEM_PROMPT,
+    LLM_WEB_RANK_USER_PROMPT_TEMPLATE,
+)
 from vat.vies_client import NOT_CHECKED, VIESClient
 from vat import name2_classifier
 from vat.name_prep import GENERIC_NAME, NamePlan, distinctive_tokens, prepare
@@ -195,9 +205,13 @@ FETCH_LIMIT_REACHED = "FETCH_LIMIT_REACHED"
 #: results, after the model gave none (no model call, no extra search).
 CODE_FETCH = "CODE_FETCH"
 
-_IMPRINT_PATH_RE = re.compile(r"impressum|imprint|legal|rechtlich|anbieterkennzeichnung", re.IGNORECASE)
+_IMPRINT_PATH_RE = re.compile(
+    r"impressum|imprint|legal|rechtlich|anbieterkennzeichnung", re.IGNORECASE
+)
 _PROCUREMENT_PATH_RE = re.compile(
-    r"einkauf|beschaffung|lieferant|supplier|procurement|rechnung|invoice|agb|vergabe", re.IGNORECASE)
+    r"einkauf|beschaffung|lieferant|supplier|procurement|rechnung|invoice|agb|vergabe",
+    re.IGNORECASE,
+)
 #: Paths tried on the entity's own host when the results hold no imprint URL.
 PROBE_PATHS = ("/impressum", "/imprint")
 
@@ -249,18 +263,33 @@ AGGREGATOR_SITE = "unternehmensverzeichnis.org"
 SUCCESSOR_CANDIDATE = "SUCCESSOR_CANDIDATE"
 #: Every own host refused us.
 ALL_OWN_HOSTS_BLOCKED = "ALL_OWN_HOSTS_BLOCKED"
+
+
 #: Usage fields summed over an entity's calls.
 def _log_failed_call(label: str, deployment: str, exc: BaseException) -> None:
     """A model call that failed (the entity becomes LOOKUP_INCOMPLETE,
     LLM_UNAVAILABLE): Azure's status and message in the log, so a wrong API
     version, deployment or key is visible. The message never holds the key."""
     status = getattr(exc.__cause__, "status_code", None) or getattr(exc, "status_code", None)
-    logger.warning("VAT model call %s on %s failed (HTTP %s): %s", label, deployment, status or "-",
-                   str(exc)[:500])
+    logger.warning(
+        "VAT model call %s on %s failed (HTTP %s): %s",
+        label,
+        deployment,
+        status or "-",
+        str(exc)[:500],
+    )
 
 
-_SUM_KEYS = ("input_tokens", "cached_tokens", "cache_write_tokens", "output_tokens",
-             "reasoning_tokens", "tool_calls", "search_calls", "other_tool_calls")
+_SUM_KEYS = (
+    "input_tokens",
+    "cached_tokens",
+    "cache_write_tokens",
+    "output_tokens",
+    "reasoning_tokens",
+    "tool_calls",
+    "search_calls",
+    "other_tool_calls",
+)
 
 
 def umbrella_entities(path: str | None = None) -> list[dict[str, Any]]:
@@ -298,8 +327,9 @@ def umbrella_of(attributed: str | None, plan: NamePlan) -> dict[str, Any] | None
     record = _fold(" ".join(n for n in (plan.entity, *plan.names) if n))
     for u in _UMBRELLAS:
         keys = [u["name"], *u["aliases"]]
-        if any(_fold(k) and _fold(k) in _fold(attributed) for k in keys) and \
-                any(_fold(a) in record for a in u["aliases"]):
+        if any(_fold(k) and _fold(k) in _fold(attributed) for k in keys) and any(
+            _fold(a) in record for a in u["aliases"]
+        ):
             return u
     return None
 
@@ -317,14 +347,20 @@ def _answered(pages: dict[str, dict[str, Any]], entry: dict[str, Any]) -> bool:
 def _blocked_code(page: Any, flags: set[str]) -> int | None:
     """403 / 429 / 5xx: the host refused us (a 404 is an answer)."""
     codes = [page.status] if page is not None and page.status else []
-    codes += [int(f.split(":")[1]) for f in flags if f.startswith("PAGE_UNAVAILABLE:") and f.split(":")[1].isdigit()]
+    codes += [
+        int(f.split(":")[1])
+        for f in flags
+        if f.startswith("PAGE_UNAVAILABLE:") and f.split(":")[1].isdigit()
+    ]
     code = next((c for c in codes if c in (401, 403, 429) or 500 <= c < 600), None)
     if code is None and any(f.startswith("PAGE_UNAVAILABLE:") and "Timeout" in f for f in flags):
         return "TIMEOUT"  # bmwgroup.com: a bot-throttled host times out instead of a 403
     return code
 
 
-def own_domain_pages(visited: list[str], inp: LookupInput, exclude: tuple[str, ...] = ()) -> list[str]:
+def own_domain_pages(
+    visited: list[str], inp: LookupInput, exclude: tuple[str, ...] = ()
+) -> list[str]:
     """Pages on the entity's own domain worth reading, best first: imprint
     URLs from the search results, then procurement / supplier pages, then
     ``/impressum`` and ``/imprint`` on its own host when the results held no
@@ -340,7 +376,9 @@ def own_domain_pages(visited: list[str], inp: LookupInput, exclude: tuple[str, .
             own.append(url)
             seen.add(_url_key(url))
     imprint = [u for u in own if _IMPRINT_PATH_RE.search(urlparse(u).path)]
-    procurement = [u for u in own if u not in imprint and _PROCUREMENT_PATH_RE.search(urlparse(u).path)]
+    procurement = [
+        u for u in own if u not in imprint and _PROCUREMENT_PATH_RE.search(urlparse(u).path)
+    ]
     probes: list[str] = []
     for url in own:
         p = urlparse(url)
@@ -352,6 +390,7 @@ def own_domain_pages(visited: list[str], inp: LookupInput, exclude: tuple[str, .
                 seen.add(_url_key(probe))
                 probes.append(probe)
     return imprint + procurement + probes
+
 
 # ── Flags (VAT_Found_Flags) ──────────────────────────────────────────────────
 #: Every row of this mode.
@@ -401,8 +440,14 @@ class WebSearchLookup:
     mode = LLM_WEB
 
     def __init__(
-        self, settings: Any, vies: VIESClient, *, llm: VatLLM | None = None, fetcher: Any = None,
-        peppol: PeppolDirectory | None = None, grounded: GroundedLookup | None = None,
+        self,
+        settings: Any,
+        vies: VIESClient,
+        *,
+        llm: VatLLM | None = None,
+        fetcher: Any = None,
+        peppol: PeppolDirectory | None = None,
+        grounded: GroundedLookup | None = None,
     ) -> None:
         self._vies = vies
         #: Step AF-2: VIES is asked by the queue, not here (VAT_VIES_IN_LOOKUP).
@@ -412,11 +457,13 @@ class WebSearchLookup:
         # The grounded mode's page fetch, gates, VIES and tiers, so a number
         # found this way is held to exactly the same standard. It never
         # searches: only judge_page is used.
-        self._pages = GroundedLookup(settings, vies, search_client=False, fetcher=fetcher,
-                                     llm=self._llm)
+        self._pages = GroundedLookup(
+            settings, vies, search_client=False, fetcher=fetcher, llm=self._llm
+        )
         # Off under MOCK_EXTERNAL_CALLS unless a test injects its own.
         self._peppol = peppol or PeppolDirectory(
-            vies.evidence_cache, write_failures=vies.write_failures,
+            vies.evidence_cache,
+            write_failures=vies.write_failures,
             enabled=bool(getattr(settings, "vat_peppol_enabled", True))
             and not getattr(settings, "mock_external_calls", False),
         )
@@ -447,10 +494,19 @@ class WebSearchLookup:
         self.sections_chars = int(g("vat_web_sections_chars", 12000))
         # "hybrid": each search call may make exactly one search and open
         # nothing; the reader has no tools. Our code does every fetch.
-        self._run_search = replace(self.limits, max_searches=1, max_opens=0, schema=LLM_WEB_RUN_SCHEMA)
-        self._own_search = replace(self.limits, max_searches=1, max_opens=0, schema=LLM_WEB_SECOND_SCHEMA)
-        self._reader = replace(self.limits, max_searches=0, max_opens=0, schema=LLM_WEB_READ_SCHEMA,
-                               cache_key="vat_llm_web_read")
+        self._run_search = replace(
+            self.limits, max_searches=1, max_opens=0, schema=LLM_WEB_RUN_SCHEMA
+        )
+        self._own_search = replace(
+            self.limits, max_searches=1, max_opens=0, schema=LLM_WEB_SECOND_SCHEMA
+        )
+        self._reader = replace(
+            self.limits,
+            max_searches=0,
+            max_opens=0,
+            schema=LLM_WEB_READ_SCHEMA,
+            cache_key="vat_llm_web_read",
+        )
         # Step AF helper calls on the small model (no tools, reasoning "none"):
         # the ranking call (8b) and the Name-2 classifier (10b).
         self.helper_model = g("vat_helper_model", "") or None
@@ -458,12 +514,20 @@ class WebSearchLookup:
         self.name2_enabled = bool(g("vat_name2_classifier", True)) and bool(self.helper_model)
         self.aggregator_enabled = bool(g("vat_aggregator_fallback", True))
         self.exact_name_search = bool(g("vat_exact_name_search", False))
-        self._rank_limits = SearchLimits(max_searches=0, max_opens=0, max_output_tokens=RANK_MAX_OUTPUT_TOKENS,
-                                         schema=LLM_WEB_RANK_SCHEMA, cache_key="vat_rank",
-                                         retry_backoff=self.limits.retry_backoff,
-                                         max_retries=self.limits.max_retries, model=self.helper_model)
-        self._name2_limits = replace(name2_classifier.limits(self.helper_model or "", self.limits.retry_backoff),
-                                     max_retries=self.limits.max_retries)
+        self._rank_limits = SearchLimits(
+            max_searches=0,
+            max_opens=0,
+            max_output_tokens=RANK_MAX_OUTPUT_TOKENS,
+            schema=LLM_WEB_RANK_SCHEMA,
+            cache_key="vat_rank",
+            retry_backoff=self.limits.retry_backoff,
+            max_retries=self.limits.max_retries,
+            model=self.helper_model,
+        )
+        self._name2_limits = replace(
+            name2_classifier.limits(self.helper_model or "", self.limits.retry_backoff),
+            max_retries=self.limits.max_retries,
+        )
         # The SerpAPI engine, run once with search 1 for an entity still
         # NOT_FOUND (only when VAT_GROUNDED_FALLBACK is set: lookup_engines).
         self._grounded = grounded
@@ -505,9 +569,12 @@ class WebSearchLookup:
             **{k: run[k] for k in LINES},
             **{f"Tokens_{kind}_USD": usd for kind, usd in run["tokens_by_kind"].items()},
             **{f"Tokens_{dep}_USD": usd for dep, usd in run["tokens_by_deployment"].items()},
-            "api_calls": run["calls"], "api_cache_hits": run["cache_hits"],
-            "web_search_calls": run["web_search_calls"], "page_open_calls": run["page_open_calls"],
-            "serpapi_queries": run["serpapi_queries"], **run_stamp(run),
+            "api_calls": run["calls"],
+            "api_cache_hits": run["cache_hits"],
+            "web_search_calls": run["web_search_calls"],
+            "page_open_calls": run["page_open_calls"],
+            "serpapi_queries": run["serpapi_queries"],
+            **run_stamp(run),
         }
 
     async def aclose(self) -> None:
@@ -518,29 +585,50 @@ class WebSearchLookup:
         names = list(inp.names) + [None] * (4 - len(inp.names))
         street = " ".join(p for p in (inp.street, inp.house_number) if p)
         return LLM_WEB_USER_PROMPT_TEMPLATE.format(
-            max_searches=max_searches, max_opens=max_opens,
-            name_1=names[0] or "", name_2=names[1] or "", name_3=names[2] or "",
-            name_4=names[3] or "", street=street, postal_code=inp.postal_code or "",
-            city=inp.city or "", country=inp.country or "",
+            max_searches=max_searches,
+            max_opens=max_opens,
+            name_1=names[0] or "",
+            name_2=names[1] or "",
+            name_3=names[2] or "",
+            name_4=names[3] or "",
+            street=street,
+            postal_code=inp.postal_code or "",
+            city=inp.city or "",
+            country=inp.country or "",
             domain=company_domain(inp.website, inp.email) or "",
             register_number=inp.register_number or "",
-            record_status=("deleted in our system (an archived snapshot of its "
-                           "website may be used)" if inp.deleted else "active"),
+            record_status=(
+                "deleted in our system (an archived snapshot of its website may be used)"
+                if inp.deleted
+                else "active"
+            ),
         )
 
     async def lookup(self, inp: LookupInput) -> FoundResult:
         started = time.perf_counter()
         result = await self._lookup(inp)
         # The entity's cost lines, written to the workbook and the usage JSON.
-        result = replace(result, usage={**(result.usage or {}),
-                                        "costs": entity_costs(result.usage or {}, self.meter.table,
-                                                              self.meter.overrides)})
-        self.usage_log.append({
-            "customer": inp.customer, "name_1": inp.name_1, "city": inp.city,
-            "status": result.status, "value": result.value, "decision": result.decision,
-            "issues": list(result.all_issues), "flags": list(result.flags),
-            "seconds": round(time.perf_counter() - started, 2), **(result.usage or {}),
-        })
+        result = replace(
+            result,
+            usage={
+                **(result.usage or {}),
+                "costs": entity_costs(result.usage or {}, self.meter.table, self.meter.overrides),
+            },
+        )
+        self.usage_log.append(
+            {
+                "customer": inp.customer,
+                "name_1": inp.name_1,
+                "city": inp.city,
+                "status": result.status,
+                "value": result.value,
+                "decision": result.decision,
+                "issues": list(result.all_issues),
+                "flags": list(result.flags),
+                "seconds": round(time.perf_counter() - started, 2),
+                **(result.usage or {}),
+            }
+        )
         return result
 
     async def _lookup(self, inp: LookupInput) -> FoundResult:
@@ -568,8 +656,9 @@ class WebSearchLookup:
             return web
         return await self._with_peppol(inp, web)
 
-    async def _with_peppol(self, inp: LookupInput, web: FoundResult,
-                           started: "asyncio.Task[Any] | None" = None) -> FoundResult:
+    async def _with_peppol(
+        self, inp: LookupInput, web: FoundResult, started: "asyncio.Task[Any] | None" = None
+    ) -> FoundResult:
         """One Peppol query per entity ("model" mode: only when the web result
         is not AUTO_ACCEPT; "hybrid": always, and whether it had a hit is
         logged), combined with the web result. *started*: the hybrid query,
@@ -577,19 +666,22 @@ class WebSearchLookup:
         self._peppol_asks += 1
         usage = dict(web.usage or {}, peppol_queries=1)
         if self.query_mode == HYBRID:
-            entries = await (started if started is not None else self._peppol.search(peppol_name(inp.name_1)))
+            entries = await (
+                started if started is not None else self._peppol.search(peppol_name(inp.name_1))
+            )
             usage["peppol_entries"] = len(entries or [])
         web = replace(web, usage=usage)
         peppol = await peppol_result(
-            self._peppol, self._vies if self.vies_in_lookup else None,
-            inp, LLM_WEB)
+            self._peppol, self._vies if self.vies_in_lookup else None, inp, LLM_WEB
+        )
         usage["peppol_hit"] = peppol is not None
         if peppol is None:
             return web
         base = tuple(f for f in web.flags if f.startswith((LLM_WEB_SEARCH, SEARCH_VISITED)))
         peppol = replace(peppol, flags=(*peppol.flags, *base), usage=usage)
-        exact_web = (web.value and web.name_match == NAME_EXACT
-                     and web.source_class in TRUSTED_CLASSES)
+        exact_web = (
+            web.value and web.name_match == NAME_EXACT and web.source_class in TRUSTED_CLASSES
+        )
         if exact_web and web.value != peppol.value and peppol.name_match == NAME_EXACT:
             # Two trusted sources, two numbers for the same entity.
             ids = ",".join(sorted({web.value, peppol.value}))
@@ -608,15 +700,24 @@ class WebSearchLookup:
         if not self.name2_enabled or not name2_classifier.eligible(plan, inp.names):
             return plan
         system, user = name2_classifier.prompt(inp.names, inp.city, plan)
-        out = await self._call(name2_classifier.LABEL, system, user, self._name2_limits, usage,
-                               effort=name2_classifier.EFFORT)
+        out = await self._call(
+            name2_classifier.LABEL,
+            system,
+            user,
+            self._name2_limits,
+            usage,
+            effort=name2_classifier.EFFORT,
+        )
         verdict = None if isinstance(out, FoundResult) else name2_classifier.verdict_of(out[0])
         new = name2_classifier.apply(plan, verdict)
-        usage.update(name2_rule_class=plan.cls, name2_verdict=verdict, name2_applied=new is not plan)
+        usage.update(
+            name2_rule_class=plan.cls, name2_verdict=verdict, name2_applied=new is not plan
+        )
         return new
 
-    async def _web(self, inp: LookupInput, plan: NamePlan | None = None,
-                   usage: dict[str, Any] | None = None) -> FoundResult:
+    async def _web(
+        self, inp: LookupInput, plan: NamePlan | None = None, usage: dict[str, Any] | None = None
+    ) -> FoundResult:
         """The web-search answer, judged; with the entity's usage and the
         limit flags. A model error or malformed output is LOOKUP_INCOMPLETE,
         never retried; NOT_FOUND is final."""
@@ -652,8 +753,13 @@ class WebSearchLookup:
         usage["cost_usd"] = round(self._call_record(usage, "agent", call_usage, from_cache), 5)
 
     async def _code_fetch(
-        self, inp: LookupInput, visited: list[str], base: tuple[str, ...], usage: dict[str, Any],
-        fallback: FoundResult, exclude: tuple[str, ...] = (),
+        self,
+        inp: LookupInput,
+        visited: list[str],
+        base: tuple[str, ...],
+        usage: dict[str, Any],
+        fallback: FoundResult,
+        exclude: tuple[str, ...] = (),
     ) -> FoundResult:
         """The model gave no usable number: our code reads the entity's own
         pages from the search results itself (:func:`own_domain_pages`),
@@ -675,7 +781,9 @@ class WebSearchLookup:
             reading = deterministic_reading(text, inp.names)
             if reading is None:
                 continue
-            checked = await self._pages.judge_page(url, reading, inp, flags, max_chars=self.page_chars)
+            checked = await self._pages.judge_page(
+                url, reading, inp, flags, max_chars=self.page_chars
+            )
             if checked is None or not checked[1]:
                 continue
             result = replace(checked[0], mode=LLM_WEB, flags=(*checked[0].flags, CODE_FETCH, *base))
@@ -692,11 +800,15 @@ class WebSearchLookup:
         self._asks += 1
         try:
             answer = await self._llm.search(
-                LLM_WEB_SYSTEM_PROMPT, self.prompt(inp, self.limits.max_searches, self.limits.max_opens),
-                reasoning_effort=self.effort, limits=self.limits,
+                LLM_WEB_SYSTEM_PROMPT,
+                self.prompt(inp, self.limits.max_searches, self.limits.max_opens),
+                reasoning_effort=self.effort,
+                limits=self.limits,
             )
         except LLMUnavailableFrozen:
-            return FoundResult(LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, FROZEN_CACHE_MISS))
+            return FoundResult(
+                LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, FROZEN_CACHE_MISS)
+            )
         except MalformedOutput as e:
             self._account(usage, e.usage, False)
             return FoundResult(LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, MALFORMED_OUTPUT))
@@ -717,7 +829,12 @@ class WebSearchLookup:
         source = _clean(answer.get("source_url"))
         if not reading.vat_id:
             return await self._code_fetch(
-                inp, visited, base, usage, FoundResult(LLM_WEB, NOT_FOUND, flags=(*base, LLM_WEB_NO_ANSWER)))
+                inp,
+                visited,
+                base,
+                usage,
+                FoundResult(LLM_WEB, NOT_FOUND, flags=(*base, LLM_WEB_NO_ANSWER)),
+            )
         if not source:
             return FoundResult(LLM_WEB, NOT_FOUND, flags=(*base, ANSWER_WITHOUT_SOURCE))
         unusable = unusable_source(source, inp)
@@ -727,39 +844,64 @@ class WebSearchLookup:
         visited_ok = was_visited(source, visited)
         page_flags: set[str] = set()
         usage["fetches"] += 1  # the source page: our only fetch per entity
-        checked = await self._pages.judge_page(source, reading, inp, page_flags,
-                                               max_chars=self.page_chars)
+        checked = await self._pages.judge_page(
+            source, reading, inp, page_flags, max_chars=self.page_chars
+        )
         unavailable = tuple(sorted(page_flags))
         if checked is None:
             if not visited_ok:
-                return FoundResult(LLM_WEB, NOT_FOUND, source_url=source,
-                                   flags=(*base, SOURCE_UNREADABLE, SOURCE_NOT_VISITED, *unavailable))
+                return FoundResult(
+                    LLM_WEB,
+                    NOT_FOUND,
+                    source_url=source,
+                    flags=(*base, SOURCE_UNREADABLE, SOURCE_NOT_VISITED, *unavailable),
+                )
             fmt = assess_format(reading.vat_id, inp.country)
             own = domain_match(source, company_domain(inp.website, inp.email))
             return FoundResult(
-                LLM_WEB, FOUND_UNVERIFIED, value=fmt.normalized or reading.vat_id,
-                source_url=source, attributed_to=reading.attributed_to,
-                evidence=reading.evidence_quote, date=self._llm.last_fetched_at or today(),
-                flags=(SOURCE_UNREADABLE, *base, *unavailable), tier=TIER_REVIEW,
+                LLM_WEB,
+                FOUND_UNVERIFIED,
+                value=fmt.normalized or reading.vat_id,
+                source_url=source,
+                attributed_to=reading.attributed_to,
+                evidence=reading.evidence_quote,
+                date=self._llm.last_fetched_at or today(),
+                flags=(SOURCE_UNREADABLE, *base, *unavailable),
+                tier=TIER_REVIEW,
                 # Nothing on the page could be checked here: no name, address
                 # or score — only where the model says it read the number.
-                source_type=source_type(source, impressum=False, own_domain=own,
-                                        core=parse_name(inp.name_1, sap=True).core),
-                validation_status=NOT_CHECKED, issues=(EVIDENCE_NOT_VERIFIED,),
+                source_type=source_type(
+                    source,
+                    impressum=False,
+                    own_domain=own,
+                    core=parse_name(inp.name_1, sap=True).core,
+                ),
+                validation_status=NOT_CHECKED,
+                issues=(EVIDENCE_NOT_VERIFIED,),
             )
         judged, on_page = checked
         if not on_page:
-            dropped = FoundResult(LLM_WEB, NOT_FOUND, source_url=source,
-                                  flags=(NOT_ON_SOURCE_PAGE, judged.flags[0], *base))
+            dropped = FoundResult(
+                LLM_WEB,
+                NOT_FOUND,
+                source_url=source,
+                flags=(NOT_ON_SOURCE_PAGE, judged.flags[0], *base),
+            )
             return await self._code_fetch(inp, visited, base, usage, dropped, exclude=(source,))
         flags = judged.flags if visited_ok else (*judged.flags, SOURCE_NOT_VISITED)
         # replace(): every piece of evidence the page check recorded is kept.
-        return replace(judged, mode=LLM_WEB, flags=(*flags, *base),
-                       tier=judged.tier if visited_ok else TIER_REVIEW)
+        return replace(
+            judged,
+            mode=LLM_WEB,
+            flags=(*flags, *base),
+            tier=judged.tier if visited_ok else TIER_REVIEW,
+        )
 
     # ── "hybrid" mode ────────────────────────────────────────────────────────
 
-    def _add_call(self, usage: dict[str, Any], label: str, call: dict[str, Any], from_cache: bool) -> None:
+    def _add_call(
+        self, usage: dict[str, Any], label: str, call: dict[str, Any], from_cache: bool
+    ) -> None:
         """One API call's usage summed into the entity's, and listed per call.
         A replayed call reports what it cost when recorded, but adds nothing
         to this run's spend."""
@@ -771,26 +913,55 @@ class WebSearchLookup:
         if call.get("incomplete_reason"):
             usage["incomplete_reason"] = call["incomplete_reason"]
 
-    def _call_record(self, usage: dict[str, Any], label: str, call: dict[str, Any], from_cache: bool,
-                     **extra: Any) -> float:
+    def _call_record(
+        self,
+        usage: dict[str, Any],
+        label: str,
+        call: dict[str, Any],
+        from_cache: bool,
+        **extra: Any,
+    ) -> float:
         """The call listed on the entity with its raw counts and cost lines
         (``vat/costs.py``); its total, added to the run's spend unless it was
         replayed from the cache."""
-        counts = self.meter.counts({**call, "http_status": call.get("http_status", 200), **extra},
-                                   label=label, cache_hit=from_cache)
+        counts = self.meter.counts(
+            {**call, "http_status": call.get("http_status", 200), **extra},
+            label=label,
+            cache_hit=from_cache,
+        )
         lines = self.meter.lines(counts)
         if not from_cache:
             self.meter.spent += lines[TOTAL]
-        usage.setdefault("calls", []).append({
-            "call": label, "from_cache": from_cache, "cost_usd": round(lines[TOTAL], 5),
-            "new_spend_usd": round(lines[NEW_SPEND], 5), **counts,
-            **{k: call.get(k) for k in (*_SUM_KEYS, "queries", "api_status", "http_retries", "rate_limit_wait_s")},
-        })
+        usage.setdefault("calls", []).append(
+            {
+                "call": label,
+                "from_cache": from_cache,
+                "cost_usd": round(lines[TOTAL], 5),
+                "new_spend_usd": round(lines[NEW_SPEND], 5),
+                **counts,
+                **{
+                    k: call.get(k)
+                    for k in (
+                        *_SUM_KEYS,
+                        "queries",
+                        "api_status",
+                        "http_retries",
+                        "rate_limit_wait_s",
+                    )
+                },
+            }
+        )
         return lines[TOTAL]
 
     async def _call(
-        self, label: str, system: str, user: str, limits: SearchLimits, usage: dict[str, Any],
-        *, effort: str | None = None,
+        self,
+        label: str,
+        system: str,
+        user: str,
+        limits: SearchLimits,
+        usage: dict[str, Any],
+        *,
+        effort: str | None = None,
     ) -> tuple[dict[str, Any], list[str]] | FoundResult:
         """One model call; on failure the entity's LOOKUP_INCOMPLETE result.
         *effort*: a helper call's reasoning effort; *limits.model* its deployment."""
@@ -801,25 +972,40 @@ class WebSearchLookup:
         on = {"deployment": limits.model} if limits.model else {}
         for attempt in range(2):
             try:
-                answer = await self._llm.search(system, user, reasoning_effort=effort or self.effort, limits=limits)
+                answer = await self._llm.search(
+                    system, user, reasoning_effort=effort or self.effort, limits=limits
+                )
                 break
             except LLMUnavailableFrozen:
-                return FoundResult(LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, FROZEN_CACHE_MISS))
+                return FoundResult(
+                    LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, FROZEN_CACHE_MISS)
+                )
             except MalformedOutput as e:
                 self._add_call(usage, label, {**e.usage, **on}, False)
                 if e.usage.get("incomplete_reason") != "content_filter":
-                    return FoundResult(LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, MALFORMED_OUTPUT))
+                    return FoundResult(
+                        LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, MALFORMED_OUTPUT)
+                    )
                 if attempt:  # stopped twice: never NOT_FOUND
-                    return FoundResult(LLM_WEB, f"{LOOKUP_INCOMPLETE}:{CONTENT_FILTER}",
-                                       flags=(LLM_WEB_SEARCH, CONTENT_FILTER))
+                    return FoundResult(
+                        LLM_WEB,
+                        f"{LOOKUP_INCOMPLETE}:{CONTENT_FILTER}",
+                        flags=(LLM_WEB_SEARCH, CONTENT_FILTER),
+                    )
             except (RuntimeError, ValueError) as e:
                 _log_failed_call(label, limits.model or llm_model(), e)
-                return FoundResult(LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, LLM_UNAVAILABLE))
+                return FoundResult(
+                    LLM_WEB, LOOKUP_INCOMPLETE, flags=(LLM_WEB_SEARCH, LLM_UNAVAILABLE)
+                )
         self._add_call(usage, label, {**answer.usage, **on}, answer.from_cache)
         return answer.response, answer.visited
 
     async def _search(
-        self, n: int, system: str, user: str, usage: dict[str, Any],
+        self,
+        n: int,
+        system: str,
+        user: str,
+        usage: dict[str, Any],
     ) -> tuple[dict[str, Any], list[str]] | FoundResult:
         """Search *n*: one web search, no page opened (``max_tool_calls`` 1).
         ``"agg"``: the aggregator search, run as given like search 1."""
@@ -834,8 +1020,9 @@ class WebSearchLookup:
         usage[f"result_urls_{n}"] = list(out[1])
         return out
 
-    def _prefetch(self, picked: list[tuple[str, str]], usage: dict[str, Any],
-                  hosts: dict[str, dict[str, Any]]) -> dict[str, "asyncio.Task[Any]"]:
+    def _prefetch(
+        self, picked: list[tuple[str, str]], usage: dict[str, Any], hosts: dict[str, dict[str, Any]]
+    ) -> dict[str, "asyncio.Task[Any]"]:
         """The first page of each picked host that :meth:`_fetch_hosts` may
         fetch (within the fetch budget left, not cached, not on a refused or
         rejected host), requested at once instead of one after another. Only
@@ -850,27 +1037,51 @@ class WebSearchLookup:
             if len(tasks) >= left:
                 break
             h = hosts.get(host_of(url)) or {}
-            if h.get("rejected") or h.get("blocked") or url in tasks or self._pages.cached_page(url):
+            if (
+                h.get("rejected")
+                or h.get("blocked")
+                or url in tasks
+                or self._pages.cached_page(url)
+            ):
                 continue
             task = asyncio.create_task(self._pages.fetch_network(url))
-            task.add_done_callback(lambda t: t.cancelled() or t.exception())  # an unused one's error is dropped
+            task.add_done_callback(
+                lambda t: t.cancelled() or t.exception()
+            )  # an unused one's error is dropped
             tasks[url] = task
         return tasks
 
     async def _get(
-        self, url: str, n: int | str, via: str, kind: str, inp: LookupInput, usage: dict[str, Any],
-        pages: dict[str, dict[str, Any]], prefetch: dict[str, "asyncio.Task[Any]"] | None = None,
+        self,
+        url: str,
+        n: int | str,
+        via: str,
+        kind: str,
+        inp: LookupInput,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        prefetch: dict[str, "asyncio.Task[Any]"] | None = None,
     ) -> dict[str, Any] | None:
         """One page: fetched (``vat_pages``), its full text, its sections, the
         VAT-ID-shaped strings on the whole page and a no-VAT statement.
         *pages* records every attempt with how it was reached; *prefetch*
         may hold its download, already requested (:meth:`_prefetch`)."""
         flags: set[str] = set()
-        page = await self._pages._fetch(url, flags, prefetched=prefetch.pop(url, None) if prefetch else None)
-        info: dict[str, Any] = {"url": url, "round": n, "via": via, "kind": kind, "pdf": is_pdf_url(url)}
+        page = await self._pages._fetch(
+            url, flags, prefetched=prefetch.pop(url, None) if prefetch else None
+        )
+        info: dict[str, Any] = {
+            "url": url,
+            "round": n,
+            "via": via,
+            "kind": kind,
+            "pdf": is_pdf_url(url),
+        }
         pages[url] = info
         if page is None or not (page.ok and page.content):
-            info["status"] = (page.status if page is not None else None) or ",".join(sorted(flags)) or "ERROR"
+            info["status"] = (
+                (page.status if page is not None else None) or ",".join(sorted(flags)) or "ERROR"
+            )
             code = _blocked_code(page, flags)
             if code is None or is_pdf_url(url):
                 return None
@@ -889,21 +1100,39 @@ class WebSearchLookup:
         text = _readable_text(page.content)
         sections = page_sections(text, window=self.section_window, limit=self.sections_chars)
         hits = vat_candidates(text)
-        info.update(status=page.status, chars=len(text), sections_chars=len(sections), hits=hits,
-                    hits_in_sections=[h for h in hits if id_on_page(h, sections)],
-                    no_vat=no_vat_statement(text), defunct=defunct_statement(text, inp.names))
+        info.update(
+            status=page.status,
+            chars=len(text),
+            sections_chars=len(sections),
+            hits=hits,
+            hits_in_sections=[h for h in hits if id_on_page(h, sections)],
+            no_vat=no_vat_statement(text),
+            defunct=defunct_statement(text, inp.names),
+        )
         # A short page that still states a number or an address is a small
         # site, not one rendered by script.
-        if len(text) < NEEDS_JS_CHARS and not info["pdf"] and kind != VERIFY and not hits \
-                and not has_address(text):
+        if (
+            len(text) < NEEDS_JS_CHARS
+            and not info["pdf"]
+            and kind != VERIFY
+            and not hits
+            and not has_address(text)
+        ):
             info["needs_js"] = True
             usage["needs_js"] = (usage.get("needs_js") or 0) + 1
         return {**info, "text": text, "sections": sections, "links": list(page.content.links or [])}
 
     async def _fetch_hosts(
-        self, n: int, picked: list[tuple[str, str]], inp: LookupInput, usage: dict[str, Any],
-        pages: dict[str, dict[str, Any]], hosts: dict[str, dict[str, Any]], result_urls: list[str],
-        alt_names: tuple[str, ...] = (), plan: NamePlan | None = None,
+        self,
+        n: int,
+        picked: list[tuple[str, str]],
+        inp: LookupInput,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
+        result_urls: list[str],
+        alt_names: tuple[str, ...] = (),
+        plan: NamePlan | None = None,
     ) -> list[dict[str, Any]]:
         """One page per picked host, within VAT_WEB_MAX_FETCHES (Step AF).
 
@@ -933,20 +1162,45 @@ class WebSearchLookup:
         read: list[dict[str, Any]] = []
         prefetch = self._prefetch(picked, usage, hosts)
         try:
-            await self._fetch_picked(n, picked, inp, usage, pages, hosts, result_urls, alt_names, plan,
-                                     university, read, prefetch)
+            await self._fetch_picked(
+                n,
+                picked,
+                inp,
+                usage,
+                pages,
+                hosts,
+                result_urls,
+                alt_names,
+                plan,
+                university,
+                read,
+                prefetch,
+            )
         finally:
             for task in prefetch.values():
                 task.cancel()
-        if self.operator_follow and read and not usage.get("operator_follows") \
-                and not any(p["hits"] for p in read):
+        if (
+            self.operator_follow
+            and read
+            and not usage.get("operator_follows")
+            and not any(p["hits"] for p in read)
+        ):
             await self._operator(n, read, inp, usage, pages, hosts)
         return read
 
     async def _fetch_picked(
-        self, n: int | str, picked: list[tuple[str, str]], inp: LookupInput, usage: dict[str, Any],
-        pages: dict[str, dict[str, Any]], hosts: dict[str, dict[str, Any]], result_urls: list[str],
-        alt_names: tuple[str, ...], plan: NamePlan, university: bool, read: list[dict[str, Any]],
+        self,
+        n: int | str,
+        picked: list[tuple[str, str]],
+        inp: LookupInput,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
+        result_urls: list[str],
+        alt_names: tuple[str, ...],
+        plan: NamePlan,
+        university: bool,
+        read: list[dict[str, Any]],
         prefetch: dict[str, "asyncio.Task[Any]"],
     ) -> None:
         """:meth:`_fetch_hosts`' loop over the picked hosts; the pages kept
@@ -959,8 +1213,9 @@ class WebSearchLookup:
                 usage.setdefault("not_fetched", []).append({"url": url, "why": "fetch limit"})
                 continue
             usage["fetches"] += 1
-            entry = hosts.setdefault(host, {"kind": kind, "round": n, "fetched": [], "rejected": None,
-                                            "answered": False})
+            entry = hosts.setdefault(
+                host, {"kind": kind, "round": n, "fetched": [], "rejected": None, "answered": False}
+            )
             entry["fetched"].append(url)
             fetched_keys = {page_key(url)}
             queue: list[str] = []
@@ -974,11 +1229,16 @@ class WebSearchLookup:
                 if got is not None:
                     status = got.get("status") if isinstance(got.get("status"), int) else None
                     host_answered = host_answered or status == 200
-                    empty = is_empty_legal_page(got["url"], got["text"]) or bool(got.get("needs_js"))
+                    empty = is_empty_legal_page(got["url"], got["text"]) or bool(
+                        got.get("needs_js")
+                    )
                     # A page that came back empty (rendered by script) says
                     # nothing about whose host it is: never rejects.
-                    reason, named = (None, "NOT_CHECKED") if empty else host_check(
-                        got["text"], got["url"], inp, kind, alt_names, plan=plan)
+                    reason, named = (
+                        (None, "NOT_CHECKED")
+                        if empty
+                        else host_check(got["text"], got["url"], inp, kind, alt_names, plan=plan)
+                    )
                     pages[got["url"]]["name_on_page"] = got["name_on_page"] = named
                     differs = None if empty else form_difference(got["text"], plan)
                     if differs:
@@ -987,10 +1247,22 @@ class WebSearchLookup:
                         entry["rejected"] = reason
                         pages[got["url"]]["rejected"] = reason
                         break
-                    gate = is_gate_page(got["url"]) and not empty and status is not None and 200 <= status < 300
-                    if kind in UNVERIFIED and gate and named not in ("ABSENT", "NOT_CHECKED", PARENT_CANDIDATE) \
-                            and (kind != CANDIDATE or not plan.generic
-                                 or name_on_page(got["text"], plan.acceptable, strict=True)):
+                    gate = (
+                        is_gate_page(got["url"])
+                        and not empty
+                        and status is not None
+                        and 200 <= status < 300
+                    )
+                    if (
+                        kind in UNVERIFIED
+                        and gate
+                        and named not in ("ABSENT", "NOT_CHECKED", PARENT_CANDIDATE)
+                        and (
+                            kind != CANDIDATE
+                            or not plan.generic
+                            or name_on_page(got["text"], plan.acceptable, strict=True)
+                        )
+                    ):
                         entry["kind"] = kind = OWN  # its Impressum names the entity
                         pages[got["url"]]["kind"] = got["kind"] = OWN
                     if named == "ABBREVIATED":
@@ -1002,18 +1274,26 @@ class WebSearchLookup:
                     if got["hits"]:
                         break
                     if kind != VERIFY and usage["follows"] < self.max_follows:
-                        targets = follow_targets(got["url"], got["links"],
-                                                 [u for u in result_urls if host_of(u) == host], fetched_keys,
-                                                 university=university)
+                        targets = follow_targets(
+                            got["url"],
+                            got["links"],
+                            [u for u in result_urls if host_of(u) == host],
+                            fetched_keys,
+                            university=university,
+                        )
                         queue = [t for t in targets if page_key(t) not in fetched_keys]
                 if kind == VERIFY:
                     break
                 nxt, via = None, None
                 if queue and usage["follows"] < self.max_follows:
                     nxt, via = queue.pop(0), "follow"
-                elif kind == OWN and (host_answered or _answered(pages, entry)) and not impressum_read \
-                        and not usage.get("probes") \
-                        and usage["fetches"] < self._fetch_cap(usage):
+                elif (
+                    kind == OWN
+                    and (host_answered or _answered(pages, entry))
+                    and not impressum_read
+                    and not usage.get("probes")
+                    and usage["fetches"] < self._fetch_cap(usage)
+                ):
                     # An own host that answered but showed no Impressum (TIB:
                     # script-rendered): <host>/impressum, else /imprint; one fetch.
                     probes = impressum_probes(url, fetched_keys)
@@ -1056,8 +1336,13 @@ class WebSearchLookup:
                 read.extend(mine)
 
     async def _operator(
-        self, n: int | str, read: list[dict[str, Any]], inp: LookupInput, usage: dict[str, Any],
-        pages: dict[str, dict[str, Any]], hosts: dict[str, dict[str, Any]],
+        self,
+        n: int | str,
+        read: list[dict[str, Any]],
+        inp: LookupInput,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
     ) -> None:
         """Step AH rule 2: an own legal page with no number names another
         organisation as its operator, Träger or parent (ENI-G: "a Joint
@@ -1078,18 +1363,28 @@ class WebSearchLookup:
             name, url = op
             host = host_of(url)
             old = hosts.get(host)
-            if old is not None and (old.get("blocked") or old.get("rejected") not in (
-                    None, "NOT_VERIFIED", "NAME_NOT_ON_PAGE")):
+            if old is not None and (
+                old.get("blocked")
+                or old.get("rejected") not in (None, "NOT_VERIFIED", "NAME_NOT_ON_PAGE")
+            ):
                 continue
             usage["fetches"] += 1
             usage["operator_follows"] = 1
             usage["operator"] = {"name": name, "url": url, "from": p["url"]}
-            entry = hosts[host] = {**(old or {}), "kind": PARENT, "round": n,
-                                   "fetched": [*(old or {}).get("fetched", []), url], "rejected": None,
-                                   "answered": False, "operator": name}
+            entry = hosts[host] = {
+                **(old or {}),
+                "kind": PARENT,
+                "round": n,
+                "fetched": [*(old or {}).get("fetched", []), url],
+                "rejected": None,
+                "answered": False,
+                "operator": name,
+            }
             got = await self._get(url, n, "operator", PARENT, inp, usage, pages)
             if got is None:
-                entry["blocked"] = (pages.get(url) or {}).get("blocked") or (pages.get(url) or {}).get("status")
+                entry["blocked"] = (pages.get(url) or {}).get("blocked") or (
+                    pages.get(url) or {}
+                ).get("status")
                 return
             if not operator_host_matches(url, name, got["text"]):
                 entry["rejected"] = pages[url]["rejected"] = "OPERATOR_NOT_ON_PAGE"
@@ -1101,8 +1396,13 @@ class WebSearchLookup:
             return
 
     async def _read(
-        self, n: int | str, read: list[dict[str, Any]], inp: LookupInput, usage: dict[str, Any],
-        base: tuple[str, ...], plan: NamePlan | None = None,
+        self,
+        n: int | str,
+        read: list[dict[str, Any]],
+        inp: LookupInput,
+        usage: dict[str, Any],
+        base: tuple[str, ...],
+        plan: NamePlan | None = None,
     ) -> FoundResult | None:
         """The reader on one round's pages; the number it names, judged on
         the page it was read from. None when it names none (or one that is
@@ -1114,11 +1414,13 @@ class WebSearchLookup:
             f"Page {i}: {p['url']}\n"
             f"VAT-ID-shaped strings on the whole page: {', '.join(p['hits']) or 'none'}\n"
             f"Extracts:\n---\n{p['sections']}\n---"
-            for i, p in enumerate(worth, 1))
+            for i, p in enumerate(worth, 1)
+        )
         plan = plan or prepare(inp.names)
         alt = tuple(x for x in (usage.get("name_used"),) if x)
         user = LLM_WEB_READ_USER_PROMPT_TEMPLATE.format(
-            name=" / ".join(plan.acceptable), pages=listing)
+            name=" / ".join(plan.acceptable), pages=listing
+        )
         out = await self._call(f"read_{n}", LLM_WEB_READ_SYSTEM_PROMPT, user, self._reader, usage)
         if isinstance(out, FoundResult):
             return out
@@ -1126,19 +1428,27 @@ class WebSearchLookup:
         answer = out[0]
         statement = _clean(answer.get("no_vat_statement"))
         for p in worth:  # the page's own words, else the reader's verbatim copy
-            quote = p["no_vat"] or (statement if statement and _ws(statement) in _ws(p["text"]) else None)
+            quote = p["no_vat"] or (
+                statement if statement and _ws(statement) in _ws(p["text"]) else None
+            )
             # Only the entity speaking for itself: its own site, or a page
             # that names it with its legal form. A tax adviser's article on
             # Kleinunternehmer says nothing about this entity.
             own = not is_third_party_host(p["url"]) and (
-                p["url"] in own_domain_pages([p["url"]], inp) or entity_name_on_page(p["text"], inp.names))
+                p["url"] in own_domain_pages([p["url"]], inp)
+                or entity_name_on_page(p["text"], inp.names)
+            )
             if quote and own and not usage.get("no_vat"):
                 usage["no_vat"] = {"url": p["url"], "quote": quote}
         vat_id = _clean(answer.get("vat_id"))
         ambiguous: tuple[str, ...] = ()
         extracted = False
-        named_pages = [p for p in worth if p.get("name_on_page") in ("EXACT", "ABBREVIATED", "NAME_USED")
-                       or p.get("via") == "operator"]
+        named_pages = [
+            p
+            for p in worth
+            if p.get("name_on_page") in ("EXACT", "ABBREVIATED", "NAME_USED")
+            or p.get("via") == "operator"
+        ]
         if not vat_id:
             # The reader named none. Rule 12: a page that names the entity
             # and states exactly one number → that number
@@ -1147,14 +1457,24 @@ class WebSearchLookup:
             for p in named_pages:
                 passing, every = block_numbers(p["text"], plan.acceptable, alt)
                 if len(every) == 1:
-                    answer = dict(answer, vat_id=every[0], source_url=p["url"], evidence_quote=None,
-                                  attributed_to=number_holder(p["text"], every[0], plan.acceptable))
+                    answer = dict(
+                        answer,
+                        vat_id=every[0],
+                        source_url=p["url"],
+                        evidence_quote=None,
+                        attributed_to=number_holder(p["text"], every[0], plan.acceptable),
+                    )
                     vat_id, extracted = every[0], True
                     break
                 if len(every) >= 2:
                     pick = passing[0] if len(passing) == 1 else every[0]
-                    answer = dict(answer, vat_id=pick, source_url=p["url"], evidence_quote=None,
-                                  attributed_to=number_holder(p["text"], pick, plan.acceptable))
+                    answer = dict(
+                        answer,
+                        vat_id=pick,
+                        source_url=p["url"],
+                        evidence_quote=None,
+                        attributed_to=number_holder(p["text"], pick, plan.acceptable),
+                    )
                     vat_id, ambiguous = pick, tuple(sorted(every))
                     break
         if not vat_id:
@@ -1175,22 +1495,31 @@ class WebSearchLookup:
         # A group page (chain, holding, industrial park): the number in the
         # block that names the entity, never just the first one.
         passing, every = block_numbers(page["text"], plan.acceptable, alt)
-        if page.get("via") == "operator" and len(every) == 1:  # the operator's own notice: its number
+        if (
+            page.get("via") == "operator" and len(every) == 1
+        ):  # the operator's own notice: its number
             passing = every
         block_flag = None
         if len(every) >= 2 and not ambiguous:
             norm = assess_format(vat_id, "DE").normalized or vat_id
             if len(passing) == 1 and passing[0] != norm:
-                answer = dict(answer, vat_id=passing[0], evidence_quote=None,
-                              attributed_to=number_holder(page["text"], passing[0], plan.acceptable))
+                answer = dict(
+                    answer,
+                    vat_id=passing[0],
+                    evidence_quote=None,
+                    attributed_to=number_holder(page["text"], passing[0], plan.acceptable),
+                )
                 vat_id, block_flag = passing[0], BLOCK_SELECTED
             elif not passing or len(passing) > 1:
                 ambiguous = tuple(sorted(passing or every))
         if page.get("via") != "wayback" and unusable_source(page["url"], inp):
-            usage.setdefault("dropped", []).append({"vat_id": vat_id, "why": unusable_source(page["url"], inp)})
+            usage.setdefault("dropped", []).append(
+                {"vat_id": vat_id, "why": unusable_source(page["url"], inp)}
+            )
             return None
         reading = Reading(
-            vat_id=vat_id, attributed_to=_clean(answer.get("attributed_to")),
+            vat_id=vat_id,
+            attributed_to=_clean(answer.get("attributed_to")),
             evidence_quote=_clean(answer.get("evidence_quote")),
             other_vat_ids=tuple(answer.get("other_vat_ids_on_page") or ()),
             published_address=_clean(answer.get("published_address")),
@@ -1202,9 +1531,13 @@ class WebSearchLookup:
             return None
         judged = self._reconcile_name(checked[0], plan, page)
         from vat.entity_match import (
-            EXTRACTED_BY_PATTERN, LEGAL_FORM_DIFFERS, OTHER_VAT_IDS_ON_PAGE as _OTHERS, PARENT_ENTITY,
+            EXTRACTED_BY_PATTERN,
+            LEGAL_FORM_DIFFERS,
+            OTHER_VAT_IDS_ON_PAGE as _OTHERS,
+            PARENT_ENTITY,
             PARENT_ENTITY_CANDIDATE as _PARENT_CAND,
         )
+
         extra_issues: list[str] = []
         if extracted:
             if any(i.startswith(_OTHERS) for i in judged.issues):
@@ -1218,12 +1551,15 @@ class WebSearchLookup:
             extra_issues.append(_PARENT_CAND)
         # Both sides state a legal form and they differ: a candidate, never
         # dropped by the name reconcile.
-        if page.get("form_differs") and not any(i.startswith(LEGAL_FORM_DIFFERS) for i in judged.issues):
+        if page.get("form_differs") and not any(
+            i.startswith(LEGAL_FORM_DIFFERS) for i in judged.issues
+        ):
             extra_issues.append(f"{LEGAL_FORM_DIFFERS}:{page['form_differs']}")
         if extra_issues:
             judged = replace(judged, issues=tuple(dict.fromkeys([*judged.issues, *extra_issues])))
         if page.get("via") == "wayback" or n == "archive":
             from vat.entity_match import archive_snapshot_date
+
             judged = replace(judged, date=archive_snapshot_date(page["url"]) or judged.date)
         extra = [f"{FOUND_BY_SEARCH}:{n}", f"{ENGINE}:{LLM_WEB}"]
         if block_flag:
@@ -1236,9 +1572,14 @@ class WebSearchLookup:
             # A person picks: every number on the page, each with its company.
             extra.append(f"{AMBIGUOUS_SAME_NAME}:{','.join(ambiguous)}")
             extra.append(AMBIGUOUS_ON_PAGE)
-        usage.update(found_by=n, source_page=page["url"], pdf_used=page["pdf"],
-                     found_via=page.get("via"), found_kind=page.get("kind"),
-                     evidence_snippet=number_snippet(page["text"], judged.value or vat_id))
+        usage.update(
+            found_by=n,
+            source_page=page["url"],
+            pdf_used=page["pdf"],
+            found_via=page.get("via"),
+            found_kind=page.get("kind"),
+            evidence_snippet=number_snippet(page["text"], judged.value or vat_id),
+        )
         return replace(judged, mode=LLM_WEB, flags=(*judged.flags, *extra, *base))
 
     @staticmethod
@@ -1246,20 +1587,35 @@ class WebSearchLookup:
         """The plan's issues (SUB_ENTITY, DEPARTMENT, BRANCH) on a found
         number, GENERIC_NAME as a flag (it needs the address EXACT for AUTO),
         and the plan in the usage log."""
-        usage = dict(result.usage or {}, name_class=plan.cls, entity=plan.entity,
-                     search_name=plan.search_name, acceptable_names=list(plan.acceptable),
-                     plan_issues=list(plan.issues), generic=plan.generic, public=plan.public,
-                     contact=list(plan.contact), name_context=list(plan.context), plan_form=plan.form)
+        usage = dict(
+            result.usage or {},
+            name_class=plan.cls,
+            entity=plan.entity,
+            search_name=plan.search_name,
+            acceptable_names=list(plan.acceptable),
+            plan_issues=list(plan.issues),
+            generic=plan.generic,
+            public=plan.public,
+            contact=list(plan.contact),
+            name_context=list(plan.context),
+            plan_form=plan.form,
+        )
         if not result.value:
             return replace(result, usage=usage)
         issues = [i for i in plan.issues if i != GENERIC_NAME]
         flags = list(result.flags)
         if plan.generic and GENERIC_NAME not in flags:
             flags.append(GENERIC_NAME)
-        return replace(result, issues=tuple(dict.fromkeys([*result.issues, *issues])), flags=tuple(flags),
-                       usage=usage)
+        return replace(
+            result,
+            issues=tuple(dict.fromkeys([*result.issues, *issues])),
+            flags=tuple(flags),
+            usage=usage,
+        )
 
-    def _reconcile_name(self, result: FoundResult, plan: NamePlan, page: dict[str, Any]) -> FoundResult:
+    def _reconcile_name(
+        self, result: FoundResult, plan: NamePlan, page: dict[str, Any]
+    ) -> FoundResult:
         """The matcher judged the page's name against the entity name alone.
         Another acceptable name (a CONTINUATION's Name 1), the entity's
         initials (BMW for Bayerische Motoren Werke: NAME_ABBREVIATED), or an
@@ -1267,8 +1623,16 @@ class WebSearchLookup:
         names the entity but gives another organisation's number is
         PARENT_ENTITY_CANDIDATE (review)."""
         from vat.entity_match import (
-            ISSUE_NAME_PARTIAL, LEGAL_FORM_DIFFERS, LEGAL_FORM_MISSING_IN_SAP, NAME_CONTAINED, NAME_MISMATCH as _MISMATCH,
-            PARENT_ENTITY, PARENT_ENTITY_CANDIDATE, leading_acronym, name_match, parse_name as _pn,
+            ISSUE_NAME_PARTIAL,
+            LEGAL_FORM_DIFFERS,
+            LEGAL_FORM_MISSING_IN_SAP,
+            NAME_CONTAINED,
+            NAME_MISMATCH as _MISMATCH,
+            PARENT_ENTITY,
+            PARENT_ENTITY_CANDIDATE,
+            leading_acronym,
+            name_match,
+            parse_name as _pn,
         )
 
         if result.name_match == NAME_EXACT or not result.attributed_to:
@@ -1277,29 +1641,53 @@ class WebSearchLookup:
         keep = tuple(i for i in result.issues if not i.startswith(drop))
         umbrella = umbrella_of(result.attributed_to, plan)
         if umbrella:
-            return replace(result, name_match=NAME_EXACT,
-                           issues=tuple(dict.fromkeys([*keep, PARENT_ENTITY])))
+            return replace(
+                result, name_match=NAME_EXACT, issues=tuple(dict.fromkeys([*keep, PARENT_ENTITY]))
+            )
         for name in plan.acceptable[1:]:
             verdict = name_match(result.attributed_to, (name, None, None, None))
             if verdict.match == NAME_EXACT:
-                return replace(result, name_match=NAME_EXACT,
-                               issues=tuple(dict.fromkeys([*keep, *verdict.issues])))
+                return replace(
+                    result,
+                    name_match=NAME_EXACT,
+                    issues=tuple(dict.fromkeys([*keep, *verdict.issues])),
+                )
         # Name 1 is only the acronym of Name 1–4 ("ZOEK gGmbH" + "Zentrum für
         # Organische Elektronik" + "Köln"), and the page names them in full.
         names = [n for n in plan.names if n]
-        if len(names) > 1 and len(_pn(names[0], sap=True).core) == 1 \
-                and leading_acronym(_pn(" ".join(names), sap=True).core):
+        if (
+            len(names) > 1
+            and len(_pn(names[0], sap=True).core) == 1
+            and leading_acronym(_pn(" ".join(names), sap=True).core)
+        ):
             verdict = name_match(result.attributed_to, tuple(names))
             if verdict.match == NAME_EXACT:
-                return replace(result, name_match=NAME_EXACT,
-                               issues=tuple(dict.fromkeys([*keep, *verdict.issues])))
+                return replace(
+                    result,
+                    name_match=NAME_EXACT,
+                    issues=tuple(dict.fromkeys([*keep, *verdict.issues])),
+                )
         for name in plan.acceptable:
             if initials_match(_pn(result.attributed_to).core, _pn(name, sap=True).core):
-                extra = [LEGAL_FORM_MISSING_IN_SAP] if not plan.form and _pn(result.attributed_to).form else []
-                return replace(result, name_match=NAME_EXACT, issues=tuple(dict.fromkeys([*keep, *extra])),
-                               flags=(*result.flags, NAME_ABBREVIATED))
-        if result.name_match == _MISMATCH and page.get("name_on_page") in ("EXACT", "ABBREVIATED", "NAME_USED"):
-            return replace(result, issues=tuple(dict.fromkeys([*result.issues, PARENT_ENTITY_CANDIDATE])))
+                extra = (
+                    [LEGAL_FORM_MISSING_IN_SAP]
+                    if not plan.form and _pn(result.attributed_to).form
+                    else []
+                )
+                return replace(
+                    result,
+                    name_match=NAME_EXACT,
+                    issues=tuple(dict.fromkeys([*keep, *extra])),
+                    flags=(*result.flags, NAME_ABBREVIATED),
+                )
+        if result.name_match == _MISMATCH and page.get("name_on_page") in (
+            "EXACT",
+            "ABBREVIATED",
+            "NAME_USED",
+        ):
+            return replace(
+                result, issues=tuple(dict.fromkeys([*result.issues, PARENT_ENTITY_CANDIDATE]))
+            )
         return result
 
     @staticmethod
@@ -1310,15 +1698,27 @@ class WebSearchLookup:
         against the others. ``(answer for it, every number)`` or None."""
         from vat.entity_match import NAME_PARTIAL, name_match
 
-        cands = [c for c in answer.get("candidates") or [] if _clean(c.get("vat_id"))
-                 and any(id_on_page(c["vat_id"], p["text"]) for p in worth)]
+        cands = [
+            c
+            for c in answer.get("candidates") or []
+            if _clean(c.get("vat_id")) and any(id_on_page(c["vat_id"], p["text"]) for p in worth)
+        ]
         if not cands:
             return None
         rank = {NAME_EXACT: 0, NAME_PARTIAL: 1}
-        best = min(cands, key=lambda c: rank.get(name_match(c.get("attributed_to"), inp.names).match, 2))
-        ids = tuple(sorted({assess_format(c["vat_id"], "DE").normalized or c["vat_id"] for c in cands}))
-        chosen = dict(answer, vat_id=best["vat_id"], source_url=best.get("source_url"),
-                      attributed_to=best.get("attributed_to"), evidence_quote=None)
+        best = min(
+            cands, key=lambda c: rank.get(name_match(c.get("attributed_to"), inp.names).match, 2)
+        )
+        ids = tuple(
+            sorted({assess_format(c["vat_id"], "DE").normalized or c["vat_id"] for c in cands})
+        )
+        chosen = dict(
+            answer,
+            vat_id=best["vat_id"],
+            source_url=best.get("source_url"),
+            attributed_to=best.get("attributed_to"),
+            evidence_quote=None,
+        )
         return chosen, ids if len(ids) > 1 else ()
 
     @staticmethod
@@ -1335,10 +1735,16 @@ class WebSearchLookup:
         rank = lambda r: (r.decision != AUTO_ACCEPT, r.name_match == NAME_MISMATCH)  # noqa: E731
         return b if rank(b) < rank(a) else a
 
-    def _results_listing(self, results: list[dict[str, Any]], skipped: list[tuple[str, str]]) -> str:
+    def _results_listing(
+        self, results: list[dict[str, Any]], skipped: list[tuple[str, str]]
+    ) -> str:
         why = dict(skipped)
-        lines = [f"- {r['url']}" + (f" ({r['title']})" if r.get("title") else "")
-                 + (f" [{why[r['url']]}]" if r["url"] in why else "") for r in results[:12]]
+        lines = [
+            f"- {r['url']}"
+            + (f" ({r['title']})" if r.get("title") else "")
+            + (f" [{why[r['url']]}]" if r["url"] in why else "")
+            for r in results[:12]
+        ]
         return "\n".join(lines) or "- (no results)"
 
     @staticmethod
@@ -1346,13 +1752,22 @@ class WebSearchLookup:
         """The API's result URLs, in order, with the title and directory
         website link the model transcribed; results only the model listed
         come after (marked)."""
-        listed = {_url_key(r.get("url") or ""): r for r in answer.get("results") or [] if r.get("url")}
+        listed = {
+            _url_key(r.get("url") or ""): r for r in answer.get("results") or [] if r.get("url")
+        }
         out = []
         for url in visited:
             r = listed.pop(_url_key(url), {})
             out.append({"url": url, "title": r.get("title"), "website": r.get("website")})
-        out += [{"url": r["url"], "title": r.get("title"), "website": r.get("website"), "model_only": True}
-                for r in listed.values()]
+        out += [
+            {
+                "url": r["url"],
+                "title": r.get("title"),
+                "website": r.get("website"),
+                "model_only": True,
+            }
+            for r in listed.values()
+        ]
         return out
 
     async def _hybrid(self, inp: LookupInput, usage: dict[str, Any], plan: NamePlan) -> FoundResult:
@@ -1363,14 +1778,23 @@ class WebSearchLookup:
         VAT_WEB_MAX_FETCHES fetches and VAT_WEB_MAX_FOLLOWS link follows."""
         names = list(plan.names) + [None] * (4 - len(plan.names))
         q1 = query_for(plan, inp.city)
-        usage.update(query_1=q1, name_2_appended=plan.cls == "CONTINUATION", searches=0, readers=0, follows=0,
-                     pdf_fetches=0, archive_fetches=0, reasoning_effort=self.effort)
+        usage.update(
+            query_1=q1,
+            name_2_appended=plan.cls == "CONTINUATION",
+            searches=0,
+            readers=0,
+            follows=0,
+            pdf_fetches=0,
+            archive_fetches=0,
+            reasoning_effort=self.effort,
+        )
         pages: dict[str, dict[str, Any]] = {}
         hosts: dict[str, dict[str, Any]] = {}
         usage["pages"], usage["hosts"] = pages, hosts
 
-        out = await self._search(1, LLM_WEB_RUN_SYSTEM_PROMPT,
-                                 LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q1), usage)
+        out = await self._search(
+            1, LLM_WEB_RUN_SYSTEM_PROMPT, LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q1), usage
+        )
         if isinstance(out, FoundResult):
             return out
         results_1 = self._results(out[1], out[0])
@@ -1380,18 +1804,24 @@ class WebSearchLookup:
         picked, skipped = select_pages(results_1, inp, plan=plan)
         # Step AF-2: three or more own hosts in the results → 6 fetches, not 4.
         usage["own_hosts_1"] = len({host_of(u) for u, kind in picked if kind == OWN})
-        usage["max_fetches"] = (self.max_fetches_many_hosts if usage["own_hosts_1"] >= self.many_own_hosts
-                                else self.max_fetches)
+        usage["max_fetches"] = (
+            self.max_fetches_many_hosts
+            if usage["own_hosts_1"] >= self.many_own_hosts
+            else self.max_fetches
+        )
         picked = await self._rank(1, results_1, picked, inp, plan, usage)
         usage["picked_1"], usage["skipped_1"] = picked, skipped
-        read = await self._fetch_hosts(1, picked, inp, usage, pages, hosts, [r["url"] for r in results_1],
-                                       plan=plan)
+        read = await self._fetch_hosts(
+            1, picked, inp, usage, pages, hosts, [r["url"] for r in results_1], plan=plan
+        )
         best = await self._read(1, read, inp, usage, base, plan)
         if isinstance(best, FoundResult) and best.status == LOOKUP_INCOMPLETE:
             return best
 
-        own_found = any(h["rejected"] is None and any(pages.get(u, {}).get("chars") for u in h["fetched"])
-                        for h in hosts.values())
+        own_found = any(
+            h["rejected"] is None and any(pages.get(u, {}).get("chars") for u in h["fetched"])
+            for h in hosts.values()
+        )
         usage["own_host_found_1"] = own_found
         # Search 2 only when no own host ANSWERED: an Impressum-type page read
         # with HTTP 200, not rejected, not empty. A blocked, unreachable,
@@ -1400,66 +1830,121 @@ class WebSearchLookup:
         usage["own_host_seen_1"] = any(kind in (OWN, POINTER, PARENT) for _, kind in picked)
         usage["own_host_answered_1"] = answered_1
         n_results = len(results_1)
-        site_host = self._site_host(hosts, pages) if (
-            self.site_search and not self._usable(best) and answered_1 and self.limits.max_searches > 1) else None
+        site_host = (
+            self._site_host(hosts, pages)
+            if (
+                self.site_search
+                and not self._usable(best)
+                and answered_1
+                and self.limits.max_searches > 1
+            )
+            else None
+        )
         if site_host:
             second = await self._site_search(site_host, inp, usage, pages, hosts, base, plan)
             if isinstance(second, FoundResult) and second.status.startswith(LOOKUP_INCOMPLETE):
-                return replace(best, flags=(*best.flags, *second.flags)) if best and best.value else second
+                return (
+                    replace(best, flags=(*best.flags, *second.flags))
+                    if best and best.value
+                    else second
+                )
             best = self._better(best, second)
         exact = None
-        if self.exact_name_search and not site_host and self.limits.max_searches > 1 \
-                and not (best and best.value and best.address_match in ACCEPTED_ADDRESS):
+        if (
+            self.exact_name_search
+            and not site_host
+            and self.limits.max_searches > 1
+            and not (best and best.value and best.address_match in ACCEPTED_ADDRESS)
+        ):
             exact = exact_name_query(plan)
         if exact:
             # Step AL (VAT_EXACT_NAME_SEARCH): no candidate in SAP's town after
             # search 1: the exact legal name, no town, as search 2.
             second = await self._named_search("exact", exact, inp, usage, pages, hosts, base, plan)
             if isinstance(second, FoundResult) and second.status.startswith(LOOKUP_INCOMPLETE):
-                return replace(best, flags=(*best.flags, *second.flags)) if best and best.value else second
+                return (
+                    replace(best, flags=(*best.flags, *second.flags))
+                    if best and best.value
+                    else second
+                )
             best = self._better(best, second)
         elif not self._usable(best) and not answered_1 and self.limits.max_searches > 1:
             user = LLM_WEB_SECOND_USER_PROMPT_TEMPLATE.format(
-                query_1=q1, results_1=self._results_listing(results_1, skipped),
+                query_1=q1,
+                results_1=self._results_listing(results_1, skipped),
                 zero_results_rule=LLM_WEB_ZERO_RESULTS_RULE if not results_1 else "",
-                name_1=plan.entity, name_2=names[1] or "", name_3=names[2] or "",
-                name_4=names[3] or "", city=inp.city or "",
-                domain=company_domain(inp.website, inp.email) or "")
+                name_1=plan.entity,
+                name_2=names[1] or "",
+                name_3=names[2] or "",
+                name_4=names[3] or "",
+                city=inp.city or "",
+                domain=company_domain(inp.website, inp.email) or "",
+            )
             out = await self._search(2, LLM_WEB_SECOND_SYSTEM_PROMPT, user, usage)
             if isinstance(out, FoundResult):
-                return replace(best, flags=(*best.flags, *out.flags)) if best and best.value else out
+                return (
+                    replace(best, flags=(*best.flags, *out.flags)) if best and best.value else out
+                )
             answer = out[0]
-            usage.update(query_2=_clean(answer.get("query")), name_used=_clean(answer.get("name_used")),
-                         why_this_query=_clean(answer.get("why_this_query")))
+            usage.update(
+                query_2=_clean(answer.get("query")),
+                name_used=_clean(answer.get("name_used")),
+                why_this_query=_clean(answer.get("why_this_query")),
+            )
             results_2 = self._results(out[1], answer)
             n_results += len(results_2)
             base = (LLM_WEB_SEARCH, f"{SEARCH_VISITED}:{n_results}", *base[2:])
             picked, skipped = select_pages(results_2, inp, plan=plan, done_hosts=frozenset(hosts))
-            picked = await self._rank(2, results_2, picked, inp, plan, usage, done_hosts=frozenset(hosts))
-            picked = self._with_domain_hint(_clean(answer.get("domain_hint")), picked, inp, plan, usage, hosts)
+            picked = await self._rank(
+                2, results_2, picked, inp, plan, usage, done_hosts=frozenset(hosts)
+            )
+            picked = self._with_domain_hint(
+                _clean(answer.get("domain_hint")), picked, inp, plan, usage, hosts
+            )
             usage["picked_2"], usage["skipped_2"] = picked, skipped
-            read = await self._fetch_hosts(2, picked, inp, usage, pages, hosts,
-                                           [r["url"] for r in results_2],
-                                           alt_names=tuple(x for x in (usage.get("name_used"),) if x), plan=plan)
+            read = await self._fetch_hosts(
+                2,
+                picked,
+                inp,
+                usage,
+                pages,
+                hosts,
+                [r["url"] for r in results_2],
+                alt_names=tuple(x for x in (usage.get("name_used"),) if x),
+                plan=plan,
+            )
             second = await self._read(2, read, inp, usage, base, plan)
             if isinstance(second, FoundResult) and second.status == LOOKUP_INCOMPLETE:
-                return replace(best, flags=(*best.flags, *second.flags)) if best and best.value else second
+                return (
+                    replace(best, flags=(*best.flags, *second.flags))
+                    if best and best.value
+                    else second
+                )
             best = self._better(best, second)
             hint_host = usage.get("domain_hint_host")
             if hint_host:
                 h = hosts.get(hint_host) or {}
                 usage["domain_hint_passed"] = h.get("kind") == OWN and not h.get("rejected")
-                if best and best.value and best.source_url and host_of(best.source_url) == hint_host:
+                if (
+                    best
+                    and best.value
+                    and best.source_url
+                    and host_of(best.source_url) == hint_host
+                ):
                     best = replace(best, flags=(*best.flags, DOMAIN_HINT))
         usage["visited"] = n_results
         usage["own_host_seen"] = any(h["kind"] in (OWN, POINTER) for h in hosts.values())
 
-        usage["impressum_read"] = any(h.get("answered") and not h.get("rejected") for h in hosts.values())
+        usage["impressum_read"] = any(
+            h.get("answered") and not h.get("rejected") for h in hosts.values()
+        )
         if not (best and best.value) and inp.deleted:
             best = self._better(best, await self._archive(inp, pages, usage, base, plan))
         if best and best.value:
-            if any(h.get("abbreviated") and best.source_url and host_of(best.source_url) == host
-                   for host, h in hosts.items()):
+            if any(
+                h.get("abbreviated") and best.source_url and host_of(best.source_url) == host
+                for host, h in hosts.items()
+            ):
                 best = replace(best, flags=(*best.flags, NAME_ABBREVIATED))
             return best
         # Rule 2: LOOKUP_INCOMPLETE only when EVERY own host refused us (also
@@ -1472,47 +1957,84 @@ class WebSearchLookup:
             if found is not None:
                 return found
             code = next(h["blocked"] for h in own_hosts)
-            return FoundResult(LLM_WEB, f"{LOOKUP_INCOMPLETE}:{HTTP_BLOCKED}_{code}",
-                               flags=(*base, f"{HTTP_BLOCKED}_{code}", ALL_OWN_HOSTS_BLOCKED))
+            return FoundResult(
+                LLM_WEB,
+                f"{LOOKUP_INCOMPLETE}:{HTTP_BLOCKED}_{code}",
+                flags=(*base, f"{HTTP_BLOCKED}_{code}", ALL_OWN_HOSTS_BLOCKED),
+            )
         return FoundResult(LLM_WEB, NOT_FOUND, flags=(*base, LLM_WEB_NO_ANSWER))
 
     async def _named_search(
-        self, label: str, query: str, inp: LookupInput, usage: dict[str, Any], pages: dict[str, dict[str, Any]],
-        hosts: dict[str, dict[str, Any]], base: tuple[str, ...], plan: NamePlan,
+        self,
+        label: str,
+        query: str,
+        inp: LookupInput,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
+        base: tuple[str, ...],
+        plan: NamePlan,
     ) -> FoundResult | None:
         """One search built by code, run as given (like search 1), then the
         hybrid path on its results: ranking, own-host rules, fetches, reader.
         Hosts already fetched are not fetched again. *label* names its calls
         and usage keys (``search_<label>``, ``query_<label>``)."""
-        out = await self._call(f"search_{label}", LLM_WEB_RUN_SYSTEM_PROMPT,
-                               LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=query), self._run_search, usage)
+        out = await self._call(
+            f"search_{label}",
+            LLM_WEB_RUN_SYSTEM_PROMPT,
+            LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=query),
+            self._run_search,
+            usage,
+        )
         if isinstance(out, FoundResult):
             return out
         usage["searches"] = usage.get("search_calls") or 0
         queries = usage["calls"][-1].get("queries") or []
         results = self._results(out[1], out[0])
-        usage.update({f"query_{label}": query, f"query_{label}_run": queries[0] if queries else None,
-                      f"results_{label}": len(results), f"result_urls_{label}": [r["url"] for r in results]})
+        usage.update(
+            {
+                f"query_{label}": query,
+                f"query_{label}_run": queries[0] if queries else None,
+                f"results_{label}": len(results),
+                f"result_urls_{label}": [r["url"] for r in results],
+            }
+        )
         picked, skipped = select_pages(results, inp, plan=plan, done_hosts=frozenset(hosts))
-        picked = await self._rank(label, results, picked, inp, plan, usage, done_hosts=frozenset(hosts))
+        picked = await self._rank(
+            label, results, picked, inp, plan, usage, done_hosts=frozenset(hosts)
+        )
         usage[f"picked_{label}"], usage[f"skipped_{label}"] = picked, skipped
-        read = await self._fetch_hosts(label, picked, inp, usage, pages, hosts, [r["url"] for r in results],
-                                       plan=plan)
+        read = await self._fetch_hosts(
+            label, picked, inp, usage, pages, hosts, [r["url"] for r in results], plan=plan
+        )
         return await self._read(label, read, inp, usage, base, plan) if read else None
 
     @staticmethod
-    def _site_host(hosts: dict[str, dict[str, Any]], pages: dict[str, dict[str, Any]]) -> str | None:
+    def _site_host(
+        hosts: dict[str, dict[str, Any]], pages: dict[str, dict[str, Any]]
+    ) -> str | None:
         """Step AH rule 3: the first own host that answered (an Impressum-type
         page read) and showed no number on any page fetched there."""
         for host, h in hosts.items():
-            if h.get("kind") == OWN and h.get("answered") and not h.get("rejected") and not h.get("blocked") \
-                    and not any((pages.get(u) or {}).get("hits") for u in h.get("fetched") or []):
+            if (
+                h.get("kind") == OWN
+                and h.get("answered")
+                and not h.get("rejected")
+                and not h.get("blocked")
+                and not any((pages.get(u) or {}).get("hits") for u in h.get("fetched") or [])
+            ):
                 return host
         return None
 
     async def _site_search(
-        self, host: str, inp: LookupInput, usage: dict[str, Any], pages: dict[str, dict[str, Any]],
-        hosts: dict[str, dict[str, Any]], base: tuple[str, ...], plan: NamePlan,
+        self,
+        host: str,
+        inp: LookupInput,
+        usage: dict[str, Any],
+        pages: dict[str, dict[str, Any]],
+        hosts: dict[str, dict[str, Any]],
+        base: tuple[str, ...],
+        plan: NamePlan,
     ) -> FoundResult | None:
         """Step AH rule 3: one search ``site:<host> <search name> USt-IdNr``
         (it is the entity's search 2). The specified ``site:<host> "USt-IdNr"
@@ -1527,24 +2049,35 @@ class WebSearchLookup:
         (Kreiskliniken Calw: 4 of 4, its letter the 4th hit)."""
         q = f"site:{host} {plan.search_name} USt-IdNr"
         usage["site_search"] = {"host": host, "query": q}
-        out = await self._search("site", LLM_WEB_RUN_SYSTEM_PROMPT,
-                                 LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q), usage)
+        out = await self._search(
+            "site",
+            LLM_WEB_RUN_SYSTEM_PROMPT,
+            LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q),
+            usage,
+        )
         if isinstance(out, FoundResult):
             return out
         results = self._results(out[1], out[0])
         done = {page_key(u) for h in hosts.values() for u in h.get("fetched") or []}
-        urls = [r["url"] for r in results
-                if (host_of(r["url"]) == host or host_of(r["url"]).endswith("." + host))
-                and page_key(r["url"]) not in done]
+        urls = [
+            r["url"]
+            for r in results
+            if (host_of(r["url"]) == host or host_of(r["url"]).endswith("." + host))
+            and page_key(r["url"]) not in done
+        ]
         usage["site_search"].update(results=len(results), on_host=len(urls))
         if not urls:
             return None
-        urls = sorted(urls, key=lambda u: not is_pdf_url(u))  # documents first, else in result order
+        urls = sorted(
+            urls, key=lambda u: not is_pdf_url(u)
+        )  # documents first, else in result order
         picked = [(u, OWN) for u in urls[:SITE_SEARCH_FETCHES]]
         cap = usage.get("max_fetches")
         usage["max_fetches"] = usage["fetches"] + len(picked)
         try:
-            read = await self._fetch_hosts("site", picked, inp, usage, pages, hosts, urls, plan=plan)
+            read = await self._fetch_hosts(
+                "site", picked, inp, usage, pages, hosts, urls, plan=plan
+            )
         finally:
             usage["max_fetches"] = cap
         found = await self._read("site", read, inp, usage, base, plan) if read else None
@@ -1553,8 +2086,13 @@ class WebSearchLookup:
         return found
 
     async def _blocked_archive(
-        self, inp: LookupInput, hosts: dict[str, dict[str, Any]], pages: dict[str, dict[str, Any]],
-        usage: dict[str, Any], base: tuple[str, ...], plan: NamePlan,
+        self,
+        inp: LookupInput,
+        hosts: dict[str, dict[str, Any]],
+        pages: dict[str, dict[str, Any]],
+        usage: dict[str, Any],
+        base: tuple[str, ...],
+        plan: NamePlan,
     ) -> FoundResult | None:
         """Every own host refused us: one Internet Archive snapshot of the first
         one's ``/impressum`` (archive budget 1 per entity; class C, review)."""
@@ -1569,13 +2107,20 @@ class WebSearchLookup:
         if got is None:
             return None
         got["name_on_page"] = pages[got["url"]]["name_on_page"] = host_check(
-            got["text"], "/impressum", inp, OWN, plan=plan)[1]
+            got["text"], "/impressum", inp, OWN, plan=plan
+        )[1]
         result = await self._read("archive", [got], inp, usage, base, plan)
         return result if isinstance(result, FoundResult) and result.value else None
 
     async def _rank(
-        self, n: int, results: list[dict[str, Any]], picked: list[tuple[str, str]], inp: LookupInput,
-        plan: NamePlan, usage: dict[str, Any], done_hosts: frozenset[str] = frozenset(),
+        self,
+        n: int,
+        results: list[dict[str, Any]],
+        picked: list[tuple[str, str]],
+        inp: LookupInput,
+        plan: NamePlan,
+        usage: dict[str, Any],
+        done_hosts: frozenset[str] = frozenset(),
     ) -> list[tuple[str, str]]:
         """Rule 8b: the helper model orders the results (at most 3, each typed
         and with belongs_to_entity); its picks come first, then rule 8's. A
@@ -1591,16 +2136,29 @@ class WebSearchLookup:
             why = never_fetch(r["url"])
             if why and not why.startswith("directory"):
                 continue  # the blocklist applies before the model sees them
-            lines.append(f"- {r['url']}" + (f" | {r['title']}" if r.get("title") else "")
-                         + (f" | website: {r['website']}" if r.get("website") else ""))
+            lines.append(
+                f"- {r['url']}"
+                + (f" | {r['title']}" if r.get("title") else "")
+                + (f" | website: {r['website']}" if r.get("website") else "")
+            )
         if not lines:
             usage[f"ranking_{n}"] = HEURISTIC_RANKING
             return picked
         user = LLM_WEB_RANK_USER_PROMPT_TEMPLATE.format(
-            search_name=plan.search_name, acceptable=" / ".join(plan.acceptable), city=inp.city or "",
-            segment=name2_classifier.segment_of(plan), results="\n".join(lines))
-        out = await self._call(f"rank_{n}", LLM_WEB_RANK_SYSTEM_PROMPT, user, self._rank_limits, usage,
-                               effort=HELPER_EFFORT)
+            search_name=plan.search_name,
+            acceptable=" / ".join(plan.acceptable),
+            city=inp.city or "",
+            segment=name2_classifier.segment_of(plan),
+            results="\n".join(lines),
+        )
+        out = await self._call(
+            f"rank_{n}",
+            LLM_WEB_RANK_SYSTEM_PROMPT,
+            user,
+            self._rank_limits,
+            usage,
+            effort=HELPER_EFFORT,
+        )
         if isinstance(out, FoundResult) or not isinstance((out[0] or {}).get("ranked"), list):
             usage[f"ranking_{n}"] = f"{HEURISTIC_RANKING} ({RANKING_FALLBACK})"
             return picked
@@ -1626,7 +2184,9 @@ class WebSearchLookup:
                     entry["used"] = f"never fetched ({why or 'a directory page'})"
                     continue
             else:
-                kind = host_kind(url, inp, title=r.get("title"), plan=plan) or institutional_kind(url, plan)
+                kind = host_kind(url, inp, title=r.get("title"), plan=plan) or institutional_kind(
+                    url, plan
+                )
                 if kind is None and belongs in ("yes", "likely"):
                     kind = CANDIDATE
             host = host_of(url)
@@ -1644,16 +2204,30 @@ class WebSearchLookup:
         return chosen + [p for p in picked if host_of(p[0]) not in {host_of(u) for u, _ in chosen}]
 
     def _with_domain_hint(
-        self, hint: str | None, picked: list[tuple[str, str]], inp: LookupInput, plan: NamePlan,
-        usage: dict[str, Any], hosts: dict[str, dict[str, Any]],
+        self,
+        hint: str | None,
+        picked: list[tuple[str, str]],
+        inp: LookupInput,
+        plan: NamePlan,
+        usage: dict[str, Any],
+        hosts: dict[str, dict[str, Any]],
     ) -> list[tuple[str, str]]:
         """Rule 11: search 2's domain_hint → ``<hint>/impressum`` as a candidate
         (one fetch), after the own hosts the results gave. Own only when that
         page names the entity; never a source class by itself."""
         usage["domain_hint"] = hint
-        host = host_of(f"https://{re.sub(r'^https?://', '', hint or '').split('/')[0]}") if hint else ""
-        if not host or "." not in host or host in hosts or any(host_of(u) == host for u, _ in picked) \
-                or never_fetch(f"https://{host}/"):
+        host = (
+            host_of(f"https://{re.sub(r'^https?://', '', hint or '').split('/')[0]}")
+            if hint
+            else ""
+        )
+        if (
+            not host
+            or "." not in host
+            or host in hosts
+            or any(host_of(u) == host for u, _ in picked)
+            or never_fetch(f"https://{host}/")
+        ):
             usage["domain_hint_fetched"] = False
             return picked
         # A bare domain ("uni-heidelberg.de") as its www host; redirects are followed.
@@ -1666,8 +2240,12 @@ class WebSearchLookup:
         return [*own, (url, kind), *[p for p in picked if p not in own]]
 
     async def _archive(
-        self, inp: LookupInput, pages: dict[str, dict[str, Any]], usage: dict[str, Any],
-        base: tuple[str, ...], plan: NamePlan | None = None,
+        self,
+        inp: LookupInput,
+        pages: dict[str, dict[str, Any]],
+        usage: dict[str, Any],
+        base: tuple[str, ...],
+        plan: NamePlan | None = None,
     ) -> FoundResult | None:
         """A deleted record whose own host is gone (DNS / connection error, or
         404 / 410 on its Impressum): one Internet Archive snapshot of
@@ -1675,9 +2253,20 @@ class WebSearchLookup:
         snapshot date is VAT_Found_Date)."""
         if (usage.get("archive_fetches") or 0) >= 1:
             return None
-        gone = next((u for u, i in pages.items() if i.get("kind") in (OWN, POINTER) and (
-            i.get("status") in (404, 410) or "ConnectionError" in str(i.get("status"))
-            or "NameResolution" in str(i.get("status")) or "ERROR" == i.get("status"))), None)
+        gone = next(
+            (
+                u
+                for u, i in pages.items()
+                if i.get("kind") in (OWN, POINTER)
+                and (
+                    i.get("status") in (404, 410)
+                    or "ConnectionError" in str(i.get("status"))
+                    or "NameResolution" in str(i.get("status"))
+                    or "ERROR" == i.get("status")
+                )
+            ),
+            None,
+        )
         if gone is None:
             return None
         p = urlparse(gone)
@@ -1688,7 +2277,8 @@ class WebSearchLookup:
         got = await self._get(snapshot, "archive", "archive", OWN, inp, usage, pages)
         if got is not None:
             got["name_on_page"] = pages[got["url"]]["name_on_page"] = host_check(
-                got["text"], "/impressum", inp, OWN, plan=plan)[1]
+                got["text"], "/impressum", inp, OWN, plan=plan
+            )[1]
         result = await self._read("archive", [got] if got else [], inp, usage, base, plan)
         return result if isinstance(result, FoundResult) and result.value else None
 
@@ -1709,7 +2299,9 @@ class WebSearchLookup:
         self._vies.write_failures.set_checked(store, url, {"snapshot": snapshot})
         return snapshot
 
-    async def _finish(self, inp: LookupInput, result: FoundResult, plan: NamePlan | None = None) -> FoundResult:
+    async def _finish(
+        self, inp: LookupInput, result: FoundResult, plan: NamePlan | None = None
+    ) -> FoundResult:
         """Still NOT_FOUND after the web and Peppol: the grounded (SerpAPI)
         engine once with search 1, when it is switched on; then
         NOT_FOUND_NO_VAT_EXPECTED when a page says the entity has no
@@ -1723,24 +2315,52 @@ class WebSearchLookup:
         base = tuple(f for f in result.flags if f.startswith((LLM_WEB_SEARCH, SEARCH_VISITED)))
         if self._grounded is not None and usage.get("query_1"):
             before = self._grounded.stats()
-            g = await self._grounded.lookup(inp, query=usage["query_1"], max_fetches=self.max_fetches)
+            g = await self._grounded.lookup(
+                inp, query=usage["query_1"], max_fetches=self.max_fetches
+            )
             after = self._grounded.stats()
-            usage.update(grounded_run=True, grounded_status=g.status, grounded_value=g.value,
-                         **{f"grounded_{k}": after[k] - before[k] for k in (
-                             "serp_queries", "serp_network_calls", "llm_reads", "llm_network_calls",
-                             "page_attempts")})
+            usage.update(
+                grounded_run=True,
+                grounded_status=g.status,
+                grounded_value=g.value,
+                **{
+                    f"grounded_{k}": after[k] - before[k]
+                    for k in (
+                        "serp_queries",
+                        "serp_network_calls",
+                        "llm_reads",
+                        "llm_network_calls",
+                        "page_attempts",
+                    )
+                },
+            )
             # SerpAPI bills each query sent (a replayed one is free). The
             # grounded reader's tokens are not reported by its client.
             sent = usage["grounded_serp_network_calls"]
-            usage["cost_usd"] = round((usage.get("cost_usd") or 0) + self._call_record(
-                usage, "grounded", {}, not sent, serpapi_queries=sent or usage["grounded_serp_queries"]), 5)
+            usage["cost_usd"] = round(
+                (usage.get("cost_usd") or 0)
+                + self._call_record(
+                    usage,
+                    "grounded",
+                    {},
+                    not sent,
+                    serpapi_queries=sent or usage["grounded_serp_queries"],
+                ),
+                5,
+            )
             if g.value:
                 usage["engine"] = GROUNDED
                 return replace(g, flags=(*g.flags, f"{ENGINE}:{GROUNDED}", *base), usage=usage)
         no_vat = usage.get("no_vat")
         if no_vat:
-            return FoundResult(LLM_WEB, NO_VAT_STATED, source_url=no_vat["url"],
-                               evidence=no_vat["quote"], flags=(*base, NO_VAT_STATEMENT), usage=usage)
+            return FoundResult(
+                LLM_WEB,
+                NO_VAT_STATED,
+                source_url=no_vat["url"],
+                evidence=no_vat["quote"],
+                flags=(*base, NO_VAT_STATEMENT),
+                usage=usage,
+            )
         if self.aggregator_enabled and self.query_mode == HYBRID and usage.get("query_1"):
             found = await self._aggregator(inp, plan or prepare(inp.names), usage, base)
             if found is not None:
@@ -1752,7 +2372,11 @@ class WebSearchLookup:
         return replace(result, usage=usage)
 
     async def _aggregator(
-        self, inp: LookupInput, plan: NamePlan, usage: dict[str, Any], base: tuple[str, ...],
+        self,
+        inp: LookupInput,
+        plan: NamePlan,
+        usage: dict[str, Any],
+        base: tuple[str, ...],
     ) -> FoundResult | None:
         """Rule 17, the last step for an entity still NOT_FOUND after its own
         site, the links, the domain hint and Peppol: one search on
@@ -1768,15 +2392,25 @@ class WebSearchLookup:
         MANUAL_REVIEW, never AUTO; never shared to the entity's other records
         (vat.lookup.run_lookups)."""
         from vat.entity_match import (
-            ISSUE_NAME_PARTIAL, NAME_MISMATCH as _MISMATCH, NAME_PARTIAL as _PARTIAL, SECONDARY_SOURCE,
-            SUCCESSOR_CANDIDATE as _SUCCESSOR, entity_name_on_page, fold as _fold, name_match,
+            ISSUE_NAME_PARTIAL,
+            NAME_MISMATCH as _MISMATCH,
+            NAME_PARTIAL as _PARTIAL,
+            SECONDARY_SOURCE,
+            SUCCESSOR_CANDIDATE as _SUCCESSOR,
+            entity_name_on_page,
+            fold as _fold,
+            name_match,
         )
         from vat.web_query import search_city
 
         q = f'"{plan.search_name}" {search_city(inp.city)} site:{AGGREGATOR_SITE}'
         usage.update(aggregator_query=q, aggregator_fetches=0, aggregator_entries=[])
-        out = await self._search("agg", LLM_WEB_RUN_SYSTEM_PROMPT, LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q),
-                                 usage)
+        out = await self._search(
+            "agg",
+            LLM_WEB_RUN_SYSTEM_PROMPT,
+            LLM_WEB_RUN_USER_PROMPT_TEMPLATE.format(query=q),
+            usage,
+        )
         if isinstance(out, FoundResult):
             usage["aggregator"] = "search failed"
             return None
@@ -1792,10 +2426,15 @@ class WebSearchLookup:
 
         entries = []
         for r in self._results(out[1], out[0]):
-            if host_of(r["url"]).endswith(AGGREGATOR_SITE) and re.search(r"-\d{10,}/?$", urlparse(r["url"]).path):
+            if host_of(r["url"]).endswith(AGGREGATOR_SITE) and re.search(
+                r"-\d{10,}/?$", urlparse(r["url"]).path
+            ):
                 h = heading(r.get("title")) or slug(r["url"])
                 entries.append((r["url"], h, name_match(h, names).match))
-        first_word = next(iter(distinctive_tokens(plan.entity)), None) or (_fold(plan.entity).split() or [""])[0]
+        first_word = (
+            next(iter(distinctive_tokens(plan.entity)), None)
+            or (_fold(plan.entity).split() or [""])[0]
+        )
         # A PARTIAL entry that swaps a distinctive word of the record for one
         # of its own is another entity ("Kreiskliniken Calw" ↔ "Kreiskliniken
         # Reutlingen", Step AH); one that only drops or adds words is not.
@@ -1805,13 +2444,24 @@ class WebSearchLookup:
             theirs = set(distinctive_tokens(heading_))
             return bool(theirs - mine) and bool(mine - theirs)
 
-        matching = [e for e in entries if e[2] == NAME_EXACT or (
-            e[2] == _PARTIAL and first_word and first_word in _fold(e[1]) and not swapped(e[1]))][:2]
+        matching = [
+            e
+            for e in entries
+            if e[2] == NAME_EXACT
+            or (e[2] == _PARTIAL and first_word and first_word in _fold(e[1]) and not swapped(e[1]))
+        ][:2]
         # A successor check only for an entry whose name differs from the
         # record's in its first word alone (LX / LG International).
         record_words = _fold(plan.entity).split()
-        others = [] if matching else [e for e in entries if len(record_words) >= 3 and
-                                      _fold(e[1]).split()[1:] == record_words[1:]][:1]
+        others = (
+            []
+            if matching
+            else [
+                e
+                for e in entries
+                if len(record_words) >= 3 and _fold(e[1]).split()[1:] == record_words[1:]
+            ][:1]
+        )
         log = usage["aggregator_entries"]
         log += [{"url": u, "heading": h, "match": m, "fetched": False} for u, h, m in entries]
         for url, h, m in [*matching, *others]:
@@ -1821,14 +2471,21 @@ class WebSearchLookup:
             item = next(x for x in log if x["url"] == url)
             item["fetched"] = True
             if page is None or not (page.ok and page.content):
-                item["why"] = f"unreadable ({page.status if page is not None else ','.join(sorted(flags))})"
+                item["why"] = (
+                    f"unreadable ({page.status if page is not None else ','.join(sorted(flags))})"
+                )
                 continue
             text = _readable_text(page.content)
             title = heading(page.content.page_title) or h
             verdict = name_match(title, names)
-            former = re.search(r"Ehemalige Firmennamen:\s*(.+?)(?=Ehemalige|DAS UNTERNEHMENSVERZEICHNIS|$)", text)
-            successor = verdict.match != NAME_EXACT and bool(former) and bool(
-                entity_name_on_page(former.group(1), names))
+            former = re.search(
+                r"Ehemalige Firmennamen:\s*(.+?)(?=Ehemalige|DAS UNTERNEHMENSVERZEICHNIS|$)", text
+            )
+            successor = (
+                verdict.match != NAME_EXACT
+                and bool(former)
+                and bool(entity_name_on_page(former.group(1), names))
+            )
             item.update(heading=title, match=verdict.match, successor=successor)
             if verdict.match == _MISMATCH and not successor:
                 item["why"] = "another company's entry: not scanned"
@@ -1838,8 +2495,13 @@ class WebSearchLookup:
                 item["why"] = "no USt-IdNr. on the entry"
                 continue
             vat_id = "DE" + re.sub(r"\D", "", number.group(1))[:9]
-            reading = Reading(vat_id=vat_id, attributed_to=title, evidence_quote=number.group(0).strip(),
-                              other_vat_ids=(), published_address=None)
+            reading = Reading(
+                vat_id=vat_id,
+                attributed_to=title,
+                evidence_quote=number.group(0).strip(),
+                other_vat_ids=(),
+                published_address=None,
+            )
             checked = await self._pages.judge_page(url, reading, inp, flags)
             if checked is None or not checked[1]:
                 item["why"] = "page check failed"
@@ -1851,8 +2513,12 @@ class WebSearchLookup:
                 issues += [ISSUE_NAME_PARTIAL, _SUCCESSOR]
             item["why"] = f"candidate {vat_id}"
             usage.update(engine="aggregator", source_page=url, found_via="aggregator")
-            return replace(found, mode=LLM_WEB, issues=tuple(dict.fromkeys(issues)),
-                           flags=(*found.flags, AGGREGATOR_FALLBACK, f"{ENGINE}:aggregator", *base))
+            return replace(
+                found,
+                mode=LLM_WEB,
+                issues=tuple(dict.fromkeys(issues)),
+                flags=(*found.flags, AGGREGATOR_FALLBACK, f"{ENGINE}:aggregator", *base),
+            )
         return None
 
 
@@ -1872,8 +2538,14 @@ OWN_SITE_SCRIPT_ONLY = "OWN_SITE_SCRIPT_ONLY"
 OWN_SITE_BLOCKED = "OWN_SITE_BLOCKED"
 #: No own host in the results at all.
 NO_OWN_SITE = "NO_OWN_SITE"
-NOT_FOUND_REASONS = (ENTITY_DEFUNCT, NO_NUMBER_ON_OWN_SITE, PARENT_ONLY, OWN_SITE_SCRIPT_ONLY, OWN_SITE_BLOCKED,
-                     NO_OWN_SITE)
+NOT_FOUND_REASONS = (
+    ENTITY_DEFUNCT,
+    NO_NUMBER_ON_OWN_SITE,
+    PARENT_ONLY,
+    OWN_SITE_SCRIPT_ONLY,
+    OWN_SITE_BLOCKED,
+    NO_OWN_SITE,
+)
 
 
 def not_found_reason(usage: dict[str, Any]) -> tuple[str, str | None, str | None]:
@@ -1888,11 +2560,17 @@ def not_found_reason(usage: dict[str, Any]) -> tuple[str, str | None, str | None
     live = [h for h in own if not h.get("rejected")]
     if any(h.get("answered") for h in live):
         return NO_NUMBER_ON_OWN_SITE, None, None
-    if any(h.get("answered") and not h.get("rejected") for h in hosts.values()
-           if h.get("kind") in (PARENT, INSTITUTION)):
+    if any(
+        h.get("answered") and not h.get("rejected")
+        for h in hosts.values()
+        if h.get("kind") in (PARENT, INSTITUTION)
+    ):
         return PARENT_ONLY, None, None
-    if any((pages.get(u) or {}).get("needs_js") or (pages.get(u) or {}).get("empty")
-           for h in live for u in h.get("fetched") or []):
+    if any(
+        (pages.get(u) or {}).get("needs_js") or (pages.get(u) or {}).get("empty")
+        for h in live
+        for u in h.get("fetched") or []
+    ):
         return OWN_SITE_SCRIPT_ONLY, None, None
     if any(h.get("blocked") for h in own):
         return OWN_SITE_BLOCKED, None, None
@@ -1907,5 +2585,11 @@ def with_not_found_reason(result: FoundResult) -> FoundResult:
         return result
     reason, quote, url = not_found_reason(result.usage or {})
     usage = dict(result.usage or {}, not_found_reason=reason)
-    return replace(result, status=f"{NOT_FOUND}:{reason}", flags=(*result.flags, f"{NOT_FOUND_REASON}:{reason}"),
-                   evidence=quote or result.evidence, source_url=url or result.source_url, usage=usage)
+    return replace(
+        result,
+        status=f"{NOT_FOUND}:{reason}",
+        flags=(*result.flags, f"{NOT_FOUND_REASON}:{reason}"),
+        evidence=quote or result.evidence,
+        source_url=url or result.source_url,
+        usage=usage,
+    )

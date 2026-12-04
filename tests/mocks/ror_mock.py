@@ -52,10 +52,12 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
         # reason the Name 2 write is allowed to stand: the centre names NASA
         # as its parent, and NASA is the id this record resolved for Name 1.
         # A unit whose registry record does NOT say this is the UNC/NCSU case.
-        "parents": [{
-            "name": "National Aeronautics and Space Administration",
-            "id": "https://ror.org/027ka1x80",
-        }],
+        "parents": [
+            {
+                "name": "National Aeronautics and Space Administration",
+                "id": "https://ror.org/027ka1x80",
+            }
+        ],
     },
     "massachusetts institute of technology": {
         "score": 0.97,
@@ -72,9 +74,18 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
             {"name": "MIT Media Lab", "id": "https://ror.org/fakemedia"},
             {"name": "Department of Chemistry", "id": "https://ror.org/fakechem"},
             {"name": "Department of Physics", "id": "https://ror.org/fakephys"},
-            {"name": "Department of Electrical Engineering and Computer Science", "id": "https://ror.org/fakeeecs"},
-            {"name": "Koch Institute for Integrative Cancer Research", "id": "https://ror.org/fakekoch"},
-            {"name": "Department of Nuclear Science and Engineering", "id": "https://ror.org/fakenuc"},
+            {
+                "name": "Department of Electrical Engineering and Computer Science",
+                "id": "https://ror.org/fakeeecs",
+            },
+            {
+                "name": "Koch Institute for Integrative Cancer Research",
+                "id": "https://ror.org/fakekoch",
+            },
+            {
+                "name": "Department of Nuclear Science and Engineering",
+                "id": "https://ror.org/fakenuc",
+            },
         ],
     },
     "mit": {
@@ -105,7 +116,10 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
         "country": "United States",
         "names": ["University of California, Los Angeles", "UCLA", "UC Los Angeles"],
         "children": [
-            {"name": "Department of Chemistry and Biochemistry", "id": "https://ror.org/fakeuclachem"},
+            {
+                "name": "Department of Chemistry and Biochemistry",
+                "id": "https://ror.org/fakeuclachem",
+            },
             {"name": "Department of Physics and Astronomy", "id": "https://ror.org/fakeuclaphys"},
             {"name": "David Geffen School of Medicine", "id": "https://ror.org/fakegeffen"},
             {"name": "Henry Samueli School of Engineering", "id": "https://ror.org/fakesamueli"},
@@ -122,7 +136,10 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
         "country": "United States",
         "names": ["University of California, Los Angeles", "UCLA", "UC Los Angeles"],
         "children": [
-            {"name": "Department of Chemistry and Biochemistry", "id": "https://ror.org/fakeuclachem"},
+            {
+                "name": "Department of Chemistry and Biochemistry",
+                "id": "https://ror.org/fakeuclachem",
+            },
             {"name": "Department of Physics and Astronomy", "id": "https://ror.org/fakeuclaphys"},
             {"name": "David Geffen School of Medicine", "id": "https://ror.org/fakegeffen"},
         ],
@@ -141,7 +158,10 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
             {"name": "Department of Chemistry", "id": "https://ror.org/fakestanchem"},
             {"name": "School of Medicine", "id": "https://ror.org/fakestanmed"},
             {"name": "Department of Applied Physics", "id": "https://ror.org/fakestanphys"},
-            {"name": "Stanford Synchrotron Radiation Lightsource", "id": "https://ror.org/fakessrl"},
+            {
+                "name": "Stanford Synchrotron Radiation Lightsource",
+                "id": "https://ror.org/fakessrl",
+            },
         ],
     },
     "johns hopkins university": {
@@ -236,7 +256,10 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
         "country": "United States",
         "names": ["University of Florida", "UF", "Univ of Florida"],
         "children": [
-            {"name": "Advanced Magnetic Resonance Imaging and Spectroscopy Facility", "id": "https://ror.org/fakeuflnmr"},
+            {
+                "name": "Advanced Magnetic Resonance Imaging and Spectroscopy Facility",
+                "id": "https://ror.org/fakeuflnmr",
+            },
             {"name": "Department of Chemistry", "id": "https://ror.org/fakeuflchem"},
             {"name": "McKnight Brain Institute", "id": "https://ror.org/fakeuflbrain"},
             {"name": "College of Medicine", "id": "https://ror.org/fakeuflmed"},
@@ -253,7 +276,10 @@ _MOCK_DATA: dict[str, dict[str, Any]] = {
         "country": "United States",
         "names": ["University of Florida", "UF", "Univ of Florida"],
         "children": [
-            {"name": "Advanced Magnetic Resonance Imaging and Spectroscopy Facility", "id": "https://ror.org/fakeuflnmr"},
+            {
+                "name": "Advanced Magnetic Resonance Imaging and Spectroscopy Facility",
+                "id": "https://ror.org/fakeuflnmr",
+            },
             {"name": "Department of Chemistry", "id": "https://ror.org/fakeuflchem"},
             {"name": "McKnight Brain Institute", "id": "https://ror.org/fakeuflbrain"},
             {"name": "College of Medicine", "id": "https://ror.org/fakeuflmed"},
@@ -322,7 +348,9 @@ class MockRORClient(RORClient):
         if score < threshold:
             logger.info(
                 "[MOCK] ROR: score %.2f below threshold %.2f for '%s'",
-                score, threshold, name[:60],
+                score,
+                threshold,
+                name[:60],
             )
             return {"matched": False, "score": score}
 
@@ -344,7 +372,10 @@ class MockRORClient(RORClient):
 
         logger.info(
             "[MOCK] ROR: '%s' → matched=%s, score=%.2f, name='%s'",
-            name[:40], result["matched"], score, result["official_name"],
+            name[:40],
+            result["matched"],
+            score,
+            result["official_name"],
         )
         return result
 

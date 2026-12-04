@@ -71,64 +71,158 @@ PARENT_CANDIDATE = "PARENT_CANDIDATE"
 #: Pages on which the entity's name is checked (and a PDF): a homepage
 #: without the legal name just means "follow the Impressum link".
 _LEGAL_PAGE_RE = re.compile(
-    r"impressum|imprint|legal|kontakt|contact|steuer|rechtlich|agb|about|ueber-uns|uber-uns|\.pdf$", re.I)
+    r"impressum|imprint|legal|kontakt|contact|steuer|rechtlich|agb|about|ueber-uns|uber-uns|\.pdf$",
+    re.I,
+)
 #: A legal-notice path for VERIFY candidates.
 _NOTICE_PATH_RE = re.compile(r"impressum|imprint|legal[-_]?notice|anbieterkennzeichnung", re.I)
 #: Rule 9: the pages that satisfy the search-2 gate (and stop the probe):
 #: a real Impressum-type page, never Kontakt / Über uns.
 _GATE_PAGE_RE = re.compile(
-    r"impressum|imprint|legal|rechtliche[-_ ]?hinweise|anbieterkennzeichnung|steuer|\bagb\b|/agb", re.I)
+    r"impressum|imprint|legal|rechtliche[-_ ]?hinweise|anbieterkennzeichnung|steuer|\bagb\b|/agb",
+    re.I,
+)
 #: Rule 13: what a legal notice says, as opposed to a title or a menu.
 _LEGAL_BLOCK_RE = re.compile(
     r"anschrift|vertreten\s+durch|vertretungsberechtigt|registergericht|handelsregister|registernummer|"
     r"\bHR[AB]\b|ust\.?[\s-]*id|umsatzsteuer|gesch(?:ä|ae)ftsf(?:ü|ue)hr|vorstand|sitz\s+der\s+gesellschaft|"
-    r"amtsgericht|diensteanbieter|herausgeber", re.I)
+    r"amtsgericht|diensteanbieter|herausgeber",
+    re.I,
+)
 #: Hosts ranked last: job boards, shops, portals, logins, newsletters.
-_LOW_HOST_RE = re.compile(r"^(?:jobs?|karriere|career|shop|portal|login|patienten\w*|international\w*|"
-                          r"newsletter\w*)\.", re.I)
+_LOW_HOST_RE = re.compile(
+    r"^(?:jobs?|karriere|career|shop|portal|login|patienten\w*|international\w*|"
+    r"newsletter\w*)\.",
+    re.I,
+)
 #: Rule 7: institutional parent domains, by segment.
-_LAND_PORTALS = frozenset({
-    "rlp.de", "bayern.de", "nrw.de", "baden-wuerttemberg.de", "sachsen.de", "niedersachsen.de", "hessen.de",
-    "berlin.de", "hamburg.de", "brandenburg.de", "thueringen.de", "sachsen-anhalt.de", "schleswig-holstein.de",
-    "saarland.de", "bremen.de", "mv-regierung.de", "regierung-mv.de",
-})
+_LAND_PORTALS = frozenset(
+    {
+        "rlp.de",
+        "bayern.de",
+        "nrw.de",
+        "baden-wuerttemberg.de",
+        "sachsen.de",
+        "niedersachsen.de",
+        "hessen.de",
+        "berlin.de",
+        "hamburg.de",
+        "brandenburg.de",
+        "thueringen.de",
+        "sachsen-anhalt.de",
+        "schleswig-holstein.de",
+        "saarland.de",
+        "bremen.de",
+        "mv-regierung.de",
+        "regierung-mv.de",
+    }
+)
 _RESEARCH_DOMAINS = frozenset({"mpg.de", "fraunhofer.de"})
 _EU_RE = re.compile(r"europ|kommission|\bEU\b|\bJRC\b", re.I)
-_RESEARCH_RE = re.compile(r"institut|forschung|zentrum|max-planck|fraunhofer|helmholtz|leibniz|\bMPI\b", re.I)
+_RESEARCH_RE = re.compile(
+    r"institut|forschung|zentrum|max-planck|fraunhofer|helmholtz|leibniz|\bMPI\b", re.I
+)
 #: Words never used for initials.
-_STOPWORDS = frozenset({"und", "der", "die", "das", "des", "fuer", "f", "von", "zu", "am", "an", "im", "in", "the",
-                        "and", "of", "for", "a"})
+_STOPWORDS = frozenset(
+    {
+        "und",
+        "der",
+        "die",
+        "das",
+        "des",
+        "fuer",
+        "f",
+        "von",
+        "zu",
+        "am",
+        "an",
+        "im",
+        "in",
+        "the",
+        "and",
+        "of",
+        "for",
+        "a",
+    }
+)
 #: Heads of German compounds, for initials: Universitäts|klinikum → U K.
-_COMPOUND_HEADS = ("klinikum", "medizin", "klinik", "institut", "zentrum", "akademie", "hochschule", "schule",
-                   "amt", "anstalt", "polizei", "forschung", "gesellschaft", "technik", "werke")
+_COMPOUND_HEADS = (
+    "klinikum",
+    "medizin",
+    "klinik",
+    "institut",
+    "zentrum",
+    "akademie",
+    "hochschule",
+    "schule",
+    "amt",
+    "anstalt",
+    "polizei",
+    "forschung",
+    "gesellschaft",
+    "technik",
+    "werke",
+)
 #: "<name> <legal form>" on a page: the entities it names.
 _ENTITY_ON_PAGE_RE = re.compile(
     r"((?:[A-ZÄÖÜ0-9][\w&.+'\-]*\s+){0,6}?[A-ZÄÖÜ0-9][\w&.+'\-]*)\s+"
     r"(gGmbH|GmbH|mbH|AG|SE|KGaA|KG|OHG|UG|e\.\s?V\.|eG|e\.\s?K\.|Stiftung|Aktiengesellschaft|"
-    r"Kommanditgesellschaft|Gesellschaft mit beschr(?:ä|ae)nkter Haftung)\b")
+    r"Kommanditgesellschaft|Gesellschaft mit beschr(?:ä|ae)nkter Haftung)\b"
+)
 
 #: Never fetched, even when they look like a source: benefit portals, trade
 #: and study portals, tender aggregators, company pages of chemistry portals,
 #: imprint generators, tax-advice sites, encyclopedias (class C if ever a
 #: source). Social networks and marketplaces are entity_match's REJECTED_LABELS.
-BLOCKED_LABELS = frozenset({
-    "mitarbeiterangebote", "industryarena", "studi", "tenderinfo", "textileinfomedia", "kunststoffweb",
-    "chemie", "chemeurope", "e-recht24", "erecht24", "impressum-generator", "impressumgenerator",
-    "datenschutz-generator", "steuer-erklaerer", "steuertipps", "wikipedia", "wikimedia", "wikiwand",
-})
+BLOCKED_LABELS = frozenset(
+    {
+        "mitarbeiterangebote",
+        "industryarena",
+        "studi",
+        "tenderinfo",
+        "textileinfomedia",
+        "kunststoffweb",
+        "chemie",
+        "chemeurope",
+        "e-recht24",
+        "erecht24",
+        "impressum-generator",
+        "impressumgenerator",
+        "datenschutz-generator",
+        "steuer-erklaerer",
+        "steuertipps",
+        "wikipedia",
+        "wikimedia",
+        "wikiwand",
+    }
+)
 #: Directories beyond entity_match.AGGREGATOR_LABELS: pointers only.
-MORE_DIRECTORIES = frozenset({"bizdb", "webvalid", "firmania", "unternehmen24", "online-handelsregister",
-                              "firmenwissen", "wer-zu-wem"})
+MORE_DIRECTORIES = frozenset(
+    {
+        "bizdb",
+        "webvalid",
+        "firmania",
+        "unternehmen24",
+        "online-handelsregister",
+        "firmenwissen",
+        "wer-zu-wem",
+    }
+)
 #: Path words, best first: where a legal notice / tax data / supplier data sits.
 _PATH_RANK = (
     re.compile(r"impressum|imprint|legal|rechtlich|anbieterkennzeichnung", re.I),
     re.compile(r"steuer|\bust\b|ust-?id|\bvat\b|\buid\b|companyinfo|company-info", re.I),
-    re.compile(r"einkauf|lieferant|beschaffung|rechnung|supplier|procurement|agb|einkaufsbeding", re.I),
+    re.compile(
+        r"einkauf|lieferant|beschaffung|rechnung|supplier|procurement|agb|einkaufsbeding", re.I
+    ),
     re.compile(r"kontakt|contact|about|ueber-uns|uber-uns|unternehmen", re.I),
 )
 #: Links worth following on an own host, best first.
 _FOLLOW_RANK = (
-    re.compile(r"impressum|imprint|legal[\s_-]*notice|rechtliche[\s_-]*hinweise|anbieterkennzeichnung", re.I),
+    re.compile(
+        r"impressum|imprint|legal[\s_-]*notice|rechtliche[\s_-]*hinweise|anbieterkennzeichnung",
+        re.I,
+    ),
     re.compile(r"steuer|hochschulbesteuerung", re.I),
     re.compile(r"lieferant|einkauf|beschaffung|rechnungsanschrift", re.I),
     re.compile(r"\bagb\b|/agb", re.I),
@@ -190,30 +284,60 @@ def city_tokens(city: str | None) -> frozenset[str]:
 _CITY_ENTITY_RE = re.compile(r"^\s*(?:stadt|gemeinde|landkreis|kreis|markt)\b", re.I)
 #: Words naming a kind of institution, never one institution: no host
 #: token ("karlshochschule.de" is not Hochschule Karlsruhe's).
-_INSTITUTION_TYPE_WORDS = frozenset({
-    "hochschule", "fachhochschule", "universitaet", "universitat", "university", "universitaetsklinikum",
-    "klinikum", "uniklinikum", "universitaetsmedizin", "akademie", "stiftung", "kaserne", "polizei",
-})
+_INSTITUTION_TYPE_WORDS = frozenset(
+    {
+        "hochschule",
+        "fachhochschule",
+        "universitaet",
+        "universitat",
+        "university",
+        "universitaetsklinikum",
+        "klinikum",
+        "uniklinikum",
+        "universitaetsmedizin",
+        "akademie",
+        "stiftung",
+        "kaserne",
+        "polizei",
+    }
+)
 #: Rule 6's narrow exception: a domain that pairs the city with the record's
 #: own institution type (uni-heidelberg.de for "Universität Heidelberg",
 #: tu-dresden.de, hs-karlsruhe.de, ukm.de-style uk- labels).
 _TYPE_PREFIXES: tuple[tuple[re.Pattern, frozenset[str]], ...] = (
-    (re.compile(r"universit(?:ä|ae)tsklinikum|uniklinik|klinikum", re.I),
-     frozenset({"uk", "ukl", "uniklinik", "uniklinikum", "klinikum"})),
+    (
+        re.compile(r"universit(?:ä|ae)tsklinikum|uniklinik|klinikum", re.I),
+        frozenset({"uk", "ukl", "uniklinik", "uniklinikum", "klinikum"}),
+    ),
     (re.compile(r"technische\s+universit", re.I), frozenset({"tu"})),
     (re.compile(r"universit(?:ä|ae)t|university", re.I), frozenset({"uni"})),
     (re.compile(r"hochschule", re.I), frozenset({"hs", "fh", "hochschule"})),
 )
 #: Label endings that do not change whose host it is ("bmwgroup", "acl-online").
-_LABEL_SUFFIXES = frozenset({"group", "gruppe", "online", "web", "net", "info", "de", "deutschland", "germany",
-                             "ag", "gmbh"})
-_FORM_PHRASE_RE = re.compile(r"\b(?:stiftung|anstalt|k(?:ö|oe)rperschaft)\s+(?:des\s+)?\S+\s+rechts\b", re.I)
+_LABEL_SUFFIXES = frozenset(
+    {
+        "group",
+        "gruppe",
+        "online",
+        "web",
+        "net",
+        "info",
+        "de",
+        "deutschland",
+        "germany",
+        "ag",
+        "gmbh",
+    }
+)
+_FORM_PHRASE_RE = re.compile(
+    r"\b(?:stiftung|anstalt|k(?:ö|oe)rperschaft)\s+(?:des\s+)?\S+\s+rechts\b", re.I
+)
 
 
 def _split_compound(word: str) -> list[str]:
     for head in _COMPOUND_HEADS:
         if word.endswith(head) and len(word) > len(head) + 2:
-            return [*_split_compound(word[:-len(head)]), head]
+            return [*_split_compound(word[: -len(head)]), head]
     return [word]
 
 
@@ -223,11 +347,17 @@ def name_acronyms(name: str | None) -> frozenset[str]:
     with German compounds split (Universitätsklinikum Münster → UKM,
     Universitätsmedizin Göttingen → UMG, Karlsruher Institut für Technologie → KIT)."""
     raw = _FORM_PHRASE_RE.sub(" ", name or "")
-    out = {fold(t) for t in re.findall(r"(?<![\w-])[A-ZÄÖÜ]{3,6}(?![\w-])", raw)
-           if not parse_name(t).form and fold(t) not in GENERIC_WORDS}
+    out = {
+        fold(t)
+        for t in re.findall(r"(?<![\w-])[A-ZÄÖÜ]{3,6}(?![\w-])", raw)
+        if not parse_name(t).form and fold(t) not in GENERIC_WORDS
+    }
     words = [w for w in parse_name(raw, sap=True).core if w and w not in _STOPWORDS]
-    variants = (words, [w for w in words if w not in _GENERIC_WORDS],
-                [p for w in words for p in _split_compound(w)])
+    variants = (
+        words,
+        [w for w in words if w not in _GENERIC_WORDS],
+        [p for w in words for p in _split_compound(w)],
+    )
     for v in variants:
         initials = "".join(w[0] for w in v)
         if 3 <= len(initials) <= 6:
@@ -256,13 +386,21 @@ def resembles(url: str, name: str | tuple[str, ...], *, city: str | None = None)
         distinct, acronyms = distinctive_tokens(name), name_acronyms(name)
         # The city counts with the record's own institution type beside it.
         allowed = next((p for rx, p in _TYPE_PREFIXES if rx.search(name)), frozenset())
-        if excluded and allowed and any(p in allowed for p in parts) and any(c in parts for c in excluded):
+        if (
+            excluded
+            and allowed
+            and any(p in allowed for p in parts)
+            and any(c in parts for c in excluded)
+        ):
             return True
     distinct = [w for w in distinct if w not in excluded and w not in _INSTITUTION_TYPE_WORDS]
     if any(w in flat for w in distinct):
         return True
-    if any(min(len(p), len(w)) >= 6 and (p.startswith(w) or w.startswith(p)) and p not in excluded
-           for p in parts for w in distinct):
+    if any(
+        min(len(p), len(w)) >= 6 and (p.startswith(w) or w.startswith(p)) and p not in excluded
+        for p in parts
+        for w in distinct
+    ):
         return True
     return acronym_in_label(acronyms, parts)
 
@@ -270,7 +408,11 @@ def resembles(url: str, name: str | tuple[str, ...], *, city: str | None = None)
 def acronym_in_label(acronyms, parts) -> bool:
     """An acronym is a label part, or begins one followed only by a word that
     does not change whose host it is ("bmwgroup", "acl-online")."""
-    return any(p == a or (p.startswith(a) and p[len(a):] in _LABEL_SUFFIXES) for a in acronyms for p in parts)
+    return any(
+        p == a or (p.startswith(a) and p[len(a) :] in _LABEL_SUFFIXES)
+        for a in acronyms
+        for p in parts
+    )
 
 
 def institutional_kind(url: str, plan: NamePlan) -> str | None:
@@ -308,7 +450,9 @@ def page_key(url: str) -> tuple[str, str]:
     return host_of(url), path
 
 
-def host_kind(url: str, inp, *, title: str | None = None, plan: NamePlan | None = None, **_) -> str | None:
+def host_kind(
+    url: str, inp, *, title: str | None = None, plan: NamePlan | None = None, **_
+) -> str | None:
     """OWN or None for one result URL (rule (a) and the title rule). The
     company's own domain always counts. A GENERIC name has no token rule. A
     result titled with the full name counts on a legal-notice path only (a
@@ -327,8 +471,11 @@ def host_kind(url: str, inp, *, title: str | None = None, plan: NamePlan | None 
     else:
         # A GENERIC name has no token rule; an acronym written in capitals
         # still identifies its host ("ACL GmbH" → acl-online.de).
-        caps = {fold(t) for t in re.findall(r"(?<![\w-])[A-ZÄÖÜ]{3,6}(?![\w-])", plan.entity or "")
-                if not parse_name(t).form}
+        caps = {
+            fold(t)
+            for t in re.findall(r"(?<![\w-])[A-ZÄÖÜ]{3,6}(?![\w-])", plan.entity or "")
+            if not parse_name(t).form
+        }
         label = (registrable_domain(url) or "").rsplit(".", 1)[0]
         if acronym_in_label(caps, [p for p in re.split(r"[^a-z0-9]+", label) if p]):
             return OWN
@@ -356,13 +503,14 @@ def legal_block(text: str | None) -> str | None:
     marks = list(_LEGAL_BLOCK_RE.finditer(text or ""))
     if not marks:
         return None
-    return text[max(0, marks[0].start() - 500):marks[-1].end() + 300]
+    return text[max(0, marks[0].start() - 500) : marks[-1].end() + 300]
 
 
 def initials_match(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
     """*a* is *b* with a run of words written as their initials, or the other
     way round, generic words ignored: ("hp", "deutschland") for ("hewlett",
     "packard", "deutschland"); ("bmw",) for ("bayerische", "motoren", "werke")."""
+
     def plain(words):
         return tuple(w for w in words if w not in GENERIC_WORDS)
 
@@ -372,8 +520,9 @@ def initials_match(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
                 for k in range(j + 2, len(long) + 1):
                     # Initials over every word (BMW: Bayerische Motoren Werke),
                     # the rest compared without generic words ("Group").
-                    if "".join(w[0] for w in long[j:k]) == token and \
-                            plain((*short[:i], *long[j:k], *short[i + 1:])) == plain(long):
+                    if "".join(w[0] for w in long[j:k]) == token and plain(
+                        (*short[:i], *long[j:k], *short[i + 1 :])
+                    ) == plain(long):
                         return True
     return False
 
@@ -382,8 +531,9 @@ def _words_present(name: str, folded: str, *, strict: bool = False) -> bool:
     """The first distinctive word of *name*, and at least half of them, are
     in the page: "KACO GmbH & Co KG Dichtungswerke" is "KACO GmbH + Co. KG".
     *strict* (one block of a group page): all of them."""
-    words = [w for w in parse_name(name, sap=True).core if w not in _GENERIC_WORDS and len(w) >= 3] \
-        or list(parse_name(name, sap=True).core)
+    words = [
+        w for w in parse_name(name, sap=True).core if w not in _GENERIC_WORDS and len(w) >= 3
+    ] or list(parse_name(name, sap=True).core)
     present = [w for w in words if w in folded]
     if strict:
         return bool(words) and len(present) == len(words)
@@ -412,7 +562,9 @@ def name_on_page(text: str, names, alt_names=(), *, strict: bool = False) -> str
         names = [n for n in (names.name_1,) if n]
     folded = fold(text)
     for name in names:
-        if _words_present(name, folded, strict=strict) or entity_name_on_page(text, (name, None, None, None)):
+        if _words_present(name, folded, strict=strict) or entity_name_on_page(
+            text, (name, None, None, None)
+        ):
             return "EXACT"
     candidates = entities_on_page(text)
     for name in names:
@@ -430,7 +582,12 @@ def name_on_page(text: str, names, alt_names=(), *, strict: bool = False) -> str
 
 
 def select_pages(
-    results: list[dict], inp, *, done_hosts=frozenset(), plan: NamePlan | None = None, **_,
+    results: list[dict],
+    inp,
+    *,
+    done_hosts=frozenset(),
+    plan: NamePlan | None = None,
+    **_,
 ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """``(picked, skipped)``: one ``(url, kind)`` per own / directory-linked
     host in result order, then hosts to VERIFY; each with its best-ranked
@@ -461,8 +618,11 @@ def select_pages(
         website = with_scheme(r.get("website"))
         if reason:
             skipped.append((url, reason))
-            if reason.startswith("directory") and website.startswith(("http://", "https://")) \
-                    and not never_fetch(website):
+            if (
+                reason.startswith("directory")
+                and website.startswith(("http://", "https://"))
+                and not never_fetch(website)
+            ):
                 add(website, POINTER, pos)
             continue
         kind = host_kind(url, inp, title=r.get("title"), plan=plan) or institutional_kind(url, plan)
@@ -478,8 +638,17 @@ def select_pages(
     for host in order:
         entries = by_host[host]
         kind = OWN if any(k == OWN for _, _, k in entries) else entries[0][2]
-        best = min(entries, key=lambda e: (path_rank(e[1]), bool(_LANG_PREFIX_RE.match(urlparse(e[1]).path)
-                                                                   and not urlparse(e[1]).path.startswith("/de")), e[0]))
+        best = min(
+            entries,
+            key=lambda e: (
+                path_rank(e[1]),
+                bool(
+                    _LANG_PREFIX_RE.match(urlparse(e[1]).path)
+                    and not urlparse(e[1]).path.startswith("/de")
+                ),
+                e[0],
+            ),
+        )
         picked.append((best[1], kind))
         first[best[1]] = min(e[0] for e in entries)
         skipped += [(u, "one page per host") for _, u, _ in entries if u != best[1]]
@@ -497,13 +666,23 @@ def heuristic_rank(url: str, kind: str, pos: int) -> tuple:
     directory's link, then the shortest host, then result order; job, shop,
     portal, login, patient, international and newsletter hosts last."""
     host = host_of(url)
-    return (_KIND_ORDER.get(kind, 2), bool(_LOW_HOST_RE.match(host)), path_rank(url) != 0, kind != POINTER,
-            len(host), pos)
+    return (
+        _KIND_ORDER.get(kind, 2),
+        bool(_LOW_HOST_RE.match(host)),
+        path_rank(url) != 0,
+        kind != POINTER,
+        len(host),
+        pos,
+    )
 
 
 def follow_targets(
-    page_url: str, links: list, result_urls: list[str], fetched: set[tuple[str, str]],
-    *, university: bool = False,
+    page_url: str,
+    links: list,
+    result_urls: list[str],
+    fetched: set[tuple[str, str]],
+    *,
+    university: bool = False,
 ) -> list[str]:
     """Pages on the host of *page_url* to open next, best first: result URLs
     and page links whose text or path is an Impressum / Steuern / Lieferanten
@@ -544,12 +723,20 @@ def is_university(plan: NamePlan) -> bool:
 
 #: The extended probe's paths after ``/impressum`` and ``/imprint``; ``{lang}``
 #: is the language prefix of the page the host was reached on ("/de-pl").
-_EXTENDED_PROBES = ("{lang}/impressum", "/de/impressum", "/de-de/impressum", "/impressum.html", "/legal-notice",
-                    "/en/imprint")
+_EXTENDED_PROBES = (
+    "{lang}/impressum",
+    "/de/impressum",
+    "/de-de/impressum",
+    "/impressum.html",
+    "/legal-notice",
+    "/en/imprint",
+)
 _PAGE_LANG_RE = re.compile(r"^/([a-z]{2}(?:[-_][a-z]{2})?)(?=/)", re.I)
 
 
-def impressum_probes(page_url: str, fetched: set[tuple[str, str]], *, extended: bool = False) -> list[str]:
+def impressum_probes(
+    page_url: str, fetched: set[tuple[str, str]], *, extended: bool = False
+) -> list[str]:
     """``/impressum`` and ``/imprint`` on the host of *page_url*, unless
     fetched. *extended* (VAT_WEB_EXTENDED_PROBES): then the language and file
     variants of :data:`_EXTENDED_PROBES` (TFP Fertility: /de-pl/ pages, no
@@ -572,12 +759,22 @@ def is_empty_legal_page(url: str, text: str) -> bool:
     script): no address and no VAT / register mention (TIB Chemicals)."""
     from vat.lookup_grounded import _VAT_KEYWORD_RE
 
-    return bool(_NOTICE_PATH_RE.search(urlparse(url).path)) and not has_address(text) \
-        and not _VAT_KEYWORD_RE.search(text or "") and not re.search(r"\bHR[AB]\b", text or "")
+    return (
+        bool(_NOTICE_PATH_RE.search(urlparse(url).path))
+        and not has_address(text)
+        and not _VAT_KEYWORD_RE.search(text or "")
+        and not re.search(r"\bHR[AB]\b", text or "")
+    )
 
 
-def host_check(text: str, url: str, inp, kind: str, alt_names=(), plan: NamePlan | None = None,
-               ) -> tuple[str | None, str]:
+def host_check(
+    text: str,
+    url: str,
+    inp,
+    kind: str,
+    alt_names=(),
+    plan: NamePlan | None = None,
+) -> tuple[str | None, str]:
     """``(why the host is rejected or None, how the page names the entity)``.
 
     Rejected only when a legal-notice / contact / tax / AGB / about page or
@@ -624,14 +821,14 @@ def form_difference(text: str, plan: NamePlan) -> str | None:
     # A foundation writes its form first ("Stiftung kreuznacher diakonie"),
     # sometimes as part of the name itself.
     named = r"\s+".join(map(re.escape, core))
-    if core and (re.search(r"\bstiftung\s+" + named + r"\b", fold(text))
-                 or (core[0] == "stiftung" and re.search(r"\b" + named + r"\b", fold(text)))):
+    if core and (
+        re.search(r"\bstiftung\s+" + named + r"\b", fold(text))
+        or (core[0] == "stiftung" and re.search(r"\b" + named + r"\b", fold(text)))
+    ):
         page_forms.add("stiftung")
     if page_forms and all(forms_differ(plan.form, f) for f in page_forms):
         return f"{plan.form}/{'/'.join(sorted(page_forms))}"
     return None
-
-
 
 
 def block_numbers(text: str, names, alt_names=()) -> tuple[list[str], list[str]]:
@@ -645,11 +842,13 @@ def block_numbers(text: str, names, alt_names=()) -> tuple[list[str], list[str]]
     passing, start = [], 0
     for vat in hits:
         digits = vat[2:]
-        m = re.search(r"DE[ ]?" + "".join(d + r"[ .]?" for d in digits[:-1]) + digits[-1], text[start:])
+        m = re.search(
+            r"DE[ ]?" + "".join(d + r"[ .]?" for d in digits[:-1]) + digits[-1], text[start:]
+        )
         if not m:
             continue
         end = start + m.start()
-        block = text[max(start, end - 600):end]
+        block = text[max(start, end - 600) : end]
         if name_on_page(block, names, alt_names, strict=True):
             passing.append(vat)
         start = start + m.end()
@@ -660,19 +859,43 @@ def block_numbers(text: str, names, alt_names=()) -> tuple[list[str], list[str]]
 
 _HOLDER_WORD = r"[A-ZÄÖÜ0-9][\w&.+'\-]*"
 _HOLDER_JOINER = r"(?:für|fuer|und|der|des|die|von|zu|&|-|–)"
-_HOLDER_FORM = (r"(?:gGmbH|GmbH|AG|SE|UG)\s?&\s?Co\.\s?(?:KGaA|KG|OHG)|gGmbH|GmbH|mbH|AG|SE|KGaA|KG|OHG"
-                r"|UG(?:\s?\(haftungsbeschränkt\))?|e\.\s?V\.|eG|e\.\s?K(?:fm|fr)?\.|Stiftung|Aktiengesellschaft")
+_HOLDER_FORM = (
+    r"(?:gGmbH|GmbH|AG|SE|UG)\s?&\s?Co\.\s?(?:KGaA|KG|OHG)|gGmbH|GmbH|mbH|AG|SE|KGaA|KG|OHG"
+    r"|UG(?:\s?\(haftungsbeschränkt\))?|e\.\s?V\.|eG|e\.\s?K(?:fm|fr)?\.|Stiftung|Aktiengesellschaft"
+)
 #: "<words> <legal form>" on one line: lower-case joiners ("Gesellschaft für
 #: Chemische Technik und Biotechnologie e.V."), "& Co. KG", "e. V.", "e.Kfm.".
 _HOLDER_RE = re.compile(
-    rf"({_HOLDER_WORD}(?:[ \t]+(?:{_HOLDER_WORD}|{_HOLDER_JOINER})){{0,10}}?)[ \t]*,?[ \t]+({_HOLDER_FORM})(?!\w)")
+    rf"({_HOLDER_WORD}(?:[ \t]+(?:{_HOLDER_WORD}|{_HOLDER_JOINER})){{0,10}}?)[ \t]*,?[ \t]+({_HOLDER_FORM})(?!\w)"
+)
 #: Where an Impressum's own entity follows.
 _HOLDER_ANCHOR_RE = re.compile(
-    r"impressum|imprint|legal notice|angaben gem(?:ä|ae)(?:ß|ss)|anschrift|herausgeber|anbieter", re.I)
+    r"impressum|imprint|legal notice|angaben gem(?:ä|ae)(?:ß|ss)|anschrift|herausgeber|anbieter",
+    re.I,
+)
 #: The general partner or a representative, not the holder of the number.
-_HOLDER_SKIP_RE = re.compile(r"komplement|persönlich haftende|vertreten durch|gesellschafterin|geschäftsführende", re.I)
-_HOLDER_NOISE = frozenset({"impressum", "imprint", "kontakt", "kontaktadressen", "anschrift", "name", "und",
-                           "office", "ddg", "tmg", "herausgeber", "anbieter", "menu", "menue", "home"})
+_HOLDER_SKIP_RE = re.compile(
+    r"komplement|persönlich haftende|vertreten durch|gesellschafterin|geschäftsführende", re.I
+)
+_HOLDER_NOISE = frozenset(
+    {
+        "impressum",
+        "imprint",
+        "kontakt",
+        "kontaktadressen",
+        "anschrift",
+        "name",
+        "und",
+        "office",
+        "ddg",
+        "tmg",
+        "herausgeber",
+        "anbieter",
+        "menu",
+        "menue",
+        "home",
+    }
+)
 
 
 def _number_re(vat: str) -> re.Pattern:
@@ -709,24 +932,26 @@ def number_holder(text: str | None, vat_id: str | None, names=()) -> str | None:
     hit = _number_re(vat).search(text or "") if len(vat) > 3 else None
     if hit is None:
         return None
-    region = text[max(0, hit.start() - 1500):hit.start()]
+    region = text[max(0, hit.start() - 1500) : hit.start()]
     ends = [m.end() for v in vat_candidates(region) for m in _number_re(v).finditer(region)]
     if ends:
-        region = region[max(ends):]
+        region = region[max(ends) :]
     for anchor in reversed(list(_HOLDER_ANCHOR_RE.finditer(region))):
-        if _HOLDER_RE.search(region[anchor.end():]):
-            region = region[anchor.end():]
+        if _HOLDER_RE.search(region[anchor.end() :]):
+            region = region[anchor.end() :]
             break
     sap = {w for w in fold(" ".join(str(n) for n in names if n)).split() if w not in _HOLDER_NOISE}
     for m in _HOLDER_RE.finditer(region):
-        if _HOLDER_SKIP_RE.search(region[max(0, m.start() - 60):m.start()]):
+        if _HOLDER_SKIP_RE.search(region[max(0, m.start() - 60) : m.start()]):
             continue
         words = m.group(1).split()
         first = next((i for i, w in enumerate(words) if fold(w) in sap), None)
         if first is not None:
             words = words[first:]
         else:
-            while len(words) > 1 and (fold(words[0]).strip(":") in _HOLDER_NOISE or words[0][0].isdigit()):
+            while len(words) > 1 and (
+                fold(words[0]).strip(":") in _HOLDER_NOISE or words[0][0].isdigit()
+            ):
                 words = words[1:]
         return " ".join([*words, m.group(2)])
     return None
@@ -743,8 +968,12 @@ _OPERATOR_RE = re.compile(
     r"|(?:a\s+)?joint\s+(?:initiative|institution|facility)\s+of(?:\s+the)?"
     r"|(?:an\s+)?organi[sz]ational\s+unit\s+(?:within|of)(?:\s+the)?"
     r"|(?:is\s+)?operated\s+by(?:\s+the)?|(?:is\s+)?a\s+(?:company|subsidiary)\s+of(?:\s+the)?)"
-    r"\s*(?P<name>[^\n.;:]{3,120})", re.I)
-_OPERATOR_STOP_RE = re.compile(r"\s+(?:and|und|sowie|as|im\s+Sinne|gemäß|nach|within|innerhalb)\s+|\s*,\s*", re.I)
+    r"\s*(?P<name>[^\n.;:]{3,120})",
+    re.I,
+)
+_OPERATOR_STOP_RE = re.compile(
+    r"\s+(?:and|und|sowie|as|im\s+Sinne|gemäß|nach|within|innerhalb)\s+|\s*,\s*", re.I
+)
 _IMPRINT_ANCHOR_RE = re.compile(r"impressum|imprint|legal\s*notice|rechtliche", re.I)
 
 
@@ -753,7 +982,9 @@ def _operator_tokens(name: str) -> tuple[set[str], set[str]]:
     initials) of an operator's name."""
     acronyms = {a.lower() for a in re.findall(r"\(([A-ZÄÖÜ][A-Za-zÄÖÜ\-]{1,9})\)", name)}
     words = [w for w in re.findall(r"[A-Za-zÄÖÜäöüß]+", fold(re.sub(r"\([^)]*\)", " ", name)))]
-    distinct = {w for w in words if len(w) >= 4 and w not in GENERIC_WORDS and w not in _GENERIC_WORDS}
+    distinct = {
+        w for w in words if len(w) >= 4 and w not in GENERIC_WORDS and w not in _GENERIC_WORDS
+    }
     initials = "".join(w[0] for w in words if w not in _GENERIC_WORDS and len(w) > 2)
     if len(initials) >= 3:
         acronyms.add(initials)
@@ -770,26 +1001,37 @@ def operator_link(text: str | None, links, page_url: str) -> tuple[str, str] | N
     block = legal_block(text) or (text or "")[:4000]
     own = registrable_domain(page_url)
     for m in _OPERATOR_RE.finditer(block):
-        name = _OPERATOR_STOP_RE.split(m.group("name").replace("↗", " ").strip(), maxsplit=1)[0].strip()
+        name = _OPERATOR_STOP_RE.split(m.group("name").replace("↗", " ").strip(), maxsplit=1)[
+            0
+        ].strip()
         full = m.group("name")
-        distinct, acronyms = _operator_tokens(full if "(" in full[:len(name) + 12] else name)
+        distinct, acronyms = _operator_tokens(full if "(" in full[: len(name) + 12] else name)
         distinct |= _operator_tokens(name)[0]
         if not (distinct or acronyms):
             continue
         best: tuple[int, str] | None = None
         for anchor, href in links or ():
             href = urljoin(page_url, href or "")
-            if not href.startswith(("http://", "https://")) or registrable_domain(href) == own or never_fetch(href):
+            if (
+                not href.startswith(("http://", "https://"))
+                or registrable_domain(href) == own
+                or never_fetch(href)
+            ):
                 continue
             label = (registrable_domain(href) or "").rsplit(".", 1)[0]
             anchor_f = fold(anchor or "")
-            hit = any(a in re.split(r"[^a-z0-9]+", anchor_f) or a == label for a in acronyms) \
-                or any(w in anchor_f or w in label for w in distinct)
+            hit = any(
+                a in re.split(r"[^a-z0-9]+", anchor_f) or a == label for a in acronyms
+            ) or any(w in anchor_f or w in label for w in distinct)
             if not hit:
                 continue
             score = 2 if _IMPRINT_ANCHOR_RE.search(anchor or "") or is_gate_page(href) else 1
             if best is None or score > best[0]:
-                target = href if score == 2 else f"{urlparse(href).scheme}://{urlparse(href).netloc}/impressum"
+                target = (
+                    href
+                    if score == 2
+                    else f"{urlparse(href).scheme}://{urlparse(href).netloc}/impressum"
+                )
                 best = (score, target)
         if best:
             return name, best[1]
@@ -800,7 +1042,8 @@ def operator_link(text: str | None, links, page_url: str) -> tuple[str, str] | N
 _DEFUNCT_RE = re.compile(
     r"\b(?:in\s+Insolvenz|Insolvenzverfahren|insolvent|aufgelöst|gelöscht|erloschen|in\s+Liquidation|i\.\s?L\.|"
     r"in\s+Abwicklung|verschmolzen|umfirmiert|merged\s+(?:into|with)|dissolved|liquidated|ceased\s+(?:trading|operations))",
-    re.I)
+    re.I,
+)
 
 
 def defunct_statement(text: str | None, names) -> str | None:
@@ -817,7 +1060,7 @@ def defunct_statement(text: str | None, names) -> str | None:
     for m in _DEFUNCT_RE.finditer(text):
         lo, hi = max(0, m.start() - 200), min(len(text), m.end() + 200)
         if any(t in fold(text[lo:hi]) for t in tokens):
-            return " ".join(text[max(0, m.start() - 100):m.end() + 100].split())
+            return " ".join(text[max(0, m.start() - 100) : m.end() + 100].split())
     return None
 
 

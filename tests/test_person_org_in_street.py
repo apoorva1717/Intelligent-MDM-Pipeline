@@ -27,8 +27,14 @@ from enrichment.preprocess import (
 
 def _pp(name1, street1, verdicts=None):
     return preprocess_record(
-        name1=name1, name2=None, name3=None, contact=None, email=None,
-        street1=street1, street2=None, street3=None,
+        name1=name1,
+        name2=None,
+        name3=None,
+        contact=None,
+        email=None,
+        street1=street1,
+        street2=None,
+        street3=None,
         llm_person_verdicts=verdicts or {},
     )
 
@@ -36,17 +42,15 @@ def _pp(name1, street1, verdicts=None):
 class TestOrgFromStreetToName1:
     def test_comma_org_goes_to_name1_not_name2(self):
         # 90000286: "JOHN F FLOREK," + "Tufts University, 15 Ryan Dr"
-        r = _pp("JOHN F FLOREK,", "Tufts University, 15 Ryan Dr",
-                {"john f florek": "person"})
+        r = _pp("JOHN F FLOREK,", "Tufts University, 15 Ryan Dr", {"john f florek": "person"})
         assert r.contact == "John F Florek"
         assert r.name1 == "Tufts University"
-        assert not (r.name2 and r.name2.strip())   # NOT parked in Name 2
+        assert not (r.name2 and r.name2.strip())  # NOT parked in Name 2
         assert r.street1 == "15 Ryan Dr"
 
     def test_acronym_semicolon_org_goes_to_name1(self):
         # 90000029: "QINHENG ZHENG" + "UCSF; 600 16th Avenue"
-        r = _pp("QINHENG ZHENG", "UCSF; 600 16th Avenue",
-                {"qinheng zheng": "person"})
+        r = _pp("QINHENG ZHENG", "UCSF; 600 16th Avenue", {"qinheng zheng": "person"})
         assert r.contact == "Qinheng Zheng"
         assert r.name1 == "UCSF"
         assert not (r.name2 and r.name2.strip())
@@ -64,7 +68,7 @@ class TestPureAddressStaysInStreet:
         assert not (r.name1 and r.name1.strip())
         assert not (r.name2 and r.name2.strip())
         assert not (r.name3 and r.name3.strip())
-        assert r.street1 == addr                    # untouched, stays in street
+        assert r.street1 == addr  # untouched, stays in street
 
     def test_university_road_is_not_org(self):
         assert _street_is_org_name("ASTER HOUSE, 2A UNIVERSITY ROAD, BELFAST BT7 1NH") is False
@@ -97,8 +101,14 @@ class TestCompactionGating:
         # A person + a department (no institution) must NOT promote the dept to
         # Name 1 — Name 1 stays empty so the record flags for an org lookup.
         r = preprocess_record(
-            name1="JANE SMITH", name2="Department of Chemistry", name3=None,
-            contact=None, email=None, street1=None, street2=None, street3=None,
+            name1="JANE SMITH",
+            name2="Department of Chemistry",
+            name3=None,
+            contact=None,
+            email=None,
+            street1=None,
+            street2=None,
+            street3=None,
             llm_person_verdicts={"jane smith": "person"},
         )
         assert r.contact == "Jane Smith"

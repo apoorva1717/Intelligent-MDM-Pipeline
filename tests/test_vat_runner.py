@@ -28,15 +28,23 @@ from vat.vies_client import VIESClient
 FIXTURE = Path(__file__).parent / "fixtures" / "vat" / "VAT_TEST_EXPORT_30.xlsx"
 
 #: Test_Notes "Offline format check" → VAT_Format_Status.
-_NOTE_TO_STATUS = {"pass": {"FORMAT_OK"}, "FAIL": {"FORMAT_ERROR"},
-                   "(blank)": {"MISSING", "NOT_EU"}}
+_NOTE_TO_STATUS = {
+    "pass": {"FORMAT_OK"},
+    "FAIL": {"FORMAT_ERROR"},
+    "(blank)": {"MISSING", "NOT_EU"},
+}
 
 
 def _client(tmp_path, stub):
-    settings = replace(get_settings(), vat_web_query_mode="model", vies_backoff_seconds=0.0, vies_min_interval_ms=0,
-                       vies_requester_vat="", cache_frozen=False)
-    return VIESClient(settings, cache=EvidenceCache(tmp_path / "cache"),
-                      transport=stub.transport)
+    settings = replace(
+        get_settings(),
+        vat_web_query_mode="model",
+        vies_backoff_seconds=0.0,
+        vies_min_interval_ms=0,
+        vies_requester_vat="",
+        cache_frozen=False,
+    )
+    return VIESClient(settings, cache=EvidenceCache(tmp_path / "cache"), transport=stub.transport)
 
 
 def _sheet_rows(path, sheet):
@@ -76,24 +84,29 @@ class TestAgainstTestNotes:
 
         bayer = [by_row[8], by_row[9]]  # conflicting VAT (typo) → flagged, none picked
         assert all(CUSTOMER_VAT_CONFLICT in r["VAT_Flags"] for r in bayer)
-        assert (by_row[8]["VAT_VIES_Status"], by_row[9]["VAT_VIES_Status"]) == ("VALID", "NOT_CHECKED")
+        assert (by_row[8]["VAT_VIES_Status"], by_row[9]["VAT_VIES_Status"]) == (
+            "VALID",
+            "NOT_CHECKED",
+        )
 
-        assert by_row[16]["VAT_Normalized"] == "DE147799625"       # prefix added
+        assert by_row[16]["VAT_Normalized"] == "DE147799625"  # prefix added
         assert by_row[16]["VAT_Flags"] == "PREFIX_FROM_COUNTRY_KEY; NAME_MATCH:NOT_DISCLOSED"
-        assert by_row[19]["VAT_VIES_Status"] == "NOT_CHECKED"      # bad checksum, no call
+        assert by_row[19]["VAT_VIES_Status"] == "NOT_CHECKED"  # bad checksum, no call
         assert by_row[19]["VAT_Flags"] == "FORMAT_ERROR:InvalidChecksum; NAME_MATCH:VIES_NOT_VALID"
         assert by_row[20]["VAT_Format_Status"] == "MISSING"
         assert by_row[21]["VAT_Flags"].startswith("PREFIX_COUNTRY_MISMATCH")  # IE prefix, DE key
-        assert by_row[31]["VAT_Format_Status"] == "NOT_EU"         # US customer
-        assert by_row[12]["VAT_Normalized"] == "DE119429301"       # "DE 11 94 29 301"
-        assert by_row[11]["VAT_Normalized"] == "DE811850788"       # lowercase prefix
+        assert by_row[31]["VAT_Format_Status"] == "NOT_EU"  # US customer
+        assert by_row[12]["VAT_Normalized"] == "DE119429301"  # "DE 11 94 29 301"
+        assert by_row[11]["VAT_Normalized"] == "DE811850788"  # lowercase prefix
 
     @pytest.mark.asyncio
     async def test_vies_is_asked_once_per_unique_number(self, ran):
         out, summary, stub = ran
         _, data = _sheet_rows(out, "Data")
         eligible = {r["VAT_Normalized"] for r in data if r["VAT_Format_Status"] == "FORMAT_OK"}
-        assert len(stub.requests) == len(eligible) == summary["unique_vies_lookups"] == 24  # 26 FORMAT_OK rows: Bosch x2, IE6388047V x2
+        assert (
+            len(stub.requests) == len(eligible) == summary["unique_vies_lookups"] == 24
+        )  # 26 FORMAT_OK rows: Bosch x2, IE6388047V x2
 
 
 class TestWorkbook:
@@ -110,8 +123,9 @@ class TestWorkbook:
     @pytest.mark.asyncio
     async def test_input_file_is_not_modified(self, tmp_path):
         before = hashlib.sha1(FIXTURE.read_bytes()).hexdigest()
-        await vat_validate_xlsx.run(FIXTURE, tmp_path / "o.xlsx",
-                                    _client(tmp_path, ViesStub(echo_valid_undisclosed)))
+        await vat_validate_xlsx.run(
+            FIXTURE, tmp_path / "o.xlsx", _client(tmp_path, ViesStub(echo_valid_undisclosed))
+        )
         assert hashlib.sha1(FIXTURE.read_bytes()).hexdigest() == before
 
     @pytest.mark.asyncio
@@ -124,7 +138,7 @@ class TestWorkbook:
         assert cells["Customers with conflicting VAT values"][0] == 1
         assert cells["FORMAT_OK"][0] == 26
         assert cells["NOT_AVAILABLE"][0] == 30  # mock VIES discloses no names
-        assert cells["DE"][0] == 20          # Country/Region Key DE: 20 rows
+        assert cells["DE"][0] == 20  # Country/Region Key DE: 20 rows
         assert cells["US"][0] == 1
         assert summary["rows"] == 30
 
@@ -146,8 +160,9 @@ class TestWorkbook:
         wb.active.append(["1", "DE", "DE136695976"])
         wb.save(src)
         with caplog.at_level(logging.WARNING, logger="vat.xlsx"):
-            await vat_validate_xlsx.run(src, tmp_path / "o.xlsx",
-                                        _client(tmp_path, ViesStub(echo_valid_undisclosed)))
+            await vat_validate_xlsx.run(
+                src, tmp_path / "o.xlsx", _client(tmp_path, ViesStub(echo_valid_undisclosed))
+            )
         assert "No sheet named 'Data'" in caplog.text
         headers, rows = _sheet_rows(tmp_path / "o.xlsx", "Export")
         assert rows[0]["VAT_VIES_Status"] == "VALID"
@@ -167,7 +182,8 @@ class TestRerunAfterUnavailable:
         assert summary["vies_service_unavailable_vat_ids"] == 2
         assert summary["vies_service_unavailable_rows"] == 3  # IE6388047V is on two rows
         assert [(u["vat"], u["error_code"], u["rows"]) for u in summary["vies_unanswered"]] == [
-            ("IE6388047V", "MS_UNAVAILABLE", 2), ("SE556703748501", "MS_UNAVAILABLE", 1),
+            ("IE6388047V", "MS_UNAVAILABLE", 2),
+            ("SE556703748501", "MS_UNAVAILABLE", 1),
         ]
 
         ws = load_workbook(first, read_only=True)["Summary"]
@@ -178,7 +194,9 @@ class TestRerunAfterUnavailable:
 
         # Same input, same cache: only the two unanswered numbers go to VIES.
         stub = ViesStub(echo_valid_undisclosed)
-        again = await vat_validate_xlsx.run(FIXTURE, tmp_path / "second.xlsx", _client(tmp_path, stub))
+        again = await vat_validate_xlsx.run(
+            FIXTURE, tmp_path / "second.xlsx", _client(tmp_path, stub)
+        )
         assert sorted(r["countryCode"] + r["vatNumber"] for r in stub.requests) == sorted(down)
         assert again["vies_from_cache"] == 22
         assert again["vies_service_unavailable_vat_ids"] == 0

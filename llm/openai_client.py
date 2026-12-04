@@ -71,10 +71,7 @@ def install_httpx_aclose_noise_filter(
 
     def _filtered(_loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
         exc = context.get("exception")
-        if (
-            isinstance(exc, AttributeError)
-            and "_transport" in str(exc)
-        ):
+        if isinstance(exc, AttributeError) and "_transport" in str(exc):
             return
         if prior is not None:
             prior(_loop, context)
@@ -83,6 +80,7 @@ def install_httpx_aclose_noise_filter(
 
     loop.set_exception_handler(_filtered)
     setattr(loop, _FILTER_INSTALLED_FLAG, True)
+
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*\n?(.*?)\n?\s*```", re.DOTALL)
 
@@ -152,11 +150,15 @@ def _is_unsupported_param(exc: Exception, *names: str) -> bool:
     looks_like_bad_arg = any(
         phrase in text
         for phrase in (
-            "unrecognized", "unsupported", "unknown", "not supported",
+            "unrecognized",
+            "unsupported",
+            "unknown",
+            "not supported",
             "extra inputs",
             # Reasoning deployments that accept the argument but only at its
             # default phrase it as an unsupported *value*, not an unknown key.
-            "does not support", "only the default",
+            "does not support",
+            "only the default",
         )
     )
     if mentions_param and (looks_like_bad_arg or status == 400):
@@ -168,6 +170,7 @@ def _is_unsupported_param(exc: Exception, *names: str) -> bool:
 def _is_unsupported_seed(exc: Exception) -> bool:
     """True when an error reads as the deployment/API rejecting ``seed``."""
     return _is_unsupported_param(exc, "seed")
+
 
 # CA-bundle env vars consulted (in order) for TLS verification, before
 # falling back to certifi. A dedicated var comes first so the LLM client
@@ -233,7 +236,9 @@ def resolve_tls_verify() -> "ssl.SSLContext | bool":
         return cached
     if source != "certifi":
         logger.info(
-            "Using CA bundle from %s for TLS verification: %s", source, bundle,
+            "Using CA bundle from %s for TLS verification: %s",
+            source,
+            bundle,
         )
     context = ssl.create_default_context(cafile=bundle)
     _TLS_CONTEXT_CACHE[bundle] = context
@@ -292,6 +297,7 @@ def get_openai_client(api_version: str | None = None) -> "AsyncAzureOpenAI | Asy
         )
     if provider == ANTHROPIC:
         from llm.anthropic_client import get_anthropic_client
+
         return get_anthropic_client()
     # Connect timeout is generous because a VPN tunnel can add real latency
     # to the initial handshake; override via LLM_HTTP_CONNECT_TIMEOUT if needed.
@@ -312,9 +318,7 @@ def get_openai_client(api_version: str | None = None) -> "AsyncAzureOpenAI | Asy
         api_key=os.environ["AZURE_OPENAI_API_KEY"].strip(),
         azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"].strip(),
         api_version=(
-            api_version
-            or os.getenv("AZURE_OPENAI_API_VERSION")
-            or DEFAULT_AZURE_OPENAI_API_VERSION
+            api_version or os.getenv("AZURE_OPENAI_API_VERSION") or DEFAULT_AZURE_OPENAI_API_VERSION
         ),
         http_client=http_client,
     )
@@ -355,9 +359,11 @@ async def call_openai(
     if llm_provider() == ANTHROPIC:
         # temperature / top_p / seed do not apply (llm/anthropic_client.py).
         from llm import anthropic_client
+
         try:
-            return (await anthropic_client.complete(
-                client, system_prompt, user_prompt, max_tokens)).text
+            return (
+                await anthropic_client.complete(client, system_prompt, user_prompt, max_tokens)
+            ).text
         except Exception as e:
             raise RuntimeError(f"Anthropic call failed: {str(e)}") from e
         finally:
@@ -386,9 +392,7 @@ async def call_openai(
 
     try:
         try:
-            response = await client.chat.completions.create(
-                **_params(_SEED_SUPPORTED)
-            )
+            response = await client.chat.completions.create(**_params(_SEED_SUPPORTED))
         except Exception as exc:
             if not (_SEED_SUPPORTED and _is_unsupported_seed(exc)):
                 raise
@@ -402,7 +406,9 @@ async def call_openai(
                 "for this process and proceeding with temperature=%s / "
                 "top_p=%s only. Byte-identical re-runs are no longer "
                 "guaranteed by the service.",
-                exc, temperature, LLM_TOP_P,
+                exc,
+                temperature,
+                LLM_TOP_P,
             )
             response = await client.chat.completions.create(**_params(False))
         return response.choices[0].message.content
@@ -514,16 +520,16 @@ class OpenAIClient:
             if isinstance(recorded, dict) and "response" in recorded:
                 return recorded["response"]
             if store.replay_only:
-                raise LLMUnavailableFrozen(
-                    "no recorded completion for this prompt"
-                )
+                raise LLMUnavailableFrozen("no recorded completion for this prompt")
 
         client = self._get_client()
         for attempt in range(2):
             note_network_call("llm")
             raw = await call_openai(
-                system_prompt, user_prompt,
-                max_tokens=max_tokens, client=client,
+                system_prompt,
+                user_prompt,
+                max_tokens=max_tokens,
+                client=client,
                 temperature=temperature,
             )
             if raw is None:
@@ -547,11 +553,14 @@ class OpenAIClient:
                 # of characters and the key already identifies them exactly.
                 # The two heads are there so a human opening the fixture
                 # directory can tell what a file is about.
-                store.set(key, {
-                    "response": parsed,
-                    "system_head": system_prompt[:160],
-                    "user_head": user_prompt[:400],
-                })
+                store.set(
+                    key,
+                    {
+                        "response": parsed,
+                        "system_head": system_prompt[:160],
+                        "user_head": user_prompt[:400],
+                    },
+                )
             return parsed
 
         raise ValueError("LLM JSON extraction failed after retries")  # pragma: no cover

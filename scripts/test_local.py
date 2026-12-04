@@ -48,6 +48,7 @@ def start_server(mock: bool) -> threading.Thread:
 
     def _run():
         import uvicorn
+
         uvicorn.run("api.app:app", host="0.0.0.0", port=PORT, log_level="warning")
 
     thread = threading.Thread(target=_run, daemon=True)
@@ -115,7 +116,9 @@ def run_fixture(fixture_name: str, expected: dict) -> tuple[bool, str, dict | No
     _check("tier2_mode", result.get("tier2_mode"), exp.get("expected_tier2_mode"))
     _check("contact_used", result.get("contact_used"), exp.get("expected_contact_used"))
     _check("flag_for_review", result.get("flag_for_review"), exp.get("expected_flag_for_review"))
-    _check("enrichment_status", result.get("enrichment_status"), exp.get("expected_enrichment_status"))
+    _check(
+        "enrichment_status", result.get("enrichment_status"), exp.get("expected_enrichment_status")
+    )
 
     if exp.get("expected_name2_changed") is not None:
         _check("name2_changed", result.get("name2_changed"), exp["expected_name2_changed"])

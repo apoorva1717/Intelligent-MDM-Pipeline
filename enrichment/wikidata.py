@@ -126,15 +126,15 @@ trace_logger = logging.getLogger("enrichment.trace.wikidata")
 
 # ── Properties ────────────────────────────────────────────────────────────────
 
-P_INSTANCE_OF = "P31"        # instance of
-P_SUBCLASS_OF = "P279"       # subclass of
-P_COUNTRY = "P17"            # country
-P_HEADQUARTERS = "P159"      # headquarters location
-P_WEBSITE = "P856"           # official website
-P_ROR = "P6782"              # ROR ID
-P_LEI = "P1278"              # Legal Entity Identifier
-P_DISSOLVED = "P576"         # dissolved, abolished or demolished date
-P_REPLACED_BY = "P1366"      # replaced by
+P_INSTANCE_OF = "P31"  # instance of
+P_SUBCLASS_OF = "P279"  # subclass of
+P_COUNTRY = "P17"  # country
+P_HEADQUARTERS = "P159"  # headquarters location
+P_WEBSITE = "P856"  # official website
+P_ROR = "P6782"  # ROR ID
+P_LEI = "P1278"  # Legal Entity Identifier
+P_DISSOLVED = "P576"  # dissolved, abolished or demolished date
+P_REPLACED_BY = "P1366"  # replaced by
 
 #: Wikimedia disambiguation page. An item of this type names several
 #: organisations and identifies none, so it is a no-match rather than a menu.
@@ -152,37 +152,39 @@ Q_UNITED_STATES = "Q30"
 #: closure. Two steps up from "pharmaceutical company" is "organization", and
 #: two steps up from a film production company is also "organization" — a
 #: closure admits everything and gates nothing.
-TYPE_WHITELIST: frozenset[str] = frozenset({
-    # ── business / company ────────────────────────────────────────────────
-    "Q4830453",    # business
-    "Q783794",     # company
-    "Q6881511",    # enterprise
-    # ── university / college ──────────────────────────────────────────────
-    "Q3918",       # university
-    "Q189004",     # college
-    "Q875538",     # public university
-    "Q902104",     # private university
-    "Q1336920",    # community college
-    "Q1371037",    # institute of technology
-    # ── research institute ────────────────────────────────────────────────
-    "Q31855",      # research institute
-    "Q7315155",    # research center
-    "Q483242",     # laboratory
-    # ── national laboratory ───────────────────────────────────────────────
-    "Q2624320",    # United States national laboratory
-    # ── hospital / health system ──────────────────────────────────────────
-    "Q16917",      # hospital
-    "Q11000047",   # health system
-    "Q4287745",    # medical organization
-    "Q1774898",    # clinic
-    # ── government agency ─────────────────────────────────────────────────
-    "Q327333",     # government agency
-    "Q2659904",    # government organization
-    "Q20857065",   # United States federal agency
-    # ── nonprofit organisation ────────────────────────────────────────────
-    "Q163740",     # nonprofit organization
-    "Q708676",     # charitable organization
-})
+TYPE_WHITELIST: frozenset[str] = frozenset(
+    {
+        # ── business / company ────────────────────────────────────────────────
+        "Q4830453",  # business
+        "Q783794",  # company
+        "Q6881511",  # enterprise
+        # ── university / college ──────────────────────────────────────────────
+        "Q3918",  # university
+        "Q189004",  # college
+        "Q875538",  # public university
+        "Q902104",  # private university
+        "Q1336920",  # community college
+        "Q1371037",  # institute of technology
+        # ── research institute ────────────────────────────────────────────────
+        "Q31855",  # research institute
+        "Q7315155",  # research center
+        "Q483242",  # laboratory
+        # ── national laboratory ───────────────────────────────────────────────
+        "Q2624320",  # United States national laboratory
+        # ── hospital / health system ──────────────────────────────────────────
+        "Q16917",  # hospital
+        "Q11000047",  # health system
+        "Q4287745",  # medical organization
+        "Q1774898",  # clinic
+        # ── government agency ─────────────────────────────────────────────────
+        "Q327333",  # government agency
+        "Q2659904",  # government organization
+        "Q20857065",  # United States federal agency
+        # ── nonprofit organisation ────────────────────────────────────────────
+        "Q163740",  # nonprofit organization
+        "Q708676",  # charitable organization
+    }
+)
 
 #: The one ``P279`` step, resolved from a **declared table** rather than from a
 #: live query. The alternative is a third API call per unrecognised class, and
@@ -195,18 +197,18 @@ TYPE_WHITELIST: frozenset[str] = frozenset({
 #: rather than admitting an unverified class, and the rejection is visible as
 #: ``wikidata_type_rejected`` rather than as a silent pass.
 P279_ONE_STEP: dict[str, tuple[str, ...]] = {
-    "Q19644607": ("Q783794", "Q4830453"),    # pharmaceutical company
-    "Q90298876": ("Q783794", "Q4830453"),    # biotechnology company
-    "Q7603893": ("Q875538",),                # state public university
-    "Q1336920": ("Q189004",),                # community college
-    "Q11000047": ("Q4287745",),              # health system
-    "Q1371037": ("Q3918",),                  # institute of technology
-    "Q2624320": ("Q31855", "Q483242"),       # United States national laboratory
-    "Q483242": ("Q31855",),                  # laboratory
-    "Q708676": ("Q163740",),                 # charitable organization
-    "Q20857065": ("Q327333",),               # United States federal agency
-    "Q875538": ("Q3918",),                   # public university
-    "Q902104": ("Q3918",),                   # private university
+    "Q19644607": ("Q783794", "Q4830453"),  # pharmaceutical company
+    "Q90298876": ("Q783794", "Q4830453"),  # biotechnology company
+    "Q7603893": ("Q875538",),  # state public university
+    "Q1336920": ("Q189004",),  # community college
+    "Q11000047": ("Q4287745",),  # health system
+    "Q1371037": ("Q3918",),  # institute of technology
+    "Q2624320": ("Q31855", "Q483242"),  # United States national laboratory
+    "Q483242": ("Q31855",),  # laboratory
+    "Q708676": ("Q163740",),  # charitable organization
+    "Q20857065": ("Q327333",),  # United States federal agency
+    "Q875538": ("Q3918",),  # public university
+    "Q902104": ("Q3918",),  # private university
 }
 
 
@@ -220,8 +222,8 @@ P279_ONE_STEP: dict[str, tuple[str, ...]] = {
 
 MATCHED = "matched"
 NO_MATCH = "no_match"
-AMBIGUOUS = "ambiguous"          # more than one candidate survived the gauntlet
-UNAVAILABLE = "unavailable"      # timeout / non-200 / malformed JSON
+AMBIGUOUS = "ambiguous"  # more than one candidate survived the gauntlet
+UNAVAILABLE = "unavailable"  # timeout / non-200 / malformed JSON
 
 #: Rejection reasons, recorded per candidate and counted per record.
 DISAMBIGUATION_REJECTED = "disambiguation"
@@ -363,6 +365,7 @@ class WikidataOutcome:
 # Parsing
 # ---------------------------------------------------------------------------
 
+
 def _claim_ids(entity: dict[str, Any], prop: str) -> tuple[str, ...]:
     """Every ``wikibase-entityid`` value of *prop*, in statement order."""
     out: list[str] = []
@@ -412,8 +415,15 @@ def _claim_date(entity: dict[str, Any], prop: str) -> str | None:
 #: Every property this module reads. Nothing else is parsed, and — see
 #: :func:`prune_entity` — nothing else is recorded.
 READ_PROPERTIES: tuple[str, ...] = (
-    P_INSTANCE_OF, P_SUBCLASS_OF, P_COUNTRY, P_HEADQUARTERS,
-    P_WEBSITE, P_ROR, P_LEI, P_DISSOLVED, P_REPLACED_BY,
+    P_INSTANCE_OF,
+    P_SUBCLASS_OF,
+    P_COUNTRY,
+    P_HEADQUARTERS,
+    P_WEBSITE,
+    P_ROR,
+    P_LEI,
+    P_DISSOLVED,
+    P_REPLACED_BY,
 )
 
 
@@ -441,16 +451,20 @@ def prune_entity(entity: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": entity.get("id"),
         "labels": {"en": (entity.get("labels") or {}).get("en")}
-        if (entity.get("labels") or {}).get("en") else {},
+        if (entity.get("labels") or {}).get("en")
+        else {},
         "aliases": {"en": (entity.get("aliases") or {}).get("en", [])}
-        if (entity.get("aliases") or {}).get("en") else {},
+        if (entity.get("aliases") or {}).get("en")
+        else {},
         "claims": {
             prop: [
-                {"mainsnak": {
-                    "snaktype": (c.get("mainsnak") or {}).get("snaktype"),
-                    "property": prop,
-                    "datavalue": (c.get("mainsnak") or {}).get("datavalue"),
-                }}
+                {
+                    "mainsnak": {
+                        "snaktype": (c.get("mainsnak") or {}).get("snaktype"),
+                        "property": prop,
+                        "datavalue": (c.get("mainsnak") or {}).get("datavalue"),
+                    }
+                }
                 for c in claims.get(prop, []) or ()
             ]
             for prop in READ_PROPERTIES
@@ -491,6 +505,7 @@ def parse_entity(qid: str, entity: dict[str, Any]) -> WikidataItem:
 # The gauntlet's individual steps
 # ---------------------------------------------------------------------------
 
+
 def type_allowed(item: WikidataItem) -> bool:
     """Step 3 — ``P31``, or one declared ``P279`` step up from it, is whitelisted."""
     for cls in item.instance_of:
@@ -502,7 +517,8 @@ def type_allowed(item: WikidataItem) -> bool:
 
 
 def country_verdict(
-    item: WikidataItem, hq_countries: dict[str, tuple[str, ...]],
+    item: WikidataItem,
+    hq_countries: dict[str, tuple[str, ...]],
 ) -> bool:
     """Step 4 — the item is in the United States.
 
@@ -568,16 +584,13 @@ def city_verdict(
     for place in stated:
         norm_place = _norm_place(place)
         if want_city and (
-            norm_place == want_city
-            or norm_place in want_city
-            or want_city in norm_place
+            norm_place == want_city or norm_place in want_city or want_city in norm_place
         ):
             return True, None
         if want_region and normalise_region(place) == want_region:
             return True, None
     return False, (
-        f"headquarters {stated[0]!r} contradicts record city "
-        f"{city or '?'} / region {region or '?'}"
+        f"headquarters {stated[0]!r} contradicts record city {city or '?'} / region {region or '?'}"
     )
 
 
@@ -641,6 +654,7 @@ WITNESS_PROVENANCE = render_provenance(SOURCE_WIKIDATA, PROVISIONAL)
 # The client
 # ---------------------------------------------------------------------------
 
+
 class WikidataUnavailable(RuntimeError):
     """A call failed in a way that must be scored as "we could not look"."""
 
@@ -702,7 +716,8 @@ class WikidataClient:
         contact = str(getattr(settings, "wikidata_contact", "") or "").strip()
         self._user_agent = (
             f"BrukerMDM-EnrichmentAPI/1.0 ({contact}) httpx/{httpx.__version__}"
-            if contact else self.USER_AGENT
+            if contact
+            else self.USER_AGENT
         )
         self._timeout = settings.wikidata_timeout_seconds
         self._max_retries = settings.wikidata_max_retries
@@ -712,9 +727,7 @@ class WikidataClient:
         #: re-run replays the failure instead of counting a cache miss
         #: (WIKIDATA_RECORD_UNAVAILABLE). Off: a failure is never recorded and
         #: a recorded one is retried, which is what a production run wants.
-        self._record_unavailable = bool(
-            getattr(settings, "wikidata_record_unavailable", False)
-        )
+        self._record_unavailable = bool(getattr(settings, "wikidata_record_unavailable", False))
         #: HTTP requests actually issued, **retries included** — the load this
         #: client puts on the API. A fixture hit costs none.
         self.calls = 0
@@ -829,10 +842,9 @@ class WikidataClient:
         hits = payload.get("search")
         if not isinstance(hits, list):
             raise WikidataUnavailable("malformed_search")
-        return [
-            str(h["id"]) for h in hits
-            if isinstance(h, dict) and h.get("id")
-        ][: self._search_limit]
+        return [str(h["id"]) for h in hits if isinstance(h, dict) and h.get("id")][
+            : self._search_limit
+        ]
 
     async def entities(self, qids: list[str]) -> dict[str, dict[str, Any]]:
         """Call 2 (and the conditional reference call) — claims for *qids*.
@@ -867,15 +879,17 @@ class WikidataClient:
             if self._cache.replay_only:
                 raise WikidataUnavailable("replay_only_miss")
             try:
-                payload = await self._get({
-                    "action": "wbgetentities",
-                    # The API caps `ids` at 50; the lane never asks for more
-                    # than the search limit plus a handful of referenced items.
-                    "ids": "|".join(missing[:50]),
-                    "props": "labels|aliases|claims",
-                    "languages": "en",
-                    "format": "json",
-                })
+                payload = await self._get(
+                    {
+                        "action": "wbgetentities",
+                        # The API caps `ids` at 50; the lane never asks for more
+                        # than the search limit plus a handful of referenced items.
+                        "ids": "|".join(missing[:50]),
+                        "props": "labels|aliases|claims",
+                        "languages": "en",
+                        "format": "json",
+                    }
+                )
                 entities = payload.get("entities")
                 if not isinstance(entities, dict):
                     raise WikidataUnavailable("malformed_entities")
@@ -899,6 +913,7 @@ class WikidataClient:
 # ---------------------------------------------------------------------------
 # The whole step
 # ---------------------------------------------------------------------------
+
 
 async def resolve(
     *,
@@ -1015,13 +1030,14 @@ async def resolve(
         assert item is not None
         if not country_verdict(item, hq_countries):
             cand.rejected_by = COUNTRY_REJECTED
-            cand.detail = (
-                f"P17={list(item.countries)} P159={list(item.headquarters)}"
-            )
+            cand.detail = f"P17={list(item.countries)} P159={list(item.headquarters)}"
             outcome.reasons.add(COUNTRY_REJECTED)
             continue
         consistent, detail = city_verdict(
-            item, hq_labels, city=city, region=region,
+            item,
+            hq_labels,
+            city=city,
+            region=region,
         )
         if not consistent:
             cand.rejected_by = CITY_REJECTED

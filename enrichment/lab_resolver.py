@@ -78,7 +78,10 @@ async def run_lab_resolver(
         query = f'"{institution}" "{lab_name}" department'
 
     results: list[SearchResult] = await cached_serp(
-        cache, search_client, query, num_results=5,
+        cache,
+        search_client,
+        query,
+        num_results=5,
     )
 
     if domain:
@@ -91,7 +94,8 @@ async def run_lab_resolver(
     if not candidates:
         logger.info(
             "[%s] Lab resolver: no usable results for query=%r",
-            record_id, query,
+            record_id,
+            query,
         )
         return result
 
@@ -111,12 +115,15 @@ async def run_lab_resolver(
                 breadcrumb=page_content.breadcrumb or "(none)",
             )
             extraction = await llm_client.extract_json(
-                LAB_PARENT_SYSTEM_PROMPT, user_prompt,
+                LAB_PARENT_SYSTEM_PROMPT,
+                user_prompt,
             )
         except Exception as exc:
             logger.info(
                 "[%s] Lab resolver: LLM extraction failed for %s: %s",
-                record_id, candidate.url[:80], exc,
+                record_id,
+                candidate.url[:80],
+                exc,
             )
             continue
 
@@ -127,17 +134,20 @@ async def run_lab_resolver(
         if cleaned.lower() in {"null", "none", "n/a", "na"}:
             continue
 
-        extractions.append({
-            "parent_department": cleaned,
-            "confidence": (extraction.get("confidence") or "low").lower(),
-            "reasoning": extraction.get("reasoning", ""),
-            "url": candidate.url,
-        })
+        extractions.append(
+            {
+                "parent_department": cleaned,
+                "confidence": (extraction.get("confidence") or "low").lower(),
+                "reasoning": extraction.get("reasoning", ""),
+                "url": candidate.url,
+            }
+        )
 
     if not extractions:
         logger.info(
             "[%s] Lab resolver: no parent department extracted for %r",
-            record_id, lab_name,
+            record_id,
+            lab_name,
         )
         return result
 
@@ -162,7 +172,10 @@ async def run_lab_resolver(
 
     logger.info(
         "[%s] Lab resolver: %r → parent %r (confidence=%s, url=%s)",
-        record_id, lab_name, result.parent_department,
-        result.confidence, result.source_url[:80],
+        record_id,
+        lab_name,
+        result.parent_department,
+        result.confidence,
+        result.source_url[:80],
     )
     return result

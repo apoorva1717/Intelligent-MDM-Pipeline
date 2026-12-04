@@ -160,10 +160,12 @@ from enrichment.confidence import (
     ProvenanceGrammarError,
     parse as _parse_provenance,
 )
+
 # Pure string classifier — no I/O, no LLM — so the module's determinism
 # constraint holds. dept_block does not import this module, so the edge is
 # one-way and adds no cycle.
 from enrichment.dept_block import classify
+
 # The site-qualifier splitter preprocessing uses to take "- La Jolla, CA" off a
 # name field (preprocess.py:2405), and the region vocabulary it validates
 # against. Both pure; locality imports nothing from here.
@@ -253,184 +255,453 @@ class IssueDefinition:
 
 
 def _d(
-    code, group, name, field, mandatory, origin,
-    raised=None, remedy=None, status="live", reason="",
+    code,
+    group,
+    name,
+    field,
+    mandatory,
+    origin,
+    raised=None,
+    remedy=None,
+    status="live",
+    reason="",
 ) -> tuple[str, IssueDefinition]:
     return code, IssueDefinition(
-        code, group, name, field, mandatory, origin, raised, remedy,
-        status, reason,
+        code,
+        group,
+        name,
+        field,
+        mandatory,
+        origin,
+        raised,
+        remedy,
+        status,
+        reason,
     )
 
 
 # Renumbered 2026-09-06: old G6 withdrawn, old G7->G6, old G8->G7.
-ISSUE_CATALOGUE: dict[str, IssueDefinition] = dict([
-    # -- G1 — Data in Wrong Field ------------------------------------------
-    _d("G1-CROSS-001", "G1", "Address Content in Name Field", "Name 1", False, "API", "raw", "rule"),
-    _d("G1-CROSS-002", "G1", "Org Name in Address Field", "Street", False, "API", "raw", "enrichment"),
-    _d("G1-CROSS-003", "G1", "Contact Information in Wrong Field", "varies", False, "API", "raw", "rule"),
-    _d("G1-ADDR-001", "G1", "House Number Embedded in Street", "Street", False, "DS", "raw", "rule"),
-    _d("G1-ADDR-003", "G1", "Sub-location Embedded in Street", "Street 2", False, "API", "raw", "rule"),
-    _d("G1-ADDR-004", "G1", "PO Box Embedded in Street", "Street", False, "API", "raw", "rule"),
-    _d("G1-ADDR-006", "G1", "Mail Code in Street Field", "Street 2", False, "API", "raw", "rule"),
-    _d("G1-ADDR-011", "G1", "Department Label in Street Field", "Street 2", False, "API", "raw", "rule"),
-    _d(
-        "G1-NAME-001", "G1", "Name Overflow Across Fields", "Name 1", False, "API",
-        status="withdrawn",
-        reason="withdrawn 2026-09-07; the deterministic heuristic was a proxy for a rule that is LLM-only",
-    ),
-    # v2 renamed this from "Name 2 Empty With Name 3 Populated"; the rename is
-    # a scope change — any blank slot *between* two populated ones fires it,
-    # not just the Name 2 / Name 3 pair.
-    _d(
-        "G1-NAME-004", "G1", "Empty field in between populated name fields",
-        "Name 2", False, "API", "raw", "rule",
-    ),
-    _d("G1-NAME-013", "G1", "SAP Internal Code in Name Field", "Name 2", False, "BOTH", "both", "steward"),
-    _d(
-        "G1-ADDR-009", "G1", "Unclassified Residual in Address", "Street 2", False, "API",
-        status="withdrawn",
-        reason="ndd, never emitted; residual classifier not called by /issues",
-    ),
-    # -- G2 — Missing Required Data ----------------------------------------
-    # G2-VAL-001 and G2-NAME-012 came back here on 2026-09-06 when old G6
-    # ("Not Resolvable by Enrichment") was dissolved. They are still expected
-    # to persist from raw to enriched; what carries that now is `remedy`, not
-    # the group.
-    _d("G2-VAL-001", "G2", "Name 1 Missing", "Name 1", True, "DS", "raw", "steward"),
-    _d("G2-VAL-002", "G2", "Postal Code Missing", "Postal Code", True, "DS", "raw", "steward"),
-    _d("G2-VAL-004", "G2", "Region Missing", "Region", True, "DS", "raw", "steward"),
-    _d("G2-VAL-007", "G2", "Search Term 1 Missing", "Search Term 1", True, "DS", "raw", "rule"),
-    _d("G2-VAL-008", "G2", "Country Missing", "Country", True, "DS", "raw", "rule"),
-    _d(
-        "G2-NAME-009", "G2",
-        "Lab Without Department (university / research institute)",
-        "Name 2", False, "API", "raw", "enrichment",
-    ),
-    _d(
-        "G2-NAME-012", "G2",
-        "Research Institution Missing Department "
-        "(Name 2 blank or holds only an administrative desk)",
-        "Name 2", False, "BOTH", "raw", "steward",
-    ),
-    _d(
-        "G2-CONTACT-008", "G2", "No Contact and No Department", "Name 2", False, "API",
-        status="withdrawn",
-        reason=(
-            "Struck through in Catalogue v2. Its gate was identical to G2-NAME-012's, "
-            "so it could never carry information the latter had not already reported."
+ISSUE_CATALOGUE: dict[str, IssueDefinition] = dict(
+    [
+        # -- G1 — Data in Wrong Field ------------------------------------------
+        _d(
+            "G1-CROSS-001",
+            "G1",
+            "Address Content in Name Field",
+            "Name 1",
+            False,
+            "API",
+            "raw",
+            "rule",
         ),
-    ),
-    _d(
-        "G2-CONTACT-009", "G2", "Department Missing And Enrichable from Contact",
-        "Name 2", False, "API",
-        status="withdrawn",
-        reason=(
-            "Struck through in Catalogue v2. Withdrawing it removed the contact-based "
-            "(Tier 2A) department recovery path, which is why G2-NAME-012 now sits in "
-            "G6 — no automated route to a department remains."
+        _d(
+            "G1-CROSS-002",
+            "G1",
+            "Org Name in Address Field",
+            "Street",
+            False,
+            "API",
+            "raw",
+            "enrichment",
         ),
-    ),
-    # -- G3 — Duplicate or Conflicting Data --------------------------------
-    _d("G3-NAME-003", "G3", "DBA Pattern in Name Field", "Name 1", False, "BOTH", "raw", "rule"),
-    _d("G3-NAME-005", "G3", "Duplicate Name Across Fields", "Name 2", False, "API", "raw", "rule"),
-    # No detector in this module: the conflict is between the name and an
-    # address the pipeline resolved, which is not visible in the raw record.
-    # It arrives through `FLAG_CODE_ISSUES` from `name-states-another-site`.
-    _d(
-        "G3-NAME-006", "G3", "Site Qualifier in Name Conflicts With Address",
-        "Name 1", False, "API", "enriched", "steward",
-    ),
-    _d("G3-ADDR-005", "G3", "Multiple PO Boxes on Record", "PO Box", False, "API", "raw", "steward"),
-    _d(
-        "G3-ADDR-012", "G3", "Duplicate Street Across Fields", "Street", False, "API",
-        "raw", "rule",
-    ),
-    _d(
-        "G3-ADDR-013", "G3", "Two Distinct Street Addresses on Record",
-        "Street", False, "API", "raw", "steward",
-    ),
-    _d("G3-ADDR-014", "G3", "PO Box and Street Both Present", "PO Box", False, "BOTH", "raw", "steward"),
-    _d("G3-CONTACT-007", "G3", "Multiple Contacts on Record", "Name 2", False, "BOTH", "both", "steward"),
-    _d(
-        "G3-CONTACT-010", "G3", "Multiple Email Addresses on Record",
-        "Email", False, "BOTH", "both", "steward",
-    ),
-    # -- G4 — Invalid Format or Length -------------------------------------
-    # v2 names this "Name Overflow Beyond Name 4". The name block is five slots
-    # wide as of the five-name-slot change, so the slot-agnostic wording is kept
-    # here and the divergence is reported for a Notion correction.
-    _d("G4-NAME-015", "G4", "Name Overflow Beyond the Name Block", "Name 4", True, "BOTH", "both", "steward"),
-    _d(
-        "G4-ADDR-008", "G4", "Bare Sub-location Marker Without Value", "Street 2", False, "API",
-        status="withdrawn",
-        reason=(
-            "a bare marker cannot be separated from a named building "
-            "('810 R L Smith Bldg') without a building-name source; false "
-            "positives on campus addresses outweigh the true hits"
+        _d(
+            "G1-CROSS-003",
+            "G1",
+            "Contact Information in Wrong Field",
+            "varies",
+            False,
+            "API",
+            "raw",
+            "rule",
         ),
-    ),
-    _d(
-        "G4-ADDR-025", "G4", "Sub-location Overflow Beyond Street 5", "Street 5", False, "API",
-        status="withdrawn",
-        reason=">4 sub-locations, 0/500 observed; `overflow` covers spill",
-    ),
-    _d("G4-ADDR-026", "G4", "Postal Code Format Invalid", "Postal Code", False, "DS", "raw", "steward"),
-    _d("G4-ADDR-027", "G4", "Country Code Not ISO 2-letter", "Country", True, "DS", "raw", "rule"),
-    # -- G5 — Non-Standard Naming ------------------------------------------
-    _d(
-        "G5-NAME-001", "G5", "Organisation Name Not in Official Form",
-        "Name 1", False, "API", "raw", "enrichment",
-    ),
-    _d("G5-NAME-002", "G5", "Unit Name Not in Official Form", "Name 2-4", False, "API", "raw", "enrichment"),
-    # -- Dissolved: the old G6, "Not Resolvable by Enrichment" -------------
-    # Its two live members are back in G2 above and G6-RESOLVE-001 is
-    # withdrawn. The three below are all withdrawn and keep the `group="G6"`
-    # they were declared with, which now names a different group; nothing
-    # reads a withdrawn entry's group.
-    _d(
-        "G2-VAL-003", "G6", "Tax Jurisdiction Missing", "Tax Jurisdiction", True, "DS",
-        status="withdrawn",
-        reason="SAP-derived field, 65% blank, not master-data scope",
-    ),
-    _d(
-        "G2-VAL-006", "G6", "Language Missing", "Language", True, "DS",
-        status="withdrawn",
-        reason="99% populated, no defect class",
-    ),
-    _d(
-        "G6-RESOLVE-001", "G6", "Enrichment Could Not Resolve the Record",
-        "Flag Codes", False, "API",
-        status="withdrawn",
-        reason="group G6 (not resolvable) dissolved; members re-homed in Step D",
-    ),
-    # -- G6 — Enriched Value Requires Confirmation -------------------------
-    # The value the pipeline WROTE, and what backs it. These flags all mark a
-    # value that is present and plausible and that no independent source
-    # confirmed — a website nothing tied to the organisation, a name resting
-    # on model training data, a department read off a lab's page or a
-    # contact's affiliation. The reviewer's job is to confirm what is there.
-    _d(
-        "G6-CONFIRM-001", "G6", "Enriched Value Requires Confirmation",
-        "Flag Codes", False, "API", "enriched", "steward",
-    ),
-    # -- G7 — Enrichment Left the Value Unestablished ----------------------
-    # Not a quality issue: raised *by* enrichment so DATAshaper can route the
-    # record to a steward through the Category dropdown. Reported separately
-    # and never counted in the before/after reduction metric.
-    _d(
-        "G7-VERIFY-001", "G7", "Enriched Record Requires Verification",
-        "Flag for Review", False, "API",
-        status="withdrawn",
-        reason="routing now carried by group membership (already decided 2026-09-02)",
-    ),
-    # The mirror of G6-CONFIRM-001: not "confirm what we wrote" but "we could
-    # not establish it". The record ships its own value (or none at all) and a
-    # human has to supply the answer the pipeline could not find.
-    _d(
-        "G7-UNCHANGED-001", "G7", "Enrichment Left the Value Unestablished",
-        "Flag Codes", False, "API", "enriched", "steward",
-    ),
-])
+        _d(
+            "G1-ADDR-001",
+            "G1",
+            "House Number Embedded in Street",
+            "Street",
+            False,
+            "DS",
+            "raw",
+            "rule",
+        ),
+        _d(
+            "G1-ADDR-003",
+            "G1",
+            "Sub-location Embedded in Street",
+            "Street 2",
+            False,
+            "API",
+            "raw",
+            "rule",
+        ),
+        _d("G1-ADDR-004", "G1", "PO Box Embedded in Street", "Street", False, "API", "raw", "rule"),
+        _d(
+            "G1-ADDR-006",
+            "G1",
+            "Mail Code in Street Field",
+            "Street 2",
+            False,
+            "API",
+            "raw",
+            "rule",
+        ),
+        _d(
+            "G1-ADDR-011",
+            "G1",
+            "Department Label in Street Field",
+            "Street 2",
+            False,
+            "API",
+            "raw",
+            "rule",
+        ),
+        _d(
+            "G1-NAME-001",
+            "G1",
+            "Name Overflow Across Fields",
+            "Name 1",
+            False,
+            "API",
+            status="withdrawn",
+            reason="withdrawn 2026-09-07; the deterministic heuristic was a proxy for a rule that is LLM-only",
+        ),
+        # v2 renamed this from "Name 2 Empty With Name 3 Populated"; the rename is
+        # a scope change — any blank slot *between* two populated ones fires it,
+        # not just the Name 2 / Name 3 pair.
+        _d(
+            "G1-NAME-004",
+            "G1",
+            "Empty field in between populated name fields",
+            "Name 2",
+            False,
+            "API",
+            "raw",
+            "rule",
+        ),
+        _d(
+            "G1-NAME-013",
+            "G1",
+            "SAP Internal Code in Name Field",
+            "Name 2",
+            False,
+            "BOTH",
+            "both",
+            "steward",
+        ),
+        _d(
+            "G1-ADDR-009",
+            "G1",
+            "Unclassified Residual in Address",
+            "Street 2",
+            False,
+            "API",
+            status="withdrawn",
+            reason="ndd, never emitted; residual classifier not called by /issues",
+        ),
+        # -- G2 — Missing Required Data ----------------------------------------
+        # G2-VAL-001 and G2-NAME-012 came back here on 2026-09-06 when old G6
+        # ("Not Resolvable by Enrichment") was dissolved. They are still expected
+        # to persist from raw to enriched; what carries that now is `remedy`, not
+        # the group.
+        _d("G2-VAL-001", "G2", "Name 1 Missing", "Name 1", True, "DS", "raw", "steward"),
+        _d("G2-VAL-002", "G2", "Postal Code Missing", "Postal Code", True, "DS", "raw", "steward"),
+        _d("G2-VAL-004", "G2", "Region Missing", "Region", True, "DS", "raw", "steward"),
+        _d("G2-VAL-007", "G2", "Search Term 1 Missing", "Search Term 1", True, "DS", "raw", "rule"),
+        _d("G2-VAL-008", "G2", "Country Missing", "Country", True, "DS", "raw", "rule"),
+        _d(
+            "G2-NAME-009",
+            "G2",
+            "Lab Without Department (university / research institute)",
+            "Name 2",
+            False,
+            "API",
+            "raw",
+            "enrichment",
+        ),
+        _d(
+            "G2-NAME-012",
+            "G2",
+            "Research Institution Missing Department "
+            "(Name 2 blank or holds only an administrative desk)",
+            "Name 2",
+            False,
+            "BOTH",
+            "raw",
+            "steward",
+        ),
+        _d(
+            "G2-CONTACT-008",
+            "G2",
+            "No Contact and No Department",
+            "Name 2",
+            False,
+            "API",
+            status="withdrawn",
+            reason=(
+                "Struck through in Catalogue v2. Its gate was identical to G2-NAME-012's, "
+                "so it could never carry information the latter had not already reported."
+            ),
+        ),
+        _d(
+            "G2-CONTACT-009",
+            "G2",
+            "Department Missing And Enrichable from Contact",
+            "Name 2",
+            False,
+            "API",
+            status="withdrawn",
+            reason=(
+                "Struck through in Catalogue v2. Withdrawing it removed the contact-based "
+                "(Tier 2A) department recovery path, which is why G2-NAME-012 now sits in "
+                "G6 — no automated route to a department remains."
+            ),
+        ),
+        # -- G3 — Duplicate or Conflicting Data --------------------------------
+        _d(
+            "G3-NAME-003", "G3", "DBA Pattern in Name Field", "Name 1", False, "BOTH", "raw", "rule"
+        ),
+        _d(
+            "G3-NAME-005",
+            "G3",
+            "Duplicate Name Across Fields",
+            "Name 2",
+            False,
+            "API",
+            "raw",
+            "rule",
+        ),
+        # No detector in this module: the conflict is between the name and an
+        # address the pipeline resolved, which is not visible in the raw record.
+        # It arrives through `FLAG_CODE_ISSUES` from `name-states-another-site`.
+        _d(
+            "G3-NAME-006",
+            "G3",
+            "Site Qualifier in Name Conflicts With Address",
+            "Name 1",
+            False,
+            "API",
+            "enriched",
+            "steward",
+        ),
+        _d(
+            "G3-ADDR-005",
+            "G3",
+            "Multiple PO Boxes on Record",
+            "PO Box",
+            False,
+            "API",
+            "raw",
+            "steward",
+        ),
+        _d(
+            "G3-ADDR-012",
+            "G3",
+            "Duplicate Street Across Fields",
+            "Street",
+            False,
+            "API",
+            "raw",
+            "rule",
+        ),
+        _d(
+            "G3-ADDR-013",
+            "G3",
+            "Two Distinct Street Addresses on Record",
+            "Street",
+            False,
+            "API",
+            "raw",
+            "steward",
+        ),
+        _d(
+            "G3-ADDR-014",
+            "G3",
+            "PO Box and Street Both Present",
+            "PO Box",
+            False,
+            "BOTH",
+            "raw",
+            "steward",
+        ),
+        _d(
+            "G3-CONTACT-007",
+            "G3",
+            "Multiple Contacts on Record",
+            "Name 2",
+            False,
+            "BOTH",
+            "both",
+            "steward",
+        ),
+        _d(
+            "G3-CONTACT-010",
+            "G3",
+            "Multiple Email Addresses on Record",
+            "Email",
+            False,
+            "BOTH",
+            "both",
+            "steward",
+        ),
+        # -- G4 — Invalid Format or Length -------------------------------------
+        # v2 names this "Name Overflow Beyond Name 4". The name block is five slots
+        # wide as of the five-name-slot change, so the slot-agnostic wording is kept
+        # here and the divergence is reported for a Notion correction.
+        _d(
+            "G4-NAME-015",
+            "G4",
+            "Name Overflow Beyond the Name Block",
+            "Name 4",
+            True,
+            "BOTH",
+            "both",
+            "steward",
+        ),
+        _d(
+            "G4-ADDR-008",
+            "G4",
+            "Bare Sub-location Marker Without Value",
+            "Street 2",
+            False,
+            "API",
+            status="withdrawn",
+            reason=(
+                "a bare marker cannot be separated from a named building "
+                "('810 R L Smith Bldg') without a building-name source; false "
+                "positives on campus addresses outweigh the true hits"
+            ),
+        ),
+        _d(
+            "G4-ADDR-025",
+            "G4",
+            "Sub-location Overflow Beyond Street 5",
+            "Street 5",
+            False,
+            "API",
+            status="withdrawn",
+            reason=">4 sub-locations, 0/500 observed; `overflow` covers spill",
+        ),
+        _d(
+            "G4-ADDR-026",
+            "G4",
+            "Postal Code Format Invalid",
+            "Postal Code",
+            False,
+            "DS",
+            "raw",
+            "steward",
+        ),
+        _d(
+            "G4-ADDR-027",
+            "G4",
+            "Country Code Not ISO 2-letter",
+            "Country",
+            True,
+            "DS",
+            "raw",
+            "rule",
+        ),
+        # -- G5 — Non-Standard Naming ------------------------------------------
+        _d(
+            "G5-NAME-001",
+            "G5",
+            "Organisation Name Not in Official Form",
+            "Name 1",
+            False,
+            "API",
+            "raw",
+            "enrichment",
+        ),
+        _d(
+            "G5-NAME-002",
+            "G5",
+            "Unit Name Not in Official Form",
+            "Name 2-4",
+            False,
+            "API",
+            "raw",
+            "enrichment",
+        ),
+        # -- Dissolved: the old G6, "Not Resolvable by Enrichment" -------------
+        # Its two live members are back in G2 above and G6-RESOLVE-001 is
+        # withdrawn. The three below are all withdrawn and keep the `group="G6"`
+        # they were declared with, which now names a different group; nothing
+        # reads a withdrawn entry's group.
+        _d(
+            "G2-VAL-003",
+            "G6",
+            "Tax Jurisdiction Missing",
+            "Tax Jurisdiction",
+            True,
+            "DS",
+            status="withdrawn",
+            reason="SAP-derived field, 65% blank, not master-data scope",
+        ),
+        _d(
+            "G2-VAL-006",
+            "G6",
+            "Language Missing",
+            "Language",
+            True,
+            "DS",
+            status="withdrawn",
+            reason="99% populated, no defect class",
+        ),
+        _d(
+            "G6-RESOLVE-001",
+            "G6",
+            "Enrichment Could Not Resolve the Record",
+            "Flag Codes",
+            False,
+            "API",
+            status="withdrawn",
+            reason="group G6 (not resolvable) dissolved; members re-homed in Step D",
+        ),
+        # -- G6 — Enriched Value Requires Confirmation -------------------------
+        # The value the pipeline WROTE, and what backs it. These flags all mark a
+        # value that is present and plausible and that no independent source
+        # confirmed — a website nothing tied to the organisation, a name resting
+        # on model training data, a department read off a lab's page or a
+        # contact's affiliation. The reviewer's job is to confirm what is there.
+        _d(
+            "G6-CONFIRM-001",
+            "G6",
+            "Enriched Value Requires Confirmation",
+            "Flag Codes",
+            False,
+            "API",
+            "enriched",
+            "steward",
+        ),
+        # -- G7 — Enrichment Left the Value Unestablished ----------------------
+        # Not a quality issue: raised *by* enrichment so DATAshaper can route the
+        # record to a steward through the Category dropdown. Reported separately
+        # and never counted in the before/after reduction metric.
+        _d(
+            "G7-VERIFY-001",
+            "G7",
+            "Enriched Record Requires Verification",
+            "Flag for Review",
+            False,
+            "API",
+            status="withdrawn",
+            reason="routing now carried by group membership (already decided 2026-09-02)",
+        ),
+        # The mirror of G6-CONFIRM-001: not "confirm what we wrote" but "we could
+        # not establish it". The record ships its own value (or none at all) and a
+        # human has to supply the answer the pipeline could not find.
+        _d(
+            "G7-UNCHANGED-001",
+            "G7",
+            "Enrichment Left the Value Unestablished",
+            "Flag Codes",
+            False,
+            "API",
+            "enriched",
+            "steward",
+        ),
+    ]
+)
 
 # Codes this detector can actually raise.
 EMITTED_CODES: tuple[str, ...] = tuple(
@@ -576,7 +847,14 @@ _REQUIRED_FIELD_MAPPING_PROBLEMS = _validate_required_field_mapping()
 # after the ampersand, so "& Materials Science" — the normal spacing — never
 # matched and the branch was dead for every real value.
 _NAME_CONNECTOR_WORDS: tuple[str, ...] = (
-    "and", "of", "for", "the", "de", "der", "und", "et",
+    "and",
+    "of",
+    "for",
+    "the",
+    "de",
+    "der",
+    "und",
+    "et",
 )
 _NAME_CONNECTOR_SYMBOLS: tuple[str, ...] = ("&", "-")
 
@@ -756,6 +1034,7 @@ def _overflow_slots(record: EnrichmentRecord) -> set[str]:
             slots.add(lower)
     return slots
 
+
 # Common abbreviation tokens marking a non-canonical org / unit name
 # (heuristic for G5). Anchored on word boundaries to avoid matching inside
 # longer words ("Univ" not inside "University", "Hosp" not inside "Hospital",
@@ -797,19 +1076,50 @@ def _overflow_slots(record: EnrichmentRecord) -> set[str]:
 # ``_NONCANON_TOKENS_UNIT``. One tokeniser serves both: the regex is derived
 # from whichever set is passed, so case-insensitivity and the optional trailing
 # period ("Dept", "dept", "Dept.") are defined in exactly one place.
-_NONCANON_TOKENS = frozenset({
-    "univ", "uni", "dept", "dep", "div", "inst", "natl", "nat'l", "intl",
-    # "labs" removed 2026-12-03: the enrichment never expands it, and a
-    # stand-alone "Labs" is usually part of the organisation's own name.
-    # "lab" removed the same day: an accepted form, in every slot.
-    "int'l", "assoc", "assn", "ctr", "tech", "sch", "mgmt",
-    "engrg", "eng", "sci", "med", "svcs", "svc", "co", "corp", "inc", "ltd",
-    "mfg", "hosp", "grp", "fla",
-    # Forms the enrichment's own table (``text_utils._ABBREV_MAP``) expands and
-    # this lexicon did not list: a name the pipeline rewrites is by definition
-    # not in its standard form.
-    "chem", "biol", "phys", "org",
-})
+_NONCANON_TOKENS = frozenset(
+    {
+        "univ",
+        "uni",
+        "dept",
+        "dep",
+        "div",
+        "inst",
+        "natl",
+        "nat'l",
+        "intl",
+        # "labs" removed 2026-12-03: the enrichment never expands it, and a
+        # stand-alone "Labs" is usually part of the organisation's own name.
+        # "lab" removed the same day: an accepted form, in every slot.
+        "int'l",
+        "assoc",
+        "assn",
+        "ctr",
+        "tech",
+        "sch",
+        "mgmt",
+        "engrg",
+        "eng",
+        "sci",
+        "med",
+        "svcs",
+        "svc",
+        "co",
+        "corp",
+        "inc",
+        "ltd",
+        "mfg",
+        "hosp",
+        "grp",
+        "fla",
+        # Forms the enrichment's own table (``text_utils._ABBREV_MAP``) expands and
+        # this lexicon did not list: a name the pipeline rewrites is by definition
+        # not in its standard form.
+        "chem",
+        "biol",
+        "phys",
+        "org",
+    }
+)
 
 # Accepted forms, per slot. Each set is removed from the lexicon its slot is
 # matched against and from nothing else — "Dep" stays in both, because it is a
@@ -842,10 +1152,22 @@ _LEGAL_SUFFIX_TOKENS = frozenset({"co", "corp", "inc", "ltd"})
 # same company, decided by punctuation. Bare "LLC", "GmbH", "AG" and "PLC" are
 # absent from the lexicon entirely and need no entry here; only the dotted
 # spellings do.
-_LEGAL_DOTTED_FORMS = frozenset({
-    "SA", "SAS", "SPA", "LLC", "LLP", "LP", "BV", "NV", "AG", "CA", "PC",
-    "PLC",
-})
+_LEGAL_DOTTED_FORMS = frozenset(
+    {
+        "SA",
+        "SAS",
+        "SPA",
+        "LLC",
+        "LLP",
+        "LP",
+        "BV",
+        "NV",
+        "AG",
+        "CA",
+        "PC",
+        "PLC",
+    }
+)
 
 
 @lru_cache(maxsize=None)
@@ -883,13 +1205,13 @@ def _is_legal_suffix_match(text: str) -> bool:
     the token form ("Inc", "Corp.") or the dotted form ("L.L.C.", "C.A.")."""
     bare = text.rstrip(".").strip()
     return (
-        bare.lower() in _LEGAL_SUFFIX_TOKENS
-        or bare.replace(".", "").upper() in _LEGAL_DOTTED_FORMS
+        bare.lower() in _LEGAL_SUFFIX_TOKENS or bare.replace(".", "").upper() in _LEGAL_DOTTED_FORMS
     )
 
 
 def _abbrev_spans(
-    value: str, tokens: frozenset[str],
+    value: str,
+    tokens: frozenset[str],
 ) -> list[tuple[int, int, str]]:
     """Every mark of a non-official form in *value*, both arms, in position
     order. The two arms are collected together because the trailing-suffix
@@ -897,19 +1219,14 @@ def _abbrev_spans(
     form and "Merck & Co., Inc." on a token one, and a name can end on a run
     that mixes the two.
     """
-    spans = [
-        (m.start(), m.end(), m.group(0))
-        for m in _abbrev_token_re(tokens).finditer(value)
-    ]
-    spans += [
-        (m.start(), m.end(), m.group(0))
-        for m in _DOTTED_ACRONYM_RE.finditer(value)
-    ]
+    spans = [(m.start(), m.end(), m.group(0)) for m in _abbrev_token_re(tokens).finditer(value)]
+    spans += [(m.start(), m.end(), m.group(0)) for m in _DOTTED_ACRONYM_RE.finditer(value)]
     return sorted(spans)
 
 
 def _is_non_canonical_name(
-    value: str | None, tokens: frozenset[str] = _NONCANON_TOKENS,
+    value: str | None,
+    tokens: frozenset[str] = _NONCANON_TOKENS,
 ) -> bool:
     """True when *value* carries a mark of a non-official name form: an
     abbreviation token from *tokens* or a dotted acronym.
@@ -942,6 +1259,7 @@ def _is_non_canonical_name(
             break
         cut = start
     return any(start < cut for start, _, _ in spans)
+
 
 # Company/organisation words that, when sitting in a Street field with no
 # street-type word, signal an org name in the address (heuristic for
@@ -1059,9 +1377,7 @@ def _has_mail_code(value: str) -> bool:
     for m in _MAIL_CODE_MARKER_RE.finditer(value):
         marker = re.sub(r"[^a-z]", "", m.group("marker").lower())
         value = m.group("value")
-        if marker == "ms" and (
-            re.fullmatch(r"\d{5}", value) or not _is_identifier_like(value)
-        ):
+        if marker == "ms" and (re.fullmatch(r"\d{5}", value) or not _is_identifier_like(value)):
             continue
         return True
     return False
@@ -1127,7 +1443,8 @@ def _fold_house_number(street: str | None, house_number: str | None) -> str | No
 
 
 def _street_signature(
-    value: str | None, house_number: str | None = None,
+    value: str | None,
+    house_number: str | None = None,
 ) -> tuple[frozenset[str], tuple[str, ...]] | None:
     """An order- and case-independent (numbers, words) signature for a street
     line, used to spot the same address repeated across slots.
@@ -1197,10 +1514,7 @@ def _is_street_line(st: str | None, house_number: str | None, idx: int) -> bool:
         if _has_inner_street_type(st):
             return True
         return bool((house_number or "").strip() and re.search(r"[A-Za-z]", st))
-    return bool(
-        (_looks_like_street(st) and _has_inner_street_type(st))
-        or _is_bare_street_name(st)
-    )
+    return bool((_looks_like_street(st) and _has_inner_street_type(st)) or _is_bare_street_name(st))
 
 
 # A street written without its number in Street 2-5 ("Crystalline Dr",
@@ -1230,9 +1544,7 @@ _NOT_A_BARE_STREET_RE = re.compile(
 
 def _is_bare_street_name(st: str | None) -> bool:
     """True when a Street 2-5 line is a street name with no number."""
-    return bool(
-        st and _BARE_STREET_RE.match(st) and not _NOT_A_BARE_STREET_RE.search(st)
-    )
+    return bool(st and _BARE_STREET_RE.match(st) and not _NOT_A_BARE_STREET_RE.search(st))
 
 
 def _near_same_street(a: str | None, b: str | None) -> bool:
@@ -1244,7 +1556,8 @@ def _near_same_street(a: str | None, b: str | None) -> bool:
 
 
 def _address_key(
-    value: str | None, house_number: str | None = None,
+    value: str | None,
+    house_number: str | None = None,
 ) -> tuple[frozenset[str], tuple[str, ...]] | None:
     """``_street_signature`` with the street-type spellings folded."""
     sig = _street_signature(value, house_number)
@@ -1310,11 +1623,13 @@ _BUILDING_WORD_RE = re.compile(
 # Laboratory", "Chemical Sciences Lab"). On their own they report only for a
 # non-academic Name 1 and a line with no number.
 _ORG_IN_STREET_WEAK_RE = re.compile(
-    r"\b(?:Laborator(?:y|ies)|Labs|Sciences)\b", re.IGNORECASE,
+    r"\b(?:Laborator(?:y|ies)|Labs|Sciences)\b",
+    re.IGNORECASE,
 )
 
 _LAB_OR_GROUP_RE = re.compile(
-    r"\b(?:Lab|Labs|Laboratory|Laboratories|Group|Grp)\b", re.IGNORECASE,
+    r"\b(?:Lab|Labs|Laboratory|Laboratories|Group|Grp)\b",
+    re.IGNORECASE,
 )
 
 _CENTRE_RE = re.compile(r"\b(?:Center|Centre|Ctr)\b", re.IGNORECASE)
@@ -1342,7 +1657,8 @@ _NOT_A_PERSON_RE = re.compile(
 
 def _is_titled_person(value: str | None) -> bool:
     return bool(
-        value and not re.search(r"\d", value)
+        value
+        and not re.search(r"\d", value)
         and _TITLED_PERSON_RE.match(value)
         and not _NOT_A_PERSON_RE.search(value)
     )
@@ -1351,7 +1667,8 @@ def _is_titled_person(value: str | None) -> bool:
 # G1-CROSS-001: "Building" as a word in a company name ("Foundation Building
 # Materials"), which the address extractor reads as a building.
 _BUILDING_TRADE_RE = re.compile(
-    r"^(?:Building|Bldg)\.?\s+[A-Za-z]{3,}(?:\s+[A-Za-z]+)*$", re.IGNORECASE,
+    r"^(?:Building|Bldg)\.?\s+[A-Za-z]{3,}(?:\s+[A-Za-z]+)*$",
+    re.IGNORECASE,
 )
 
 
@@ -1359,7 +1676,7 @@ def _after_marker(building: str, marker: str) -> str:
     """The part of *building* after its last building word ("WATER TOWER DR"
     with marker "TOWER" -> "DR"); empty when the building word ends it."""
     idx = building.lower().rfind(marker.lower())
-    return building[idx + len(marker):].strip() if idx >= 0 else ""
+    return building[idx + len(marker) :].strip() if idx >= 0 else ""
 
 
 def _building_word_names_a_street(rest: str | None) -> bool:
@@ -1384,6 +1701,7 @@ def _name_holds_address(value: str, slot_index: int) -> bool:
 # G1 — Data in Wrong Field
 # ---------------------------------------------------------------------------
 
+
 def _detect_wrong_field(
     record: EnrichmentRecord,
     found: set[str],
@@ -1396,8 +1714,7 @@ def _detect_wrong_field(
     # as populated — the slot is occupied, whatever put the text there — so
     # `populated` below is built from `names` and not from this.
     judged = [
-        None if field in continuations else value
-        for field, value in zip(RECORD_NAME_FIELDS, names)
+        None if field in continuations else value for field, value in zip(RECORD_NAME_FIELDS, names)
     ]
     streets = _streets(record)
 
@@ -1417,10 +1734,7 @@ def _detect_wrong_field(
             found.add("G1-CROSS-001")
             break
         # A whole line below Name 1 that is a country ("United States").
-        if (
-            slot_index > 0 and len(nm.strip()) >= 4
-            and country_to_iso_code(nm.strip()) is not None
-        ):
+        if slot_index > 0 and len(nm.strip()) >= 4 and country_to_iso_code(nm.strip()) is not None:
             found.add("G1-CROSS-001")
             break
 
@@ -1438,12 +1752,9 @@ def _detect_wrong_field(
             or _BUILDING_WORD_RE.search(st)
         ):
             continue
-        strong = _ORG_IN_STREET_RE.search(
-            _ORG_IN_STREET_WEAK_RE.sub(" ", without_centre)
-        )
+        strong = _ORG_IN_STREET_RE.search(_ORG_IN_STREET_WEAK_RE.sub(" ", without_centre))
         if not strong and (
-            re.search(r"\d", st)
-            or looks_like_university_or_research_institute(record.name_1)
+            re.search(r"\d", st) or looks_like_university_or_research_institute(record.name_1)
         ):
             continue
         found.add("G1-CROSS-002")
@@ -1475,8 +1786,7 @@ def _detect_wrong_field(
     # G1-ADDR-003 — sub-location (Suite / Floor / Bldg / Room …) inside Street.
     for st in streets:
         if st and (
-            any(pat.search(st) for pat, _ in _SUITE_PATTERNS)
-            or _has_detection_only_sublocation(st)
+            any(pat.search(st) for pat, _ in _SUITE_PATTERNS) or _has_detection_only_sublocation(st)
         ):
             found.add("G1-ADDR-003")
             break
@@ -1500,8 +1810,12 @@ def _detect_wrong_field(
             if not st:
                 continue
             nb = _named_building_value(st, name_1, allow_rest=True)
-            if nb and nb.marker and not _building_word_names_a_street(
-                _after_marker(nb.building, nb.marker) or nb.rest
+            if (
+                nb
+                and nb.marker
+                and not _building_word_names_a_street(
+                    _after_marker(nb.building, nb.marker) or nb.rest
+                )
             ):
                 found.add("G1-ADDR-003")
                 break
@@ -1534,7 +1848,7 @@ def _detect_wrong_field(
         if _extract_mail_code(st, allow_bare=False)[1] or _has_mail_code(st):
             found.add("G1-ADDR-006")
             break
-        if idx == 0:                       # Street 1: bare form not extracted
+        if idx == 0:  # Street 1: bare form not extracted
             continue
         bare = _extract_mail_code(st, allow_bare=True)[1]
         if bare and bare.strip().upper() not in _sublocation_values(st):
@@ -1556,11 +1870,7 @@ def _detect_wrong_field(
     # does — the v2 rename widened the scope from one specific pair to any gap.
     populated = [not is_blank(nm) for nm in names]
     for idx in range(1, len(names) - 1):
-        if (
-            not populated[idx]
-            and any(populated[:idx])
-            and any(populated[idx + 1:])
-        ):
+        if not populated[idx] and any(populated[:idx]) and any(populated[idx + 1 :]):
             found.add("G1-NAME-004")
             break
 
@@ -1594,6 +1904,7 @@ def _detect_wrong_field(
 # G2 — Missing Required Data
 # ---------------------------------------------------------------------------
 
+
 def _detect_missing(
     record: EnrichmentRecord,
     found: set[str],
@@ -1619,7 +1930,8 @@ def _detect_missing(
             logger.warning(
                 "Required-field rule %s can never fire: field %r is absent from "
                 "present_fields AND is not a field on EnrichmentRecord",
-                code, field_name,
+                code,
+                field_name,
             )
         if not column_present:
             verdict = "skipped — column absent from file"
@@ -1632,9 +1944,12 @@ def _detect_missing(
             verdict = "no issue — column populated"
         logger.debug(
             "[%s] %s (%s): in_present_fields=%s value=%r -> %s",
-            getattr(record, "record_id", "?"), code, field_name,
+            getattr(record, "record_id", "?"),
+            code,
+            field_name,
             "assumed" if present_fields is None else column_present,
-            getattr(record, field_name, None), verdict,
+            getattr(record, field_name, None),
+            verdict,
         )
 
     dept_values = _names(record)[1:]
@@ -1709,10 +2024,7 @@ def _detect_missing(
         if _CENTRE_RE.search(value or "") and not _LAB_OR_GROUP_RE.search(value or ""):
             continue
         others = [v for j, v in enumerate(dept_values) if j != i]
-        if not any(
-            is_specific_unit_construction(x) or is_unit_construction(x)
-            for x in others
-        ):
+        if not any(is_specific_unit_construction(x) or is_unit_construction(x) for x in others):
             found.add("G2-NAME-009")
             break
 
@@ -1729,6 +2041,7 @@ def _detect_missing(
 # G3 — Duplicate or Conflicting Data
 # ---------------------------------------------------------------------------
 
+
 def _detect_duplicate(
     record: EnrichmentRecord,
     found: set[str],
@@ -1736,8 +2049,7 @@ def _detect_duplicate(
 ) -> None:
     names = _names(record)
     judged = [
-        None if field in continuations else value
-        for field, value in zip(RECORD_NAME_FIELDS, names)
+        None if field in continuations else value for field, value in zip(RECORD_NAME_FIELDS, names)
     ]
     streets = _streets(record)
 
@@ -1756,9 +2068,7 @@ def _detect_duplicate(
             break
 
     # PO boxes across street slots + the dedicated PO Box field.
-    po_box_count = sum(
-        1 for st in streets if st and _PO_BOX_RE.search(st)
-    )
+    po_box_count = sum(1 for st in streets if st and _PO_BOX_RE.search(st))
     if not is_blank(record.po_box):
         po_box_count += 1
 
@@ -1777,13 +2087,12 @@ def _detect_duplicate(
         (key, _is_street_line(st, record.house_number, idx))
         for idx, st in enumerate(streets)
         # House Number conventionally pairs with Street 1 only.
-        if (key := _address_key(st, record.house_number if idx == 0 else None))
-        is not None
+        if (key := _address_key(st, record.house_number if idx == 0 else None)) is not None
     ]
     if any(
         _same_address(a, b, either_is_street=a_street or b_street)
         for i, (a, a_street) in enumerate(keyed)
-        for b, b_street in keyed[i + 1:]
+        for b, b_street in keyed[i + 1 :]
     ):
         found.add("G3-ADDR-012")
 
@@ -1805,14 +2114,12 @@ def _detect_duplicate(
         (key, st)
         for idx, st in enumerate(streets)
         if _is_street_line(st, record.house_number, idx)
-        and (key := _address_key(st, record.house_number if idx == 0 else None))
-        is not None
+        and (key := _address_key(st, record.house_number if idx == 0 else None)) is not None
     ]
     if any(
-        not _same_address(a, b, either_is_street=True)
-        and not _near_same_street(sa, sb)
+        not _same_address(a, b, either_is_street=True) and not _near_same_street(sa, sb)
         for i, (a, sa) in enumerate(street_lines)
-        for b, sb in street_lines[i + 1:]
+        for b, sb in street_lines[i + 1 :]
     ):
         found.add("G3-ADDR-013")
 
@@ -1821,8 +2128,7 @@ def _detect_duplicate(
     # stores "1400" / "BRUSH ROW RD", and tested without the number that line
     # was not a street, so 9 in 10 of these records reported nothing.
     if po_box_count >= 1 and any(
-        _is_street_line(st, record.house_number, idx)
-        for idx, st in enumerate(streets)
+        _is_street_line(st, record.house_number, idx) for idx, st in enumerate(streets)
     ):
         found.add("G3-ADDR-014")
 
@@ -1854,6 +2160,7 @@ def _detect_duplicate(
 # ---------------------------------------------------------------------------
 # G4 — Invalid Format or Length
 # ---------------------------------------------------------------------------
+
 
 def _detect_format(record: EnrichmentRecord, found: set[str]) -> None:
     # G4-NAME-015 — the combined name block exceeds the SAP 140-char limit.
@@ -1906,9 +2213,7 @@ def _is_unstandardised_form(value: str | None) -> bool:
     if not value or not value.strip():
         return False
     return bool(
-        _is_all_caps_name(value)
-        or _NAME_PUNCTUATION_RE.search(value)
-        or _MID_MEM_RE.search(value)
+        _is_all_caps_name(value) or _NAME_PUNCTUATION_RE.search(value) or _MID_MEM_RE.search(value)
     )
 
 
@@ -1926,10 +2231,7 @@ def _is_misplaced_line(value: str | None, slot_index: int) -> bool:
         return True
     if slot_index > 0 and _is_titled_person(value):
         return True
-    return bool(
-        slot_index > 0 and len(value.strip()) >= 4
-        and country_to_iso_code(value.strip())
-    )
+    return bool(slot_index > 0 and len(value.strip()) >= 4 and country_to_iso_code(value.strip()))
 
 
 def _without_leading_code(value: str | None, name_1: str | None) -> str | None:
@@ -1981,9 +2283,13 @@ def _detect_naming(
     # produced. Same shape, same silence.
     overflow = _overflow_slots(record) | continuations
 
-    if "name_1" not in overflow and not _is_misplaced_line(record.name_1, 0) and (
-        _is_non_canonical_name(record.name_1, _NONCANON_TOKENS_ORG)
-        or _is_unstandardised_form(record.name_1)
+    if (
+        "name_1" not in overflow
+        and not _is_misplaced_line(record.name_1, 0)
+        and (
+            _is_non_canonical_name(record.name_1, _NONCANON_TOKENS_ORG)
+            or _is_unstandardised_form(record.name_1)
+        )
     ):
         found.add("G5-NAME-001")
 
@@ -1991,7 +2297,8 @@ def _detect_naming(
     # Dept / Div / Inst are accepted unit forms and are exempt here — see
     # ``_UNIT_EXEMPT_TOKENS``. Dept and Div still raise -001 in Name 1.
     for index, (field, nm) in enumerate(
-        zip(RECORD_NAME_FIELDS[1:], _names(record)[1:]), start=1,
+        zip(RECORD_NAME_FIELDS[1:], _names(record)[1:]),
+        start=1,
     ):
         if field in overflow or _is_misplaced_line(nm, index):
             continue
@@ -2005,9 +2312,7 @@ def _detect_naming(
         # ExxonMobil): "Lab" in a lab's own name is not a naming defect.
         if is_granular_unit(nm) and _LAB_OR_GROUP_RE.search(nm or ""):
             continue
-        if _is_non_canonical_name(nm, _NONCANON_TOKENS_UNIT) or (
-            _is_unstandardised_form(nm)
-        ):
+        if _is_non_canonical_name(nm, _NONCANON_TOKENS_UNIT) or (_is_unstandardised_form(nm)):
             found.add("G5-NAME-002")
             break
 
@@ -2128,12 +2433,14 @@ FLAG_CODE_ISSUES: dict[str, str] = {
 #: vocabulary to: a code added to ``enrichment.flags.ALL_CODES`` is either
 #: mapped above or named here, and never silently neither. The reasons are in
 #: the comment on :data:`FLAG_CODE_ISSUES`.
-UNMAPPED_FLAG_CODES: frozenset[str] = frozenset({
-    "name3-not-demoted",
-    "registry-location-mismatch",
-    "entity-superseded",
-    "source-conflict",
-})
+UNMAPPED_FLAG_CODES: frozenset[str] = frozenset(
+    {
+        "name3-not-demoted",
+        "registry-location-mismatch",
+        "entity-superseded",
+        "source-conflict",
+    }
+)
 
 # `Flag Codes` ships as a semicolon-joined string in XLSX and as a list in
 # JSON; a comma-joined cell is what a hand-edited sheet produces. All three
@@ -2186,7 +2493,8 @@ def provenance_is_low(value: object) -> bool:
 
 
 def _detect_enrichment_flags(
-    found: set[str], flag_codes: Iterable[str] | None,
+    found: set[str],
+    flag_codes: Iterable[str] | None,
 ) -> None:
     """The catalogue codes reachable from the pipeline's own review flags.
 
@@ -2215,6 +2523,7 @@ def _detect_enrichment_flags(
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
+
 
 def detect_issues(
     record: EnrichmentRecord,

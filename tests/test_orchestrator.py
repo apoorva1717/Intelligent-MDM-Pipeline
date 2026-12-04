@@ -108,7 +108,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_tier2a_verification_survives_canonical_short_circuit(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """Canonicalisation running on Name 2 must not pre-empt Tier 2A.
 
@@ -155,7 +157,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_typod_company_name_recovered_via_gleif_reverify(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """A misspelled company name ("Bayr AG") is corrected and gets an LEI.
 
@@ -188,7 +192,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_hq_address_resolves_ambiguous_company_name(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """The HQ street address resolves a name too ambiguous on its own.
 
@@ -198,12 +204,18 @@ class TestOrchestrator:
         work, and the spelling-variant gate + GLEIF re-verify still gate it.
         """
         base = dict(
-            record_id="ORCH_BAYR2", name1="Bayr", name2=None, contact=None,
-            city="Leverkusen", country="DE", postal_code="51373",
+            record_id="ORCH_BAYR2",
+            name1="Bayr",
+            name2=None,
+            contact=None,
+            city="Leverkusen",
+            country="DE",
+            postal_code="51373",
         )
         # Without the HQ street: unresolved (name alone is ambiguous).
         no_addr = await orchestrator.enrich_batch(
-            [EnrichmentRecord(**base)], default_options,
+            [EnrichmentRecord(**base)],
+            default_options,
         )
         assert no_addr.results[0].lei_id is None
 
@@ -220,7 +232,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_abbreviated_institution_adopts_ror_official_name(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """An abbreviated institution name adopts ROR's fuller official name.
 
@@ -267,16 +281,28 @@ class TestOrchestrator:
         """Multiple records processed concurrently."""
         records = [
             EnrichmentRecord(
-                record_id="BATCH_001", name1="MIT", name2="Department of Physics",
-                city="Cambridge", state="MA", country="US",
+                record_id="BATCH_001",
+                name1="MIT",
+                name2="Department of Physics",
+                city="Cambridge",
+                state="MA",
+                country="US",
             ),
             EnrichmentRecord(
-                record_id="BATCH_002", name1="Pfizer Inc", name2="R&D",
-                city="New York", state="NY",
+                record_id="BATCH_002",
+                name1="Pfizer Inc",
+                name2="R&D",
+                city="New York",
+                state="NY",
             ),
             EnrichmentRecord(
-                record_id="BATCH_003", name1="UCLA", name2=None, contact="Dr. John Doe",
-                city="Los Angeles", state="CA", country="US",
+                record_id="BATCH_003",
+                name1="UCLA",
+                name2=None,
+                contact="Dr. John Doe",
+                city="Los Angeles",
+                state="CA",
+                country="US",
             ),
         ]
         options = EnrichmentOptions(max_concurrency=3)
@@ -290,10 +316,14 @@ class TestOrchestrator:
     async def test_classification_from_ror(self, orchestrator, default_options):
         """Record type is derived from ROR org types, not keyword matching."""
         records = [
-            EnrichmentRecord(record_id="CLS_001", name1="Harvard University",
-                             city="Cambridge", state="MA", country="US"),
-            EnrichmentRecord(record_id="CLS_002", name1="Novartis",
-                             city="Basel", country="CH"),
+            EnrichmentRecord(
+                record_id="CLS_001",
+                name1="Harvard University",
+                city="Cambridge",
+                state="MA",
+                country="US",
+            ),
+            EnrichmentRecord(record_id="CLS_002", name1="Novartis", city="Basel", country="CH"),
         ]
         response = await orchestrator.enrich_batch(records, default_options)
 
@@ -374,27 +404,30 @@ class TestOrchestrator:
         """name1_enriched must never be None when the original name1 is present."""
         records = [
             EnrichmentRecord(
-                record_id="POP_001", name1="Comet Therapeutics",
-                city="San Francisco", country="US",
+                record_id="POP_001",
+                name1="Comet Therapeutics",
+                city="San Francisco",
+                country="US",
             ),
             EnrichmentRecord(
-                record_id="POP_002", name1="Completely Unknown Org XYZ",
-                city="Nowhere", country="US",
+                record_id="POP_002",
+                name1="Completely Unknown Org XYZ",
+                city="Nowhere",
+                country="US",
             ),
             EnrichmentRecord(
-                record_id="POP_003", name1="MIT",
-                city="Cambridge", state="MA", country="US",
+                record_id="POP_003",
+                name1="MIT",
+                city="Cambridge",
+                state="MA",
+                country="US",
             ),
         ]
         response = await orchestrator.enrich_batch(records, default_options)
 
         for r in response.results:
-            assert r.name1_enriched is not None, (
-                f"{r.record_id}: name1_enriched should not be None"
-            )
-            assert r.name1_enriched != "", (
-                f"{r.record_id}: name1_enriched should not be empty"
-            )
+            assert r.name1_enriched is not None, f"{r.record_id}: name1_enriched should not be None"
+            assert r.name1_enriched != "", f"{r.record_id}: name1_enriched should not be empty"
 
     @pytest.mark.asyncio
     async def test_web_search_determines_record_type(self, orchestrator, default_options):
@@ -412,7 +445,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_name1_hyphenated_person_moved_to_contact(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """A hyphenated person name in Name 1 (no org) → moved to Contact, Name 1 cleared.
 
@@ -435,7 +470,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_name1_person_with_existing_contact_conflict(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """Person in Name 1 with Contact already populated → contact-conflict flag."""
         record = EnrichmentRecord(
@@ -455,7 +492,9 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_eponymous_company_not_treated_as_person(
-        self, orchestrator, default_options,
+        self,
+        orchestrator,
+        default_options,
     ):
         """A person-shaped company name (classified 'organisation') stays in Name 1."""
         record = EnrichmentRecord(
@@ -480,7 +519,12 @@ class _Tier2AConfidenceStub(MockOpenAIClient):
         self._confidence = confidence
 
     async def extract_json(
-        self, system_prompt, user_prompt, *, temperature=0.0, max_tokens=1024,
+        self,
+        system_prompt,
+        user_prompt,
+        *,
+        temperature=0.0,
+        max_tokens=1024,
     ):
         if "extract affiliation for:" in user_prompt.lower():
             return {
@@ -491,8 +535,10 @@ class _Tier2AConfidenceStub(MockOpenAIClient):
                 "confidence": self._confidence,
             }
         return await super().extract_json(
-            system_prompt, user_prompt,
-            temperature=temperature, max_tokens=max_tokens,
+            system_prompt,
+            user_prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
 
 
@@ -519,7 +565,10 @@ class TestTier2AVerificationMergeLayer:
 
     @pytest.mark.asyncio
     async def test_low_score_medium_confidence_keeps_record_value(
-        self, settings, mock_clients, default_options,
+        self,
+        settings,
+        mock_clients,
+        default_options,
     ):
         clients = {**mock_clients, "llm": _Tier2AConfidenceStub("medium")}
         orchestrator = Orchestrator(settings, mock_clients=clients)
@@ -534,7 +583,10 @@ class TestTier2AVerificationMergeLayer:
 
     @pytest.mark.asyncio
     async def test_low_score_high_confidence_overwrites_record_value(
-        self, settings, mock_clients, default_options,
+        self,
+        settings,
+        mock_clients,
+        default_options,
     ):
         clients = {**mock_clients, "llm": _Tier2AConfidenceStub("high")}
         orchestrator = Orchestrator(settings, mock_clients=clients)
@@ -545,4 +597,3 @@ class TestTier2AVerificationMergeLayer:
         assert result.name2_enriched == "Department of Chemistry"
         assert result.name2_match_result == "no_match"
         assert result.source == "contact_lookup_corrected"
-

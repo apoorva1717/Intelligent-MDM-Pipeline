@@ -64,8 +64,15 @@ def record_text(names, city: str | None) -> str:
 
 
 def limits(model: str, retry_backoff: float = 10.0) -> SearchLimits:
-    return SearchLimits(max_searches=0, max_opens=0, max_output_tokens=MAX_OUTPUT_TOKENS, schema=PERSON_SCHEMA,
-                        cache_key="vat_person", retry_backoff=retry_backoff, model=model)
+    return SearchLimits(
+        max_searches=0,
+        max_opens=0,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        schema=PERSON_SCHEMA,
+        cache_key="vat_person",
+        retry_backoff=retry_backoff,
+        model=model,
+    )
 
 
 def prompt(names, city: str | None) -> tuple[str, str]:
@@ -75,7 +82,11 @@ def prompt(names, city: str | None) -> tuple[str, str]:
 
 def verdict_of(answer: dict[str, Any] | None) -> dict[str, Any] | None:
     """The model's answer, checked; None when unusable."""
-    if not isinstance(answer, dict) or answer.get("class") not in (PERSON, PERSON_BUSINESS, ORGANISATION):
+    if not isinstance(answer, dict) or answer.get("class") not in (
+        PERSON,
+        PERSON_BUSINESS,
+        ORGANISATION,
+    ):
         return None
     try:
         confidence = float(answer.get("confidence"))
@@ -84,17 +95,26 @@ def verdict_of(answer: dict[str, Any] | None) -> dict[str, Any] | None:
     name = " ".join(str(answer.get("person_name") or "").split()) or None
     if answer["class"] != ORGANISATION and not name:
         return None
-    return {"class": answer["class"], "person_name": name, "confidence": max(0.0, min(1.0, confidence)),
-            "reason": str(answer.get("reason") or "")[:200]}
+    return {
+        "class": answer["class"],
+        "person_name": name,
+        "confidence": max(0.0, min(1.0, confidence)),
+        "reason": str(answer.get("reason") or "")[:200],
+    }
 
 
 def is_person(verdict: dict[str, Any] | None) -> bool:
-    return bool(verdict) and verdict["class"] in (PERSON, PERSON_BUSINESS) \
+    return (
+        bool(verdict)
+        and verdict["class"] in (PERSON, PERSON_BUSINESS)
         and verdict["confidence"] >= MIN_CONFIDENCE
+    )
 
 
 def _words(text: str | None) -> list[str]:
-    return [w for w in re.findall(r"[a-z0-9]+", fold(text or "")) if w not in _NOT_NAME and len(w) > 1]
+    return [
+        w for w in re.findall(r"[a-z0-9]+", fold(text or "")) if w not in _NOT_NAME and len(w) > 1
+    ]
 
 
 def names_person(found_name: str | None, person_name: str | None) -> bool:
@@ -110,8 +130,11 @@ def unnamed_person(verdict: dict[str, Any] | None, found_name: str | None) -> bo
     PERSON_BUSINESS is never withdrawn: its page shows the business, often
     without the full name ("Laserprint Nagel GmbH & Co. KG" for "Laserprint -
     Dietmar Nagel"; first full run, 2026-11-11)."""
-    return is_person(verdict) and verdict["class"] == PERSON \
+    return (
+        is_person(verdict)
+        and verdict["class"] == PERSON
         and not names_person(found_name, verdict["person_name"])
+    )
 
 
 def customer_type(skipped: str | None, verdict: dict[str, Any] | None) -> str:

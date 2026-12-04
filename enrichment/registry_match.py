@@ -62,6 +62,7 @@ from enrichment.locality import CONSISTENT, CONTRADICTED
 #: to reuse from.
 REGISTRY_AMBIGUITY_MARGIN: float = 2.0
 
+
 #: Legal-form tokens dropped before a name is measured for collision-proneness.
 #: "BIC Corp" is "BIC" for this purpose. Imported rather than re-listed would
 #: be better, but ``tier1_lei`` imports nothing from here and this module must
@@ -90,10 +91,7 @@ _SHORT_NAME_MAX_LEN = 4
 def name_core(name: str | None) -> list[str]:
     """*name*'s significant tokens — legal forms dropped, case preserved."""
     legal = _legal_form_tokens()
-    return [
-        t for t in _TOKEN_RE.findall(name or "")
-        if t.lower() not in legal
-    ]
+    return [t for t in _TOKEN_RE.findall(name or "") if t.lower() not in legal]
 
 
 def is_collision_prone(name: str | None) -> bool:
@@ -119,11 +117,7 @@ def is_collision_prone(name: str | None) -> bool:
         return False
     if sum(len(t) for t in tokens) <= _SHORT_NAME_MAX_LEN:
         return True
-    return (
-        len(tokens) == 1
-        and tokens[0].isupper()
-        and len(tokens[0]) <= _ACRONYM_MAX_LEN
-    )
+    return len(tokens) == 1 and tokens[0].isupper() and len(tokens[0]) <= _ACRONYM_MAX_LEN
 
 
 def scaled_margin(scale_max: float = 100.0) -> float:
@@ -148,7 +142,9 @@ def rank_key(score: float, candidate_id: str | None, *prefix: Any) -> tuple:
 
 
 def ambiguity_verdict(
-    scores: list[float], *, scale_max: float = 100.0,
+    scores: list[float],
+    *,
+    scale_max: float = 100.0,
 ) -> bool:
     """True when the top two *scores* are too close to have identified one.
 
@@ -176,6 +172,7 @@ def second_signal(
     """
     if location_verdict == CONSISTENT:
         return "location"
+
     def _host(value: str | None) -> str:
         host = (value or "").strip().lower().rstrip("/")
         return host[4:] if host.startswith("www.") else host
@@ -332,6 +329,7 @@ def is_exact_tier(tier: str | None) -> bool:
 #
 # The rule below is the missing one, and it is deliberately narrow.
 
+
 #: Tokens that carry no organisational identity, from the two lists the
 #: codebase already maintains: the registry legal-form suffixes and the
 #: generic structural words the canonicalisation guard ignores ("the", "and",
@@ -366,6 +364,7 @@ def separator_fold_exact(a: str | None, b: str | None) -> bool:
     `tier1_ror` carries a nested equivalent for the no-chosen override; the two
     are the same rule and should be one function (post-thesis list).
     """
+
     def fold(value: str | None) -> str:
         return " ".join(str(value or "").translate(_FOLD_SEPARATORS).split()).lower()
 

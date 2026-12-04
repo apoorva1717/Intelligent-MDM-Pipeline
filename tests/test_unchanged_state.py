@@ -59,10 +59,12 @@ def _kept(name1: str = "Aixelo Inc", **fields):
         **{k: v for k, v in fields.items() if not k.startswith("_")},
     )
     record.write(
-        "name1_enriched", name1,
+        "name1_enriched",
+        name1,
         deterministic_evidence(
             "tier2:company-canonical-failed-passthrough",
-            producer="input", tier=1,
+            producer="input",
+            tier=1,
         ),
     )
     record["_tier1_query_name"] = name1
@@ -80,6 +82,7 @@ def _run(record):
 # Each state comes from its own condition
 # ---------------------------------------------------------------------------
 
+
 class TestTheThreeStates:
     def test_domain_tied_to_name1_by_the_ownership_guard_is_verified(self):
         """The regression anchor. `Advanced Composites Inc` +
@@ -87,7 +90,8 @@ class TestTheThreeStates:
         record shipped unflagged. Fix 2 must keep it unflagged and say why."""
         record = _kept("Advanced Composites Inc")
         record.write(
-            "domain", "advancedcomposites.com",
+            "domain",
+            "advancedcomposites.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         record["domain_verified_by"] = "name"
@@ -108,7 +112,8 @@ class TestTheThreeStates:
         firmly, so it is the same state."""
         record = _kept("Aixelo Inc")
         record.write(
-            "domain", "aixelo.com",
+            "domain",
+            "aixelo.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         record["domain_verified_by"] = "serp"
@@ -123,7 +128,8 @@ class TestTheThreeStates:
         here even though it is enough to keep the domain."""
         record = _kept("Meridian Labs")
         record.write(
-            "domain", "meridianlabs.com",
+            "domain",
+            "meridianlabs.com",
             deterministic_evidence("test", producer="record_email"),
         )
         record["domain_verified_by"] = "email"
@@ -168,7 +174,8 @@ class TestTheThreeStates:
         it and cannot open the model's agreement."""
         record = _kept("Aroma Creations Inc")
         record.write(
-            "domain", "aromacreations.com",
+            "domain",
+            "aromacreations.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         record["domain_verified_by"] = "name"
@@ -180,6 +187,7 @@ class TestTheThreeStates:
 # ---------------------------------------------------------------------------
 # What the split must NOT change
 # ---------------------------------------------------------------------------
+
 
 class TestNothingElseMoves:
     def test_flag_reason_for_unresolved_is_byte_identical(self):
@@ -201,7 +209,8 @@ class TestNothingElseMoves:
         """The states are a claim about the value, never a change to it."""
         record = _kept("Aixelo Inc")
         record.write(
-            "domain", "aixelo.com",
+            "domain",
+            "aixelo.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         setup(record)
@@ -209,14 +218,19 @@ class TestNothingElseMoves:
 
     def test_a_rewritten_name1_is_not_one_of_the_three_states(self):
         record = make_record(
-            record_id="R1", name1_original="ABGENT", country_region_key="US",
+            record_id="R1",
+            name1_original="ABGENT",
+            country_region_key="US",
         )
         record.write(
-            "name1_enriched", "Abgent, Inc.",
+            "name1_enriched",
+            "Abgent, Inc.",
             llm_evidence(
-                ("llm_company_canonical",), tier=2,
+                ("llm_company_canonical",),
+                tier=2,
                 prompt_version=COMPANY_CANONICAL_PROMPT_VERSION,
-                deployment="test", self_reported="high",
+                deployment="test",
+                self_reported="high",
             ),
         )
         record["_tier1_query_name"] = "ABGENT"
@@ -236,7 +250,8 @@ class TestNothingElseMoves:
         corroborating evidence class, so its marker is untouched."""
         record = _kept("Apollo Organic Synthesis", name2_original="Chemistry")
         record.write(
-            "name2_enriched", "Chemistry",
+            "name2_enriched",
+            "Chemistry",
             deterministic_evidence("passthrough:input-retained", producer="input"),
         )
         record["_ev_low_conf_unchanged"] = {"name2"}
@@ -252,7 +267,8 @@ class TestNothingElseMoves:
         the pipeline just corroborated."""
         record = _kept("Advanced Composites Inc")
         record.write(
-            "domain", "advancedcomposites.com",
+            "domain",
+            "advancedcomposites.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         record["domain_verified_by"] = "name"
@@ -265,6 +281,7 @@ class TestNothingElseMoves:
 # ---------------------------------------------------------------------------
 # The provenance projection
 # ---------------------------------------------------------------------------
+
 
 class TestProvenance:
     def test_the_state_ships_as_the_derived_scalar(self):
@@ -285,7 +302,8 @@ class TestProvenance:
             record = _kept("Aixelo Inc")
             if key == "domain_verified_by":
                 record.write(
-                    "domain", "aixelo.com",
+                    "domain",
+                    "aixelo.com",
                     deterministic_evidence("t", producer="website_resolver"),
                 )
             if key:
@@ -295,14 +313,16 @@ class TestProvenance:
     def test_the_corroborating_event_records_what_corroborated(self):
         record = _kept("Advanced Composites Inc")
         record.write(
-            "domain", "advancedcomposites.com",
+            "domain",
+            "advancedcomposites.com",
             deterministic_evidence("t", producer="website_resolver"),
         )
         record["domain_verified_by"] = "name"
         out = _run(record)
 
         event = [
-            e for e in out["provenance"]
+            e
+            for e in out["provenance"]
             if e["field"] == "name1" and e["confidence_scale"] == INPUT_CORROBORATED
         ][-1]
         assert event["rule_id"] == "fix2:unchanged-verified"
@@ -315,9 +335,9 @@ class TestProvenance:
         out = _run(record)
 
         event = [
-            e for e in out["provenance"]
-            if e["field"] == "name1"
-            and e["confidence_scale"] == INPUT_SELF_CONSISTENT
+            e
+            for e in out["provenance"]
+            if e["field"] == "name1" and e["confidence_scale"] == INPUT_SELF_CONSISTENT
         ][-1]
         assert event["rule_id"] == "fix2:unchanged-confirmed"
         assert event["evidence_ref"]["proposal"] == "AIXELO, INC"
@@ -345,12 +365,14 @@ class TestTheDomainRungRespectsThePagesOwnVerdict:
     def _with_page(name1, domain, outcome, stated):
         record = _kept(name1)
         record.write(
-            "domain", domain,
+            "domain",
+            domain,
             deterministic_evidence("test", producer="website_resolver"),
         )
         record["domain_verified_by"] = "serp"
         record["_page_corroboration"] = {
-            "domain": domain, "outcome": outcome,
+            "domain": domain,
+            "outcome": outcome,
             "stated_org_name": stated,
             "corroborated": outcome == "corroborated",
         }
@@ -358,7 +380,9 @@ class TestTheDomainRungRespectsThePagesOwnVerdict:
 
     def test_a_mismatching_page_stops_the_domain_rung(self):
         record = self._with_page(
-            "Heart of TX CHC", "heartoftexasdpc.com", "name_mismatch",
+            "Heart of TX CHC",
+            "heartoftexasdpc.com",
+            "name_mismatch",
             "Heart of Texas Direct Primary Care",
         )
         assert resolve(record).state != UNCHANGED_VERIFIED
@@ -369,7 +393,9 @@ class TestTheDomainRungRespectsThePagesOwnVerdict:
 
     def test_the_derived_low_clause_is_raised(self):
         record = self._with_page(
-            "Heart of TX CHC", "heartoftexasdpc.com", "name_mismatch",
+            "Heart of TX CHC",
+            "heartoftexasdpc.com",
+            "name_mismatch",
             "Heart of Texas Direct Primary Care",
         )
         out = _run(record)
@@ -380,7 +406,10 @@ class TestTheDomainRungRespectsThePagesOwnVerdict:
         """The 13343105-class row: the page said yes. It is the TOP rung, so
         the ladder returns there and never reaches this rule at all."""
         record = self._with_page(
-            "Aixelo Inc", "aixelo.com", "corroborated", "Aixelo Inc",
+            "Aixelo Inc",
+            "aixelo.com",
+            "corroborated",
+            "Aixelo Inc",
         )
         assert resolve(record).state == UNCHANGED_VERIFIED
         assert _run(record)["name1_provenance"] == "input:verified+web"
@@ -390,7 +419,8 @@ class TestTheDomainRungRespectsThePagesOwnVerdict:
         "we did not look" is not a verdict."""
         record = _kept("Aixelo Inc")
         record.write(
-            "domain", "aixelo.com",
+            "domain",
+            "aixelo.com",
             deterministic_evidence("test", producer="website_resolver"),
         )
         record["domain_verified_by"] = "serp"
@@ -400,7 +430,10 @@ class TestTheDomainRungRespectsThePagesOwnVerdict:
         """Scoped to the domain the rung is about. A page read of some other
         candidate says nothing about this one."""
         record = self._with_page(
-            "Aixelo Inc", "aixelo.com", "name_mismatch", "Something Else",
+            "Aixelo Inc",
+            "aixelo.com",
+            "name_mismatch",
+            "Something Else",
         )
         record["_page_corroboration"]["domain"] = "someothersite.com"
         assert resolve(record).state == UNCHANGED_VERIFIED

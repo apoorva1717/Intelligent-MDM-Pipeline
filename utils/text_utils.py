@@ -39,10 +39,25 @@ def extract_domain(url: str | None) -> str | None:
         parts = hostname.split(".")
         if len(parts) >= 2:
             # Handle two-part TLDs like .co.uk, .ac.jp
-            known_two_part = {"co.uk", "ac.uk", "org.uk", "ac.jp", "co.jp",
-                              "com.au", "edu.au", "org.au", "ac.in", "co.in",
-                              "com.br", "org.br", "edu.br", "ac.nz", "co.nz",
-                              "ac.za", "co.za"}
+            known_two_part = {
+                "co.uk",
+                "ac.uk",
+                "org.uk",
+                "ac.jp",
+                "co.jp",
+                "com.au",
+                "edu.au",
+                "org.au",
+                "ac.in",
+                "co.in",
+                "com.br",
+                "org.br",
+                "edu.br",
+                "ac.nz",
+                "co.nz",
+                "ac.za",
+                "co.za",
+            }
             if len(parts) >= 3:
                 candidate = f"{parts[-2]}.{parts[-1]}"
                 if candidate in known_two_part:
@@ -68,13 +83,26 @@ def truncate_text(text: str, max_chars: int) -> str:
 
 
 URL_PEOPLE_SIGNALS = [
-    "people", "faculty", "staff", "person", "profile",
-    "directory", "team", "researcher", "member", "bio",
+    "people",
+    "faculty",
+    "staff",
+    "person",
+    "profile",
+    "directory",
+    "team",
+    "researcher",
+    "member",
+    "bio",
 ]
 
 SNIPPET_PEOPLE_SIGNALS = [
-    "professor", "researcher", "scientist", "department",
-    "phd", "dr.", "principal investigator",
+    "professor",
+    "researcher",
+    "scientist",
+    "department",
+    "phd",
+    "dr.",
+    "principal investigator",
 ]
 
 
@@ -132,49 +160,162 @@ def safe_enriched_value(value: str | None) -> str | None:
 # Handles 2-letter codes, 3-letter codes, and full English names.
 _COUNTRY_TO_ISO: dict[str, str] = {
     # Already ISO alpha-2 (passthrough)
-    "US": "US", "DE": "DE", "GB": "GB", "FR": "FR", "JP": "JP",
-    "CN": "CN", "CH": "CH", "CA": "CA", "AU": "AU", "IN": "IN",
-    "KR": "KR", "IT": "IT", "ES": "ES", "NL": "NL", "SE": "SE",
-    "BR": "BR", "IL": "IL", "AT": "AT", "BE": "BE", "DK": "DK",
-    "FI": "FI", "NO": "NO", "PL": "PL", "PT": "PT", "RU": "RU",
-    "SG": "SG", "TW": "TW", "MX": "MX", "NZ": "NZ", "IE": "IE",
-    "CZ": "CZ", "HK": "HK", "ZA": "ZA", "HU": "HU", "TR": "TR",
-    "CL": "CL", "CO": "CO", "AR": "AR", "MY": "MY", "TH": "TH",
-    "GR": "GR", "RO": "RO", "SK": "SK", "SI": "SI", "HR": "HR",
-    "BG": "BG", "LT": "LT", "LV": "LV", "EE": "EE", "LU": "LU",
+    "US": "US",
+    "DE": "DE",
+    "GB": "GB",
+    "FR": "FR",
+    "JP": "JP",
+    "CN": "CN",
+    "CH": "CH",
+    "CA": "CA",
+    "AU": "AU",
+    "IN": "IN",
+    "KR": "KR",
+    "IT": "IT",
+    "ES": "ES",
+    "NL": "NL",
+    "SE": "SE",
+    "BR": "BR",
+    "IL": "IL",
+    "AT": "AT",
+    "BE": "BE",
+    "DK": "DK",
+    "FI": "FI",
+    "NO": "NO",
+    "PL": "PL",
+    "PT": "PT",
+    "RU": "RU",
+    "SG": "SG",
+    "TW": "TW",
+    "MX": "MX",
+    "NZ": "NZ",
+    "IE": "IE",
+    "CZ": "CZ",
+    "HK": "HK",
+    "ZA": "ZA",
+    "HU": "HU",
+    "TR": "TR",
+    "CL": "CL",
+    "CO": "CO",
+    "AR": "AR",
+    "MY": "MY",
+    "TH": "TH",
+    "GR": "GR",
+    "RO": "RO",
+    "SK": "SK",
+    "SI": "SI",
+    "HR": "HR",
+    "BG": "BG",
+    "LT": "LT",
+    "LV": "LV",
+    "EE": "EE",
+    "LU": "LU",
     # ISO alpha-3 → alpha-2
-    "USA": "US", "DEU": "DE", "GBR": "GB", "FRA": "FR", "JPN": "JP",
-    "CHN": "CN", "CHE": "CH", "CAN": "CA", "AUS": "AU", "IND": "IN",
-    "KOR": "KR", "ITA": "IT", "ESP": "ES", "NLD": "NL", "SWE": "SE",
-    "BRA": "BR", "ISR": "IL", "AUT": "AT", "BEL": "BE", "DNK": "DK",
-    "FIN": "FI", "NOR": "NO", "POL": "PL", "PRT": "PT", "RUS": "RU",
-    "SGP": "SG", "TWN": "TW", "MEX": "MX", "NZL": "NZ", "IRL": "IE",
-    "CZE": "CZ", "HKG": "HK", "ZAF": "ZA", "HUN": "HU", "TUR": "TR",
+    "USA": "US",
+    "DEU": "DE",
+    "GBR": "GB",
+    "FRA": "FR",
+    "JPN": "JP",
+    "CHN": "CN",
+    "CHE": "CH",
+    "CAN": "CA",
+    "AUS": "AU",
+    "IND": "IN",
+    "KOR": "KR",
+    "ITA": "IT",
+    "ESP": "ES",
+    "NLD": "NL",
+    "SWE": "SE",
+    "BRA": "BR",
+    "ISR": "IL",
+    "AUT": "AT",
+    "BEL": "BE",
+    "DNK": "DK",
+    "FIN": "FI",
+    "NOR": "NO",
+    "POL": "PL",
+    "PRT": "PT",
+    "RUS": "RU",
+    "SGP": "SG",
+    "TWN": "TW",
+    "MEX": "MX",
+    "NZL": "NZ",
+    "IRL": "IE",
+    "CZE": "CZ",
+    "HKG": "HK",
+    "ZAF": "ZA",
+    "HUN": "HU",
+    "TUR": "TR",
     # Common English names → alpha-2
-    "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US",
-    "GERMANY": "DE", "DEUTSCHLAND": "DE",
-    "UNITED KINGDOM": "GB", "UK": "GB", "GREAT BRITAIN": "GB", "ENGLAND": "GB",
-    "FRANCE": "FR", "JAPAN": "JP", "CHINA": "CN",
-    "SWITZERLAND": "CH", "CANADA": "CA", "AUSTRALIA": "AU",
-    "INDIA": "IN", "SOUTH KOREA": "KR", "KOREA": "KR",
-    "ITALY": "IT", "SPAIN": "ES", "NETHERLANDS": "NL",
-    "SWEDEN": "SE", "BRAZIL": "BR", "ISRAEL": "IL",
-    "AUSTRIA": "AT", "BELGIUM": "BE", "DENMARK": "DK",
-    "FINLAND": "FI", "NORWAY": "NO", "POLAND": "PL",
-    "PORTUGAL": "PT", "RUSSIA": "RU", "RUSSIAN FEDERATION": "RU",
-    "SINGAPORE": "SG", "TAIWAN": "TW", "MEXICO": "MX",
-    "NEW ZEALAND": "NZ", "IRELAND": "IE", "CZECH REPUBLIC": "CZ",
-    "CZECHIA": "CZ", "HONG KONG": "HK", "SOUTH AFRICA": "ZA",
-    "HUNGARY": "HU", "TURKEY": "TR", "TÜRKIYE": "TR",
-    "CHILE": "CL", "COLOMBIA": "CO", "ARGENTINA": "AR",
-    "MALAYSIA": "MY", "THAILAND": "TH", "GREECE": "GR",
-    "ROMANIA": "RO", "SLOVAKIA": "SK", "SLOVENIA": "SI",
-    "CROATIA": "HR", "BULGARIA": "BG", "LUXEMBOURG": "LU",
-    "SAUDI ARABIA": "SA", "UAE": "AE",
-    "UNITED ARAB EMIRATES": "AE", "EGYPT": "EG",
-    "PAKISTAN": "PK", "PHILIPPINES": "PH", "INDONESIA": "ID",
-    "VIETNAM": "VN", "NIGERIA": "NG", "KENYA": "KE",
-    "SCOTLAND": "GB", "WALES": "GB", "NORTHERN IRELAND": "GB",
+    "UNITED STATES": "US",
+    "UNITED STATES OF AMERICA": "US",
+    "GERMANY": "DE",
+    "DEUTSCHLAND": "DE",
+    "UNITED KINGDOM": "GB",
+    "UK": "GB",
+    "GREAT BRITAIN": "GB",
+    "ENGLAND": "GB",
+    "FRANCE": "FR",
+    "JAPAN": "JP",
+    "CHINA": "CN",
+    "SWITZERLAND": "CH",
+    "CANADA": "CA",
+    "AUSTRALIA": "AU",
+    "INDIA": "IN",
+    "SOUTH KOREA": "KR",
+    "KOREA": "KR",
+    "ITALY": "IT",
+    "SPAIN": "ES",
+    "NETHERLANDS": "NL",
+    "SWEDEN": "SE",
+    "BRAZIL": "BR",
+    "ISRAEL": "IL",
+    "AUSTRIA": "AT",
+    "BELGIUM": "BE",
+    "DENMARK": "DK",
+    "FINLAND": "FI",
+    "NORWAY": "NO",
+    "POLAND": "PL",
+    "PORTUGAL": "PT",
+    "RUSSIA": "RU",
+    "RUSSIAN FEDERATION": "RU",
+    "SINGAPORE": "SG",
+    "TAIWAN": "TW",
+    "MEXICO": "MX",
+    "NEW ZEALAND": "NZ",
+    "IRELAND": "IE",
+    "CZECH REPUBLIC": "CZ",
+    "CZECHIA": "CZ",
+    "HONG KONG": "HK",
+    "SOUTH AFRICA": "ZA",
+    "HUNGARY": "HU",
+    "TURKEY": "TR",
+    "TÜRKIYE": "TR",
+    "CHILE": "CL",
+    "COLOMBIA": "CO",
+    "ARGENTINA": "AR",
+    "MALAYSIA": "MY",
+    "THAILAND": "TH",
+    "GREECE": "GR",
+    "ROMANIA": "RO",
+    "SLOVAKIA": "SK",
+    "SLOVENIA": "SI",
+    "CROATIA": "HR",
+    "BULGARIA": "BG",
+    "LUXEMBOURG": "LU",
+    "SAUDI ARABIA": "SA",
+    "UAE": "AE",
+    "UNITED ARAB EMIRATES": "AE",
+    "EGYPT": "EG",
+    "PAKISTAN": "PK",
+    "PHILIPPINES": "PH",
+    "INDONESIA": "ID",
+    "VIETNAM": "VN",
+    "NIGERIA": "NG",
+    "KENYA": "KE",
+    "SCOTLAND": "GB",
+    "WALES": "GB",
+    "NORTHERN IRELAND": "GB",
 }
 
 
@@ -184,8 +325,7 @@ _COUNTRY_TO_ISO: dict[str, str] = {
 _ABBREV_MAP: dict[str, str] = {
     # Common misspellings of "University" — fixed first so the typo'd form
     # both matches ROR on rescore and is cleaned in passthrough output.
-    r"\b(?:Universtiy|Univeristy|Univesity|Universty|University|Univercity)\b":
-        "University",
+    r"\b(?:Universtiy|Univeristy|Univesity|Universty|University|Univercity)\b": "University",
     r"\bDept\.?(?=\s|$)": "Department",
     r"\bUniv\.?(?=\s|$)": "University",
     r"\bUni(?=\s|$)": "University",
@@ -224,8 +364,7 @@ _ABBREV_MAP: dict[str, str] = {
 }
 
 _COMPILED_ABBREVS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(pat, re.IGNORECASE), full)
-    for pat, full in _ABBREV_MAP.items()
+    (re.compile(pat, re.IGNORECASE), full) for pat, full in _ABBREV_MAP.items()
 ]
 
 
@@ -278,8 +417,25 @@ _TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
 # Short tokens (≤3 letters) that should be title-cased despite the default:
 # common short words and legal forms that read better capitalised.
 _FORCE_TITLE_SHORT = {
-    "INC", "LTD", "CO", "BAY", "NEW", "OLD", "SUN", "OAK", "BIG", "RED",
-    "SKY", "SEA", "AIR", "SON", "TWO", "ONE", "KEY", "TOP", "BOX",
+    "INC",
+    "LTD",
+    "CO",
+    "BAY",
+    "NEW",
+    "OLD",
+    "SUN",
+    "OAK",
+    "BIG",
+    "RED",
+    "SKY",
+    "SEA",
+    "AIR",
+    "SON",
+    "TWO",
+    "ONE",
+    "KEY",
+    "TOP",
+    "BOX",
     # "SOUTHWEST GAS" shipped one word title-cased and one shouting. This is
     # the <=3-token escape hatch — a different set from `_SHORT_ORG_WORDS`,
     # which already holds "gas" and which `_case_core` does not consult for a
@@ -338,7 +494,13 @@ PARENT_ORG_ACRONYMS: dict[str, str] = {
 
 # Longer tokens (≥4 letters, vowel-bearing) that should stay uppercase.
 _KEEP_UPPER_ACRONYMS = {
-    "NASA", "NOAA", "NIH", "FDA", "USDA", "EMSL", "IEEE",
+    "NASA",
+    "NOAA",
+    "NIH",
+    "FDA",
+    "USDA",
+    "EMSL",
+    "IEEE",
     # "DBA" is uppercase by definition — it is a marker, not a word, and it is
     # the marker UC 11 keys on. Needed in this set rather than the length
     # heuristics because the ADDRESS casing path treats a <=3-letter token as
@@ -348,7 +510,12 @@ _KEEP_UPPER_ACRONYMS = {
     # Vowel-bearing institution acronyms that the length/vowel heuristics would
     # otherwise title-case ("NREL" → "Nrel"). Extend as they come up. The ones
     # that are universities live in `_UNIVERSITY_ACRONYMS` below.
-    "NIST", "NREL", "SLAC", "CERN", "CNRS", "CSIRO",
+    "NIST",
+    "NREL",
+    "SLAC",
+    "CERN",
+    "CNRS",
+    "CSIRO",
 }
 
 # University acronyms written as the whole Name 1 ("UCSF"). They keep their
@@ -362,10 +529,23 @@ _KEEP_UPPER_ACRONYMS = {
 # initialisms — UCB is UCB Pharma. `PARENT_ORG_ACRONYMS` is left out too:
 # NASA, NIH and USDA are agencies whose centres are units in their own right,
 # not labs short of a department.
-_UNIVERSITY_ACRONYMS: frozenset[str] = frozenset({
-    "UCSF", "UCSD", "UCLA", "UCSB", "UCSC", "SUNY", "CUNY", "UMASS",
-    "UPENN", "UCONN", "NJIT", "TUHH", "CCSF",
-})
+_UNIVERSITY_ACRONYMS: frozenset[str] = frozenset(
+    {
+        "UCSF",
+        "UCSD",
+        "UCLA",
+        "UCSB",
+        "UCSC",
+        "SUNY",
+        "CUNY",
+        "UMASS",
+        "UPENN",
+        "UCONN",
+        "NJIT",
+        "TUHH",
+        "CCSF",
+    }
+)
 _KEEP_UPPER_ACRONYMS |= _UNIVERSITY_ACRONYMS
 # Every parent-org acronym is by definition an acronym, so it keeps its casing
 # too. Folded in rather than duplicated: one edit to PARENT_ORG_ACRONYMS is
@@ -386,55 +566,317 @@ _VOWELS = set("AEIOU")
 # and "iota" are dictionary words and are also company names.
 _SHORT_ORG_WORDS = {
     # Materials, utilities, industry
-    "gas", "oil", "coal", "steel", "iron", "gold", "zinc", "lead", "wood",
-    "pulp", "paper", "glass", "brick", "sand", "salt", "lime", "clay",
-    "water", "power", "solar", "wind", "grid", "fuel", "auto", "tire",
-    "tyre", "rail", "road", "port", "dock", "farm", "food", "meat", "milk",
-    "corn", "rice", "seed", "crop", "fish", "wine", "beer", "malt",
+    "gas",
+    "oil",
+    "coal",
+    "steel",
+    "iron",
+    "gold",
+    "zinc",
+    "lead",
+    "wood",
+    "pulp",
+    "paper",
+    "glass",
+    "brick",
+    "sand",
+    "salt",
+    "lime",
+    "clay",
+    "water",
+    "power",
+    "solar",
+    "wind",
+    "grid",
+    "fuel",
+    "auto",
+    "tire",
+    "tyre",
+    "rail",
+    "road",
+    "port",
+    "dock",
+    "farm",
+    "food",
+    "meat",
+    "milk",
+    "corn",
+    "rice",
+    "seed",
+    "crop",
+    "fish",
+    "wine",
+    "beer",
+    "malt",
     # Science, health, education
-    "gene", "cell", "bone", "skin", "eye", "ear", "lung", "brain", "heart",
-    "blood", "drug", "care", "aid", "med", "labs", "data", "tech", "web",
-    "arts", "art", "law", "math", "phys", "chem", "bio", "eco", "soil",
-    "star", "space", "earth", "ocean", "river", "lake", "hill", "rock",
+    "gene",
+    "cell",
+    "bone",
+    "skin",
+    "eye",
+    "ear",
+    "lung",
+    "brain",
+    "heart",
+    "blood",
+    "drug",
+    "care",
+    "aid",
+    "med",
+    "labs",
+    "data",
+    "tech",
+    "web",
+    "arts",
+    "art",
+    "law",
+    "math",
+    "phys",
+    "chem",
+    "bio",
+    "eco",
+    "soil",
+    "star",
+    "space",
+    "earth",
+    "ocean",
+    "river",
+    "lake",
+    "hill",
+    "rock",
     # Business, structure, place
-    "bank", "fund", "trust", "trade", "shop", "store", "mall", "works",
-    "plant", "mill", "yard", "shed", "hall", "home", "house", "park",
-    "field", "green", "grove", "ridge", "creek", "brook", "bend", "cove",
-    "point", "cape", "isle", "bay", "gulf", "peak", "vale", "glen",
-    "north", "south", "east", "west", "main", "high", "low", "old", "new",
-    "first", "great", "grand", "royal", "prime", "core", "edge", "apex",
-    "unit", "team", "crew", "line", "link", "path", "way", "gate", "key",
+    "bank",
+    "fund",
+    "trust",
+    "trade",
+    "shop",
+    "store",
+    "mall",
+    "works",
+    "plant",
+    "mill",
+    "yard",
+    "shed",
+    "hall",
+    "home",
+    "house",
+    "park",
+    "field",
+    "green",
+    "grove",
+    "ridge",
+    "creek",
+    "brook",
+    "bend",
+    "cove",
+    "point",
+    "cape",
+    "isle",
+    "bay",
+    "gulf",
+    "peak",
+    "vale",
+    "glen",
+    "north",
+    "south",
+    "east",
+    "west",
+    "main",
+    "high",
+    "low",
+    "old",
+    "new",
+    "first",
+    "great",
+    "grand",
+    "royal",
+    "prime",
+    "core",
+    "edge",
+    "apex",
+    "unit",
+    "team",
+    "crew",
+    "line",
+    "link",
+    "path",
+    "way",
+    "gate",
+    "key",
     # Four-letter words whose final pair carries no vowel. The shape rule in
     # `_shape_says_acronym` reads those as acronyms — which is right for
     # "VAMC" and "UTSW" and wrong for these, and the wordlist is where that
     # is settled. Surfaced by "ICB&DD MASS SPECTROMETRY" and "Building C
     # WING"; `smart_title_case` was already mangling both before the two
     # casing paths shared one rule.
-    "mass", "wing", "comm",
-    "sun", "moon", "sky", "fire", "ice", "snow", "rain", "wind", "wave",
-    "life", "mind", "body", "hope", "peace", "youth", "child", "kids",
-    "women", "men", "boys", "girls", "baby", "home", "one", "two", "six",
-    "ten", "five", "four", "nine", "best", "true", "safe", "pure", "fine",
+    "mass",
+    "wing",
+    "comm",
+    "sun",
+    "moon",
+    "sky",
+    "fire",
+    "ice",
+    "snow",
+    "rain",
+    "wind",
+    "wave",
+    "life",
+    "mind",
+    "body",
+    "hope",
+    "peace",
+    "youth",
+    "child",
+    "kids",
+    "women",
+    "men",
+    "boys",
+    "girls",
+    "baby",
+    "home",
+    "one",
+    "two",
+    "six",
+    "ten",
+    "five",
+    "four",
+    "nine",
+    "best",
+    "true",
+    "safe",
+    "pure",
+    "fine",
     # Organisational structure words that are themselves short. "GROUP" is a
     # word wherever it appears; leaving it upper because it is five characters
     # would ship "RECG GROUP" for a record whose only acronym is the first
     # token.
-    "group", "corp", "dept", "labs", "lab", "works", "plant", "mills",
-    "foods", "parts", "tools", "metal", "media", "press", "hotel", "club",
-    "svcs", "mfg", "intl", "natl", "assoc", "inst", "univ", "ctr", "hosp",
-    "org", "co", "and", "of", "the", "for", "at", "in", "on",
+    "group",
+    "corp",
+    "dept",
+    "labs",
+    "lab",
+    "works",
+    "plant",
+    "mills",
+    "foods",
+    "parts",
+    "tools",
+    "metal",
+    "media",
+    "press",
+    "hotel",
+    "club",
+    "svcs",
+    "mfg",
+    "intl",
+    "natl",
+    "assoc",
+    "inst",
+    "univ",
+    "ctr",
+    "hosp",
+    "org",
+    "co",
+    "and",
+    "of",
+    "the",
+    "for",
+    "at",
+    "in",
+    "on",
     # Four-letter words that really are words, so the acronym rule above does
     # not shout them.
-    "sons", "labs", "arts", "eyes", "care", "home", "park", "bank", "food",
-    "gold", "iron", "mill", "hall", "east", "west", "main", "high", "line",
-    "team", "unit", "wine", "beer", "fish", "farm", "seed", "auto", "rail",
-    "port", "dock", "road", "fuel", "tire", "wood", "pulp", "clay", "lime",
-    "sand", "salt", "zinc", "lead", "coal", "star", "moon", "wave", "life",
-    "mind", "body", "hope", "kids", "baby", "true", "safe", "pure", "fine",
-    "best", "peak", "isle", "cove", "bend", "glen", "vale", "gate", "path",
-    "link", "edge", "core", "apex", "crew", "yard", "shed", "shop", "mall",
-    "fund", "gene", "cell", "bone", "lung", "drug", "data", "tech", "math",
-    "soil", "corn", "rice", "crop", "malt", "meat", "milk", "gulf", "cape",
+    "sons",
+    "labs",
+    "arts",
+    "eyes",
+    "care",
+    "home",
+    "park",
+    "bank",
+    "food",
+    "gold",
+    "iron",
+    "mill",
+    "hall",
+    "east",
+    "west",
+    "main",
+    "high",
+    "line",
+    "team",
+    "unit",
+    "wine",
+    "beer",
+    "fish",
+    "farm",
+    "seed",
+    "auto",
+    "rail",
+    "port",
+    "dock",
+    "road",
+    "fuel",
+    "tire",
+    "wood",
+    "pulp",
+    "clay",
+    "lime",
+    "sand",
+    "salt",
+    "zinc",
+    "lead",
+    "coal",
+    "star",
+    "moon",
+    "wave",
+    "life",
+    "mind",
+    "body",
+    "hope",
+    "kids",
+    "baby",
+    "true",
+    "safe",
+    "pure",
+    "fine",
+    "best",
+    "peak",
+    "isle",
+    "cove",
+    "bend",
+    "glen",
+    "vale",
+    "gate",
+    "path",
+    "link",
+    "edge",
+    "core",
+    "apex",
+    "crew",
+    "yard",
+    "shed",
+    "shop",
+    "mall",
+    "fund",
+    "gene",
+    "cell",
+    "bone",
+    "lung",
+    "drug",
+    "data",
+    "tech",
+    "math",
+    "soil",
+    "corn",
+    "rice",
+    "crop",
+    "malt",
+    "meat",
+    "milk",
+    "gulf",
+    "cape",
 }
 # The forced-title short tokens are words by the same test, so one list can
 # answer for both rather than two that may disagree.
@@ -444,12 +886,65 @@ _SHORT_ORG_WORDS |= {w.lower() for w in _FORCE_TITLE_SHORT}
 # pronounceability test below; "Y" counts as a vowel throughout, which makes
 # the test conservative ("XYLOS", "MYRRH" read as words, not acronyms).
 _VALID_ONSETS = {
-    "BL", "BR", "CH", "CL", "CR", "CZ", "DR", "DV", "DW", "FL", "FR", "GH",
-    "GL", "GN", "GR", "KL", "KN", "KR", "KV", "MN", "PF", "PH", "PL", "PN",
-    "PR", "PS", "QU", "RH", "SC", "SH", "SK", "SL", "SM", "SN", "SP", "SQ",
-    "ST", "SV", "SW", "SZ", "TH", "TR", "TS", "TW", "TZ", "VL", "VR", "WH",
-    "WR", "ZH", "ZL",
-    "SCH", "SCR", "SHR", "SPH", "SPL", "SPR", "STR", "THR",
+    "BL",
+    "BR",
+    "CH",
+    "CL",
+    "CR",
+    "CZ",
+    "DR",
+    "DV",
+    "DW",
+    "FL",
+    "FR",
+    "GH",
+    "GL",
+    "GN",
+    "GR",
+    "KL",
+    "KN",
+    "KR",
+    "KV",
+    "MN",
+    "PF",
+    "PH",
+    "PL",
+    "PN",
+    "PR",
+    "PS",
+    "QU",
+    "RH",
+    "SC",
+    "SH",
+    "SK",
+    "SL",
+    "SM",
+    "SN",
+    "SP",
+    "SQ",
+    "ST",
+    "SV",
+    "SW",
+    "SZ",
+    "TH",
+    "TR",
+    "TS",
+    "TW",
+    "TZ",
+    "VL",
+    "VR",
+    "WH",
+    "WR",
+    "ZH",
+    "ZL",
+    "SCH",
+    "SCR",
+    "SHR",
+    "SPH",
+    "SPL",
+    "SPR",
+    "STR",
+    "THR",
 }
 
 
@@ -623,10 +1118,12 @@ def smart_title_case(value: str | None) -> str | None:
         if key in _CASE_EXCEPTIONS:
             out.append(_CASE_EXCEPTIONS[key])
         elif any(ch in w for ch in _SEGMENT_JOINERS):
-            out.append("".join(
-                seg if (seg in _SEGMENT_JOINERS or not seg) else _case_segment(seg)
-                for seg in _split_on_joiners(w, _SEGMENT_JOINERS)
-            ))
+            out.append(
+                "".join(
+                    seg if (seg in _SEGMENT_JOINERS or not seg) else _case_segment(seg)
+                    for seg in _split_on_joiners(w, _SEGMENT_JOINERS)
+                )
+            )
         else:
             out.append(_case_segment(w))
     return " ".join(out)
@@ -748,39 +1245,112 @@ def clean_passthrough_org_name(name: str | None) -> str | None:
 # below would otherwise leave upper-case ("DR" -> "Dr", not "DR").
 _CANONICAL_TOKEN_FORMS: dict[str, str] = {
     # Legal forms.
-    "inc": "Inc", "llc": "LLC", "ltd": "Ltd", "gmbh": "GmbH", "ag": "AG",
-    "se": "SE", "bv": "BV", "nv": "NV", "kg": "KG", "sa": "SA", "spa": "SpA",
-    "ab": "AB", "as": "AS", "oy": "Oy",
+    "inc": "Inc",
+    "llc": "LLC",
+    "ltd": "Ltd",
+    "gmbh": "GmbH",
+    "ag": "AG",
+    "se": "SE",
+    "bv": "BV",
+    "nv": "NV",
+    "kg": "KG",
+    "sa": "SA",
+    "spa": "SpA",
+    "ab": "AB",
+    "as": "AS",
+    "oy": "Oy",
     # Acronyms.
-    "mit": "MIT", "ucla": "UCLA", "nmr": "NMR", "it": "IT", "ai": "AI",
-    "us": "US", "usa": "USA", "uk": "UK", "po": "PO", "r&d": "R&D",
+    "mit": "MIT",
+    "ucla": "UCLA",
+    "nmr": "NMR",
+    "it": "IT",
+    "ai": "AI",
+    "us": "US",
+    "usa": "USA",
+    "uk": "UK",
+    "po": "PO",
+    "r&d": "R&D",
     # Directional street prefixes.
-    "n": "N", "s": "S", "e": "E", "w": "W",
-    "ne": "NE", "nw": "NW", "sw": "SW",
+    "n": "N",
+    "s": "S",
+    "e": "E",
+    "w": "W",
+    "ne": "NE",
+    "nw": "NW",
+    "sw": "SW",
     # Street types and personal titles. These are vowel-less, so without an
     # entry here the acronym guard would keep them upper-case. The street
     # stage's own map (address_processing.STREET_TYPE_ABBREVIATIONS) already
     # emits these forms — this table is what makes a slot that stage never
     # touched agree with one it did.
-    "st": "St", "ave": "Ave", "blvd": "Blvd", "dr": "Dr", "rd": "Rd",
-    "ln": "Ln", "ct": "Ct", "hwy": "Hwy", "pkwy": "Pkwy", "rte": "Rte",
-    "pl": "Pl", "sq": "Sq", "ter": "Ter", "cir": "Cir",
-    "mr": "Mr", "mrs": "Mrs", "prof": "Prof",
+    "st": "St",
+    "ave": "Ave",
+    "blvd": "Blvd",
+    "dr": "Dr",
+    "rd": "Rd",
+    "ln": "Ln",
+    "ct": "Ct",
+    "hwy": "Hwy",
+    "pkwy": "Pkwy",
+    "rte": "Rte",
+    "pl": "Pl",
+    "sq": "Sq",
+    "ter": "Ter",
+    "cir": "Cir",
+    "mr": "Mr",
+    "mrs": "Mrs",
+    "prof": "Prof",
 }
 
 # Bounded, explicit list. A general Roman-numeral regex accepts ordinary words
 # ("MIX" parses as 1009), so the numerals are enumerated instead.
 _ROMAN_NUMERALS = {
-    "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
-    "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+    "II",
+    "III",
+    "IV",
+    "V",
+    "VI",
+    "VII",
+    "VIII",
+    "IX",
+    "X",
+    "XI",
+    "XII",
+    "XIII",
+    "XIV",
+    "XV",
+    "XVI",
+    "XVII",
+    "XVIII",
+    "XIX",
+    "XX",
 }
 
 # Lower-case particles that must stay lower-case mid-value. The English
 # connectors are shared with `smart_title_case`; the rest keep a European
 # institution or a surname readable ("Institut für Physik", "van der Waals").
 _LOWERCASE_PARTICLES = _TITLE_CASE_CONNECTORS | {
-    "von", "van", "der", "den", "des", "dem", "du", "de", "del", "della",
-    "di", "da", "das", "dos", "le", "la", "les", "und", "für", "fuer", "y",
+    "von",
+    "van",
+    "der",
+    "den",
+    "des",
+    "dem",
+    "du",
+    "de",
+    "del",
+    "della",
+    "di",
+    "da",
+    "das",
+    "dos",
+    "le",
+    "la",
+    "les",
+    "und",
+    "für",
+    "fuer",
+    "y",
 }
 
 _APOSTROPHES = ("'", "’")
@@ -817,8 +1387,7 @@ def _title_structural(core: str) -> str:
             continue
         # A single letter after an apostrophe is a possessive/elision, not a
         # name segment: "WOMEN'S" -> "Women's", never "Women'S".
-        out.append(part.lower() if after_sep and len(part) == 1
-                   else _plain_title(part))
+        out.append(part.lower() if after_sep and len(part) == 1 else _plain_title(part))
     return "".join(out)
 
 
@@ -915,11 +1484,7 @@ def _case_token(token: str, *, mode: str, first: bool) -> str:
         return token
     if token.lower() in _CASE_EXCEPTIONS:  # whole-token known forms: "AT&T"
         return _CASE_EXCEPTIONS[token.lower()]
-    return (
-        m.group("pre")
-        + _case_core(m.group("core"), mode=mode, first=first)
-        + m.group("post")
-    )
+    return m.group("pre") + _case_core(m.group("core"), mode=mode, first=first) + m.group("post")
 
 
 def normalise_case(value: str | None, *, mode: str = "text") -> str | None:
@@ -949,7 +1514,8 @@ def normalise_case(value: str | None, *, mode: str = "text") -> str | None:
     if len(cased) != len(value):  # pragma: no cover — invariant guard
         logger.warning(
             "normalise_case changed the length of %r -> %r; returning input",
-            value, cased,
+            value,
+            cased,
         )
         return value
     return cased
@@ -1068,10 +1634,7 @@ def looks_like_university_or_research_institute(name: str | None) -> bool:
         return True
     if _CLINICAL_SIGNALS_RE.search(name):
         return False
-    return any(
-        tok in _UNIVERSITY_ACRONYMS
-        for tok in re.split(r"[^A-Z0-9]+", name.upper())
-    )
+    return any(tok in _UNIVERSITY_ACRONYMS for tok in re.split(r"[^A-Z0-9]+", name.upper()))
 
 
 def is_granular_unit(text: str | None) -> bool:
@@ -1112,10 +1675,13 @@ def is_granular_unit(text: str | None) -> bool:
     #         (unit word as prefix, no department/division qualifier
     #         before it).
     granular_words = [
-        "laboratory", "laboratories",
+        "laboratory",
+        "laboratories",
         "lab",
-        "facility", "facilities",
-        "center", "centre",
+        "facility",
+        "facilities",
+        "center",
+        "centre",
         "core",
     ]
     # Group is handled specially — "NMR Group" is granular, but
@@ -1188,8 +1754,9 @@ def is_unit_construction(text: str | None) -> bool:
         return False
     cleaned = (expand_abbreviations(text) or text).strip()
 
-    if re.match(r"^(?:professor|prof|dr|doctor|lecturer|chair|dean|director)\b",
-                cleaned, re.IGNORECASE):
+    if re.match(
+        r"^(?:professor|prof|dr|doctor|lecturer|chair|dean|director)\b", cleaned, re.IGNORECASE
+    ):
         return False
 
     unit_words = [u for u, _ in _UNIT_CANONICAL_FORMS]
@@ -1291,9 +1858,7 @@ _INVERTIBLE_UNITS: frozenset[str] = frozenset(
 
 
 #: Rank of each ordered unit word — lower sits in the higher (earlier) slot.
-UNIT_SLOT_RANK: dict[str, int] = {
-    word: index for index, word in enumerate(_ORDERED_UNIT_WORDS)
-}
+UNIT_SLOT_RANK: dict[str, int] = {word: index for index, word in enumerate(_ORDERED_UNIT_WORDS)}
 
 
 # Truncated / abbreviated department subjects that must NOT be reordered into
@@ -1302,8 +1867,20 @@ UNIT_SLOT_RANK: dict[str, int] = {
 # subject is one of these, canonicalise_unit_name leaves the value unchanged.
 # Extend this set as more truncations are observed.
 _TRUNCATED_SUBJECTS = {
-    "biomed", "anesth", "ortho", "rehab", "neuro", "cardio", "derm",
-    "psych", "ophth", "peds", "gastro", "endo", "pulm", "rad",
+    "biomed",
+    "anesth",
+    "ortho",
+    "rehab",
+    "neuro",
+    "cardio",
+    "derm",
+    "psych",
+    "ophth",
+    "peds",
+    "gastro",
+    "endo",
+    "pulm",
+    "rad",
 }
 
 
@@ -1382,9 +1959,33 @@ def canonicalise_unit_name(text: str | None) -> str | None:
 # or "Sciences" are NOT generic (dropping or swapping them changes the
 # entity), so they must be preserved by a valid canonicalisation.
 _GENERIC_COMPANY_WORDS = {
-    "group", "inc", "incorporated", "llc", "llp", "lp", "corp", "corporation",
-    "company", "co", "ltd", "limited", "holdings", "holding", "plc", "gmbh",
-    "ag", "sa", "nv", "bv", "spa", "srl", "pty", "the", "and", "of", "for",
+    "group",
+    "inc",
+    "incorporated",
+    "llc",
+    "llp",
+    "lp",
+    "corp",
+    "corporation",
+    "company",
+    "co",
+    "ltd",
+    "limited",
+    "holdings",
+    "holding",
+    "plc",
+    "gmbh",
+    "ag",
+    "sa",
+    "nv",
+    "bv",
+    "spa",
+    "srl",
+    "pty",
+    "the",
+    "and",
+    "of",
+    "for",
 }
 
 
@@ -1455,10 +2056,27 @@ def is_logistics_location(value: str | None) -> bool:
 # ("Precision Instruments Co." → "World Precision Instruments") — signals a
 # different entity and is rejected.
 _ORG_TYPE_ADDABLE = {
-    "university", "universities", "college", "colleges", "school", "schools",
-    "institute", "institutes", "laboratory", "laboratories", "foundation",
-    "center", "centre", "centers", "hospital", "hospitals", "clinic",
-    "academy", "conservatory", "seminary", "polytechnic",
+    "university",
+    "universities",
+    "college",
+    "colleges",
+    "school",
+    "schools",
+    "institute",
+    "institutes",
+    "laboratory",
+    "laboratories",
+    "foundation",
+    "center",
+    "centre",
+    "centers",
+    "hospital",
+    "hospitals",
+    "clinic",
+    "academy",
+    "conservatory",
+    "seminary",
+    "polytechnic",
 }
 
 
@@ -1511,15 +2129,17 @@ def canonical_preserves_identity(original: str | None, canonical: str | None) ->
     # Use ALL canonical words for the initials (a generic word like
     # "International" is still the "I" in "IBM"), dropping only a leading
     # article.
-    raw = [t for t in re.findall(r"[A-Za-z&]+", original.strip())
-           if t.lower() not in _GENERIC_COMPANY_WORDS]
+    raw = [
+        t
+        for t in re.findall(r"[A-Za-z&]+", original.strip())
+        if t.lower() not in _GENERIC_COMPANY_WORDS
+    ]
     if len(raw) == 1 and raw[0].isupper() and 2 <= len(raw[0]) <= 6:
         acro = raw[0].lower()
         # Build initials from the canonical's words, skipping connector
         # stopwords ("University of Florida" → "uf", not "uof").
         _stop = {"the", "of", "and", "for", "de", "la", "le"}
-        canon_words = [t for t in re.findall(r"[A-Za-z0-9]+", canonical)
-                       if t.lower() not in _stop]
+        canon_words = [t for t in re.findall(r"[A-Za-z0-9]+", canonical) if t.lower() not in _stop]
         initials = "".join(t[0].lower() for t in canon_words if t)
         if initials == acro or initials.startswith(acro):
             return True
@@ -1542,14 +2162,12 @@ def _fuzzy_token_covers(a: str, b: str) -> bool:
     """
     if _token_covers(a, b):
         return True
-    return (
-        min(len(a), len(b)) >= 4
-        and fuzz.ratio(a, b) >= _SPELLING_VARIANT_TOKEN_RATIO
-    )
+    return min(len(a), len(b)) >= 4 and fuzz.ratio(a, b) >= _SPELLING_VARIANT_TOKEN_RATIO
 
 
 def canonical_is_spelling_variant(
-    original: str | None, canonical: str | None,
+    original: str | None,
+    canonical: str | None,
 ) -> bool:
     """True if *canonical* is *original* modulo a minor spelling correction.
 
@@ -1653,7 +2271,9 @@ def strip_address_fragments(
             if not (frag and frag.strip()):
                 continue
             m = re.search(
-                r",\s*" + re.escape(frag.strip()) + r"\s*$", result, re.IGNORECASE,
+                r",\s*" + re.escape(frag.strip()) + r"\s*$",
+                result,
+                re.IGNORECASE,
             )
             if m:
                 candidate = result[: m.start()].strip(" ,;.-")
@@ -1697,8 +2317,23 @@ def country_to_iso_code(country: str | None) -> str | None:
 # Stopwords skipped when reading the initials of a name (same convention as
 # search_terms.derive_acronym).
 _INITIALS_STOPWORDS = {
-    "of", "for", "the", "and", "in", "on", "at", "to",
-    "a", "an", "de", "du", "des", "la", "le", "les", "&",
+    "of",
+    "for",
+    "the",
+    "and",
+    "in",
+    "on",
+    "at",
+    "to",
+    "a",
+    "an",
+    "de",
+    "du",
+    "des",
+    "la",
+    "le",
+    "les",
+    "&",
 }
 _INITIALS_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9&\-]*")
 
@@ -1744,10 +2379,7 @@ def seg_matches_needle(seg: str | None, needle: str | None) -> bool:
         return False
     if needle in seg:
         return True
-    return (
-        min(len(seg), len(needle)) >= 3
-        and (needle.startswith(seg) or seg.startswith(needle))
-    )
+    return min(len(seg), len(needle)) >= 3 and (needle.startswith(seg) or seg.startswith(needle))
 
 
 # Administrative / back-office units. English only (German deferred). Matched
@@ -1762,27 +2394,50 @@ def seg_matches_needle(seg: str | None, needle: str | None) -> bool:
 # product division) stays out.
 _ADMIN_UNIT_TERMS = {
     # Finance / procurement back office.
-    "accounts payable", "accounts receivable", "ap", "ar",
+    "accounts payable",
+    "accounts receivable",
+    "ap",
+    "ar",
     # The clipped SAP spellings of the same desk. `_admin_token_stem` folds
     # "accts"→"acct", so one entry per phrase covers both plural forms.
-    "acct pay", "acct payable", "acct receivable",
-    "finance", "financial services", "billing", "invoicing",
-    "invoice processing", "purchasing", "procurement", "controlling",
-    "treasury", "bursar", "comptroller", "general accounting",
+    "acct pay",
+    "acct payable",
+    "acct receivable",
+    "finance",
+    "financial services",
+    "billing",
+    "invoicing",
+    "invoice processing",
+    "purchasing",
+    "procurement",
+    "controlling",
+    "treasury",
+    "bursar",
+    "comptroller",
+    "general accounting",
     "shared services",
     # Goods-in / goods-out and mail. Every site has these and none of them
     # says whose site it is. `search_terms.has_identifying_token` already
     # emptied Search Term 2 for most of them; listing them here extends the
     # same judgement to the review flags and the department-domain probe,
     # which that rule does not reach.
-    "receiving", "shipping", "shipping and receiving",
-    "shipping & receiving", "shipping/receiving",
-    "stores", "storeroom", "stockroom",
-    "mail", "mail room", "mailroom",
+    "receiving",
+    "shipping",
+    "shipping and receiving",
+    "shipping & receiving",
+    "shipping/receiving",
+    "stores",
+    "storeroom",
+    "stockroom",
+    "mail",
+    "mail room",
+    "mailroom",
     # Undifferentiated administration. "Business Administration" and
     # "Administrative Sciences" survive: they carry a second word, so they
     # reduce to something this vocabulary does not state.
-    "administration", "administrative", "admin",
+    "administration",
+    "administrative",
+    "admin",
 }
 
 #: Desks that are only desks WITH their generic word. "Business Office" is the
@@ -1792,31 +2447,70 @@ _ADMIN_UNIT_TERMS = {
 #: plurals removed, but the qualifier and the generic word both kept — so the
 #: phrase has to arrive whole.
 _ADMIN_UNIT_PHRASES = {
-    "business office", "main office", "front office",
-    "corporate office", "general office", "administrative office",
+    "business office",
+    "main office",
+    "front office",
+    "corporate office",
+    "general office",
+    "administrative office",
 }
 _ADMIN_PREFIXES = (
-    "office of ", "department of ", "dept of ", "dept. ", "dept ",
-    "division of ", "div of ", "div. ",
+    "office of ",
+    "department of ",
+    "dept of ",
+    "dept. ",
+    "dept ",
+    "division of ",
+    "div of ",
+    "div. ",
 )
 
 #: Generic organisational words that carry no meaning of their own in a unit
 #: name. "Procurement" and "Procurement Services" are one desk; so are
 #: "Accounts Payable" and "Accounts Payable Department". Stripped from the END
 #: repeatedly, so "Billing Services Department" reduces to "billing".
-_ADMIN_SUFFIX_WORDS = frozenset({
-    "services", "service", "department", "departments", "dept", "office",
-    "offices", "team", "teams", "group", "unit", "units", "division",
-    "div", "desk", "section", "center", "centre", "centres", "centers",
-})
+_ADMIN_SUFFIX_WORDS = frozenset(
+    {
+        "services",
+        "service",
+        "department",
+        "departments",
+        "dept",
+        "office",
+        "offices",
+        "team",
+        "teams",
+        "group",
+        "unit",
+        "units",
+        "division",
+        "div",
+        "desk",
+        "section",
+        "center",
+        "centre",
+        "centres",
+        "centers",
+    }
+)
 
 #: Generic qualifiers that scope a desk without changing which desk it is —
 #: "Central Purchasing" and "Corporate Finance" are the purchasing and finance
 #: desks. Stripped from the FRONT, repeatedly.
-_ADMIN_QUALIFIERS = frozenset({
-    "central", "centralised", "centralized", "corporate", "global",
-    "regional", "main", "general", "shared", "group",
-})
+_ADMIN_QUALIFIERS = frozenset(
+    {
+        "central",
+        "centralised",
+        "centralized",
+        "corporate",
+        "global",
+        "regional",
+        "main",
+        "general",
+        "shared",
+        "group",
+    }
+)
 
 
 def _admin_token_stem(token: str) -> str:
@@ -1840,7 +2534,7 @@ def _admin_canonical(text: str) -> str:
     t = text.strip().lower()
     for pref in _ADMIN_PREFIXES:
         if t.startswith(pref):
-            t = t[len(pref):].strip()
+            t = t[len(pref) :].strip()
             break
     t = re.sub(r"[^a-z/& ]", " ", t)
     words = [w for w in t.split() if w]
@@ -1862,21 +2556,17 @@ def _admin_phrase_form(text: str) -> str:
     t = text.strip().lower()
     for pref in _ADMIN_PREFIXES:
         if t.startswith(pref):
-            t = t[len(pref):].strip()
+            t = t[len(pref) :].strip()
             break
     t = re.sub(r"[^a-z/& ]", " ", t)
     return " ".join(_admin_token_stem(w) for w in t.split() if w)
 
 
 #: The vocabulary in the same reduced form the input is reduced to, built once.
-_ADMIN_UNIT_STEMS = frozenset(
-    _admin_canonical(term) for term in _ADMIN_UNIT_TERMS
-) | {"a/p", "a/r"}
+_ADMIN_UNIT_STEMS = frozenset(_admin_canonical(term) for term in _ADMIN_UNIT_TERMS) | {"a/p", "a/r"}
 
 #: The whole-phrase vocabulary, in its own reduced form.
-_ADMIN_UNIT_PHRASE_FORMS = frozenset(
-    _admin_phrase_form(phrase) for phrase in _ADMIN_UNIT_PHRASES
-)
+_ADMIN_UNIT_PHRASE_FORMS = frozenset(_admin_phrase_form(phrase) for phrase in _ADMIN_UNIT_PHRASES)
 
 
 def is_admin_unit(text: str | None) -> bool:
@@ -1918,13 +2608,26 @@ def is_admin_unit(text: str | None) -> bool:
 #: School is not a Department — so the completion can only ever restore the
 #: word the record itself used.
 _UNIT_WORD_FORMS: dict[str, str] = {
-    "dept": "Department", "dept.": "Department", "department": "Department",
-    "div": "Division", "div.": "Division", "division": "Division",
-    "school": "School", "college": "College", "faculty": "Faculty",
-    "office": "Office", "inst": "Institute", "inst.": "Institute",
-    "institute": "Institute", "ctr": "Center", "center": "Center",
-    "centre": "Centre", "lab": "Laboratory", "laboratory": "Laboratory",
-    "program": "Program", "programme": "Programme",
+    "dept": "Department",
+    "dept.": "Department",
+    "department": "Department",
+    "div": "Division",
+    "div.": "Division",
+    "division": "Division",
+    "school": "School",
+    "college": "College",
+    "faculty": "Faculty",
+    "office": "Office",
+    "inst": "Institute",
+    "inst.": "Institute",
+    "institute": "Institute",
+    "ctr": "Center",
+    "center": "Center",
+    "centre": "Centre",
+    "lab": "Laboratory",
+    "laboratory": "Laboratory",
+    "program": "Program",
+    "programme": "Programme",
 }
 
 #: The prepositions a unit construction uses. Read off the RECORD rather than
@@ -1939,13 +2642,12 @@ def _unit_tokens(text: str) -> list[str]:
 
 def carries_unit_word(text: str | None) -> bool:
     """True when *text* states what KIND of unit it is."""
-    return any(
-        t.strip(".,").lower() in _UNIT_WORD_FORMS for t in _unit_tokens(text or "")
-    )
+    return any(t.strip(".,").lower() in _UNIT_WORD_FORMS for t in _unit_tokens(text or ""))
 
 
 def complete_unit_construction(
-    supplied: str | None, proposal: str | None,
+    supplied: str | None,
+    proposal: str | None,
 ) -> str | None:
     """Give *proposal* back the unit construction *supplied* states.
 

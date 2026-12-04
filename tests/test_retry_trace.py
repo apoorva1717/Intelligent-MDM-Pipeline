@@ -50,8 +50,10 @@ def _orch(trace: bool = True, **over) -> Orchestrator:
     settings = Settings()
     object.__setattr__(settings, "retry_trace", trace)
     clients = {
-        "ror": MockRORClient(settings), "lei": MockLEIClient(settings),
-        "search": MockSearchClient(), "page_fetcher": MockPageFetcher(),
+        "ror": MockRORClient(settings),
+        "lei": MockLEIClient(settings),
+        "search": MockSearchClient(),
+        "page_fetcher": MockPageFetcher(),
         "llm": MockOpenAIClient(),
     }
     clients.update(over)
@@ -74,9 +76,7 @@ def trace_lines(caplog):
 
 def _emitted(caplog) -> list[dict]:
     return [
-        json.loads(r.getMessage())
-        for r in caplog.records
-        if r.name == "enrichment.trace.retry"
+        json.loads(r.getMessage()) for r in caplog.records if r.name == "enrichment.trace.retry"
     ]
 
 
@@ -84,17 +84,20 @@ def _emitted(caplog) -> list[dict]:
 # Each skip reason comes from its own condition
 # ---------------------------------------------------------------------------
 
+
 class TestSkipReasons:
     @pytest.mark.asyncio
     async def test_already_has_id_when_tier1_resolved_first_pass(self):
         orch = _orch()
         result = _record(name1="Massachusetts Institute of Technology")
         result.write(
-            "ror_id", "https://ror.org/042nb2s44",
+            "ror_id",
+            "https://ror.org/042nb2s44",
             registry_evidence("ror", "https://ror.org/042nb2s44"),
         )
         await orch._retry_tier1_after_canonicalisation(
-            EnrichmentRecord(record_id="R1", country="US"), result,
+            EnrichmentRecord(record_id="R1", country="US"),
+            result,
         )
         assert result["_retry_trace"]["skipped_reason"] == RETRY_SKIP_ALREADY_HAS_ID
         assert result["_retry_trace"]["fired"] is False
@@ -112,9 +115,7 @@ class TestSkipReasons:
 
         await orch._retry_tier1_after_canonicalisation(record, result)
 
-        assert result["_retry_trace"]["skipped_reason"] == (
-            RETRY_SKIP_NORMALIZE_KEY_EQUAL
-        )
+        assert result["_retry_trace"]["skipped_reason"] == (RETRY_SKIP_NORMALIZE_KEY_EQUAL)
         assert result["_retry_trace"]["fired"] is False
         assert result["_retry_trace"]["registries_queried"] == []
         assert orch._tier1_retry_counts["attempts"] == 0
@@ -128,7 +129,8 @@ class TestSkipReasons:
         result = _record(name1="Dr Jane Roe")
         result.write("name1_enriched", "Some Institute", tier3_evidence())
         await orch._retry_tier1_after_canonicalisation(
-            EnrichmentRecord(record_id="R1", country="US"), result,
+            EnrichmentRecord(record_id="R1", country="US"),
+            result,
         )
         assert result["_retry_trace"]["skipped_reason"] == RETRY_SKIP_NO_TIER1_QUERY
 
@@ -139,21 +141,21 @@ class TestSkipReasons:
         result = _record(name1="MASSACHUSETTS INSITUTE OF TECHNOLOGY")
         result["_tier1_query_name"] = "MASSACHUSETTS INSITUTE OF TECHNOLOGY"
         result.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             tier3_evidence(),
         )
         await orch._retry_tier1_after_canonicalisation(record, result)
         assert result["_retry_trace"]["fired"] is True
         # Second call: the one permitted retry is spent.
         await orch._retry_tier1_after_canonicalisation(record, result)
-        assert result["_retry_trace"]["skipped_reason"] == (
-            RETRY_SKIP_ALREADY_ATTEMPTED
-        )
+        assert result["_retry_trace"]["skipped_reason"] == (RETRY_SKIP_ALREADY_ATTEMPTED)
 
 
 # ---------------------------------------------------------------------------
 # A fired retry records what it did
 # ---------------------------------------------------------------------------
+
 
 class TestFiredRetry:
     @pytest.mark.asyncio
@@ -164,7 +166,8 @@ class TestFiredRetry:
         result["_tier1_query_name"] = "MASSACHUSETTS INSITUTE OF TECHNOLOGY"
         result["_tier1_country_code"] = "US"
         result.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             tier3_evidence(),
         )
 
@@ -208,7 +211,8 @@ class TestFiredRetry:
         result = _record(name1="Nowhere State Univ")
         result["_tier1_query_name"] = "Nowhere State Univ"
         result.write(
-            "name1_enriched", "Nowhere State University of Nothing",
+            "name1_enriched",
+            "Nowhere State University of Nothing",
             tier3_evidence(),
         )
 
@@ -222,6 +226,7 @@ class TestFiredRetry:
 # ---------------------------------------------------------------------------
 # The trace is inert
 # ---------------------------------------------------------------------------
+
 
 class TestTracingChangesNothing:
     @pytest.mark.asyncio

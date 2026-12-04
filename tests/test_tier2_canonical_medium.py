@@ -34,46 +34,51 @@ class _FakeLLM:
 
 
 class TestPureRecanonicalisation:
-    @pytest.mark.parametrize("original,cleaned", [
-        # The motivating case — a trailing building code is the only loss.
-        ("Marine Biology, OCSB", "Department of Marine Biology"),
-        # Bare subject re-cast, nothing dropped at all.
-        ("Marine Biology", "Department of Marine Biology"),
-        # Abbreviation expansion is not a content change.
-        ("Chemical Eng", "Department of Chemical Engineering"),
-        # A code sitting anywhere in the value is droppable, not just at the end.
-        ("Biological Sciences, ENB", "Department of Biological Sciences"),
-        # A leading faculty code is a code like any other.
-        ("FAS Human Evolutionary Biology",
-         "Department of Human Evolutionary Biology"),
-        # Re-ordering the unit word is not a content change.
-        ("Marine Biology Dept", "Department of Marine Biology"),
-    ])
+    @pytest.mark.parametrize(
+        "original,cleaned",
+        [
+            # The motivating case — a trailing building code is the only loss.
+            ("Marine Biology, OCSB", "Department of Marine Biology"),
+            # Bare subject re-cast, nothing dropped at all.
+            ("Marine Biology", "Department of Marine Biology"),
+            # Abbreviation expansion is not a content change.
+            ("Chemical Eng", "Department of Chemical Engineering"),
+            # A code sitting anywhere in the value is droppable, not just at the end.
+            ("Biological Sciences, ENB", "Department of Biological Sciences"),
+            # A leading faculty code is a code like any other.
+            ("FAS Human Evolutionary Biology", "Department of Human Evolutionary Biology"),
+            # Re-ordering the unit word is not a content change.
+            ("Marine Biology Dept", "Department of Marine Biology"),
+        ],
+    )
     def test_accepted(self, original, cleaned):
         assert _is_pure_recanonicalisation(original, cleaned) is True
 
-    @pytest.mark.parametrize("original,cleaned", [
-        # Subject swapped outright — the fabrication the gate exists to stop.
-        ("Office of Purchasing", "Department of Procurement Services"),
-        ("National Vehicle & Fuel Emissions",
-         "Office of Transportation and Air Quality"),
-        ("Hanscom Air Force Base",
-         "Department of Air Force Research Information"),
-        # Subject words added.
-        ("& Health Sciences", "School of Arts and Sciences"),
-        ("Chemical & Biomedical Eng",
-         "Department of Chemical, Biological and Materials Engineering"),
-        # A real second subject dropped — not a code.
-        ("Chemistry, Biology", "Department of Chemistry"),
-        # An ALL-CAPS value gives the code heuristic nothing to work with, so
-        # no token may be dropped as a code.
-        ("CHEMISTRY, BIOLOGY", "Department of Chemistry"),
-        # Not in canonical "<Unit> of <Subject>" form — `canonicalise_unit_name`
-        # owns those deterministically.
-        ("Fire Dept", "Fire Department"),
-        ("Peninsula", "Peninsula Center"),
-        ("Central Receiving", "Central Receiving"),
-    ])
+    @pytest.mark.parametrize(
+        "original,cleaned",
+        [
+            # Subject swapped outright — the fabrication the gate exists to stop.
+            ("Office of Purchasing", "Department of Procurement Services"),
+            ("National Vehicle & Fuel Emissions", "Office of Transportation and Air Quality"),
+            ("Hanscom Air Force Base", "Department of Air Force Research Information"),
+            # Subject words added.
+            ("& Health Sciences", "School of Arts and Sciences"),
+            (
+                "Chemical & Biomedical Eng",
+                "Department of Chemical, Biological and Materials Engineering",
+            ),
+            # A real second subject dropped — not a code.
+            ("Chemistry, Biology", "Department of Chemistry"),
+            # An ALL-CAPS value gives the code heuristic nothing to work with, so
+            # no token may be dropped as a code.
+            ("CHEMISTRY, BIOLOGY", "Department of Chemistry"),
+            # Not in canonical "<Unit> of <Subject>" form — `canonicalise_unit_name`
+            # owns those deterministically.
+            ("Fire Dept", "Fire Department"),
+            ("Peninsula", "Peninsula Center"),
+            ("Central Receiving", "Central Receiving"),
+        ],
+    )
     def test_rejected(self, original, cleaned):
         assert _is_pure_recanonicalisation(original, cleaned) is False
 
@@ -81,11 +86,13 @@ class TestPureRecanonicalisation:
 class TestMediumConfidenceGate:
     @pytest.mark.asyncio
     async def test_verified_medium_is_kept(self):
-        llm = _FakeLLM({
-            "official_name": "Department of Marine Biology",
-            "confidence": "medium",
-            "reasoning": "OCSB is a building, not a unit.",
-        })
+        llm = _FakeLLM(
+            {
+                "official_name": "Department of Marine Biology",
+                "confidence": "medium",
+                "reasoning": "OCSB is a building, not a unit.",
+            }
+        )
         r = await run_tier2_canonical(
             record_id="13064119",
             institution="Texas A&M University at Galveston",
@@ -112,18 +119,24 @@ class TestMediumConfidenceGate:
         from enrichment.name_gate import evaluate, REASON_DIFFERENT_ENTITY
         from utils.name_identity import DIFFERENT
 
-        llm = _FakeLLM({
-            "official_name": "Procurement Services",
-            "confidence": "medium",
-            "reasoning": "",
-        })
+        llm = _FakeLLM(
+            {
+                "official_name": "Procurement Services",
+                "confidence": "medium",
+                "reasoning": "",
+            }
+        )
         r = await run_tier2_canonical(
-            record_id="x", institution="Ohio State University",
-            name2="Office of Purchasing", llm_client=llm,
+            record_id="x",
+            institution="Ohio State University",
+            name2="Office of Purchasing",
+            llm_client=llm,
         )
         assert r.success is True
         decision = evaluate(
-            {"record_id": "x"}, "name2", r.name2_enriched,
+            {"record_id": "x"},
+            "name2",
+            r.name2_enriched,
             incumbent="Office of Purchasing",
         )
         assert decision.allow is False
@@ -143,44 +156,56 @@ class TestMediumConfidenceGate:
         travels as `self_reported` provenance and decides how selectively the
         record is flagged. Identity decides the write, at the gate.
         """
-        llm = _FakeLLM({
-            "official_name": "Department of Marine Biology",
-            "confidence": "low",
-            "reasoning": "",
-        })
+        llm = _FakeLLM(
+            {
+                "official_name": "Department of Marine Biology",
+                "confidence": "low",
+                "reasoning": "",
+            }
+        )
         r = await run_tier2_canonical(
-            record_id="x", institution="Texas A&M University at Galveston",
-            name2="Marine Biology, OCSB", llm_client=llm,
+            record_id="x",
+            institution="Texas A&M University at Galveston",
+            name2="Marine Biology, OCSB",
+            llm_client=llm,
         )
         assert r.success is True
         assert r.name2_enriched == "Department of Marine Biology"
-        assert r.confidence == "low"   # …and the doubt is still recorded
+        assert r.confidence == "low"  # …and the doubt is still recorded
 
     @pytest.mark.asyncio
     async def test_low_confidence_is_rejected_under_the_legacy_flag(self):
         """LLM_FALLBACK_AUTHORITATIVE off restores the discard — the A/B arm."""
-        llm = _FakeLLM({
-            "official_name": "Department of Marine Biology",
-            "confidence": "low",
-            "reasoning": "",
-        })
+        llm = _FakeLLM(
+            {
+                "official_name": "Department of Marine Biology",
+                "confidence": "low",
+                "reasoning": "",
+            }
+        )
         r = await run_tier2_canonical(
-            record_id="x", institution="Texas A&M University at Galveston",
-            name2="Marine Biology, OCSB", llm_client=llm,
+            record_id="x",
+            institution="Texas A&M University at Galveston",
+            name2="Marine Biology, OCSB",
+            llm_client=llm,
             authoritative=False,
         )
         assert r.success is False
 
     @pytest.mark.asyncio
     async def test_high_confidence_path_unchanged(self):
-        llm = _FakeLLM({
-            "official_name": "Department of Procurement Services",
-            "confidence": "high",
-            "reasoning": "",
-        })
+        llm = _FakeLLM(
+            {
+                "official_name": "Department of Procurement Services",
+                "confidence": "high",
+                "reasoning": "",
+            }
+        )
         r = await run_tier2_canonical(
-            record_id="x", institution="Ohio State University",
-            name2="Office of Purchasing", llm_client=llm,
+            record_id="x",
+            institution="Ohio State University",
+            name2="Office of Purchasing",
+            llm_client=llm,
         )
         assert r.success is True
         assert r.name2_enriched == "Department of Procurement Services"

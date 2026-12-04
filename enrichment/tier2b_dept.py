@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class Tier2BResult:
     """Outcome of a Tier 2B department search."""
+
     success: bool = False
     name2_enriched: str | None = None
     name2_match: str = "not_applicable"
@@ -44,6 +45,7 @@ class Tier2BResult:
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
+
 
 async def run_tier2b(
     record_id: str,
@@ -90,7 +92,9 @@ async def run_tier2b(
 
         try:
             extraction = await _extract_department(
-                llm_client, name1, page_content,
+                llm_client,
+                name1,
+                page_content,
             )
         except Exception as exc:
             logger.info("[%s] Tier 2B: LLM extraction error: %s", record_id, exc)
@@ -103,12 +107,14 @@ async def run_tier2b(
         if not official_name or not str(official_name).strip():
             continue
 
-        extractions.append({
-            "official_name": str(official_name).strip(),
-            "url": candidate.url,
-            "on_domain": bool(domain and domain in candidate.url.lower()),
-            "raw": extraction,
-        })
+        extractions.append(
+            {
+                "official_name": str(official_name).strip(),
+                "url": candidate.url,
+                "on_domain": bool(domain and domain in candidate.url.lower()),
+                "raw": extraction,
+            }
+        )
 
     if not extractions:
         logger.info("[%s] Tier 2B: no valid LLM extraction from any candidate", record_id)
@@ -146,9 +152,7 @@ async def run_tier2b(
             result.name2_match_score = 0.0
     elif name2:
         score = fuzz.token_sort_ratio(name2.lower(), official_name.lower())
-        result.name2_match = (
-            "exact" if score >= 90 else "partial" if score >= 60 else "no_match"
-        )
+        result.name2_match = "exact" if score >= 90 else "partial" if score >= 60 else "no_match"
         result.name2_match_score = score
 
     # A department STATED on a page of the organisation's own domain is
@@ -161,7 +165,11 @@ async def run_tier2b(
 
     logger.info(
         "[%s] Tier 2B success: name2='%s' (from %d candidates), confidence=%s, url=%s",
-        record_id, official_name, len(extractions), result.confidence, chosen_url[:80],
+        record_id,
+        official_name,
+        len(extractions),
+        result.confidence,
+        chosen_url[:80],
     )
     return result
 
@@ -169,6 +177,7 @@ async def run_tier2b(
 # ---------------------------------------------------------------------------
 # SERP query building and ranking
 # ---------------------------------------------------------------------------
+
 
 def _build_queries(
     name1: str,
@@ -231,7 +240,8 @@ async def _search_and_rank(
     # The previous stable sort on score alone left ties in SERP order, which is
     # not reproducible between runs.
     return [
-        r for _, _, r in sorted(
+        r
+        for _, _, r in sorted(
             ((-_score(r), (r.url or ""), r) for r in all_results),
             key=lambda t: (t[0], t[1]),
         )
@@ -241,6 +251,7 @@ async def _search_and_rank(
 # ---------------------------------------------------------------------------
 # LLM extraction
 # ---------------------------------------------------------------------------
+
 
 async def _extract_department(
     llm_client: OpenAIClient,

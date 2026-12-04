@@ -64,57 +64,122 @@ def fixture() -> dict:
 
 #: (label, Name 1, Name 2, other Name 1s in the block, kind, institution, department)
 SLOT_CASES = [
-    ("13044976 a delivery desk is not a department",
-     "University of Texas", "Central Receiving", [],
-     "logistics", "University of Texas", ""),
-    ("13161437 accounts payable is not a department",
-     "University of California, San Francisco", "Accounts Payable", [],
-     "logistics", "University of California, San Francisco", ""),
-    ("13216611 a trading name is not a department",
-     "Lee Memorial Health System", "DBA Lee Health", [],
-     "alias", "Lee Memorial Health System", ""),
-    ("13226604 a parent company is not a department",
-     "Global Equipment Services Inc", "A Kimball Electronics Company", [],
-     "alias", "Global Equipment Services Inc", ""),
-    ("13135468 Name 1's own tail is not a department",
-     "EMD Serono Research & Development", "Institute, Inc", [],
-     "overflow", "EMD Serono Research & Development Institute, Inc", ""),
+    (
+        "13044976 a delivery desk is not a department",
+        "University of Texas",
+        "Central Receiving",
+        [],
+        "logistics",
+        "University of Texas",
+        "",
+    ),
+    (
+        "13161437 accounts payable is not a department",
+        "University of California, San Francisco",
+        "Accounts Payable",
+        [],
+        "logistics",
+        "University of California, San Francisco",
+        "",
+    ),
+    (
+        "13216611 a trading name is not a department",
+        "Lee Memorial Health System",
+        "DBA Lee Health",
+        [],
+        "alias",
+        "Lee Memorial Health System",
+        "",
+    ),
+    (
+        "13226604 a parent company is not a department",
+        "Global Equipment Services Inc",
+        "A Kimball Electronics Company",
+        [],
+        "alias",
+        "Global Equipment Services Inc",
+        "",
+    ),
+    (
+        "13135468 Name 1's own tail is not a department",
+        "EMD Serono Research & Development",
+        "Institute, Inc",
+        [],
+        "overflow",
+        "EMD Serono Research & Development Institute, Inc",
+        "",
+    ),
     # With the full spelling present in the block this is a SPLIT name, not a
     # truncation: institution_split is asked first and matches. The outcome —
     # one institution, no department — is the same either way.
-    ("13345937 a name split across two cells, with the full form in the block",
-     "Palo Alto Veterans Institute for", "Research",
-     ["Palo Alto Veterans Institute for Research"],
-     "institution_split", "Palo Alto Veterans Institute for Research", ""),
-    ("13011226 a truncated Name 1 continues into Name 2, nothing to match",
-     "American School of Classical Studies at", "Athens", [],
-     "overflow", "American School of Classical Studies at Athens", ""),
-    ("13130623 an opaque Name 1 means Name 2 is the institution",
-     "GHW23", "Case Western Reserve University",
-     ["Case Western Reserve University"],
-     "institution", "Case Western Reserve University", ""),
-    ("13342545 a person is not a department",
-     "UCSF", "Emanuela Zacco - LCA Core", [],
-     "contact", "UCSF", ""),
-    ("13367825 a real department stays a department",
-     "Stanford University", "Fairchild Science", [],
-     "department", "Stanford University", "Fairchild Science"),
-    ("13036862 the whole block below Name 1 is the department",
-     "National Aeronautics and Space Administration",
-     "Intelligent Systems Division", [],
-     "department", "National Aeronautics and Space Administration",
-     "Intelligent Systems Division"),
+    (
+        "13345937 a name split across two cells, with the full form in the block",
+        "Palo Alto Veterans Institute for",
+        "Research",
+        ["Palo Alto Veterans Institute for Research"],
+        "institution_split",
+        "Palo Alto Veterans Institute for Research",
+        "",
+    ),
+    (
+        "13011226 a truncated Name 1 continues into Name 2, nothing to match",
+        "American School of Classical Studies at",
+        "Athens",
+        [],
+        "overflow",
+        "American School of Classical Studies at Athens",
+        "",
+    ),
+    (
+        "13130623 an opaque Name 1 means Name 2 is the institution",
+        "GHW23",
+        "Case Western Reserve University",
+        ["Case Western Reserve University"],
+        "institution",
+        "Case Western Reserve University",
+        "",
+    ),
+    (
+        "13342545 a person is not a department",
+        "UCSF",
+        "Emanuela Zacco - LCA Core",
+        [],
+        "contact",
+        "UCSF",
+        "",
+    ),
+    (
+        "13367825 a real department stays a department",
+        "Stanford University",
+        "Fairchild Science",
+        [],
+        "department",
+        "Stanford University",
+        "Fairchild Science",
+    ),
+    (
+        "13036862 the whole block below Name 1 is the department",
+        "National Aeronautics and Space Administration",
+        "Intelligent Systems Division",
+        [],
+        "department",
+        "National Aeronautics and Space Administration",
+        "Intelligent Systems Division",
+    ),
 ]
 
 
 @pytest.mark.parametrize(
     ("label", "name1", "name2", "others", "kind", "institution", "department"),
-    SLOT_CASES, ids=[case[0] for case in SLOT_CASES],
+    SLOT_CASES,
+    ids=[case[0] for case in SLOT_CASES],
 )
 def test_classify_slots(label, name1, name2, others, kind, institution, department) -> None:
     result = classify_slots(name1, name2, block_name1s=[name1, *others])
     assert (result.kind, result.institution, result.department) == (
-        kind, institution, department,
+        kind,
+        institution,
+        department,
     )
 
 
@@ -133,12 +198,10 @@ def test_a_two_word_department_is_not_read_as_a_person() -> None:
 
 
 def test_a_unit_of_the_records_own_institution_is_not_a_person() -> None:
-    """"Army Contracting Command - Detroit Arsenal" has the person-plus-site
+    """ "Army Contracting Command - Detroit Arsenal" has the person-plus-site
     shape and is neither. It shares "Army" with its own Name 1, which is what
     a unit does and a contact does not."""
-    result = classify_slots(
-        "United States Army", "Army Contracting Command - Detroit Arsenal"
-    )
+    result = classify_slots("United States Army", "Army Contracting Command - Detroit Arsenal")
     assert result.kind == "department"
 
 
@@ -162,7 +225,8 @@ def test_an_alias_is_kept_and_reported_not_discarded() -> None:
 
 def test_an_opaque_name1_is_kept_as_an_alias() -> None:
     result = classify_slots(
-        "KMB3 LLC", "Case Western Reserve University",
+        "KMB3 LLC",
+        "Case Western Reserve University",
         block_name1s=["KMB3 LLC", "Case Western Reserve University"],
     )
     assert result.aliases == ["KMB3 LLC"]
@@ -183,10 +247,18 @@ def test_an_opaque_name1_needs_a_matching_name1_in_the_block() -> None:
 # The signature key and has_name2
 # ---------------------------------------------------------------------------
 
+
 def _rows(*pairs) -> list[DedupRow]:
     return [
-        DedupRow(row_id=str(i), name1=n1, name2=n2, country="US",
-                 postal_code="12345", street="Main St", house_no="1")
+        DedupRow(
+            row_id=str(i),
+            name1=n1,
+            name2=n2,
+            country="US",
+            postal_code="12345",
+            street="Main St",
+            house_no="1",
+        )
         for i, (n1, n2) in enumerate(pairs, start=1)
     ]
 
@@ -224,20 +296,20 @@ def test_institution_split_empties_a_department_that_is_the_institution(name2_on
     spellings of one company to be different entities — correctly applying
     itself to a false premise.
     """
-    signatures = build_signatures(_rows(
-        ("EMD Serono, Inc.", "Research and Development Institute"),
-        ("EMD Serono Research Institute, Inc.", "Research and Development Institute"),
-        ("EMD Serono Research and Development Institute, Inc.", None),
-    ))
+    signatures = build_signatures(
+        _rows(
+            ("EMD Serono, Inc.", "Research and Development Institute"),
+            ("EMD Serono Research Institute, Inc.", "Research and Development Institute"),
+            ("EMD Serono Research and Development Institute, Inc.", None),
+        )
+    )
     # One signature, not three: with the full name selected from the block,
     # all three rows resolve to the SAME institution and collapse before any
     # model is consulted. That is the point of selecting the name rather than
     # composing it — a composed name is a third spelling that matches nothing.
     assert len(signatures) == 1
     assert signatures[0].has_name2 is False
-    assert signatures[0].institution == (
-        "EMD Serono Research and Development Institute, Inc."
-    )
+    assert signatures[0].institution == ("EMD Serono Research and Development Institute, Inc.")
     assert len(signatures[0].row_ids) == 3
 
 
@@ -253,7 +325,8 @@ def test_a_split_names_fragments_are_hints_and_never_aliases(name2_only) -> None
     and never matched on.
     """
     result = classify_slots(
-        "EMD Serono, Inc.", "Research and Development Institute",
+        "EMD Serono, Inc.",
+        "Research and Development Institute",
         block_name1s=[
             "EMD Serono, Inc.",
             "EMD Serono Research and Development Institute, Inc.",
@@ -262,7 +335,8 @@ def test_a_split_names_fragments_are_hints_and_never_aliases(name2_only) -> None
     assert result.kind == "institution_split"
     assert result.aliases == []
     assert result.hints == [
-        "EMD Serono, Inc.", "Research and Development Institute",
+        "EMD Serono, Inc.",
+        "Research and Development Institute",
     ]
 
 
@@ -295,7 +369,8 @@ def test_institution_split_fires_when_the_slots_overlap(name2_only) -> None:
     token the full name does not already carry.
     """
     result = classify_slots(
-        "EMD Serono Research Institute, Inc.", "Research and Development Institute",
+        "EMD Serono Research Institute, Inc.",
+        "Research and Development Institute",
         block_name1s=[
             "EMD Serono Research Institute, Inc.",
             "EMD Serono Research and Development Institute, Inc.",
@@ -312,7 +387,8 @@ def test_institution_split_needs_the_full_name_in_the_block(name2_only) -> None:
     invents one out of two slots that merely sit next to each other.
     """
     result = classify_slots(
-        "EMD Serono, Inc.", "Research and Development Institute",
+        "EMD Serono, Inc.",
+        "Research and Development Institute",
         block_name1s=["EMD Serono, Inc.", "Pfizer Inc."],
     )
     assert result.kind == "department"
@@ -321,8 +397,10 @@ def test_institution_split_needs_the_full_name_in_the_block(name2_only) -> None:
 
 def test_overflow_rebuilds_one_institution_from_two_cells(name2_only) -> None:
     signatures = build_signatures(
-        _rows(("Palo Alto Veterans Institute for", "Research"),
-              ("Palo Alto Veterans Institute for Research", None))
+        _rows(
+            ("Palo Alto Veterans Institute for", "Research"),
+            ("Palo Alto Veterans Institute for Research", None),
+        )
     )
     assert len(signatures) == 1, "the two spellings are one signature"
     assert signatures[0].institution == "Palo Alto Veterans Institute for Research"
@@ -330,13 +408,21 @@ def test_overflow_rebuilds_one_institution_from_two_cells(name2_only) -> None:
 
 def test_the_signature_carries_the_bound_phase_one_columns(name2_only) -> None:
     """C.4's six columns reach a signature, not just a DedupRow."""
-    rows = [DedupRow(
-        row_id="1", name1="The Assay Depot Inc", country="US", postal_code="92075",
-        street="Lomas Santa Fe Dr", house_no="505",
-        operating_name="scientist com", suggested_name="The Assay Depot, Inc.",
-        record_type="unknown", ror_id_provenance="ror:verified",
-        building="Suite 110",
-    )]
+    rows = [
+        DedupRow(
+            row_id="1",
+            name1="The Assay Depot Inc",
+            country="US",
+            postal_code="92075",
+            street="Lomas Santa Fe Dr",
+            house_no="505",
+            operating_name="scientist com",
+            suggested_name="The Assay Depot, Inc.",
+            record_type="unknown",
+            ror_id_provenance="ror:verified",
+            building="Suite 110",
+        )
+    ]
     sig = build_signatures(rows)[0]
     assert sig.operating_name == "scientist com"
     assert sig.suggested_name == "The Assay Depot, Inc."
@@ -354,10 +440,24 @@ def test_building_reaches_neither_the_key_nor_the_block(flags_on) -> None:
     from dedup.signatures import build_blocks
 
     rows = [
-        DedupRow(row_id="1", name1="Acme Labs", country="US", postal_code="12345",
-                 street="Main St", house_no="1", building="A"),
-        DedupRow(row_id="2", name1="Acme Labs", country="US", postal_code="12345",
-                 street="Main St", house_no="1", building="B"),
+        DedupRow(
+            row_id="1",
+            name1="Acme Labs",
+            country="US",
+            postal_code="12345",
+            street="Main St",
+            house_no="1",
+            building="A",
+        ),
+        DedupRow(
+            row_id="2",
+            name1="Acme Labs",
+            country="US",
+            postal_code="12345",
+            street="Main St",
+            house_no="1",
+            building="B",
+        ),
     ]
     assert len(build_blocks(rows)) == 1
     assert len(build_signatures(rows)) == 1
@@ -366,6 +466,7 @@ def test_building_reaches_neither_the_key_nor_the_block(flags_on) -> None:
 # ---------------------------------------------------------------------------
 # The prompt
 # ---------------------------------------------------------------------------
+
 
 def test_the_prompt_version_moves_with_the_flag(flags_on, name2_only) -> None:
     from dedup.prompts import prompt_version
@@ -387,8 +488,15 @@ def test_the_model_is_shown_the_new_fields(flags_on, fixture) -> None:
     asyncio.run(run_clustering(fixture_dedup_rows(fixture), llm))
     prompts = "\n".join(llm.prompts)
     for field in (
-        "institution", "department", "aliases", "operating_name",
-        "suggested_name", "record_type", "ror_id", "lei_id", "street_match",
+        "institution",
+        "department",
+        "aliases",
+        "operating_name",
+        "suggested_name",
+        "record_type",
+        "ror_id",
+        "lei_id",
+        "street_match",
     ):
         assert f'"{field}"' in prompts, f"{field} never reached the model"
 
@@ -421,20 +529,29 @@ def test_the_department_rule_is_stated_in_both_directions(flags_on) -> None:
 # C.5 — the extra candidate rules
 # ---------------------------------------------------------------------------
 
+
 def _unit(index: int, name: str, **kw) -> CandidateUnit:
     # ``adjudicated=False``: a lone signature the bucketed pass never put to the
     # model. That is what residue nomination is FOR, and a pair where both
     # sides were already adjudicated in the same bucket is skipped before any
     # rule is consulted.
     return CandidateUnit(
-        index=index, name=name, ror_id=None, lei_id=None,
-        has_name2=False, adjudicated=False, **kw,
+        index=index,
+        name=name,
+        ror_id=None,
+        lei_id=None,
+        has_name2=False,
+        adjudicated=False,
+        **kw,
     )
 
 
 def _rules(units, extra_rules: bool) -> dict[tuple[int, int], str]:
     pairs = generate_candidate_pairs(
-        units, name_threshold=0.85, token_threshold=0.6, extra_rules=extra_rules,
+        units,
+        name_threshold=0.85,
+        token_threshold=0.6,
+        extra_rules=extra_rules,
     )
     return {(c.a, c.b): c.rule for c in pairs}
 
@@ -446,13 +563,13 @@ def test_acronym_nominates_a_short_name_against_its_initials() -> None:
 
 
 def test_acronym_drops_the_connector_words() -> None:
-    """"University of Texas Health" initialises to UTH, not UOTH."""
+    """ "University of Texas Health" initialises to UTH, not UOTH."""
     units = [_unit(0, "University of Texas Health"), _unit(1, "UTH")]
     assert _rules(units, extra_rules=True) == {(0, 1): "acronym"}
 
 
 def test_acronym_does_not_fire_on_two_letters() -> None:
-    """"HP" matches the initials of any two-word H-P name by coincidence.
+    """ "HP" matches the initials of any two-word H-P name by coincidence.
 
     Hewlett Packard Enterprise is a different company at the same street
     address; an acronym line asserting otherwise would be handing the model
@@ -481,8 +598,7 @@ def test_cross_slot_nominates_through_an_alias() -> None:
 
 def test_cross_slot_nominates_through_a_suggested_name() -> None:
     units = [
-        _unit(0, "Takeda Pharmaceuticals",
-              suggested_name="TAKEDA PHARMACEUTICALS U.S.A., INC."),
+        _unit(0, "Takeda Pharmaceuticals", suggested_name="TAKEDA PHARMACEUTICALS U.S.A., INC."),
         _unit(1, "Takeda Pharmaceutical U.S.A., Inc."),
     ]
     assert (0, 1) in _rules(units, extra_rules=True)
@@ -490,10 +606,17 @@ def test_cross_slot_nominates_through_a_suggested_name() -> None:
 
 def test_id_convergence_still_outranks_the_new_rules() -> None:
     units = [
-        CandidateUnit(index=0, name="Global Equipment Services Inc", ror_id="r1",
-                      lei_id=None, has_name2=False, adjudicated=False),
-        CandidateUnit(index=1, name="GES Inc", ror_id="r1", lei_id=None,
-                      has_name2=False, adjudicated=False),
+        CandidateUnit(
+            index=0,
+            name="Global Equipment Services Inc",
+            ror_id="r1",
+            lei_id=None,
+            has_name2=False,
+            adjudicated=False,
+        ),
+        CandidateUnit(
+            index=1, name="GES Inc", ror_id="r1", lei_id=None, has_name2=False, adjudicated=False
+        ),
     ]
     assert _rules(units, extra_rules=True) == {(0, 1): "id"}
 
@@ -507,9 +630,7 @@ def test_the_extra_rules_stay_off_for_a_small_block(flags_on, fixture) -> None:
     pair for a second opinion on a settled question.
     """
     llm = SpecOracleLLM(fixture)
-    results, _summary = asyncio.run(
-        run_clustering(fixture_dedup_rows(fixture), llm)
-    )
+    results, _summary = asyncio.run(run_clustering(fixture_dedup_rows(fixture), llm))
     reasons = " ".join(r.reasoning or "" for r in results.values())
     assert "[acronym]" not in reasons and "[cross_slot]" not in reasons
 
@@ -517,9 +638,7 @@ def test_the_extra_rules_stay_off_for_a_small_block(flags_on, fixture) -> None:
 def test_the_reasoning_names_the_rule_that_nominated_the_pair(flags_on, fixture) -> None:
     """An id convergence and a guess at an acronym deserve different trust."""
     llm = SpecOracleLLM(fixture)
-    results, _summary = asyncio.run(
-        run_clustering(fixture_dedup_rows(fixture), llm)
-    )
+    results, _summary = asyncio.run(run_clustering(fixture_dedup_rows(fixture), llm))
     reasons = [r.reasoning or "" for r in results.values()]
     assert any("[id]" in reason for reason in reasons)
 
@@ -527,6 +646,7 @@ def test_the_reasoning_names_the_rule_that_nominated_the_pair(flags_on, fixture)
 # ---------------------------------------------------------------------------
 # The third outcome — link for review
 # ---------------------------------------------------------------------------
+
 
 def test_an_uncertain_pair_with_evidence_shares_a_link_id(flags_on, fixture) -> None:
     """One organisation, two records, and no claim that they are one record.
@@ -541,9 +661,7 @@ def test_an_uncertain_pair_with_evidence_shares_a_link_id(flags_on, fixture) -> 
     )
     left, right = results["13185655"], results["13350355"]
     assert left.link_id is not None and left.link_id == right.link_id
-    assert left.cluster_id is None and right.cluster_id is None, (
-        "a link is not a merge"
-    )
+    assert left.cluster_id is None and right.cluster_id is None, "a link is not a merge"
     assert left.routing == right.routing == "manual_review"
     assert left.reasoning, "the model's reason must survive to the row"
 
@@ -552,9 +670,15 @@ def _sig(sid, name, relation=None, ror=None):
     from dedup.signatures import Signature
 
     return Signature(
-        signature_id=sid, norm_name1=name.lower(), norm_name2="",
-        name1=name, name2="", ror_id=ror, row_ids=[sid],
-        institution=name, institution_relation=relation,
+        signature_id=sid,
+        norm_name1=name.lower(),
+        norm_name2="",
+        name1=name,
+        name2="",
+        ror_id=ror,
+        row_ids=[sid],
+        institution=name,
+        institution_relation=relation,
     )
 
 
@@ -562,8 +686,7 @@ def _entities(*signatures):
     from dedup.adjudicator import Entity
 
     return [
-        Entity(entity_id=f"e{i}", signatures=[sig])
-        for i, sig in enumerate(signatures, start=1)
+        Entity(entity_id=f"e{i}", signatures=[sig]) for i, sig in enumerate(signatures, start=1)
     ]
 
 
@@ -572,8 +695,9 @@ def test_two_unrelated_institutions_are_not_linked() -> None:
     from dedup.adjudicator import _institution_links
 
     links, conflicts = _institution_links(
-        _entities(_sig("r1", "Acme Biotech", "different"),
-                  _sig("r2", "Zenith Shipping", "different"))
+        _entities(
+            _sig("r1", "Acme Biotech", "different"), _sig("r2", "Zenith Shipping", "different")
+        )
     )
     assert links == {} and conflicts == []
 
@@ -583,8 +707,10 @@ def test_a_shared_registry_id_links_regardless_of_the_model() -> None:
     from dedup.adjudicator import _institution_links
 
     links, conflicts = _institution_links(
-        _entities(_sig("r1", "EMD Serono, Inc.", "different", ror="r"),
-                  _sig("r2", "EMD Serono R&D Institute, Inc.", "different", ror="r"))
+        _entities(
+            _sig("r1", "EMD Serono, Inc.", "different", ror="r"),
+            _sig("r2", "EMD Serono R&D Institute, Inc.", "different", ror="r"),
+        )
     )
     assert len(set(links.values())) == 1 and set(links) == {"r1", "r2"}
     assert [sig.signature_id for sig, _ in conflicts] == ["r1", "r2"], (
@@ -611,14 +737,17 @@ def test_an_uncertain_verdict_with_evidence_links_and_asks() -> None:
     from dedup.adjudicator import _institution_links
 
     links, _conflicts = _institution_links(
-        _entities(_sig("r1", "United States Gypsum Company", "uncertain"),
-                  _sig("r2", "USG Corporation, Inc.", "uncertain"))
+        _entities(
+            _sig("r1", "United States Gypsum Company", "uncertain"),
+            _sig("r2", "USG Corporation, Inc.", "uncertain"),
+        )
     )
     assert len(set(links.values())) == 1
 
 
 def test_the_link_id_column_is_absent_with_the_flags_off(
-    monkeypatch: pytest.MonkeyPatch, fixture,
+    monkeypatch: pytest.MonkeyPatch,
+    fixture,
 ) -> None:
     """The v1 workbook keeps exactly v1's columns."""
     from api.routes import _DEDUP_RESULT_COLUMNS, _build_dedup_xlsx, _rows_to_dedup_rows
@@ -634,14 +763,12 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]
     rows = _rows_to_dedup_rows(row_dicts)
-    response = asyncio.run(
-        cluster_blocks(rows, V1ReplayLLM(fixture), settings=Settings())
-    )
+    response = asyncio.run(cluster_blocks(rows, V1ReplayLLM(fixture), settings=Settings()))
     workbook = openpyxl.load_workbook(
         io.BytesIO(_build_dedup_xlsx(headers, row_dicts, rows, response))
     )
     written = [cell.value for cell in workbook.active[1]]
-    assert written[-len(_DEDUP_RESULT_COLUMNS):] == _DEDUP_RESULT_COLUMNS
+    assert written[-len(_DEDUP_RESULT_COLUMNS) :] == _DEDUP_RESULT_COLUMNS
     assert "Link ID" not in written
 
 
@@ -657,9 +784,7 @@ def test_the_link_id_column_is_written_with_the_flags_on(flags_on, fixture) -> N
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]
     rows = _rows_to_dedup_rows(row_dicts)
-    response = asyncio.run(
-        cluster_blocks(rows, SpecOracleLLM(fixture), settings=Settings())
-    )
+    response = asyncio.run(cluster_blocks(rows, SpecOracleLLM(fixture), settings=Settings()))
     workbook = openpyxl.load_workbook(
         io.BytesIO(_build_dedup_xlsx(headers, row_dicts, rows, response))
     )
@@ -671,6 +796,7 @@ def test_the_link_id_column_is_written_with_the_flags_on(flags_on, fixture) -> N
 # ---------------------------------------------------------------------------
 # Making a run identifiable
 # ---------------------------------------------------------------------------
+
 
 def _run_sheet(fixture, llm_cls) -> dict[str, str]:
     import io
@@ -684,18 +810,17 @@ def _run_sheet(fixture, llm_cls) -> dict[str, str]:
 
     row_dicts = fixture_row_dicts(fixture)
     rows = _rows_to_dedup_rows(row_dicts)
-    response = asyncio.run(
-        cluster_blocks(rows, llm_cls(fixture), settings=Settings())
+    response = asyncio.run(cluster_blocks(rows, llm_cls(fixture), settings=Settings()))
+    workbook = openpyxl.load_workbook(
+        io.BytesIO(_build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response))
     )
-    workbook = openpyxl.load_workbook(io.BytesIO(
-        _build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response)
-    ))
     sheet = workbook["Run"]
     return {row[0].value: row[1].value for row in sheet.iter_rows(min_row=2)}
 
 
 def test_the_run_sheet_says_which_configuration_produced_the_workbook(
-    flags_on, fixture,
+    flags_on,
+    fixture,
 ) -> None:
     """A workbook with no provenance is one nobody can place.
 
@@ -714,7 +839,8 @@ def test_the_run_sheet_says_which_configuration_produced_the_workbook(
 
 
 def test_the_run_sheet_reports_a_v1_run_as_a_v1_run(
-    monkeypatch: pytest.MonkeyPatch, fixture,
+    monkeypatch: pytest.MonkeyPatch,
+    fixture,
 ) -> None:
     from tests.dedup_v2_support import V1ReplayLLM
 
@@ -726,7 +852,8 @@ def test_the_run_sheet_reports_a_v1_run_as_a_v1_run(
 
 
 def test_the_run_sheet_does_not_disturb_the_data_sheets(
-    monkeypatch: pytest.MonkeyPatch, fixture,
+    monkeypatch: pytest.MonkeyPatch,
+    fixture,
 ) -> None:
     """Additive means additive: v1's two sheets keep their exact shape."""
     import io
@@ -734,7 +861,9 @@ def test_the_run_sheet_does_not_disturb_the_data_sheets(
     import openpyxl
 
     from api.routes import (
-        _DEDUP_DEBUG_COLUMNS, _DEDUP_RESULT_COLUMNS, _build_dedup_xlsx,
+        _DEDUP_DEBUG_COLUMNS,
+        _DEDUP_RESULT_COLUMNS,
+        _build_dedup_xlsx,
         _rows_to_dedup_rows,
     )
     from config import Settings
@@ -745,15 +874,13 @@ def test_the_run_sheet_does_not_disturb_the_data_sheets(
         monkeypatch.setenv(flag, "false")
     row_dicts = fixture_row_dicts(fixture)
     rows = _rows_to_dedup_rows(row_dicts)
-    response = asyncio.run(
-        cluster_blocks(rows, V1ReplayLLM(fixture), settings=Settings())
+    response = asyncio.run(cluster_blocks(rows, V1ReplayLLM(fixture), settings=Settings()))
+    workbook = openpyxl.load_workbook(
+        io.BytesIO(_build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response))
     )
-    workbook = openpyxl.load_workbook(io.BytesIO(
-        _build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response)
-    ))
     assert workbook.sheetnames == ["Sheet", "Dedup Debug", "Run"]
     main = [cell.value for cell in workbook["Sheet"][1]]
-    assert main[-len(_DEDUP_RESULT_COLUMNS):] == _DEDUP_RESULT_COLUMNS
+    assert main[-len(_DEDUP_RESULT_COLUMNS) :] == _DEDUP_RESULT_COLUMNS
     assert "Link ID" not in main
     assert [c.value for c in workbook["Dedup Debug"][1]] == _DEDUP_DEBUG_COLUMNS
     assert workbook["Sheet"].max_row == 201

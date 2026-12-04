@@ -54,7 +54,9 @@ _UNIT_TAIL_RE = re.compile(
 
 
 def lock_reason(
-    slot: str, value: str | None, result: Mapping[str, Any] | None = None,
+    slot: str,
+    value: str | None,
+    result: Mapping[str, Any] | None = None,
 ) -> str | None:
     """Why the line in *slot* is locked, or None when it is open.
 
@@ -76,13 +78,16 @@ def lock_reason(
 
 
 def is_locked(
-    slot: str, value: str | None, result: Mapping[str, Any] | None = None,
+    slot: str,
+    value: str | None,
+    result: Mapping[str, Any] | None = None,
 ) -> bool:
     return lock_reason(slot, value, result) is not None
 
 
 def locked_lines(
-    values: Mapping[str, str | None], result: Mapping[str, Any] | None = None,
+    values: Mapping[str, str | None],
+    result: Mapping[str, Any] | None = None,
 ) -> dict[str, str]:
     """``slot -> reason`` for every department line the rules have settled."""
     out: dict[str, str] = {}
@@ -104,7 +109,8 @@ def reads_as_unit(value: str | None) -> bool:
 
 
 def open_lines(
-    values: Mapping[str, str | None], result: Mapping[str, Any] | None = None,
+    values: Mapping[str, str | None],
+    result: Mapping[str, Any] | None = None,
 ) -> dict[str, str]:
     """``slot -> value`` for the department lines a model may be asked about:
     filled, not locked, and not already recognisable as a unit by rule."""

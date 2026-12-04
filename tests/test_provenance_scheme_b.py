@@ -67,6 +67,7 @@ from llm.prompts import TIER3_PROMPT_VERSION
 # 1 · compute_confidence — the confidence table, row by row
 # ═════════════════════════════════════════════════════════════════════════════
 
+
 class TestTheConfidenceTable:
     """One test per row of the table, and the table is the whole policy.
 
@@ -142,7 +143,9 @@ class TestTheConfidenceTable:
         """
         assert compute_confidence(
             EvidenceSituation(
-                registry_authored=True, has_source=True, contradicted=True,
+                registry_authored=True,
+                has_source=True,
+                contradicted=True,
             ),
         ) == (LOW, None)
 
@@ -165,7 +168,9 @@ class TestTheTwoHardRules:
         into a band that sorted above `medium` and read as corroboration."""
         confidence, witness = compute_confidence(
             EvidenceSituation(
-                has_source=True, witness=WITNESS_LLM, llm_involved=True,
+                has_source=True,
+                witness=WITNESS_LLM,
+                llm_involved=True,
             ),
         )
         assert confidence == PROVISIONAL
@@ -189,7 +194,8 @@ class TestTheTwoHardRules:
         validate(f"{source}:verified")
 
     @pytest.mark.parametrize(
-        "provenance", ["input:verified", "web:acme.com:verified"],
+        "provenance",
+        ["input:verified", "web:acme.com:verified"],
     )
     def test_hard_rule_2_nothing_else_may_be(self, provenance):
         with pytest.raises(ProvenanceGrammarError, match="hard rule 2"):
@@ -207,18 +213,32 @@ class TestTheTwoHardRules:
         import itertools
 
         flags = (
-            "registry_authored", "via_wikidata_crosswalk", "has_source",
-            "contradicted", "ambiguous", "llm_involved",
+            "registry_authored",
+            "via_wikidata_crosswalk",
+            "has_source",
+            "contradicted",
+            "ambiguous",
+            "llm_involved",
             "canonical_proposal_equals_input",
         )
-        witnesses = (None, *(w for w in (
-            WITNESS_WEB, WITNESS_WIKIDATA, WITNESS_LLM,
-            WITNESS_REGISTRY, WITNESS_DOMAIN,
-        )))
+        witnesses = (
+            None,
+            *(
+                w
+                for w in (
+                    WITNESS_WEB,
+                    WITNESS_WIKIDATA,
+                    WITNESS_LLM,
+                    WITNESS_REGISTRY,
+                    WITNESS_DOMAIN,
+                )
+            ),
+        )
         for combo in itertools.product((False, True), repeat=len(flags)):
             for witness in witnesses:
                 situation = EvidenceSituation(
-                    witness=witness, **dict(zip(flags, combo)),
+                    witness=witness,
+                    **dict(zip(flags, combo)),
                 )
                 confidence, out_witness = compute_confidence(situation)
                 # A registry source is the only witness-less `verified`, so
@@ -233,38 +253,44 @@ class TestTheTwoHardRules:
 # 2 · The grammar
 # ═════════════════════════════════════════════════════════════════════════════
 
-class TestTheGrammar:
 
-    @pytest.mark.parametrize("provenance", [
-        "input:verified+web",
-        "input:provisional+llm",
-        "input:low",
-        "ror:verified",
-        "ror:verified+wikidata",
-        "gleif:verified",
-        "wikidata:provisional",
-        "llm:provisional",
-        "web:acme.com:provisional",
-        "web:sub.acme.co.uk:verified+domain",
-        "web:20visioneers15.com:provisional",
-    ])
+class TestTheGrammar:
+    @pytest.mark.parametrize(
+        "provenance",
+        [
+            "input:verified+web",
+            "input:provisional+llm",
+            "input:low",
+            "ror:verified",
+            "ror:verified+wikidata",
+            "gleif:verified",
+            "wikidata:provisional",
+            "llm:provisional",
+            "web:acme.com:provisional",
+            "web:sub.acme.co.uk:verified+domain",
+            "web:20visioneers15.com:provisional",
+        ],
+    )
     def test_every_shape_the_pipeline_emits_parses(self, provenance):
         assert PROVENANCE_RE.match(provenance)
         validate(provenance)
 
-    @pytest.mark.parametrize("provenance", [
-        "ror:1:exact",                          # scheme A
-        "llm_tier3:3:self_medium",              # scheme A
-        "website_resolver:3:rule",              # scheme A
-        "web:acme.com:extracted:2026-08-22",    # scheme A
-        "wikidata:2:crosswalk",                 # scheme A
-        "input:high",                           # not a confidence
-        "serp:provisional",                     # not a source
-        "input:provisional+serp",               # not a witness
-        "web::provisional",                     # no domain
-        "input",                                # no confidence
-        "",
-    ])
+    @pytest.mark.parametrize(
+        "provenance",
+        [
+            "ror:1:exact",  # scheme A
+            "llm_tier3:3:self_medium",  # scheme A
+            "website_resolver:3:rule",  # scheme A
+            "web:acme.com:extracted:2026-08-22",  # scheme A
+            "wikidata:2:crosswalk",  # scheme A
+            "input:high",  # not a confidence
+            "serp:provisional",  # not a source
+            "input:provisional+serp",  # not a witness
+            "web::provisional",  # no domain
+            "input",  # no confidence
+            "",
+        ],
+    )
     def test_nothing_else_does(self, provenance):
         with pytest.raises(ProvenanceGrammarError):
             validate(provenance)
@@ -275,7 +301,9 @@ class TestTheGrammar:
         grammar ships a parser and every consumer is expected to use it."""
         source, confidence, witness = parse("web:acme.com:provisional")
         assert (source, confidence, witness) == (
-            "web:acme.com", "provisional", None,
+            "web:acme.com",
+            "provisional",
+            None,
         )
         assert "acme.com".split(":")[0] != confidence  # the trap, named
 
@@ -297,11 +325,16 @@ class TestTheGrammar:
 # 3 · One fixture per state — the migration's state table, executable
 # ═════════════════════════════════════════════════════════════════════════════
 
+
 def _record(**fields) -> EnrichedRecord:
     """A bare record with the scoped keys initialised, for a single write."""
     base = {
-        "name1_enriched": None, "name2_enriched": None, "domain": None,
-        "ror_id": None, "lei_id": None, "record_type": "unknown",
+        "name1_enriched": None,
+        "name2_enriched": None,
+        "domain": None,
+        "ror_id": None,
+        "lei_id": None,
+        "record_type": "unknown",
     }
     base.update(fields)
     return EnrichedRecord(base)
@@ -321,7 +354,8 @@ class TestOneFixturePerState:
         """
         record = _record()
         record.write(
-            "ror_id", "https://ror.org/042nb2s44",
+            "ror_id",
+            "https://ror.org/042nb2s44",
             registry_evidence("ror", "https://ror.org/042nb2s44", tier=1),
         )
         assert derived_scalar(record.provenance, "ror_id") == "ror:verified"
@@ -332,9 +366,13 @@ class TestOneFixturePerState:
         difference between them was never a difference in confidence."""
         record = _record()
         record.write(
-            "lei_id", "LEI0000000000000001",
+            "lei_id",
+            "LEI0000000000000001",
             registry_evidence(
-                "gleif", "LEI0000000000000001", tier=1, score=91.0,
+                "gleif",
+                "LEI0000000000000001",
+                tier=1,
+                score=91.0,
                 rule_id="tier1-lei:fuzzy",
             ),
         )
@@ -346,15 +384,16 @@ class TestOneFixturePerState:
         route, which is the step a reviewer auditing a wrong entity needs."""
         record = _record()
         record.write(
-            "ror_id", "https://ror.org/042nb2s44",
+            "ror_id",
+            "https://ror.org/042nb2s44",
             registry_evidence(
-                "ror", "https://ror.org/042nb2s44", tier=1,
+                "ror",
+                "https://ror.org/042nb2s44",
+                tier=1,
                 rule_id="wikidata:crosswalk-ror",
             ),
         )
-        assert derived_scalar(record.provenance, "ror_id") == (
-            "ror:verified+wikidata"
-        )
+        assert derived_scalar(record.provenance, "ror_id") == ("ror:verified+wikidata")
 
     def test_input_verified_by_an_independent_web_witness(self):
         """Fix 2's `unchanged-verified`: the record's own Name 1 stood, and a
@@ -362,17 +401,18 @@ class TestOneFixturePerState:
         first half and left the second unattributed."""
         record = _record()
         record.write(
-            "name1_enriched", "Aesir Technologies",
+            "name1_enriched",
+            "Aesir Technologies",
             Evidence(
-                producer_chain=("input",), tier=1,
-                confidence_scale=INPUT_CORROBORATED, confidence_value=1.0,
+                producer_chain=("input",),
+                tier=1,
+                confidence_scale=INPUT_CORROBORATED,
+                confidence_value=1.0,
                 evidence_ref={"corroborated_by": "page:aesirtec.com"},
                 rule_id="fix2:unchanged-verified",
             ),
         )
-        assert derived_scalar(record.provenance, "name1_enriched") == (
-            "input:verified+web"
-        )
+        assert derived_scalar(record.provenance, "name1_enriched") == ("input:verified+web")
 
     def test_input_provisional_when_a_proposal_reproduced_it(self):
         """Fix 2's `unchanged-confirmed`. The one `+llm` the table allows, and
@@ -380,17 +420,18 @@ class TestOneFixturePerState:
         model, and hard rule 1 says that never reaches `verified`."""
         record = _record()
         record.write(
-            "name1_enriched", "Admix",
+            "name1_enriched",
+            "Admix",
             Evidence(
-                producer_chain=("input",), tier=1,
-                confidence_scale=INPUT_SELF_CONSISTENT, confidence_value=1.0,
+                producer_chain=("input",),
+                tier=1,
+                confidence_scale=INPUT_SELF_CONSISTENT,
+                confidence_value=1.0,
                 evidence_ref={"proposal": "Admix", "matched_under": "normalize_key"},
                 rule_id="fix2:unchanged-confirmed",
             ),
         )
-        assert derived_scalar(record.provenance, "name1_enriched") == (
-            "input:provisional+llm"
-        )
+        assert derived_scalar(record.provenance, "name1_enriched") == ("input:provisional+llm")
 
     def test_input_low_when_nothing_came_back(self):
         """`input:1:rule` → `input:low`. This string IS what the
@@ -398,10 +439,12 @@ class TestOneFixturePerState:
         :class:`TestTheDerivedCode`."""
         record = _record()
         record.write(
-            "name1_enriched", "Aixelo",
+            "name1_enriched",
+            "Aixelo",
             deterministic_evidence(
                 "tier2:company-canonical-failed-passthrough",
-                producer="input", tier=1,
+                producer="input",
+                tier=1,
             ),
         )
         assert derived_scalar(record.provenance, "name1_enriched") == "input:low"
@@ -412,15 +455,17 @@ class TestOneFixturePerState:
         unverifiable claim is the more dangerous case, not the safer one."""
         record = _record()
         record.write(
-            "name1_enriched", "Agilent Technologies",
+            "name1_enriched",
+            "Agilent Technologies",
             llm_evidence(
-                ("llm_tier3",), tier=3, prompt_version=TIER3_PROMPT_VERSION,
-                deployment="test-deployment", self_reported="high",
+                ("llm_tier3",),
+                tier=3,
+                prompt_version=TIER3_PROMPT_VERSION,
+                deployment="test-deployment",
+                self_reported="high",
             ),
         )
-        assert derived_scalar(record.provenance, "name1_enriched") == (
-            "llm:provisional"
-        )
+        assert derived_scalar(record.provenance, "name1_enriched") == ("llm:provisional")
 
     def test_a_domain_corroborated_by_its_own_page_is_NOT_verified(self):
         """Hard rule 4, and the test the rule exists for.
@@ -434,10 +479,13 @@ class TestOneFixturePerState:
         """
         record = _record()
         record.write(
-            "domain", "acme.com",
+            "domain",
+            "acme.com",
             Evidence(
-                producer_chain=("website_resolver",), tier=3,
-                confidence_scale="deterministic", confidence_value=1.0,
+                producer_chain=("website_resolver",),
+                tier=3,
+                confidence_scale="deterministic",
+                confidence_value=1.0,
                 evidence_ref={
                     "verified_by": "serp",
                     "source_url": "https://acme.com",
@@ -456,27 +504,31 @@ class TestOneFixturePerState:
         against the record's own Name 1, which is one source."""
         record = _record()
         record.write(
-            "domain", "aropha.com",
+            "domain",
+            "aropha.com",
             Evidence(
-                producer_chain=("website_resolver",), tier=3,
-                confidence_scale="fuzzy_ratio", confidence_value=100.0,
+                producer_chain=("website_resolver",),
+                tier=3,
+                confidence_scale="fuzzy_ratio",
+                confidence_value=100.0,
                 evidence_ref={"verified_by": "name"},
                 rule_id="domain-ownership:name",
             ),
         )
-        assert derived_scalar(record.provenance, "domain") == (
-            "web:aropha.com:provisional"
-        )
+        assert derived_scalar(record.provenance, "domain") == ("web:aropha.com:provisional")
 
     def test_a_domain_verified_by_an_independent_witness(self):
         """The record's own email domain is a different evidence system from
         the candidate site, so it is the second source rule 4 requires."""
         record = _record()
         record.write(
-            "domain", "meridianlabs.com",
+            "domain",
+            "meridianlabs.com",
             Evidence(
-                producer_chain=("record_email",), tier=3,
-                confidence_scale="deterministic", confidence_value=1.0,
+                producer_chain=("record_email",),
+                tier=3,
+                confidence_scale="deterministic",
+                confidence_value=1.0,
                 evidence_ref={
                     "verified_by": "email",
                     "email_domain": "meridianlabs.com",
@@ -495,7 +547,8 @@ class TestOneFixturePerState:
         which is why it carries no `+registry`."""
         record = _record()
         record.write(
-            "domain", "mit.edu",
+            "domain",
+            "mit.edu",
             registry_evidence("ror", "https://ror.org/042nb2s44", tier=1),
         )
         assert derived_scalar(record.provenance, "domain") == "ror:verified"
@@ -506,24 +559,26 @@ class TestOneFixturePerState:
         string. The source is now what actually decided it."""
         record = _record()
         record.write(
-            "record_type", "company",
+            "record_type",
+            "company",
             deterministic_evidence(
-                "classifier:gleif", producer="classifier",
+                "classifier:gleif",
+                producer="classifier",
                 evidence_ref={"decided_by": "gleif"},
             ),
         )
-        assert derived_scalar(record.provenance, "record_type") == (
-            "gleif:verified"
-        )
+        assert derived_scalar(record.provenance, "record_type") == ("gleif:verified")
 
     def test_record_type_unset_is_input_low(self):
         """Nothing set it. `classifier:-:rule` claimed a rule had fired, which
         was true and useless — the rule that fired was the fallthrough."""
         record = _record()
         record.write(
-            "record_type", "unknown",
+            "record_type",
+            "unknown",
             deterministic_evidence(
-                "classifier:unresolved", producer="classifier",
+                "classifier:unresolved",
+                producer="classifier",
                 evidence_ref={"decided_by": "unresolved"},
             ),
         )
@@ -534,15 +589,15 @@ class TestOneFixturePerState:
         and nothing contradicting it."""
         record = _record()
         record.write(
-            "record_type", "research_institution",
+            "record_type",
+            "research_institution",
             deterministic_evidence(
-                "classifier:keyword", producer="classifier",
+                "classifier:keyword",
+                producer="classifier",
                 evidence_ref={"decided_by": "keyword"},
             ),
         )
-        assert derived_scalar(record.provenance, "record_type") == (
-            "input:provisional"
-        )
+        assert derived_scalar(record.provenance, "record_type") == ("input:provisional")
 
     def test_operating_name_from_a_page_read(self):
         """`web:{domain}:extracted:{date}` → `web:{domain}:provisional`.
@@ -551,9 +606,7 @@ class TestOneFixturePerState:
         diffed runs once differed in nothing else. The date is on the cache
         entry and on the `operating_name_extracted` trace line.
         """
-        assert operating_name_provenance("amaco.com") == (
-            "web:amaco.com:provisional"
-        )
+        assert operating_name_provenance("amaco.com") == ("web:amaco.com:provisional")
         validate(operating_name_provenance("amaco.com"))
 
     def test_the_wikidata_witness_path(self):
@@ -592,12 +645,16 @@ class TestBehaviourInvariance:
     def _report() -> dict:
         result = subprocess.run(
             [
-                sys.executable, "tools/provenance_invariance.py",
-                str(_BEFORE), str(_AFTER), "--json",
+                sys.executable,
+                "tools/provenance_invariance.py",
+                str(_BEFORE),
+                str(_AFTER),
+                "--json",
                 str(_ARTEFACTS / "invariance.json"),
             ],
             cwd=str(Path(__file__).resolve().parent.parent),
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         return json.loads(
@@ -609,9 +666,7 @@ class TestBehaviourInvariance:
         difference here means something DECIDED differently, and this is not
         the representation migration it claims to be."""
         report = self._report()
-        assert report["value_differences"] == [], (
-            report["value_differences"][:10]
-        )
+        assert report["value_differences"] == [], report["value_differences"][:10]
         assert report["rows"] == 100
         assert report["value_columns_compared"] == 56
 
@@ -620,9 +675,7 @@ class TestBehaviourInvariance:
         would also pass the test above."""
         report = self._report()
         moved = {
-            column: sum(
-                e["count"] for e in entries if e["before"] != e["after"]
-            )
+            column: sum(e["count"] for e in entries if e["before"] != e["after"])
             for column, entries in report["provenance_mapping"].items()
         }
         assert moved["name1_provenance"] == 100
@@ -664,7 +717,9 @@ class TestTheDerivedCode:
         and the provenance cannot drift apart the way they once did."""
         import pytest
         from enrichment.flags import (
-            ALL_CODES, LOW_CONFIDENCE_UNCHANGED, render,
+            ALL_CODES,
+            LOW_CONFIDENCE_UNCHANGED,
+            render,
         )
 
         assert LOW_CONFIDENCE_UNCHANGED in ALL_CODES
@@ -672,12 +727,15 @@ class TestTheDerivedCode:
             render({LOW_CONFIDENCE_UNCHANGED: {"name1"}})
 
     def test_its_prose_and_position_are_what_they_were(self):
-        """"Review UX is unchanged" is a testable claim, not a hope: the
+        """ "Review UX is unchanged" is a testable claim, not a hope: the
         clause a reviewer reads is rendered from the same template, in the
         same position in a multi-part reason, whether or not the token ships
         beside it."""
         from enrichment.flags import (
-            LOW_CONFIDENCE_UNCHANGED, _CODE_ORDER, _REASONS, render,
+            LOW_CONFIDENCE_UNCHANGED,
+            _CODE_ORDER,
+            _REASONS,
+            render,
         )
 
         assert LOW_CONFIDENCE_UNCHANGED in _CODE_ORDER
@@ -701,7 +759,8 @@ class TestTheDerivedCode:
 
         record = _record()
         record.write(
-            "name1_enriched", "Aixelo",
+            "name1_enriched",
+            "Aixelo",
             deterministic_evidence("passthrough", producer="input", tier=1),
         )
         assert low_confidence_core_fields(record) == ["name1"]
@@ -714,7 +773,8 @@ class TestTheDerivedCode:
 
         record = _record()
         record.write(
-            "name1_enriched", "Massachusetts Institute of Technology",
+            "name1_enriched",
+            "Massachusetts Institute of Technology",
             registry_evidence("ror", "https://ror.org/042nb2s44", tier=1),
         )
         assert low_confidence_core_fields(record) == []
@@ -729,9 +789,11 @@ class TestTheDerivedCode:
 
         record = _record()
         record.write(
-            "record_type", "unknown",
+            "record_type",
+            "unknown",
             deterministic_evidence(
-                "classifier:unresolved", producer="classifier",
+                "classifier:unresolved",
+                producer="classifier",
                 evidence_ref={"decided_by": "unresolved"},
             ),
         )

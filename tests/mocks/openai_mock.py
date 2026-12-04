@@ -75,13 +75,25 @@ _KNOWN_WEBSITES: dict[str, str] = {
 
 _KNOWN_DEPARTMENTS: dict[str, dict[str, Any]] = {
     "mit": {"official_name": "Department of Chemistry", "confidence": "medium"},
-    "massachusetts institute of technology": {"official_name": "Department of Chemistry", "confidence": "medium"},
+    "massachusetts institute of technology": {
+        "official_name": "Department of Chemistry",
+        "confidence": "medium",
+    },
     "massachusetts institute": {"official_name": "Department of Chemistry", "confidence": "medium"},
     "ucla": {"official_name": "Department of Chemistry and Biochemistry", "confidence": "medium"},
-    "university of california": {"official_name": "Department of Chemistry and Biochemistry", "confidence": "medium"},
-    "university of california los angeles": {"official_name": "Department of Chemistry and Biochemistry", "confidence": "medium"},
+    "university of california": {
+        "official_name": "Department of Chemistry and Biochemistry",
+        "confidence": "medium",
+    },
+    "university of california los angeles": {
+        "official_name": "Department of Chemistry and Biochemistry",
+        "confidence": "medium",
+    },
     "stanford": {"official_name": "Department of Chemistry", "confidence": "medium"},
-    "harvard": {"official_name": "Department of Chemistry and Chemical Biology", "confidence": "medium"},
+    "harvard": {
+        "official_name": "Department of Chemistry and Chemical Biology",
+        "confidence": "medium",
+    },
     "johns hopkins": {"official_name": "Department of Radiology", "confidence": "medium"},
     "pfizer": {"official_name": "Analytical Sciences Division", "confidence": "medium"},
     "novartis": {"official_name": "Research and Development", "confidence": "medium"},
@@ -127,7 +139,10 @@ class MockOpenAIClient:
     # Curated person names for the plain-name classifier. Eponymous companies
     # (e.g. "Robert Bosch") are deliberately absent → classified organisation.
     _KNOWN_PERSON_NAMES = {
-        "emily macdonald-korth", "david johnson", "jane smith", "steven park",
+        "emily macdonald-korth",
+        "david johnson",
+        "jane smith",
+        "steven park",
     }
 
     def _mock_person_classifier(self, user_prompt: str) -> dict[str, Any]:
@@ -192,7 +207,8 @@ class MockOpenAIClient:
             }
 
         match_result, match_score = self._compute_name2_match(
-            existing_name2, dept_info["official_name"],
+            existing_name2,
+            dept_info["official_name"],
         )
 
         return {
@@ -240,7 +256,9 @@ class MockOpenAIClient:
     }
 
     def _mock_company_canonical(
-        self, user_prompt: str, prompt_lower: str,
+        self,
+        user_prompt: str,
+        prompt_lower: str,
     ) -> dict[str, Any]:
         """Mock company name1 canonicalisation.
 
@@ -264,10 +282,7 @@ class MockOpenAIClient:
                 return {
                     "official_name": canonical,
                     "confidence": "high",
-                    "reasoning": (
-                        f"Mock: '{company}' at HQ street '{hq_street}' → "
-                        f"'{canonical}'"
-                    ),
+                    "reasoning": (f"Mock: '{company}' at HQ street '{hq_street}' → '{canonical}'"),
                 }
         for key in _KNOWN_WEBSITES:
             if key in company:
@@ -275,7 +290,8 @@ class MockOpenAIClient:
                 # not concerned with deeper canonicalisation.
                 return {
                     "official_name": self._extract_field(
-                        user_prompt, "User-supplied company name:",
+                        user_prompt,
+                        "User-supplied company name:",
                     ).strip(),
                     "confidence": "high",
                     "reasoning": f"Mock: canonicalised {company}",
@@ -287,7 +303,9 @@ class MockOpenAIClient:
         }
 
     def _mock_website_inference(
-        self, user_prompt: str, prompt_lower: str,
+        self,
+        user_prompt: str,
+        prompt_lower: str,
     ) -> dict[str, Any]:
         """Mock Path C — company website inference.
 
@@ -337,11 +355,7 @@ class MockOpenAIClient:
     @staticmethod
     def _find_affiliation(contact: str, institution: str) -> dict[str, Any] | None:
         """Look up a curated affiliation by contact + institution name fragments."""
-        contact_lower = (
-            contact.lower()
-            .replace("dr.", "").replace("prof.", "")
-            .strip()
-        )
+        contact_lower = contact.lower().replace("dr.", "").replace("prof.", "").strip()
         inst_lower = institution.lower()
 
         for key, data in _KNOWN_AFFILIATIONS.items():
@@ -362,7 +376,8 @@ class MockOpenAIClient:
 
     @staticmethod
     def _compute_name2_match(
-        existing_name2: str, official_dept: str,
+        existing_name2: str,
+        official_dept: str,
     ) -> tuple[str, int]:
         """Compare existing Name 2 against the official department name."""
         if not existing_name2 or existing_name2 == "not recorded":
@@ -380,7 +395,14 @@ class MockOpenAIClient:
 
         # Check for shared key words (partial match)
         existing_words = set(existing_lower.split()) - {"of", "the", "and", "for", "in", "dept"}
-        official_words = set(official_lower.split()) - {"of", "the", "and", "for", "in", "department"}
+        official_words = set(official_lower.split()) - {
+            "of",
+            "the",
+            "and",
+            "for",
+            "in",
+            "department",
+        }
         overlap = existing_words & official_words
 
         if overlap and len(overlap) >= len(existing_words) * 0.5:

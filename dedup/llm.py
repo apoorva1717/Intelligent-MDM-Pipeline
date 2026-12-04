@@ -161,11 +161,14 @@ class DedupLLM:
         logger.info(
             "Dedup LLM initialised (deployment=%s, api_version=%s, "
             "reasoning_effort=%s, temperature=%s)",
-            self._deployment, self._api_version, self._reasoning_effort,
+            self._deployment,
+            self._api_version,
+            self._reasoning_effort,
             # Report what will actually be sent, not the constant: while
             # reasoning_effort is active, temperature is suppressed.
             "not sent (reasoning_effort active)"
-            if self._use_reasoning_effort else self.TEMPERATURE,
+            if self._use_reasoning_effort
+            else self.TEMPERATURE,
         )
 
     @property
@@ -256,7 +259,8 @@ class DedupLLM:
                 if self._use_reasoning_effort and _is_unsupported_reasoning_effort(exc):
                     logger.warning(
                         "Dedup LLM: deployment rejected reasoning_effort; "
-                        "disabling it and retrying: %s", exc,
+                        "disabling it and retrying: %s",
+                        exc,
                     )
                     self._use_reasoning_effort = False
                     continue
@@ -265,8 +269,8 @@ class DedupLLM:
                 # without it. Determinism is the goal, not a precondition.
                 if self._use_temperature and _is_unsupported_temperature(exc):
                     logger.warning(
-                        "Dedup LLM: deployment rejected temperature; "
-                        "disabling it and retrying: %s", exc,
+                        "Dedup LLM: deployment rejected temperature; disabling it and retrying: %s",
+                        exc,
                     )
                     self._use_temperature = False
                     continue
@@ -274,16 +278,19 @@ class DedupLLM:
                 # reproducibility aid, never a correctness gate.
                 if self._use_seed and _is_unsupported_seed(exc):
                     logger.warning(
-                        "Dedup LLM: deployment rejected seed; disabling it "
-                        "and retrying: %s", exc,
+                        "Dedup LLM: deployment rejected seed; disabling it and retrying: %s",
+                        exc,
                     )
                     self._use_seed = False
                     continue
                 if _is_retryable(exc) and attempt < self._max_retries - 1:
-                    delay = 0.5 * (2 ** attempt)
+                    delay = 0.5 * (2**attempt)
                     logger.warning(
                         "Dedup LLM call failed (attempt %d/%d), retrying in %.1fs: %s",
-                        attempt + 1, self._max_retries, delay, exc,
+                        attempt + 1,
+                        self._max_retries,
+                        delay,
+                        exc,
                     )
                     await asyncio.sleep(delay)
                     continue
@@ -293,7 +300,11 @@ class DedupLLM:
         return DedupLLMResult(error=last_error or "LLM call failed")
 
     async def _adjudicate_anthropic(
-        self, client: Any, system_prompt: str, user_prompt: str, max_tokens: int,
+        self,
+        client: Any,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int,
     ) -> DedupLLMResult:
         """The same call on Claude (llm/anthropic_client.py). No temperature,
         seed or reasoning_effort to fall back from, and the SDK already retries
@@ -303,7 +314,11 @@ class DedupLLM:
         start = time.perf_counter()
         try:
             done = await anthropic_client.complete(
-                client, system_prompt, user_prompt, max_tokens, model=self._deployment,
+                client,
+                system_prompt,
+                user_prompt,
+                max_tokens,
+                model=self._deployment,
             )
         except Exception as exc:  # noqa: BLE001
             logger.error("Dedup LLM call failed (Anthropic): %s", exc)

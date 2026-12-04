@@ -46,20 +46,16 @@ from enrichment.issue_detection import (  # noqa: E402
 )
 
 _FIXTURE_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "tests" / "fixtures" / "issue_catalogue_coverage.json"
+    Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "issue_catalogue_coverage.json"
 )
 
 
 def catalogue_census() -> dict[str, object]:
     status = Counter(e.status for e in ISSUE_CATALOGUE.values())
     live_quality = [
-        e for e in ISSUE_CATALOGUE.values()
-        if e.status == "live" and e.group in QUALITY_GROUPS
+        e for e in ISSUE_CATALOGUE.values() if e.status == "live" and e.group in QUALITY_GROUPS
     ]
-    fixtures = {
-        case["code"] for case in json.loads(_FIXTURE_PATH.read_text())["cases"]
-    }
+    fixtures = {case["code"] for case in json.loads(_FIXTURE_PATH.read_text())["cases"]}
     return {
         "declared": len(ISSUE_CATALOGUE),
         "live": status["live"],
@@ -78,7 +74,10 @@ def catalogue_census() -> dict[str, object]:
 def file_census(path: Path) -> tuple[Counter, int, int]:
     """(code -> record count, records, records with >=1 issue) for an XLSX."""
     from api.routes import (
-        _flag_for_review, _parse_xlsx, _present_fields, _rows_to_records,
+        _flag_for_review,
+        _parse_xlsx,
+        _present_fields,
+        _rows_to_records,
     )
 
     headers, rows = _parse_xlsx(path.read_bytes())
@@ -88,7 +87,9 @@ def file_census(path: Path) -> tuple[Counter, int, int]:
     with_issue = 0
     for record, row in zip(records, rows):
         codes = detect_issues(
-            record, present, flag_for_review=_flag_for_review(row, headers),
+            record,
+            present,
+            flag_for_review=_flag_for_review(row, headers),
         )
         counts.update(codes)
         if codes:
@@ -116,8 +117,10 @@ def _print_catalogue(c: dict) -> None:
     print("  per-code status")
     for code, e in ISSUE_CATALOGUE.items():
         mark = {"live": " ", "unlisted": "?", "withdrawn": "x", "ndd": "-"}[e.status]
-        print(f"    [{mark}] {code:<16} {e.group:<3} {e.origin:<4} "
-              f"{'Error' if e.mandatory else 'Warning':<8} {e.name}")
+        print(
+            f"    [{mark}] {code:<16} {e.group:<3} {e.origin:<4} "
+            f"{'Error' if e.mandatory else 'Warning':<8} {e.name}"
+        )
 
 
 _REPO = Path(__file__).resolve().parent.parent
@@ -160,21 +163,30 @@ def write_oracle_sheets(path: Path | None = None) -> None:
     sheet = wb["Issue_Counts"]
     wb.remove(sheet)
     sheet = wb.create_sheet("Issue_Counts", wb.sheetnames.index("Oracle_Summary") + 1)
-    sheet.append([
-        f"Issue Counts by Code ({len(observed)} of {len(EMITTED_CODES)} "
-        f"emittable codes observed on these {total} records)"
-    ])
-    sheet.append([
-        "Derived by scripts/issue_catalogue_census.py --write-oracle from the "
-        "TestData_500 sheet. Count = records exhibiting each issue."
-    ])
+    sheet.append(
+        [
+            f"Issue Counts by Code ({len(observed)} of {len(EMITTED_CODES)} "
+            f"emittable codes observed on these {total} records)"
+        ]
+    )
+    sheet.append(
+        [
+            "Derived by scripts/issue_catalogue_census.py --write-oracle from the "
+            "TestData_500 sheet. Count = records exhibiting each issue."
+        ]
+    )
     sheet.append(["Group", "Group Name", "Code", "Rule", "Count"])
     for code in EMITTED_CODES:
         entry = ISSUE_CATALOGUE[code]
-        sheet.append([
-            entry.group, _GROUP_NAMES[entry.group], code, entry.name,
-            counts.get(code, 0),
-        ])
+        sheet.append(
+            [
+                entry.group,
+                _GROUP_NAMES[entry.group],
+                code,
+                entry.name,
+                counts.get(code, 0),
+            ]
+        )
 
     # Group_Totals — regenerated too. It previously listed G1-G5 only, which
     # silently dropped every G6 instance from the group view and had no place
@@ -183,19 +195,22 @@ def write_oracle_sheets(path: Path | None = None) -> None:
     wb.remove(wb["Group_Totals"])
     totals = wb.create_sheet("Group_Totals", index)
     totals.append(["Issue Instances by Group"])
-    totals.append([
-        "Derived by scripts/issue_catalogue_census.py --write-oracle. G6 is "
-        "expected to persist through enrichment; G7 and G8 are not quality "
-        "issues and are excluded from the reduction metric."
-    ])
+    totals.append(
+        [
+            "Derived by scripts/issue_catalogue_census.py --write-oracle. G6 is "
+            "expected to persist through enrichment; G7 and G8 are not quality "
+            "issues and are excluded from the reduction metric."
+        ]
+    )
     totals.append(["Group", "Group Name", "Issue Instances"])
     for group in (*QUALITY_GROUPS, *VERIFICATION_GROUPS):
-        totals.append([
-            group,
-            _GROUP_NAMES[group],
-            sum(n for code, n in counts.items()
-                if ISSUE_CATALOGUE[code].group == group),
-        ])
+        totals.append(
+            [
+                group,
+                _GROUP_NAMES[group],
+                sum(n for code, n in counts.items() if ISSUE_CATALOGUE[code].group == group),
+            ]
+        )
 
     summary = wb["Oracle_Summary"]
     derived = {
@@ -266,10 +281,8 @@ def main(argv: list[str]) -> int:
         print(f"  records with >=1 issue       {with_issue}")
         print(f"  clean records                {total - with_issue}")
         print(f"  total issue instances        {sum(counts.values())}")
-        print(f"  distinct codes observed      {len(observed)} of "
-              f"{len(EMITTED_CODES)} emittable")
-        print(f"  never observed here          "
-              f"{[c for c in EMITTED_CODES if not counts.get(c)]}")
+        print(f"  distinct codes observed      {len(observed)} of {len(EMITTED_CODES)} emittable")
+        print(f"  never observed here          {[c for c in EMITTED_CODES if not counts.get(c)]}")
 
     if write_oracle:
         write_oracle_sheets()

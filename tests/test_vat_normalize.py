@@ -27,7 +27,10 @@ class TestRequiredCases:
     def test_valid_de(self):
         r = assess_format("DE136695976", "DE")
         assert (r.status, r.normalized, r.prefix, r.flags) == (
-            FORMAT_OK, "DE136695976", "DE", (),
+            FORMAT_OK,
+            "DE136695976",
+            "DE",
+            (),
         )
         assert r.vies_eligible
 
@@ -101,7 +104,10 @@ class TestNonEuPrefix:
     def test_swiss_uid_with_de_key_is_kept_and_flagged(self):
         r = assess_format("CHE-123.456.789", "DE")
         assert (r.status, r.normalized, r.prefix, r.flags) == (
-            FORMAT_ERROR, "CHE123456789", None, (NON_EU_PREFIX,),
+            FORMAT_ERROR,
+            "CHE123456789",
+            None,
+            (NON_EU_PREFIX,),
         )
         assert not r.vies_eligible
 

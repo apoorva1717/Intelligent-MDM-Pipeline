@@ -64,42 +64,43 @@ V2_FLAGS = ("DEDUP_V2_BLOCKING", "DEDUP_V2_NAME2", "DEDUP_V2_ID_CONFLICT")
 #: membership — cluster ids are content hashes, so the literal value is not
 #: assertable, only who is inside.
 MUST_MERGE: dict[str, list[str]] = {
-    "Lee":                  ["13216611", "13340941"],
-    "Stanford":             ["13348869", "13359026"],
-    "Takeda40":             ["13017986", "13057204"],
-    "UTSA":                 ["13044882", "13044976"],
-    "CWRU2109":             ["13210816", "13337284"],
-    "CWRU2080":             ["13130623", "13141440"],
-    "CWRU2210":             ["13337285", "13349043"],
-    "USC_Norris":           ["13134277", "13213881"],
-    "Shell":                ["13119312", "13222790"],
-    "Army_ACC":             ["13048062", "13146786"],
-    "VA_Dallas":            ["13336698", "13346536", "13348400"],
-    "JFK":                  ["13334236", "13335826", "13344636"],
-    "Marian":               ["13016967", "13333500", "13335926", "13343787"],
-    "StElizabeth":          ["13336040", "13336285", "13343790"],
-    "Methodist":            ["13145924", "13335060", "13344194"],
-    "MedicalCity":          ["13145693", "13344098"],
-    "Hoag":                 ["13334046", "13335012", "13336374"],
-    "HGST_GreatOaks":       ["13057667", "13118081"],
-    "HGST_Yerba":           ["13038460", "13192407"],
-    "RRDS":                 ["13079821", "13181372"],
-    "USG":                  ["13104512", "13158570"],
-    "GES_Hellyer":          ["13017251", "13226604"],
-    "GES_Qume":             ["13223469", "13234427"],
-    "EMD_RDI":              ["13135468", "13138597", "13353599", "13364185"],
-    "UCSF_Folsom":          ["13161437", "13342545"],
-    "Nova":                 ["13130303", "13351065"],
-    "PAVIR_Miranda":        ["13345935", "13346170"],
-    "Scripps_Waples":       ["13017979", "13336447"],
-    "UTRGV":                ["13144897", "13223387"],
+    "Lee": ["13216611", "13340941"],
+    "Stanford": ["13348869", "13359026"],
+    "Takeda40": ["13017986", "13057204"],
+    "UTSA": ["13044882", "13044976"],
+    "CWRU2109": ["13210816", "13337284"],
+    "CWRU2080": ["13130623", "13141440"],
+    "CWRU2210": ["13337285", "13349043"],
+    "USC_Norris": ["13134277", "13213881"],
+    "Shell": ["13119312", "13222790"],
+    "Army_ACC": ["13048062", "13146786"],
+    "VA_Dallas": ["13336698", "13346536", "13348400"],
+    "JFK": ["13334236", "13335826", "13344636"],
+    "Marian": ["13016967", "13333500", "13335926", "13343787"],
+    "StElizabeth": ["13336040", "13336285", "13343790"],
+    "Methodist": ["13145924", "13335060", "13344194"],
+    "MedicalCity": ["13145693", "13344098"],
+    "Hoag": ["13334046", "13335012", "13336374"],
+    "HGST_GreatOaks": ["13057667", "13118081"],
+    "HGST_Yerba": ["13038460", "13192407"],
+    "RRDS": ["13079821", "13181372"],
+    "USG": ["13104512", "13158570"],
+    "GES_Hellyer": ["13017251", "13226604"],
+    "GES_Qume": ["13223469", "13234427"],
+    "EMD_RDI": ["13135468", "13138597", "13353599", "13364185"],
+    "UCSF_Folsom": ["13161437", "13342545"],
+    "Nova": ["13130303", "13351065"],
+    "PAVIR_Miranda": ["13345935", "13346170"],
+    "Scripps_Waples": ["13017979", "13336447"],
+    "UTRGV": ["13144897", "13223387"],
     "Merck_Cambridge_bare": ["13118369", "13359185"],
-    "Labcorp":              ["13348403", "13364234"],
-    "Covia":                ["13113215", "13128534"],
-    "Merck_Rahway":         ["13189884", "13334413", "13347414"],
-    "AssayDepot":           ["13035402", "13364744"],
-    "Bruker":               ["13238351", "IC1280"],
+    "Labcorp": ["13348403", "13364234"],
+    "Covia": ["13113215", "13128534"],
+    "Merck_Rahway": ["13189884", "13334413", "13347414"],
+    "AssayDepot": ["13035402", "13364744"],
+    "Bruker": ["13238351", "IC1280"],
 }
+
 
 @dataclass(frozen=True)
 class LinkGroup:
@@ -232,6 +233,7 @@ MUST_LINK: dict[str, LinkGroup] = {
     ),
 }
 
+
 @dataclass(frozen=True)
 class ReviewLink:
     """Related, routed to a human, and NOT asserted as a duplicate.
@@ -310,44 +312,43 @@ XFAIL: dict[str, list[str]] = {
 #: MUST_MERGE key the whole group is the anchor.
 MUST_NOT_MERGE: list[tuple[str, list[str], list[str]]] = [
     # -- bare institution vs a real department at the same delivery point ----
-    ("Stanford / Fairchild Science",
-     MUST_MERGE["Stanford"], ["13367825"]),
-    ("UCLA bare vs Center for Systems Biomedicine",
-     ["13342488"], ["13341685"]),
-    ("Merck Cambridge bare vs MRL / ESC",
-     MUST_MERGE["Merck_Cambridge_bare"], ["13348301", "13364371"]),
-    ("Takeda 35 vs TDC Americas",
-     ["13341783"], ["13057338"]),
-    ("EMD RDI vs EMD Serono, Inc. (bare)",
-     MUST_MERGE["EMD_RDI"], ["13033988"]),
+    ("Stanford / Fairchild Science", MUST_MERGE["Stanford"], ["13367825"]),
+    ("UCLA bare vs Center for Systems Biomedicine", ["13342488"], ["13341685"]),
+    (
+        "Merck Cambridge bare vs MRL / ESC",
+        MUST_MERGE["Merck_Cambridge_bare"],
+        ["13348301", "13364371"],
+    ),
+    ("Takeda 35 vs TDC Americas", ["13341783"], ["13057338"]),
+    ("EMD RDI vs EMD Serono, Inc. (bare)", MUST_MERGE["EMD_RDI"], ["13033988"]),
     # -- a different department at the same delivery point -------------------
-    ("Army ACC vs Devcom GVSC",
-     MUST_MERGE["Army_ACC"], ["13146532", "13213081"]),
-    ("Merck Rahway vs MRL - Kenilworth",
-     MUST_MERGE["Merck_Rahway"], ["13348052"]),
+    ("Army ACC vs Devcom GVSC", MUST_MERGE["Army_ACC"], ["13146532", "13213081"]),
+    ("Merck Rahway vs MRL - Kenilworth", MUST_MERGE["Merck_Rahway"], ["13348052"]),
     # -- a different institution at the same delivery point ------------------
-    ("Takeda 40 vs Takeda Oncology",
-     MUST_MERGE["Takeda40"], ["13038528"]),
-    ("UTSA vs UT Health / Texas A&M / THSU",
-     MUST_MERGE["UTSA"], ["13129468", "13131049", "13046339"]),
-    ("HP Inc vs Hewlett Packard Enterprise",
-     ["13039054"], ["13057984"]),
+    ("Takeda 40 vs Takeda Oncology", MUST_MERGE["Takeda40"], ["13038528"]),
+    (
+        "UTSA vs UT Health / Texas A&M / THSU",
+        MUST_MERGE["UTSA"],
+        ["13129468", "13131049", "13046339"],
+    ),
+    ("HP Inc vs Hewlett Packard Enterprise", ["13039054"], ["13057984"]),
     # -- a different house number on the same street / zip -------------------
-    ("UCLA 675 vs 695",
-     ["13342488"], ["13349159"]),
-    ("Bruker 40 Manning vs 15 Fortune",
-     MUST_MERGE["Bruker"], ["13016575"]),
-    ("UCSF 1855 Folsom vs 1550 4th",
-     MUST_MERGE["UCSF_Folsom"], ["13334454"]),
-    ("UTRGV 1201 W University vs 1407 E Freddy Gonzalez",
-     MUST_MERGE["UTRGV"], ["13044748"]),
-    ("Labcorp 655 Fairfield vs 800 Technology",
-     MUST_MERGE["Labcorp"], ["13346510"]),
-    ("Assay Depot 505 Lomas Santa Fe vs N Acacia / S Hwy 101",
-     MUST_MERGE["AssayDepot"], ["13346804", "13366953"]),
+    ("UCLA 675 vs 695", ["13342488"], ["13349159"]),
+    ("Bruker 40 Manning vs 15 Fortune", MUST_MERGE["Bruker"], ["13016575"]),
+    ("UCSF 1855 Folsom vs 1550 4th", MUST_MERGE["UCSF_Folsom"], ["13334454"]),
+    ("UTRGV 1201 W University vs 1407 E Freddy Gonzalez", MUST_MERGE["UTRGV"], ["13044748"]),
+    ("Labcorp 655 Fairfield vs 800 Technology", MUST_MERGE["Labcorp"], ["13346510"]),
+    (
+        "Assay Depot 505 Lomas Santa Fe vs N Acacia / S Hwy 101",
+        MUST_MERGE["AssayDepot"],
+        ["13346804", "13366953"],
+    ),
     # No address: may LINK, must never MERGE into the one row that names a door.
-    ("NASA Mark Ave vs the address-less ISD rows",
-     ["13036862"], ["13057138", "13120409", "13128613"]),
+    (
+        "NASA Mark Ave vs the address-less ISD rows",
+        ["13036862"],
+        ["13057138", "13120409", "13128613"],
+    ),
 ]
 
 #: Outcomes that depend on the model's judgement, not on any deterministic
@@ -371,16 +372,17 @@ MODEL_JUDGEMENT: list[tuple[str, list[str], str]] = [
 #: must hold even when the model is maximally wrong, because no model verdict
 #: is consulted across an incompatible delivery point.
 #:
-STRUCTURAL_MUST_NOT_MERGE = frozenset({
-    "UCLA 675 vs 695",
-    "Bruker 40 Manning vs 15 Fortune",
-    "UCSF 1855 Folsom vs 1550 4th",
-    "UTRGV 1201 W University vs 1407 E Freddy Gonzalez",
-    "Labcorp 655 Fairfield vs 800 Technology",
-    "Assay Depot 505 Lomas Santa Fe vs N Acacia / S Hwy 101",
-    "NASA Mark Ave vs the address-less ISD rows",
-})
-
+STRUCTURAL_MUST_NOT_MERGE = frozenset(
+    {
+        "UCLA 675 vs 695",
+        "Bruker 40 Manning vs 15 Fortune",
+        "UCSF 1855 Folsom vs 1550 4th",
+        "UTRGV 1201 W University vs 1407 E Freddy Gonzalez",
+        "Labcorp 655 Fairfield vs 800 Technology",
+        "Assay Depot 505 Lomas Santa Fe vs N Acacia / S Hwy 101",
+        "NASA Mark Ave vs the address-less ISD rows",
+    }
+)
 
 
 def forbidden_pairs() -> set[frozenset[str]]:
@@ -394,7 +396,7 @@ def forbidden_pairs() -> set[frozenset[str]]:
         # "must not merge with each other" — the forbidden rows are also
         # forbidden among themselves (HP/HPE, the two Assay Depot sites).
         for i, b1 in enumerate(forbidden):
-            for b2 in forbidden[i + 1:]:
+            for b2 in forbidden[i + 1 :]:
                 pairs.add(frozenset({b1, b2}))
     return pairs
 
@@ -414,6 +416,7 @@ def expected_group_of(row_id: str) -> Optional[str]:
 # ---------------------------------------------------------------------------
 # Fixture loading
 # ---------------------------------------------------------------------------
+
 
 def load_fixture() -> dict[str, Any]:
     with FIXTURE_PATH.open(encoding="utf-8") as handle:
@@ -503,9 +506,7 @@ class SignatureIndex:
             self._exact.setdefault(_exact_form(row), set()).add(row_id)
             for form in _alternative_forms(row):
                 self._alt.setdefault(form, set()).add(row_id)
-            self._by_name1.setdefault(
-                normalize_key(row.get("Name 1", "")), set()
-            ).add(row_id)
+            self._by_name1.setdefault(normalize_key(row.get("Name 1", "")), set()).add(row_id)
         self._blocks: dict[str, set[str]] = {}
 
     def bind_blocks(self, blocks: dict[str, set[str]]) -> None:
@@ -652,10 +653,7 @@ class SpecOracleLLM(_RecordingLLM):
     def __init__(self, fixture: dict[str, Any]) -> None:
         super().__init__(fixture)
         self._forbidden = forbidden_pairs()
-        self._gt = {
-            row_id: row.get("gt_dup_group", "")
-            for row_id, row in fixture["rows"].items()
-        }
+        self._gt = {row_id: row.get("gt_dup_group", "") for row_id, row in fixture["rows"].items()}
 
     def _review_only(self, left: Iterable[str], right: Iterable[str]) -> bool:
         """A pair that is one organisation but must not become one record."""
@@ -667,9 +665,7 @@ class SpecOracleLLM(_RecordingLLM):
                 return True
         return False
 
-    def _institution_relation(
-        self, left: Iterable[str], right: Iterable[str]
-    ) -> Optional[str]:
+    def _institution_relation(self, left: Iterable[str], right: Iterable[str]) -> Optional[str]:
         """What a correct adjudicator says about these two INSTITUTIONS.
 
         Separate from ``_same_entity`` on purpose — that is the question the
@@ -734,8 +730,10 @@ class SpecOracleLLM(_RecordingLLM):
         # reported uncertain rather than grouped — the v7 instruction.
         review = {
             sid
-            for group in groups for sid in group
-            for other in groups for osid in other
+            for group in groups
+            for sid in group
+            for other in groups
+            for osid in other
             if osid != sid and self._review_only(resolved[sid], resolved[osid])
         }
         relations: dict[str, str] = {}
@@ -743,7 +741,8 @@ class SpecOracleLLM(_RecordingLLM):
             sid = sig["signature_id"]
             verdicts = {
                 self._institution_relation(resolved[sid], resolved[other])
-                for other in resolved if other != sid
+                for other in resolved
+                if other != sid
             }
             # One field, several counterparts: report the strongest signal, so
             # a disagreement is never hidden behind an agreement elsewhere.
@@ -753,28 +752,30 @@ class SpecOracleLLM(_RecordingLLM):
                     break
             else:
                 relations[sid] = "same" if len(resolved) > 1 else "different"
-        return json.dumps({
-            "institution_relation": relations,
-            "entities": [
-                {
-                    "signature_ids": [s for s in group if s not in review],
-                    "institution": "",
-                    "department": "",
-                    "confidence": 1.0,
-                    "reasoning": "SpecOracleLLM: grouped from the expectation tables.",
-                }
-                for group in groups
-                if [s for s in group if s not in review]
-            ],
-            "uncertain_signature_ids": sorted(review),
-            "uncertain_reasons": {
-                sid: (
-                    "SpecOracleLLM: one organisation, but a different legal "
-                    "entity — a steward decision, not a merge."
-                )
-                for sid in sorted(review)
-            },
-        })
+        return json.dumps(
+            {
+                "institution_relation": relations,
+                "entities": [
+                    {
+                        "signature_ids": [s for s in group if s not in review],
+                        "institution": "",
+                        "department": "",
+                        "confidence": 1.0,
+                        "reasoning": "SpecOracleLLM: grouped from the expectation tables.",
+                    }
+                    for group in groups
+                    if [s for s in group if s not in review]
+                ],
+                "uncertain_signature_ids": sorted(review),
+                "uncertain_reasons": {
+                    sid: (
+                        "SpecOracleLLM: one organisation, but a different legal "
+                        "entity — a steward decision, not a merge."
+                    )
+                    for sid in sorted(review)
+                },
+            }
+        )
 
     def _answer_pair(self, payload: dict[str, Any]) -> str:
         candidate, entity_rows = self._pair_entries(payload)
@@ -788,22 +789,26 @@ class SpecOracleLLM(_RecordingLLM):
         )
         for entity, rows in zip(payload.get("entities", []), entity_rows):
             if self._same_entity(candidate, rows):
-                return json.dumps({
-                    "decision": "match",
-                    "matched_entity_id": entity["entity_id"],
-                    "confidence": 1.0,
-                    "reasoning": "SpecOracleLLM: same entity per the expectation tables.",
-                    "department_relation": "same",
-                    "institution_relation": relation,
-                })
-        return json.dumps({
-            "decision": "new",
-            "matched_entity_id": None,
-            "confidence": 1.0,
-            "reasoning": "SpecOracleLLM: different entity per the expectation tables.",
-            "department_relation": "different",
-            "institution_relation": relation,
-        })
+                return json.dumps(
+                    {
+                        "decision": "match",
+                        "matched_entity_id": entity["entity_id"],
+                        "confidence": 1.0,
+                        "reasoning": "SpecOracleLLM: same entity per the expectation tables.",
+                        "department_relation": "same",
+                        "institution_relation": relation,
+                    }
+                )
+        return json.dumps(
+            {
+                "decision": "new",
+                "matched_entity_id": None,
+                "confidence": 1.0,
+                "reasoning": "SpecOracleLLM: different entity per the expectation tables.",
+                "department_relation": "different",
+                "institution_relation": relation,
+            }
+        )
 
 
 class AlwaysSameEntityLLM(_RecordingLLM):
@@ -814,25 +819,31 @@ class AlwaysSameEntityLLM(_RecordingLLM):
     """
 
     def _answer_partition(self, payload: dict[str, Any]) -> str:
-        return json.dumps({
-            "entities": [{
-                "signature_ids": [s["signature_id"] for s in payload.get("signatures", [])],
-                "institution": "",
-                "department": "",
-                "confidence": 1.0,
-                "reasoning": "AlwaysSameEntityLLM: merged everything on purpose.",
-            }],
-            "uncertain_signature_ids": [],
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": [s["signature_id"] for s in payload.get("signatures", [])],
+                        "institution": "",
+                        "department": "",
+                        "confidence": 1.0,
+                        "reasoning": "AlwaysSameEntityLLM: merged everything on purpose.",
+                    }
+                ],
+                "uncertain_signature_ids": [],
+            }
+        )
 
     def _answer_pair(self, payload: dict[str, Any]) -> str:
         entities = payload.get("entities", [])
-        return json.dumps({
-            "decision": "match" if entities else "new",
-            "matched_entity_id": entities[0]["entity_id"] if entities else None,
-            "confidence": 1.0,
-            "reasoning": "AlwaysSameEntityLLM: merged on purpose.",
-        })
+        return json.dumps(
+            {
+                "decision": "match" if entities else "new",
+                "matched_entity_id": entities[0]["entity_id"] if entities else None,
+                "confidence": 1.0,
+                "reasoning": "AlwaysSameEntityLLM: merged on purpose.",
+            }
+        )
 
 
 class V1ReplayLLM(_RecordingLLM):
@@ -854,9 +865,7 @@ class V1ReplayLLM(_RecordingLLM):
         super().__init__(fixture)
         v1 = fixture["v1"]
         self._cluster = {rid: rec["Cluster ID"] for rid, rec in v1.items()}
-        self._uncertain = {
-            rid for rid, rec in v1.items() if rec["Routing"] == "manual_review"
-        }
+        self._uncertain = {rid for rid, rec in v1.items() if rec["Routing"] == "manual_review"}
 
     def _same_cluster(self, left: Iterable[str], right: Iterable[str]) -> bool:
         left_ids = {self._cluster.get(r) for r in left if self._cluster.get(r)}
@@ -885,43 +894,50 @@ class V1ReplayLLM(_RecordingLLM):
                 singletons.append([sid])
             else:
                 by_cluster.setdefault(cluster, []).append(sid)
-        return json.dumps({
-            "entities": [
-                {
-                    "signature_ids": group,
-                    "institution": "",
-                    "department": "",
-                    "confidence": 0.9,
-                    "reasoning": "V1ReplayLLM: replayed from the recorded v1 Cluster ID.",
-                }
-                for group in list(by_cluster.values()) + singletons
-            ],
-            "uncertain_signature_ids": uncertain,
-        })
+        return json.dumps(
+            {
+                "entities": [
+                    {
+                        "signature_ids": group,
+                        "institution": "",
+                        "department": "",
+                        "confidence": 0.9,
+                        "reasoning": "V1ReplayLLM: replayed from the recorded v1 Cluster ID.",
+                    }
+                    for group in list(by_cluster.values()) + singletons
+                ],
+                "uncertain_signature_ids": uncertain,
+            }
+        )
 
     def _answer_pair(self, payload: dict[str, Any]) -> str:
         candidate, entity_rows = self._pair_entries(payload)
         for entity, rows in zip(payload.get("entities", []), entity_rows):
             if self._same_cluster(candidate, rows):
-                return json.dumps({
-                    "decision": "match",
-                    "matched_entity_id": entity["entity_id"],
-                    "confidence": 0.9,
-                    "reasoning": "V1ReplayLLM: shared the recorded v1 cluster.",
-                })
+                return json.dumps(
+                    {
+                        "decision": "match",
+                        "matched_entity_id": entity["entity_id"],
+                        "confidence": 0.9,
+                        "reasoning": "V1ReplayLLM: shared the recorded v1 cluster.",
+                    }
+                )
         # Never "uncertain": that would mark BOTH sides uncertain and demote
         # entities the recording shows as routed "cluster".
-        return json.dumps({
-            "decision": "new",
-            "matched_entity_id": None,
-            "confidence": 0.9,
-            "reasoning": "V1ReplayLLM: not in the recorded v1 cluster.",
-        })
+        return json.dumps(
+            {
+                "decision": "new",
+                "matched_entity_id": None,
+                "confidence": 0.9,
+                "reasoning": "V1ReplayLLM: not in the recorded v1 cluster.",
+            }
+        )
 
 
 # ---------------------------------------------------------------------------
 # Running a clustering pass
 # ---------------------------------------------------------------------------
+
 
 async def run_clustering(rows: list[DedupRow], llm: Any) -> tuple[dict[str, Any], Any]:
     """Cluster ``rows`` with ``llm``.
@@ -935,10 +951,12 @@ async def run_clustering(rows: list[DedupRow], llm: Any) -> tuple[dict[str, Any]
 
     bind = getattr(llm, "bind_blocks", None)
     if bind is not None:
-        bind({
-            block_id: {row.row_id for row in members}
-            for block_id, members in group_rows_by_block(rows).items()
-        })
+        bind(
+            {
+                block_id: {row.row_id for row in members}
+                for block_id, members in group_rows_by_block(rows).items()
+            }
+        )
 
     response = await cluster_blocks(rows, llm, settings=Settings())
     return {row.row_id: row for row in response.rows}, response.summary

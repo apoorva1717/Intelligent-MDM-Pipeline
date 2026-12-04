@@ -12,16 +12,23 @@ import pytest
 from enrichment.preprocess import preprocess_record, _collapse_repeated_phrase
 
 
-@pytest.mark.parametrize("value, expected", [
-    ("Department of Central Receiving Department of Central Receiving",
-     "Department of Central Receiving"),
-    ("Receiving Receiving", "Receiving"),
-    ("100 Main St 100 Main St", "100 Main St"),
-    # Not a pure repetition — left unchanged.
-    ("Department of Physics", "Department of Physics"),
-    ("Department of Central Receiving Department of Physics",
-     "Department of Central Receiving Department of Physics"),
-])
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (
+            "Department of Central Receiving Department of Central Receiving",
+            "Department of Central Receiving",
+        ),
+        ("Receiving Receiving", "Receiving"),
+        ("100 Main St 100 Main St", "100 Main St"),
+        # Not a pure repetition — left unchanged.
+        ("Department of Physics", "Department of Physics"),
+        (
+            "Department of Central Receiving Department of Physics",
+            "Department of Central Receiving Department of Physics",
+        ),
+    ],
+)
 def test_collapse_repeated_phrase(value, expected):
     assert _collapse_repeated_phrase(value) == expected
 
@@ -30,25 +37,38 @@ def test_repeated_phrase_collapsed_in_name_field():
     r = preprocess_record(
         name1="University of Florida",
         name2="Department of Central Receiving Department of Central Receiving",
-        name3=None, contact=None, email=None,
-        street1=None, street2=None, street3=None,
+        name3=None,
+        contact=None,
+        email=None,
+        street1=None,
+        street2=None,
+        street3=None,
     )
     assert r.name2 == "Department of Central Receiving"
 
 
 def _run(name2, name3):
     return preprocess_record(
-        name1="University of Florida", name2=name2, name3=name3,
-        contact=None, email=None, street1=None, street2=None, street3=None,
+        name1="University of Florida",
+        name2=name2,
+        name3=name3,
+        contact=None,
+        email=None,
+        street1=None,
+        street2=None,
+        street3=None,
     )
 
 
-@pytest.mark.parametrize("name3", [
-    "Department of Main Receiving",   # exact
-    "Main Receiving Department",      # reversed order
-    "Main Receiving Dept",            # abbreviation
-    "MAIN RECEIVING DEPT",            # abbreviation + case
-])
+@pytest.mark.parametrize(
+    "name3",
+    [
+        "Department of Main Receiving",  # exact
+        "Main Receiving Department",  # reversed order
+        "Main Receiving Dept",  # abbreviation
+        "MAIN RECEIVING DEPT",  # abbreviation + case
+    ],
+)
 def test_duplicate_department_variant_cleared(name3):
     r = _run("Department of Main Receiving", name3)
     assert r.name2 == "Department of Main Receiving"

@@ -76,9 +76,7 @@ class TestCanonicalDomain:
             "https://example.com/a/b?c=d#e",
         ):
             domain = canonicalise_domain(url)
-            assert domain and not any(
-                ch in domain for ch in ("/", "?", "#", ":")
-            )
+            assert domain and not any(ch in domain for ch in ("/", "?", "#", ":"))
             assert not domain.startswith(("http", "www."))
 
 
@@ -203,10 +201,18 @@ class TestEmailEvidence:
     @pytest.mark.parametrize(
         "address",
         [
-            "someone@gmail.com", "someone@googlemail.com", "someone@outlook.com",
-            "someone@hotmail.com", "someone@live.com", "someone@yahoo.com",
-            "someone@yahoo.co.uk", "someone@aol.com", "someone@icloud.com",
-            "someone@gmx.de", "someone@web.de", "someone@t-online.de",
+            "someone@gmail.com",
+            "someone@googlemail.com",
+            "someone@outlook.com",
+            "someone@hotmail.com",
+            "someone@live.com",
+            "someone@yahoo.com",
+            "someone@yahoo.co.uk",
+            "someone@aol.com",
+            "someone@icloud.com",
+            "someone@gmx.de",
+            "someone@web.de",
+            "someone@t-online.de",
             "someone@protonmail.com",
         ],
     )
@@ -214,7 +220,9 @@ class TestEmailEvidence:
         assert email_domain(address) is None
         # …and it cannot rescue a candidate that fails every other condition.
         decision = _resolve(
-            "https://www.delta.com", name1="Delta Analytical", email=address,
+            "https://www.delta.com",
+            name1="Delta Analytical",
+            email=address,
         )
         assert decision.domain is None
         assert decision.rejected is True
@@ -290,9 +298,7 @@ class TestFinaliseEmitsCanonicalFields:
         # The path goes; the subdomain — which is what names the unit — stays.
         out = self._finalise(
             name2_enriched="Department of Radiation Oncology",
-            department_domain=(
-                "https://rad-onc.medschool.umich.edu/patients/referrals"
-            ),
+            department_domain=("https://rad-onc.medschool.umich.edu/patients/referrals"),
         )
         assert out["department_domain"] == "https://rad-onc.medschool.umich.edu"
 
@@ -303,9 +309,7 @@ class TestFinaliseEmitsCanonicalFields:
         # "https://medschool.umich.edu".
         out = self._finalise(
             name2_enriched="Department of Radiation Oncology",
-            department_domain=(
-                "https://medschool.umich.edu/departments/radiation-oncology"
-            ),
+            department_domain=("https://medschool.umich.edu/departments/radiation-oncology"),
         )
         assert out["department_domain"] is None
 
@@ -321,13 +325,16 @@ class TestFinaliseEmitsCanonicalFields:
     )
     def test_department_subdomains_are_untouched(self, host, name2):
         out = self._finalise(
-            name2_enriched=name2, department_domain=host,
+            name2_enriched=name2,
+            department_domain=host,
         )
         assert out["department_domain"] == f"https://{host}"
 
     def test_unverified_candidate_raises_the_flag_code(self):
         out = self._finalise(
-            domain=None, website_url=None, _domain_unverified=True,
+            domain=None,
+            website_url=None,
+            _domain_unverified=True,
             ror_id="https://ror.org/00jmfr291",
         )
         # A bare `True` marker names no site, so there is nothing for
@@ -403,15 +410,18 @@ class TestCountryGate:
         # guess about it — a US-registered subsidiary whose registry record
         # names a .de site is reporting something true.
         d = self._r(
-            "https://www.basf.de/", name1="BASF Corporation",
-            country="US", registry="ROR",
+            "https://www.basf.de/",
+            name1="BASF Corporation",
+            country="US",
+            registry="ROR",
         )
         assert d.domain == "basf.de"
         assert d.verified_by == "registry"
 
     def test_stated_website_witness_is_exempt(self):
         d = self._r(
-            "https://www.unilever.be/", name1="Unilever Trumbull Research",
+            "https://www.unilever.be/",
+            name1="Unilever Trumbull Research",
             country="US",
             stated_websites=(("wikidata", "https://www.unilever.be/"),),
         )
@@ -423,8 +433,10 @@ class TestCountryGate:
         # a domain the record already carries — so the disqualifier must not
         # take that rescue away.
         d = self._r(
-            "https://www.unilever.be/", name1="Meridian Labs",
-            country="US", email="orders@meridianlabs.com",
+            "https://www.unilever.be/",
+            name1="Meridian Labs",
+            country="US",
+            email="orders@meridianlabs.com",
         )
         assert d.domain == "meridianlabs.com"
         assert d.verified_by == "email"
@@ -442,16 +454,20 @@ class TestCountryGate:
 
     def test_page_identity_does_not_rescue(self):
         d = self._r(
-            "https://www.unilever.be/", name1="Unilever",
-            country="US", page_identity=True,
+            "https://www.unilever.be/",
+            name1="Unilever",
+            country="US",
+            page_identity=True,
         )
         assert d.domain is None
         assert d.rejected_by == "country"
 
     def test_gate_off_restores_the_previous_answer(self):
         d = self._r(
-            "https://www.unilever.be/", name1="Unilever",
-            country="US", gate=False,
+            "https://www.unilever.be/",
+            name1="Unilever",
+            country="US",
+            gate=False,
         )
         assert d.domain == "unilever.be"
         assert d.verified_by == "name"
@@ -472,23 +488,23 @@ class TestCountryConflict:
     @pytest.mark.parametrize(
         "domain, country, expected",
         [
-            ("unilever.be", "US", "BE"),        # the live case
+            ("unilever.be", "US", "BE"),  # the live case
             ("unilever.be", "BE", None),
-            ("unilever.com", "US", None),       # gTLD — no country claim
+            ("unilever.com", "US", None),  # gTLD — no country claim
             ("example.org", "DE", None),
-            ("basf.de", "Germany", None),       # country name, not a code
-            ("bbc.co.uk", "GB", None),          # .uk ↔ ISO GB
+            ("basf.de", "Germany", None),  # country name, not a code
+            ("bbc.co.uk", "GB", None),  # .uk ↔ ISO GB
             ("bbc.co.uk", "United Kingdom", None),
             ("bbc.co.uk", "US", "GB"),
-            ("example.ai", "US", None),         # worldwide ccTLD
+            ("example.ai", "US", None),  # worldwide ccTLD
             ("example.io", "DE", None),
             ("example.co", "US", None),
-            ("example.eu", "BE", None),         # member state
+            ("example.eu", "BE", None),  # member state
             ("example.eu", "US", "EU"),
             ("example.de", "Ruritania", None),  # unreadable country → open
             ("example.de", None, None),
             (None, "US", None),
-            ("example.pharmacy", "US", None),   # long gTLD
+            ("example.pharmacy", "US", None),  # long gTLD
         ],
     )
     def test_conflicts(self, domain, country, expected):
@@ -508,22 +524,30 @@ class TestCountryRejectionRaisesNoReviewFlag:
 
         rec = EnrichedRecord({})
         decision = write_domain(
-            rec, candidate, DomainEvidence(**evidence),
-            threshold=THRESHOLD, guard_enabled=True, country_gate_enabled=True,
+            rec,
+            candidate,
+            DomainEvidence(**evidence),
+            threshold=THRESHOLD,
+            guard_enabled=True,
+            country_gate_enabled=True,
         )
         return rec, decision
 
     def test_country_rejection_sets_no_unverified_marker(self):
         rec, decision = self._write(
-            "https://www.unilever.be/", name1="Unilever", country="US",
+            "https://www.unilever.be/",
+            name1="Unilever",
+            country="US",
         )
         assert decision.rejected_by == "country"
         assert rec.get("_domain_unverified") in (None, False)
-        assert rec["domain_rejected"] is True   # still blocks later candidates
+        assert rec["domain_rejected"] is True  # still blocks later candidates
 
     def test_ordinary_rejection_still_names_the_candidate(self):
         rec, decision = self._write(
-            "https://delta.com/", name1="Delta Analytical", country="US",
+            "https://delta.com/",
+            name1="Delta Analytical",
+            country="US",
         )
         assert decision.rejected_by == "conditions"
         assert rec["_domain_unverified"] == "delta.com"

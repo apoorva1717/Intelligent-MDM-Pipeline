@@ -31,15 +31,18 @@ def _m(vies_name, name, *extra, status="VALID"):
 
 
 class TestMatch:
-    @pytest.mark.parametrize("vies, ours", [
-        ("GOOGLE IRELAND LIMITED", "Google Ireland Limited"),
-        ("SA SANOFI WINTHROP INDUSTRIE", "Sanofi Winthrop Industrie"),  # leading form
-        ("AMAZON EU SARL", "Amazon EU S.a r.l."),                        # dotted form
-        ("PAYPAL (EUROPE) S.A R.L. ET CIE, S.C.A.", "PayPal (Europe) S.a r.l. et Cie, S.C.A."),
-        ("Red Bull GmbH", "RED BULL"),                                   # case, form omitted
-        ("UNIVERSITAET STUTTGART", "Universität Stuttgart"),             # umlaut
-        ("IRELAND GOOGLE LIMITED", "Google Ireland Ltd."),               # word order
-    ])
+    @pytest.mark.parametrize(
+        "vies, ours",
+        [
+            ("GOOGLE IRELAND LIMITED", "Google Ireland Limited"),
+            ("SA SANOFI WINTHROP INDUSTRIE", "Sanofi Winthrop Industrie"),  # leading form
+            ("AMAZON EU SARL", "Amazon EU S.a r.l."),  # dotted form
+            ("PAYPAL (EUROPE) S.A R.L. ET CIE, S.C.A.", "PayPal (Europe) S.a r.l. et Cie, S.C.A."),
+            ("Red Bull GmbH", "RED BULL"),  # case, form omitted
+            ("UNIVERSITAET STUTTGART", "Universität Stuttgart"),  # umlaut
+            ("IRELAND GOOGLE LIMITED", "Google Ireland Ltd."),  # word order
+        ],
+    )
     def test_exact_after_normalisation(self, vies, ours):
         r = _m(vies, ours)
         assert (r.status, r.rule, r.flag) == (MATCH, EXACT, "NAME_MATCH:EXACT")
@@ -61,10 +64,13 @@ class TestPartial:
 
 
 class TestMismatch:
-    @pytest.mark.parametrize("vies, ours", [
-        ("TOTALLY DIFFERENT LTD", "Acme GmbH"),
-        ("BMW AG", "Bayerische Motoren Werke AG"),  # an acronym is not expanded
-    ])
+    @pytest.mark.parametrize(
+        "vies, ours",
+        [
+            ("TOTALLY DIFFERENT LTD", "Acme GmbH"),
+            ("BMW AG", "Bayerische Motoren Werke AG"),  # an acronym is not expanded
+        ],
+    )
     def test_no_match(self, vies, ours):
         r = _m(vies, ours)
         assert (r.status, r.rule) == (MISMATCH, NO_MATCH)
@@ -79,7 +85,8 @@ class TestNotAvailable:
     @pytest.mark.parametrize("vies", [None, "", "---"])
     def test_de_es_name_not_disclosed(self, vies):
         assert (_m(vies, "Siemens AG").status, _m(vies, "Siemens AG").rule) == (
-            NOT_AVAILABLE, NOT_DISCLOSED,
+            NOT_AVAILABLE,
+            NOT_DISCLOSED,
         )
 
     def test_no_input_name(self):
@@ -96,4 +103,6 @@ class TestTokens:
         assert name_tokens("GmbH") == ["gmbh"]
 
     def test_deterministic(self):
-        assert _m("SIEMENS AG", "Siemens AG Werk Erlangen") == _m("SIEMENS AG", "Siemens AG Werk Erlangen")
+        assert _m("SIEMENS AG", "Siemens AG Werk Erlangen") == _m(
+            "SIEMENS AG", "Siemens AG Werk Erlangen"
+        )

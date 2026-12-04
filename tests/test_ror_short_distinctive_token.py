@@ -184,7 +184,10 @@ async def test_acme_biotech_misses_ror_entirely(offline_ror) -> None:
     silently replaced."""
     res = await call_ror(
         "Acme Biotech",
-        country_code="US", country="US", city="TAMPA", state="FL",
+        country_code="US",
+        country="US",
+        city="TAMPA",
+        state="FL",
     )
     assert res["matched"] is False
     assert res.get("ror_id") is None
@@ -193,9 +196,9 @@ async def test_acme_biotech_misses_ror_entirely(offline_ror) -> None:
     # And the rejection is attributable: the reviewer can see which candidate
     # was refused and by which guard.
     rejections = res.get("guard_rejections") or []
-    assert any(
-        r.get("guard") == "distinctive_token" for r in rejections
-    ), f"expected a distinctive_token rejection, got {rejections}"
+    assert any(r.get("guard") == "distinctive_token" for r in rejections), (
+        f"expected a distinctive_token rejection, got {rejections}"
+    )
 
 
 @pytest.mark.asyncio
@@ -204,7 +207,10 @@ async def test_aum_biotech_is_never_the_answer(offline_ror) -> None:
     the guard fails on the symptom and not only on the mechanism."""
     res = await call_ror(
         "Acme Biotech",
-        country_code="US", country="US", city="TAMPA", state="FL",
+        country_code="US",
+        country="US",
+        city="TAMPA",
+        state="FL",
     )
     assert res.get("official_name") != "AUM BioTech"
     assert res.get("ror_id") != AUM
@@ -234,7 +240,10 @@ def test_transliterated_connector_does_not_cap() -> None:
     """
     caps: set[str] = set()
     score = _compute_name_score(
-        "Hochschule fuer Technik Stuttgart", HFT_NAMES, {"stuttgart"}, caps,
+        "Hochschule fuer Technik Stuttgart",
+        HFT_NAMES,
+        {"stuttgart"},
+        caps,
     )
     assert score >= 0.8, f"row 9 must still resolve to HFT Stuttgart, got {score}"
     assert caps == set()
@@ -279,7 +288,10 @@ async def test_row9_still_hits_ror(offline_ror) -> None:
     """End-to-end: the fix for 40000015 must not cost row 9 its match."""
     res = await call_ror(
         "Hochschule fuer Technik Stuttgart",
-        country_code="DE", country="DE", city="STUTTGART", state=None,
+        country_code="DE",
+        country="DE",
+        city="STUTTGART",
+        state=None,
     )
     assert res["matched"] is True
     assert res["ror_id"] == HFT

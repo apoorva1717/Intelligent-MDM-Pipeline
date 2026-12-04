@@ -38,28 +38,33 @@ from utils.name_identity import DIFFERENT, SAME
 
 # ── The street + delivery-instruction split ──────────────────────────────────
 
-@pytest.mark.parametrize("value,street,qualifier", [
-    ("Crystalline Dr. Loading Dock", "Crystalline Dr", "Loading Dock"),
-    ("Crystalline Drive Receiving Bay", "Crystalline Drive", "Receiving Bay"),
-    ("300 Tech Park Dr NEAR LOADING DOCK B", "300 Tech Park Dr",
-     "NEAR LOADING DOCK B"),
-    ("1100 Commerce Way BEHIND WAREHOUSE 4", "1100 Commerce Way",
-     "BEHIND WAREHOUSE 4"),
-    # A one-word instruction is enough when a positional preposition leads it.
-    ("300 Tech Park Dr NEAR SHIPPING", "300 Tech Park Dr", "NEAR SHIPPING"),
-])
+
+@pytest.mark.parametrize(
+    "value,street,qualifier",
+    [
+        ("Crystalline Dr. Loading Dock", "Crystalline Dr", "Loading Dock"),
+        ("Crystalline Drive Receiving Bay", "Crystalline Drive", "Receiving Bay"),
+        ("300 Tech Park Dr NEAR LOADING DOCK B", "300 Tech Park Dr", "NEAR LOADING DOCK B"),
+        ("1100 Commerce Way BEHIND WAREHOUSE 4", "1100 Commerce Way", "BEHIND WAREHOUSE 4"),
+        # A one-word instruction is enough when a positional preposition leads it.
+        ("300 Tech Park Dr NEAR SHIPPING", "300 Tech Park Dr", "NEAR SHIPPING"),
+    ],
+)
 def test_street_with_a_delivery_instruction_splits(value, street, qualifier):
     assert _split_street_access_qualifier(value) == (street, qualifier)
 
 
-@pytest.mark.parametrize("value", [
-    "Loading Dock B",          # no street in front — the logistics extractor's
-    "Dock Loading Bay",        # nothing before the street-type word
-    "Ivy Lane",                # a street and nothing else
-    "Department of Chemistry",
-    "Park Lane Shipping",      # a company whose last word is a logistics one
-    "Massachusetts Institute of Technology",
-])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Loading Dock B",  # no street in front — the logistics extractor's
+        "Dock Loading Bay",  # nothing before the street-type word
+        "Ivy Lane",  # a street and nothing else
+        "Department of Chemistry",
+        "Park Lane Shipping",  # a company whose last word is a logistics one
+        "Massachusetts Institute of Technology",
+    ],
+)
 def test_values_that_are_not_a_street_plus_instruction(value):
     assert _split_street_access_qualifier(value) is None
 
@@ -69,11 +74,17 @@ class TestStreetAndInstructionRouting:
 
     def _run(self, **over):
         fields = dict(
-            name1="Princeton University", name2=None,
+            name1="Princeton University",
+            name2=None,
             name3="Crystalline Dr. Loading Dock",
-            contact=None, email=None,
-            street1="IVY LANE", street2=None, street3=None,
-            house_number="35", city="PRINCETON", region="NJ",
+            contact=None,
+            email=None,
+            street1="IVY LANE",
+            street2=None,
+            street3=None,
+            house_number="35",
+            city="PRINCETON",
+            region="NJ",
         )
         fields.update(over)
         return preprocess_record(**fields)
@@ -100,14 +111,28 @@ class TestStreetAndInstructionRouting:
 
     def test_the_address_stage_moves_the_instruction_to_unloading_point(self):
         res = self._run()
-        addr = asyncio.run(process_address(
-            record_id="13361199", name1=res.name1,
-            name2=None, name3=None, name4=None, name5=None,
-            street=res.street1, street_2=res.street2, street_3=res.street3,
-            street_4=None, street_5=None,
-            city="PRINCETON", state="NJ", zip_code="08540", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
-        ))
+        addr = asyncio.run(
+            process_address(
+                record_id="13361199",
+                name1=res.name1,
+                name2=None,
+                name3=None,
+                name4=None,
+                name5=None,
+                street=res.street1,
+                street_2=res.street2,
+                street_3=res.street3,
+                street_4=None,
+                street_5=None,
+                city="PRINCETON",
+                state="NJ",
+                zip_code="08540",
+                country="US",
+                po_box=None,
+                care_of_enriched=None,
+                llm_client=None,
+            )
+        )
         assert addr.street_2_cleaned == "Crystalline Dr"
         assert addr.street_3_cleaned is None
         assert addr.unloading_point == "Loading Dock"
@@ -115,34 +140,51 @@ class TestStreetAndInstructionRouting:
 
 # ── The site qualifier ───────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("value,record,core,site", [
-    # The region is the record's own.
-    ("Merck Research Laboratories - Rahway, NJ", {"city": "RAHWAY", "region": "NJ"},
-     "Merck Research Laboratories", "Rahway, NJ"),
-    # A different site: accepted on the multi-word city alone.
-    ("Veracyte, Inc. - South San Francisco, CA",
-     {"city": "Pine Brook", "region": "NJ"},
-     "Veracyte, Inc.", "South San Francisco, CA"),
-    # The region spelled out.
-    ("HCA Florida University Hospital - Davie, Florida",
-     {"city": "Davie", "region": "FL"},
-     "HCA Florida University Hospital", "Davie, Florida"),
-])
+
+@pytest.mark.parametrize(
+    "value,record,core,site",
+    [
+        # The region is the record's own.
+        (
+            "Merck Research Laboratories - Rahway, NJ",
+            {"city": "RAHWAY", "region": "NJ"},
+            "Merck Research Laboratories",
+            "Rahway, NJ",
+        ),
+        # A different site: accepted on the multi-word city alone.
+        (
+            "Veracyte, Inc. - South San Francisco, CA",
+            {"city": "Pine Brook", "region": "NJ"},
+            "Veracyte, Inc.",
+            "South San Francisco, CA",
+        ),
+        # The region spelled out.
+        (
+            "HCA Florida University Hospital - Davie, Florida",
+            {"city": "Davie", "region": "FL"},
+            "HCA Florida University Hospital",
+            "Davie, Florida",
+        ),
+    ],
+)
 def test_site_qualifier_splits(value, record, core, site):
     assert split_site_suffix(value, **record) == (core, site)
 
 
-@pytest.mark.parametrize("value,record", [
-    # "PA" is a professional association far more often than Pennsylvania, and
-    # a one-word "city" this record cannot recognise is not a place.
-    ("Smith - Jones, PA", {"city": "Newark", "region": "NJ"}),
-    # The trailing segment names no region at all.
-    ("Novartis - Global Drug Development", {"city": "Basel", "region": None}),
-    # A hyphen inside a name is not a site separator.
-    ("Wal-Mart Stores, AR", {"city": "Bentonville", "region": "AR"}),
-    ("Coca-Cola", {}),
-    ("Massachusetts Institute of Technology", {}),
-])
+@pytest.mark.parametrize(
+    "value,record",
+    [
+        # "PA" is a professional association far more often than Pennsylvania, and
+        # a one-word "city" this record cannot recognise is not a place.
+        ("Smith - Jones, PA", {"city": "Newark", "region": "NJ"}),
+        # The trailing segment names no region at all.
+        ("Novartis - Global Drug Development", {"city": "Basel", "region": None}),
+        # A hyphen inside a name is not a site separator.
+        ("Wal-Mart Stores, AR", {"city": "Bentonville", "region": "AR"}),
+        ("Coca-Cola", {}),
+        ("Massachusetts Institute of Technology", {}),
+    ],
+)
 def test_values_that_carry_no_site_qualifier(value, record):
     assert split_site_suffix(value, **record) is None
 
@@ -153,9 +195,14 @@ class TestSiteQualifierStripping:
         res = preprocess_record(
             name1="Merck & Company",
             name2="Merck Research Laboratories - Rahway, NJ",
-            name3=None, contact=None, email=None,
-            street1="126 East Lincoln Ave BLDG", street2=None, street3=None,
-            city="RAHWAY", region="NJ",
+            name3=None,
+            contact=None,
+            email=None,
+            street1="126 East Lincoln Ave BLDG",
+            street2=None,
+            street3=None,
+            city="RAHWAY",
+            region="NJ",
         )
         assert res.name2 == "Merck Research Laboratories"
 
@@ -164,9 +211,14 @@ class TestSiteQualifierStripping:
         res = preprocess_record(
             name1="Veracyte, Inc.",
             name2="Veracyte, Inc. - South San Francisco, CA",
-            name3=None, contact=None, email=None,
-            street1="25 Riverside Dr", street2=None, street3=None,
-            city="Pine Brook", region="NJ",
+            name3=None,
+            contact=None,
+            email=None,
+            street1="25 Riverside Dr",
+            street2=None,
+            street3=None,
+            city="Pine Brook",
+            region="NJ",
         )
         assert res.name1 == "Veracyte, Inc."
         assert res.name2 is None
@@ -177,15 +229,21 @@ class TestSiteQualifierStripping:
         res = preprocess_record(
             name1="Veracyte, Inc.",
             name2="Veracyte, Inc. - South San Francisco, CA",
-            name3=None, contact=None, email=None,
-            street1="25 Riverside Dr", street2=None, street3=None,
-            city="Pine Brook", region="NJ",
+            name3=None,
+            contact=None,
+            email=None,
+            street1="25 Riverside Dr",
+            street2=None,
+            street3=None,
+            city="Pine Brook",
+            region="NJ",
         )
         assert res.street2 is None
         assert any("South San Francisco, CA" in f for f in res.flags)
 
 
 # ── Two places on one record ─────────────────────────────────────────────────
+
 
 class TestConflictingSiteIsReported:
     """The name said one place, the address block says another. The qualifier
@@ -194,10 +252,16 @@ class TestConflictingSiteIsReported:
 
     def _run(self, name2, **over):
         fields = dict(
-            name1="Acme Corp", name2=name2, name3=None,
-            contact=None, email=None,
-            street1="1 Main St", street2=None, street3=None,
-            city="RAHWAY", region="NJ",
+            name1="Acme Corp",
+            name2=name2,
+            name3=None,
+            contact=None,
+            email=None,
+            street1="1 Main St",
+            street2=None,
+            street3=None,
+            city="RAHWAY",
+            region="NJ",
         )
         fields.update(over)
         return preprocess_record(**fields)
@@ -205,7 +269,8 @@ class TestConflictingSiteIsReported:
     def test_a_different_state_is_a_conflict(self):
         res = self._run(
             "Veracyte, Inc. - South San Francisco, CA",
-            name1="Veracyte, Inc.", city="Pine Brook",
+            name1="Veracyte, Inc.",
+            city="Pine Brook",
         )
         assert res.site_conflict == (
             "Name 2 states South San Francisco, CA; record says Pine Brook, NJ"
@@ -213,9 +278,7 @@ class TestConflictingSiteIsReported:
 
     def test_a_different_city_in_the_same_state_is_a_conflict(self):
         res = self._run("Acme Corp - Kenilworth, NJ")
-        assert res.site_conflict == (
-            "Name 2 states Kenilworth, NJ; record says RAHWAY, NJ"
-        )
+        assert res.site_conflict == ("Name 2 states Kenilworth, NJ; record says RAHWAY, NJ")
 
     def test_the_same_place_is_not_a_conflict(self):
         res = self._run(
@@ -230,7 +293,9 @@ class TestConflictingSiteIsReported:
         # column. Without a record place the suffix rule accepts only the
         # multi-word city, and it reports no conflict.
         res = self._run(
-            "Acme Corp - South San Francisco, CA", city=None, region=None,
+            "Acme Corp - South San Francisco, CA",
+            city=None,
+            region=None,
         )
         assert res.name2 is None
         assert res.site_conflict is None
@@ -245,8 +310,7 @@ class TestConflictingSiteIsReported:
             "domain": "veracyte.com",
             "lei_id": "529900ESWZRHXOW27Z37",
             "_ev_name_site_conflict": (
-                "Name 2 states South San Francisco, CA; "
-                "record says Pine Brook, NJ"
+                "Name 2 states South San Francisco, CA; record says Pine Brook, NJ"
             ),
         }
         compute_flags(result)
@@ -269,18 +333,24 @@ class TestNameGateReadsThroughTheSiteQualifier:
 
     def test_dropping_the_site_is_not_a_different_entity(self):
         decision = name_gate.evaluate(
-            dict(self.record), "name2", "Merck Research Laboratories",
+            dict(self.record),
+            "name2",
+            "Merck Research Laboratories",
             incumbent="Merck Research Laboratories - Rahway, NJ",
-            street="126 East Lincoln Ave", country="US",
+            street="126 East Lincoln Ave",
+            country="US",
         )
         assert decision.allow is True
         assert decision.verdict == SAME
 
     def test_a_subject_swap_is_still_refused(self):
         decision = name_gate.evaluate(
-            dict(self.record), "name2", "Procurement Services",
+            dict(self.record),
+            "name2",
+            "Procurement Services",
             incumbent="Office of Purchasing - Rahway, NJ",
-            street=None, country="US",
+            street=None,
+            country="US",
         )
         assert decision.allow is False
         assert decision.verdict == DIFFERENT
@@ -295,6 +365,7 @@ class TestNameGateReadsThroughTheSiteQualifier:
 # for exactly this — left blank. A BARE "Loading Dock" in the same slot has
 # always reached Unloading Point; only the marker diverted it.
 
+
 class TestLogisticsPayloadInAnAttentionLine:
     """Street-slot path only. The name-slot path (UC 15) is pinned below."""
 
@@ -305,19 +376,36 @@ class TestLogisticsPayloadInAnAttentionLine:
             street_2, street_3 = unloading_seed, street_2
         else:
             street_3 = None
-        return asyncio.run(process_address(
-            record_id="13190988", name1="Dana-Farber Cancer Inst Inc",
-            name2=None, name3=None, name4=None, name5=None,
-            street="LONGWOOD AVE", street_2=street_2, street_3=street_3,
-            street_4=None, street_5=None,
-            city="BOSTON", state="MA", zip_code="02215", country="US",
-            po_box=None, care_of_enriched=None, llm_client=None,
-        ))
+        return asyncio.run(
+            process_address(
+                record_id="13190988",
+                name1="Dana-Farber Cancer Inst Inc",
+                name2=None,
+                name3=None,
+                name4=None,
+                name5=None,
+                street="LONGWOOD AVE",
+                street_2=street_2,
+                street_3=street_3,
+                street_4=None,
+                street_5=None,
+                city="BOSTON",
+                state="MA",
+                zip_code="02215",
+                country="US",
+                po_box=None,
+                care_of_enriched=None,
+                llm_client=None,
+            )
+        )
 
-    @pytest.mark.parametrize("value", [
-        "Attn: Loading Dock",
-        "c/o Loading Dock",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Attn: Loading Dock",
+            "c/o Loading Dock",
+        ],
+    )
     def test_a_marked_dock_reaches_unloading_point_not_care_of(self, value):
         addr = self._addr(value)
         assert addr.unloading_point == "Loading Dock"
@@ -368,8 +456,11 @@ class TestLogisticsPayloadInAnAttentionLine:
         # compaction's business, not this rule's — what matters is that the
         # text was not consumed into a field that refused to accept it.
         streets = [
-            addr.street_cleaned, addr.street_2_cleaned, addr.street_3_cleaned,
-            addr.street_4_cleaned, addr.street_5_cleaned,
+            addr.street_cleaned,
+            addr.street_2_cleaned,
+            addr.street_3_cleaned,
+            addr.street_4_cleaned,
+            addr.street_5_cleaned,
         ]
         assert "Attn: Loading Dock" in streets
         assert not addr.care_of_enriched
@@ -381,10 +472,17 @@ class TestTheNameSlotPathIsUntouched:
 
     def _pre(self, name2):
         return preprocess_record(
-            name1="Dana-Farber Cancer Inst Inc", name2=name2, name3=None,
-            contact=None, email=None,
-            street1="LONGWOOD AVE", street2=None, street3=None,
-            house_number="360", city="BOSTON", region="MA",
+            name1="Dana-Farber Cancer Inst Inc",
+            name2=name2,
+            name3=None,
+            contact=None,
+            email=None,
+            street1="LONGWOOD AVE",
+            street2=None,
+            street3=None,
+            house_number="360",
+            city="BOSTON",
+            region="MA",
         )
 
     def test_a_dock_in_a_name_slot_is_still_a_care_of(self):

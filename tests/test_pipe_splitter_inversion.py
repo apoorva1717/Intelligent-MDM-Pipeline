@@ -18,8 +18,14 @@ from enrichment.preprocess import preprocess_record, _split_pipe_street
 
 def _pp(street1, name1="Acme Corp"):
     return preprocess_record(
-        name1=name1, name2=None, name3=None, contact=None, email=None,
-        street1=street1, street2=None, street3=None,
+        name1=name1,
+        name2=None,
+        name3=None,
+        contact=None,
+        email=None,
+        street1=street1,
+        street2=None,
+        street3=None,
     )
 
 

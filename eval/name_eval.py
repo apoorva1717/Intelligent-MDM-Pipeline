@@ -100,9 +100,7 @@ def _by_customer(header: list[str], rows: list[tuple]) -> dict[str, dict[str, st
     for row in rows:
         if key >= len(row) or row[key] in (None, ""):
             continue
-        out[_norm(row[key])] = {
-            h: _norm(v) for h, v in zip(header, row) if h
-        }
+        out[_norm(row[key])] = {h: _norm(v) for h, v in zip(header, row) if h}
     return out
 
 
@@ -136,13 +134,18 @@ def load_reference(path: Path) -> dict[str, Any]:
             notes[(_norm(row[nc]), _norm(row[ncol]))] = _norm(row[nrule])
 
     return {
-        "expected": expected, "input": supplied,
-        "rules": rules, "notes": notes,
+        "expected": expected,
+        "input": supplied,
+        "rules": rules,
+        "notes": notes,
     }
 
 
 def _cell_matches(
-    actual: str, expected: str, rule: str, note: str | None,
+    actual: str,
+    expected: str,
+    rule: str,
+    note: str | None,
 ) -> tuple[bool, str]:
     """``(matched, why)`` for one cell under its rule and note.
 
@@ -170,11 +173,14 @@ def _cell_matches(
 
 
 def score(
-    enriched: dict[str, dict[str, str]], reference: dict[str, Any],
+    enriched: dict[str, dict[str, str]],
+    reference: dict[str, Any],
 ) -> dict[str, Any]:
     """Score the name block, and report every cell that missed."""
     expected, rules, notes = (
-        reference["expected"], reference["rules"], reference["notes"],
+        reference["expected"],
+        reference["rules"],
+        reference["notes"],
     )
 
     mismatches: list[dict[str, str]] = []
@@ -199,11 +205,16 @@ def score(
             ok, why = _cell_matches(actual, target, rule, note)
             if not ok:
                 per_column[column] += 1
-                mismatches.append({
-                    "customer": customer, "column": column,
-                    "expected": target, "actual": actual, "rule": why,
-                    "input": reference["input"].get(customer, {}).get(column, ""),
-                })
+                mismatches.append(
+                    {
+                        "customer": customer,
+                        "column": column,
+                        "expected": target,
+                        "actual": actual,
+                        "rule": why,
+                        "input": reference["input"].get(customer, {}).get(column, ""),
+                    }
+                )
 
     return {
         "records": len(expected),
@@ -218,13 +229,15 @@ def score(
 def left_as_supplied(enriched: dict[str, dict[str, str]]) -> list[str]:
     """Records whose Flag Reason still says the name was left as supplied."""
     return sorted(
-        customer for customer, row in enriched.items()
+        customer
+        for customer, row in enriched.items()
         if LEFT_AS_SUPPLIED in row.get("Flag Reason", "").lower()
     )
 
 
 def name_writes(
-    enriched: dict[str, dict[str, str]], reference: dict[str, Any],
+    enriched: dict[str, dict[str, str]],
+    reference: dict[str, Any],
 ) -> list[dict[str, str]]:
     """Every record whose Name 1 or Name 2 differs from what it arrived with.
 
@@ -236,18 +249,23 @@ def name_writes(
     for customer, row in sorted(enriched.items()):
         supplied = reference["input"].get(customer, {})
         for column, provenance in (
-            ("Name 1", "Name 1 Provenance"), ("Name 2", "Name 2 Provenance"),
+            ("Name 1", "Name 1 Provenance"),
+            ("Name 2", "Name 2 Provenance"),
         ):
             before, after = supplied.get(column, ""), row.get(column, "")
             if not after or before == after:
                 continue
-            out.append({
-                "customer": customer, "column": column,
-                "was": before, "now": after,
-                "provenance": row.get(provenance, ""),
-                "flag_codes": row.get("Flag Codes", ""),
-                "flagged": row.get("Flag for Review", ""),
-            })
+            out.append(
+                {
+                    "customer": customer,
+                    "column": column,
+                    "was": before,
+                    "now": after,
+                    "provenance": row.get(provenance, ""),
+                    "flag_codes": row.get("Flag Codes", ""),
+                    "flagged": row.get("Flag for Review", ""),
+                }
+            )
     return out
 
 
@@ -263,10 +281,14 @@ def scope_diff(
             continue
         for column in SCOPE_COLUMNS:
             if row.get(column, "") != was.get(column, ""):
-                out.append({
-                    "customer": customer, "column": column,
-                    "baseline": was.get(column, ""), "now": row.get(column, ""),
-                })
+                out.append(
+                    {
+                        "customer": customer,
+                        "column": column,
+                        "baseline": was.get(column, ""),
+                        "now": row.get(column, ""),
+                    }
+                )
     return out
 
 
@@ -297,11 +319,12 @@ def _render(report: dict[str, Any]) -> None:
 
     if report.get("scope_diff") is not None:
         diff = report["scope_diff"]
-        print(f"\nNON-NAME COLUMNS CHANGED    : {len(diff)}"
-              f"  {'(scope held)' if not diff else '(SCOPE BREACH)'}")
+        print(
+            f"\nNON-NAME COLUMNS CHANGED    : {len(diff)}"
+            f"  {'(scope held)' if not diff else '(SCOPE BREACH)'}"
+        )
         for d in diff:
-            print(f"  {d['customer']} {d['column']}: "
-                  f"{d['baseline']!r} -> {d['now']!r}")
+            print(f"  {d['customer']} {d['column']}: {d['baseline']!r} -> {d['now']!r}")
 
     if s["mismatches"]:
         print(f"\nMISMATCHES ({len(s['mismatches'])})")
@@ -316,11 +339,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("enriched", help="Enriched workbook to score.")
     ap.add_argument(
-        "--reference", default="testall100_SOLVED_REFERENCE_v1.xlsx",
+        "--reference",
+        default="testall100_SOLVED_REFERENCE_v1.xlsx",
         help="The solved reference workbook.",
     )
     ap.add_argument(
-        "--baseline", default=None,
+        "--baseline",
+        default=None,
         help="A prior enriched workbook, for the non-name scope diff.",
     )
     ap.add_argument("--out", default=None, help="Write the report as JSON.")
@@ -339,13 +364,15 @@ def main() -> None:
     if args.baseline:
         report["baseline"] = args.baseline
         report["scope_diff"] = scope_diff(
-            enriched, _by_customer(*_load_sheet(Path(args.baseline))),
+            enriched,
+            _by_customer(*_load_sheet(Path(args.baseline))),
         )
 
     _render(report)
     if args.out:
         Path(args.out).write_text(
-            json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8",
+            json.dumps(report, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )
         print(f"\nreport written to {args.out}")
 

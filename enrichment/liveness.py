@@ -164,8 +164,10 @@ def render_detail(findings: list[LivenessFinding]) -> str | None:
 
 # ── GLEIF: free, because the fields are already in hand ───────────────────────
 
+
 def gleif_verdict(
-    entity_status: str | None, registration_status: str | None,
+    entity_status: str | None,
+    registration_status: str | None,
 ) -> LivenessFinding | None:
     """Read the status pair GLEIF returned with the record that matched.
 
@@ -177,7 +179,8 @@ def gleif_verdict(
     registration = (registration_status or "").strip().upper()
     if entity in GLEIF_DEAD_ENTITY_STATUS:
         return LivenessFinding(
-            SOURCE_GLEIF, f"GLEIF records this entity as {entity}",
+            SOURCE_GLEIF,
+            f"GLEIF records this entity as {entity}",
         )
     if registration in GLEIF_DEAD_REGISTRATION_STATUS:
         return LivenessFinding(
@@ -188,6 +191,7 @@ def gleif_verdict(
 
 
 # ── ROR: one query, because search hides exactly what we are looking for ──────
+
 
 def _ror_display_name(org: dict[str, Any]) -> str | None:
     """The ``ror_display`` label, stripped the way the main lane strips it."""
@@ -200,7 +204,10 @@ def _ror_display_name(org: dict[str, Any]) -> str | None:
 
 
 def ror_verdict(
-    org: dict[str, Any] | None, *, score: float, threshold: float,
+    org: dict[str, Any] | None,
+    *,
+    score: float,
+    threshold: float,
 ) -> LivenessFinding | None:
     """Judge the best-scoring ROR candidate, active or not.
 
@@ -216,7 +223,8 @@ def ror_verdict(
         return None
     label = _ror_display_name(org) or "this organisation"
     return LivenessFinding(
-        SOURCE_ROR, f"ROR records {label!r} as {status}",
+        SOURCE_ROR,
+        f"ROR records {label!r} as {status}",
     )
 
 
@@ -264,13 +272,12 @@ async def probe_ror_status(
 
     params: dict[str, str] = {"query": query, "all_status": ""}
     if country_code:
-        params["filter"] = (
-            f"locations.geonames_details.country_code:{country_code}"
-        )
+        params["filter"] = f"locations.geonames_details.country_code:{country_code}"
 
     try:
         async with httpx.AsyncClient(
-            timeout=timeout, verify=resolve_tls_verify(),
+            timeout=timeout,
+            verify=resolve_tls_verify(),
         ) as client:
 
             async def _fetch() -> dict[str, Any]:
@@ -306,8 +313,7 @@ async def probe_ror_status(
             continue
         current_id = str((best or {}).get("id") or "")
         if score > best_score or (
-            score == best_score and best is not None
-            and str(org.get("id") or "") < current_id
+            score == best_score and best is not None and str(org.get("id") or "") < current_id
         ):
             best, best_score = org, score
 
@@ -319,6 +325,7 @@ async def probe_ror_status(
 
 
 # ── Redirect: the only signal that needs no registry at all ───────────────────
+
 
 def _domain_stem(domain: str | None) -> str:
     """The registrable domain's first label — ``bms.com`` → ``bms``."""

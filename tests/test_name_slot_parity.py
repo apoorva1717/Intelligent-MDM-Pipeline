@@ -46,6 +46,7 @@ def _record(**columns) -> EnrichmentRecord:
 
 # ── The vocabulary itself ─────────────────────────────────────────────────
 
+
 class TestSlotVocabulary:
     def test_every_slot_is_a_model_field_and_an_output_column(self):
         for slot, field in zip(NAME_SLOTS, RECORD_NAME_FIELDS):
@@ -63,6 +64,7 @@ class TestSlotVocabulary:
 
 
 # ── Preprocessing rules ───────────────────────────────────────────────────
+
 
 class TestPreprocessAppliesToEverySlot:
     def test_co_attn_person_extracted_from_a_lower_slot(self):
@@ -138,56 +140,68 @@ class TestPreprocessAppliesToEverySlot:
 
 # ── Issue detection ───────────────────────────────────────────────────────
 
+
 class TestIssueDetectionAppliesToEverySlot:
     def test_continuation_at_a_lower_boundary_raises_no_code(self):
         """G1-NAME-001 was the Name 1 / Name 2 pair, extended to every
         boundary; the code is withdrawn and no boundary raises it now."""
-        rec = _record(**{
-            "Name 1": "Stanford University",
-            "Name 2": "School of Medicine",
-            "Name 3": "Department of Molecular",
-            "Name 4": "and Cellular Physiology",
-        })
+        rec = _record(
+            **{
+                "Name 1": "Stanford University",
+                "Name 2": "School of Medicine",
+                "Name 3": "Department of Molecular",
+                "Name 4": "and Cellular Physiology",
+            }
+        )
         assert "G1-NAME-001" not in detect_issues(rec)
 
     def test_adjacent_duplicate_detected_at_the_last_boundary(self):
-        rec = _record(**{
-            "Name 1": "Stanford University",
-            "Name 2": "School of Medicine",
-            "Name 3": "Department of Genetics",
-            "Name 4": "Smith Lab",
-            "Name 5": "Smith Lab",
-        })
+        rec = _record(
+            **{
+                "Name 1": "Stanford University",
+                "Name 2": "School of Medicine",
+                "Name 3": "Department of Genetics",
+                "Name 4": "Smith Lab",
+                "Name 5": "Smith Lab",
+            }
+        )
         assert "G3-NAME-005" in detect_issues(rec)
 
     def test_blank_gap_detected_below_name2(self):
-        rec = _record(**{
-            "Name 1": "Stanford University",
-            "Name 2": "Department of Genetics",
-            "Name 3": "",
-            "Name 4": "Smith Lab",
-        })
+        rec = _record(
+            **{
+                "Name 1": "Stanford University",
+                "Name 2": "Department of Genetics",
+                "Name 3": "",
+                "Name 4": "Smith Lab",
+            }
+        )
         assert "G1-NAME-004" in detect_issues(rec)
 
     def test_department_in_a_lower_slot_is_not_reported_missing(self):
         """G2-NAME-012 read Name 2 alone, so a department in Name 3 with a
         blank Name 2 was reported as missing. It is not missing."""
-        rec = _record(**{
-            "Name 1": "Stanford University",
-            "Name 2": "",
-            "Name 3": "Department of Genetics",
-        })
+        rec = _record(
+            **{
+                "Name 1": "Stanford University",
+                "Name 2": "",
+                "Name 3": "Department of Genetics",
+            }
+        )
         assert "G2-NAME-012" not in detect_issues(rec)
 
     def test_abbreviated_unit_detected_in_the_last_slot(self):
-        rec = _record(**{
-            "Name 1": "Stanford University",
-            "Name 5": "Cardinal Rsch Grp Dept",
-        })
+        rec = _record(
+            **{
+                "Name 1": "Stanford University",
+                "Name 5": "Cardinal Rsch Grp Dept",
+            }
+        )
         assert "G5-NAME-002" in detect_issues(rec)
 
 
 # ── Flags ─────────────────────────────────────────────────────────────────
+
 
 class TestFlagScopeCoversEverySlot:
     @pytest.mark.parametrize("slot", DEPT_SLOTS)

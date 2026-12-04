@@ -21,8 +21,10 @@ from vat import costs  # noqa: E402
 
 
 #: What the ledger leaves out, printed with every summary.
-NOT_IN_LEDGER = ("runs before Step X (before 2026-11-02, cache logs/cache/run_fluffy_please_19, 184 answers): "
-                 "their answers were recorded without usage and cannot be priced.")
+NOT_IN_LEDGER = (
+    "runs before Step X (before 2026-11-02, cache logs/cache/run_fluffy_please_19, 184 answers): "
+    "their answers were recorded without usage and cannot be priced."
+)
 
 
 def _f(row: dict, key: str) -> float:
@@ -54,31 +56,49 @@ def summary(rows: list[dict]) -> dict:
         totals["api_calls"] += _f(r, "api_calls")
         totals["cache_hits"] += _f(r, "cache_hits")
         totals["billed_calls"] += _f(r, "api_calls") - _f(r, "cache_hits")
-    return {"total": round(sum(by_step.values()), 4), "runs": len(rows), "by_step": dict(by_step),
-            "by_month": dict(by_month), "by_deployment": dict(by_dep), "by_line": dict(by_line),
-            "totals": dict(totals)}
+    return {
+        "total": round(sum(by_step.values()), 4),
+        "runs": len(rows),
+        "by_step": dict(by_step),
+        "by_month": dict(by_month),
+        "by_deployment": dict(by_dep),
+        "by_line": dict(by_line),
+        "totals": dict(totals),
+    }
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--ledger", default=None)
     args = ap.parse_args()
     rows = costs.read_ledger(args.ledger)
     s = summary(rows)
     print(f"Spent to date: {s['total']:.4f} USD over {s['runs']} runs")
-    for title, key in (("By step", "by_step"), ("By month", "by_month"), ("By deployment (tokens)", "by_deployment"),
-                       ("By line", "by_line")):
+    for title, key in (
+        ("By step", "by_step"),
+        ("By month", "by_month"),
+        ("By deployment (tokens)", "by_deployment"),
+        ("By line", "by_line"),
+    ):
         print(f"\n{title}")
         for k, v in s[key].items():
             print(f"  {k:<32} {v:9.4f}")
     t = s["totals"]
-    print("\nBilled to date: " + ", ".join(f"{k} {int(t[k])}" for k in (
-        "billed_calls", *costs.TOKEN_FIELDS, *costs.COUNT_FIELDS)))
+    print(
+        "\nBilled to date: "
+        + ", ".join(
+            f"{k} {int(t[k])}" for k in ("billed_calls", *costs.TOKEN_FIELDS, *costs.COUNT_FIELDS)
+        )
+    )
     print(f"Replayed from cache: {int(t['cache_hits'])} of {int(t['api_calls'])} calls")
     estimated = [r for r in rows if r.get("estimated") == "yes"]
     if estimated:
-        print(f"Rows with an estimated part ({len(estimated)}; see their note): "
-              + "; ".join(f"{r['step']}: {r['note']}" for r in estimated))
+        print(
+            f"Rows with an estimated part ({len(estimated)}; see their note): "
+            + "; ".join(f"{r['step']}: {r['note']}" for r in estimated)
+        )
     print(f"\nNot included: {NOT_IN_LEDGER}")
     return 0
 

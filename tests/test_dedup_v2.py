@@ -95,6 +95,7 @@ def adversary_run():
 # MUST_MERGE
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("group", sorted(MUST_MERGE), ids=sorted(MUST_MERGE))
 def test_must_merge_shares_one_cluster(group, oracle_run) -> None:
     _fixture, results, _summary, _llm = oracle_run
@@ -145,6 +146,7 @@ def test_an_address_less_merge_still_routes_to_review(group, oracle_run) -> None
 # ---------------------------------------------------------------------------
 # MUST_LINK_FOR_REVIEW
 # ---------------------------------------------------------------------------
+
 
 def link_of(results, row_id):
     """A row's Link ID, or None when it is linked to nothing."""
@@ -207,9 +209,7 @@ def test_must_link_routes_every_member_to_manual_review(group, oracle_run) -> No
 _NOT_MERGE_IDS = [label for label, _anchors, _forbidden in MUST_NOT_MERGE]
 
 
-@pytest.mark.parametrize(
-    ("label", "anchors", "forbidden"), MUST_NOT_MERGE, ids=_NOT_MERGE_IDS
-)
+@pytest.mark.parametrize(("label", "anchors", "forbidden"), MUST_NOT_MERGE, ids=_NOT_MERGE_IDS)
 def test_must_not_merge(label, anchors, forbidden, oracle_run) -> None:
     _fixture, results, _summary, _llm = oracle_run
     anchor_clusters = {cluster_of(results, row_id) for row_id in anchors} - {None}
@@ -269,6 +269,7 @@ def test_structural_must_not_merge_survives_a_wrong_model(
 # MUST_LINK — same organisation, different site
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("group", sorted(MUST_LINK), ids=sorted(MUST_LINK))
 def test_must_link_shares_one_link_id(group, oracle_run) -> None:
     """One organisation across several delivery points is ONE Link ID.
@@ -319,7 +320,7 @@ def test_must_link_never_clusters_across_sites(group, oracle_run) -> None:
     violations = []
     for i, site in enumerate(spec.sites):
         here = {cluster_of(results, row_id) for row_id in site} - {None}
-        for other in spec.sites[i + 1:]:
+        for other in spec.sites[i + 1 :]:
             there = {cluster_of(results, row_id) for row_id in other} - {None}
             for shared in here & there:
                 violations.append((site, other, shared))
@@ -332,6 +333,7 @@ def test_must_link_never_clusters_across_sites(group, oracle_run) -> None:
 # ---------------------------------------------------------------------------
 # Known-failing
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.xfail(
     reason=(
@@ -352,6 +354,7 @@ def test_known_failures(group, oracle_run) -> None:
 # ---------------------------------------------------------------------------
 # Cost
 # ---------------------------------------------------------------------------
+
 
 def test_flags_on_does_not_explode_the_call_count() -> None:
     """What the widening costs in model calls, measured rather than assumed.

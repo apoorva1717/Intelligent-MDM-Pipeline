@@ -31,10 +31,26 @@ OUT = _ROOT / "data" / "VAT" / "DE_VAT_FINAL_einvoicing_ALL_review_ready_v3.xlsx
 CONFLICT = " - Conflict"
 COLUMNS = ("Review_Group", "Review_Group_Why")
 SAMPLE_SHEET = "Conflict sample to check"
-SAMPLE_COLUMNS = ["Sheet", "Customer", "Name", "Name 2", "Street", "Postal Code", "City", "VAT_Proposed",
-                  "VAT_Found_Source_URL", "Page_DE_Numbers", "Name_Check", "Address_Check", "Issue_Flags",
-                  "Review_Group", "Review_Group_Why", "VAT_Why",
-                  "Your verdict (right / wrong / unsure)", "Your note"]
+SAMPLE_COLUMNS = [
+    "Sheet",
+    "Customer",
+    "Name",
+    "Name 2",
+    "Street",
+    "Postal Code",
+    "City",
+    "VAT_Proposed",
+    "VAT_Found_Source_URL",
+    "Page_DE_Numbers",
+    "Name_Check",
+    "Address_Check",
+    "Issue_Flags",
+    "Review_Group",
+    "Review_Group_Why",
+    "VAT_Why",
+    "Your verdict (right / wrong / unsure)",
+    "Your note",
+]
 
 
 def _header(ws) -> list:
@@ -51,13 +67,19 @@ def _add_columns(ws, h: list) -> None:
         if name in h:
             continue
         cell = ws.cell(row=1, column=len(h) + 1, value=name)
-        cell.font, cell.fill, cell.alignment, cell.border = (copy(src.font), copy(src.fill),
-                                                             copy(src.alignment), copy(src.border))
+        cell.font, cell.fill, cell.alignment, cell.border = (
+            copy(src.font),
+            copy(src.fill),
+            copy(src.alignment),
+            copy(src.border),
+        )
         h.append(name)
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--sample", type=int, default=20, help="Rows per group in the sample sheet.")
     ap.add_argument("--seed", type=int, default=13)
     args = ap.parse_args()
@@ -82,7 +104,9 @@ def main() -> int:
             ws.cell(row=r, column=col_why, value=why)
             counts[(ws.title, group)] += 1
             if group in pool:
-                pool[group].append({**row, "Sheet": ws.title, "Review_Group": group, "Review_Group_Why": why})
+                pool[group].append(
+                    {**row, "Sheet": ws.title, "Review_Group": group, "Review_Group_Why": why}
+                )
         if ws.auto_filter.ref:
             ws.auto_filter.ref = ws.dimensions
 

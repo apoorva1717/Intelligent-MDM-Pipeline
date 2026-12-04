@@ -62,9 +62,7 @@ async def run() -> None:
         assert data.get("items"), "No items returned"
         org = data["items"][0]
         org_names = [n["value"] for n in org.get("names", [])]
-        assert any("UCLA" in n for n in org_names), (
-            f"UCLA not in names: {org_names}"
-        )
+        assert any("UCLA" in n for n in org_names), f"UCLA not in names: {org_names}"
         types = [t.lower() for t in org.get("types", [])]
         assert any(
             t
@@ -80,8 +78,7 @@ async def run() -> None:
             for t in types
         ), f"Unexpected types: {types}"
         display = next(
-            (n["value"] for n in org.get("names", [])
-             if "ror_display" in n.get("types", [])),
+            (n["value"] for n in org.get("names", []) if "ror_display" in n.get("types", [])),
             org_names[0],
         )
         print(f"PASS: name={display}, id={org['id']}")
@@ -106,9 +103,7 @@ async def run() -> None:
         s1 = build_affiliation_string(rec, include_name2=False)
         assert "Los Angeles" in s1, "City missing"
         assert "CA" in s1, "State missing"
-        assert "Dept of Chemistry" not in s1, (
-            "name2 should not be in parent string"
-        )
+        assert "Dept of Chemistry" not in s1, "name2 should not be in parent string"
 
         s2 = build_affiliation_string(rec, include_name2=True)
         assert "Dept of Chemistry" in s2, "name2 missing from child string"
@@ -153,15 +148,9 @@ async def run() -> None:
             "name3_original": None,
         }
         out = finalise(result, time.monotonic() - 0.1)
-        assert out["name1_enriched"] is None, (
-            "Empty string not converted to None"
-        )
-        assert out["name2_enriched"] is None, (
-            "Whitespace string not converted to None"
-        )
-        assert out["name1_changed"] is False, (
-            "changed should be False when enriched is None"
-        )
+        assert out["name1_enriched"] is None, "Empty string not converted to None"
+        assert out["name2_enriched"] is None, "Whitespace string not converted to None"
+        assert out["name1_changed"] is False, "changed should be False when enriched is None"
         print("PASS: empty string guard works")
         passed += 1
     except Exception as e:
@@ -202,18 +191,10 @@ async def run() -> None:
             data = r.json()
 
         rec = data["results"][0]
-        assert rec["enrichment_status"] != "failed", (
-            f"Status is failed: {rec.get('error')}"
-        )
-        assert rec["name1_enriched"] not in (None, ""), (
-            "name1_enriched is null or empty"
-        )
-        assert rec["name1_changed"] is True, (
-            "name1_changed should be True"
-        )
-        assert rec["record_type"] == "research_institution", (
-            f"Wrong type: {rec['record_type']}"
-        )
+        assert rec["enrichment_status"] != "failed", f"Status is failed: {rec.get('error')}"
+        assert rec["name1_enriched"] not in (None, ""), "name1_enriched is null or empty"
+        assert rec["name1_changed"] is True, "name1_changed should be True"
+        assert rec["record_type"] == "research_institution", f"Wrong type: {rec['record_type']}"
         print(
             f"PASS: tier={rec['tier_used']}, "
             f"name1='{rec['name1_enriched']}', "

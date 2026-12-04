@@ -13,15 +13,18 @@ import pytest
 from enrichment.orchestrator import _seg_matches_needle, _score_dept_candidate
 
 
-@pytest.mark.parametrize("seg, needle, expected", [
-    ("chem", "chemistry", True),    # abbreviation
-    ("phys", "physics", True),
-    ("math", "mathematics", True),
-    ("csail", "cs", True),          # acronym is a substring of the host
-    ("bio", "chemistry", False),    # unrelated
-    ("sci", "computer", False),
-    ("", "chemistry", False),
-])
+@pytest.mark.parametrize(
+    "seg, needle, expected",
+    [
+        ("chem", "chemistry", True),  # abbreviation
+        ("phys", "physics", True),
+        ("math", "mathematics", True),
+        ("csail", "cs", True),  # acronym is a substring of the host
+        ("bio", "chemistry", False),  # unrelated
+        ("sci", "computer", False),
+        ("", "chemistry", False),
+    ],
+)
 def test_seg_matches_needle(seg, needle, expected):
     assert _seg_matches_needle(seg, needle) is expected
 
@@ -29,16 +32,24 @@ def test_seg_matches_needle(seg, needle, expected):
 def test_abbreviated_subdomain_scores_positive():
     # chem.ufl.edu for "Department of Chemistry" must score > 0 (was 0 before).
     score = _score_dept_candidate(
-        host="chem.ufl.edu", base="ufl.edu", path="/",
-        title="Department of Chemistry", tokens={"chemistry"}, acronym=None,
+        host="chem.ufl.edu",
+        base="ufl.edu",
+        path="/",
+        title="Department of Chemistry",
+        tokens={"chemistry"},
+        acronym=None,
     )
     assert score >= 3
 
 
 def test_unrelated_subdomain_scores_zero():
     score = _score_dept_candidate(
-        host="bio.ufl.edu", base="ufl.edu", path="/",
-        title="Department of Biology", tokens={"chemistry"}, acronym=None,
+        host="bio.ufl.edu",
+        base="ufl.edu",
+        path="/",
+        title="Department of Biology",
+        tokens={"chemistry"},
+        acronym=None,
     )
     assert score == 0
 
@@ -62,22 +73,22 @@ class TestPathGenericAndCanonicality:
 
     def test_canonicality_penalty_orders_landing_over_deep(self):
         landing = _path_canonicality_penalty("departments/chemistry")
-        deep = _path_canonicality_penalty(
-            "arts-sciences/departments/chemistry/undergrad")
+        deep = _path_canonicality_penalty("arts-sciences/departments/chemistry/undergrad")
         dated = _path_canonicality_penalty("chemistry/news/2020/event")
-        assert landing < deep       # shallow landing page preferred
-        assert dated > landing      # dated content penalised
+        assert landing < deep  # shallow landing page preferred
+        assert dated > landing  # dated content penalised
 
     def test_scorer_no_bonus_for_generic_path(self):
         # A needle in a news/events path earns no path bonus; the same needle in
         # a real department path does. Title held constant to isolate the path.
         generic = _score_dept_candidate(
-            "chem.ufl.edu", "ufl.edu", "news-events/chemistry-lecture",
-            "", {"chemistry"}, None)
+            "chem.ufl.edu", "ufl.edu", "news-events/chemistry-lecture", "", {"chemistry"}, None
+        )
         real = _score_dept_candidate(
-            "chem.ufl.edu", "ufl.edu", "chemistry", "", {"chemistry"}, None)
-        assert generic == 3          # host match only, no path bonus
-        assert real == 4             # host + path bonus
+            "chem.ufl.edu", "ufl.edu", "chemistry", "", {"chemistry"}, None
+        )
+        assert generic == 3  # host match only, no path bonus
+        assert real == 4  # host + path bonus
 
 
 # ---------------------------------------------------------------------------
@@ -115,12 +126,23 @@ class _NoSearch:
 
 def _orch(pf):
     st = Settings()
-    return Orchestrator(st, mock_clients={
-        "ror": MockRORClient(st), "lei": MockLEIClient(st),
-        "search": _NoSearch(), "page_fetcher": pf,
-        "llm": type("L", (), {"extract_json": staticmethod(lambda *a, **k: {}),
-                              "aclose": staticmethod(lambda: None)})(),
-    })
+    return Orchestrator(
+        st,
+        mock_clients={
+            "ror": MockRORClient(st),
+            "lei": MockLEIClient(st),
+            "search": _NoSearch(),
+            "page_fetcher": pf,
+            "llm": type(
+                "L",
+                (),
+                {
+                    "extract_json": staticmethod(lambda *a, **k: {}),
+                    "aclose": staticmethod(lambda: None),
+                },
+            )(),
+        },
+    )
 
 
 class TestProbeBaseResolution:
@@ -130,8 +152,8 @@ class TestProbeBaseResolution:
         pf = _RedirectPF({"https://dur.ac.uk": "https://www.durham.ac.uk/"})
         o = _orch(pf)
         base = await o._resolve_probe_base(
-            {"website_url": "https://dur.ac.uk", "record_id": "D"},
-            "dur.ac.uk", BatchCache())
+            {"website_url": "https://dur.ac.uk", "record_id": "D"}, "dur.ac.uk", BatchCache()
+        )
         assert base == "durham.ac.uk"
 
     @_pytest.mark.asyncio
@@ -140,8 +162,8 @@ class TestProbeBaseResolution:
         pf = _RedirectPF({})
         o = _orch(pf)
         base = await o._resolve_probe_base(
-            {"website_url": "https://gc.cuny.edu", "record_id": "C"},
-            "cuny.edu", BatchCache())
+            {"website_url": "https://gc.cuny.edu", "record_id": "C"}, "cuny.edu", BatchCache()
+        )
         assert base == "gc.cuny.edu"
 
     @_pytest.mark.asyncio
@@ -149,8 +171,8 @@ class TestProbeBaseResolution:
         pf = _RedirectPF({})
         o = _orch(pf)
         base = await o._resolve_probe_base(
-            {"website_url": "https://web.mit.edu", "record_id": "M"},
-            "mit.edu", BatchCache())
+            {"website_url": "https://web.mit.edu", "record_id": "M"}, "mit.edu", BatchCache()
+        )
         assert base == "mit.edu"
 
     @_pytest.mark.asyncio
@@ -222,8 +244,9 @@ class _StoryPF(MockPageFetcher):
         title = self._pages.get(url)
         if title is None:
             return None
-        return PageContent(url=url, url_path="", page_title=title, h1="",
-                           breadcrumb="", body_text=title)
+        return PageContent(
+            url=url, url_path="", page_title=title, h1="", breadcrumb="", body_text=title
+        )
 
 
 def _probe_result():
@@ -247,16 +270,29 @@ class TestNewsroomHostNeverWins:
         story = "https://news.mit.edu/2026/chemistry-breakthrough"
         pf = _StoryPF({story: "MIT News | Department of Chemistry breakthrough"})
         st = Settings()
-        o = Orchestrator(st, mock_clients={
-            "ror": MockRORClient(st), "lei": MockLEIClient(st),
-            "search": _SerpStub([SearchResult(
-                title="Department of Chemistry breakthrough",
-                url=story, snippet="")]),
-            "page_fetcher": pf,
-            "llm": type("L", (), {
-                "extract_json": staticmethod(lambda *a, **k: {}),
-                "aclose": staticmethod(lambda: None)})(),
-        })
+        o = Orchestrator(
+            st,
+            mock_clients={
+                "ror": MockRORClient(st),
+                "lei": MockLEIClient(st),
+                "search": _SerpStub(
+                    [
+                        SearchResult(
+                            title="Department of Chemistry breakthrough", url=story, snippet=""
+                        )
+                    ]
+                ),
+                "page_fetcher": pf,
+                "llm": type(
+                    "L",
+                    (),
+                    {
+                        "extract_json": staticmethod(lambda *a, **k: {}),
+                        "aclose": staticmethod(lambda: None),
+                    },
+                )(),
+            },
+        )
         result = _probe_result()
         await o._probe_department_url("R1", result, BatchCache())
         assert result["department_domain"] is None
@@ -265,20 +301,32 @@ class TestNewsroomHostNeverWins:
     async def test_real_department_subdomain_still_wins(self):
         # Same shape, but the hit is the department's own subdomain.
         url = "https://chemistry.mit.edu/about"
-        pf = _StoryPF({
-            "https://chemistry.mit.edu/": "MIT Department of Chemistry",
-            url: "MIT Department of Chemistry",
-        })
+        pf = _StoryPF(
+            {
+                "https://chemistry.mit.edu/": "MIT Department of Chemistry",
+                url: "MIT Department of Chemistry",
+            }
+        )
         st = Settings()
-        o = Orchestrator(st, mock_clients={
-            "ror": MockRORClient(st), "lei": MockLEIClient(st),
-            "search": _SerpStub([SearchResult(
-                title="MIT Department of Chemistry", url=url, snippet="")]),
-            "page_fetcher": pf,
-            "llm": type("L", (), {
-                "extract_json": staticmethod(lambda *a, **k: {}),
-                "aclose": staticmethod(lambda: None)})(),
-        })
+        o = Orchestrator(
+            st,
+            mock_clients={
+                "ror": MockRORClient(st),
+                "lei": MockLEIClient(st),
+                "search": _SerpStub(
+                    [SearchResult(title="MIT Department of Chemistry", url=url, snippet="")]
+                ),
+                "page_fetcher": pf,
+                "llm": type(
+                    "L",
+                    (),
+                    {
+                        "extract_json": staticmethod(lambda *a, **k: {}),
+                        "aclose": staticmethod(lambda: None),
+                    },
+                )(),
+            },
+        )
         result = _probe_result()
         await o._probe_department_url("R1", result, BatchCache())
         assert result["department_domain"] == "chemistry.mit.edu"
@@ -289,25 +337,34 @@ class TestNewsroomHostNeverWins:
         # news.mit.edu / media.mit.edu as stage-0 candidates.
         pf = _StoryPF({})
         st = Settings()
-        o = Orchestrator(st, mock_clients={
-            "ror": MockRORClient(st), "lei": MockLEIClient(st),
-            "search": _SerpStub([]), "page_fetcher": pf,
-            "llm": type("L", (), {
-                "extract_json": staticmethod(lambda *a, **k: {}),
-                "aclose": staticmethod(lambda: None)})(),
-        })
+        o = Orchestrator(
+            st,
+            mock_clients={
+                "ror": MockRORClient(st),
+                "lei": MockLEIClient(st),
+                "search": _SerpStub([]),
+                "page_fetcher": pf,
+                "llm": type(
+                    "L",
+                    (),
+                    {
+                        "extract_json": staticmethod(lambda *a, **k: {}),
+                        "aclose": staticmethod(lambda: None),
+                    },
+                )(),
+            },
+        )
         result = _probe_result()
         result["name2_enriched"] = "News and Media Relations"
         await o._probe_department_url("R1", result, BatchCache())
         assert result["department_domain"] is None
-        assert not any(
-            h in u for u in pf.fetched for h in ("news.mit.edu", "media.mit.edu")
-        )
+        assert not any(h in u for u in pf.fetched for h in ("news.mit.edu", "media.mit.edu"))
 
 
 # ---------------------------------------------------------------------------
 # A department domain that reduces to the organisation's own domain
 # ---------------------------------------------------------------------------
+
 
 class TestNeverDuplicatesTheOrgDomain:
     """`department_domain` must never ship the Domain column verbatim.
@@ -325,15 +382,25 @@ class TestNeverDuplicatesTheOrgDomain:
         url = "https://mit.edu/departments/chemistry"
         pf = _StoryPF({url: "MIT Department of Chemistry"})
         st = Settings()
-        o = Orchestrator(st, mock_clients={
-            "ror": MockRORClient(st), "lei": MockLEIClient(st),
-            "search": _SerpStub([SearchResult(
-                title="MIT Department of Chemistry", url=url, snippet="")]),
-            "page_fetcher": pf,
-            "llm": type("L", (), {
-                "extract_json": staticmethod(lambda *a, **k: {}),
-                "aclose": staticmethod(lambda: None)})(),
-        })
+        o = Orchestrator(
+            st,
+            mock_clients={
+                "ror": MockRORClient(st),
+                "lei": MockLEIClient(st),
+                "search": _SerpStub(
+                    [SearchResult(title="MIT Department of Chemistry", url=url, snippet="")]
+                ),
+                "page_fetcher": pf,
+                "llm": type(
+                    "L",
+                    (),
+                    {
+                        "extract_json": staticmethod(lambda *a, **k: {}),
+                        "aclose": staticmethod(lambda: None),
+                    },
+                )(),
+            },
+        )
         result = _probe_result()
         await o._probe_department_url("R1", result, BatchCache())
         assert result["department_domain"] is None
@@ -345,43 +412,61 @@ class TestNeverDuplicatesTheOrgDomain:
         # Arts, not the Department of Chemistry. Distinct from the Domain
         # column is not the same as naming the unit.
         url = "https://clas.mit.edu/chemistry"
-        pf = _StoryPF({
-            url: "MIT Department of Chemistry",
-            "https://clas.mit.edu/": "MIT College of Liberal Arts",
-        })
+        pf = _StoryPF(
+            {
+                url: "MIT Department of Chemistry",
+                "https://clas.mit.edu/": "MIT College of Liberal Arts",
+            }
+        )
         st = Settings()
-        o = Orchestrator(st, mock_clients={
-            "ror": MockRORClient(st), "lei": MockLEIClient(st),
-            "search": _SerpStub([SearchResult(
-                title="MIT Department of Chemistry", url=url, snippet="")]),
-            "page_fetcher": pf,
-            "llm": type("L", (), {
-                "extract_json": staticmethod(lambda *a, **k: {}),
-                "aclose": staticmethod(lambda: None)})(),
-        })
+        o = Orchestrator(
+            st,
+            mock_clients={
+                "ror": MockRORClient(st),
+                "lei": MockLEIClient(st),
+                "search": _SerpStub(
+                    [SearchResult(title="MIT Department of Chemistry", url=url, snippet="")]
+                ),
+                "page_fetcher": pf,
+                "llm": type(
+                    "L",
+                    (),
+                    {
+                        "extract_json": staticmethod(lambda *a, **k: {}),
+                        "aclose": staticmethod(lambda: None),
+                    },
+                )(),
+            },
+        )
         result = _probe_result()
         await o._probe_department_url("R1", result, BatchCache())
         assert result["department_domain"] is None
         # …and no verification fetch was spent on it.
         assert url not in pf.fetched
 
-    @_pytest.mark.parametrize("stored", [
-        "https://nasa.gov/ames/space-biosciences",
-        "https://www.nasa.gov/",
-        "nasa.gov",
-    ])
+    @_pytest.mark.parametrize(
+        "stored",
+        [
+            "https://nasa.gov/ames/space-biosciences",
+            "https://www.nasa.gov/",
+            "nasa.gov",
+        ],
+    )
     def test_finalise_drops_a_value_that_canonicalises_to_the_domain(self, stored):
         # Emit-point guard: whatever route wrote it, a value whose host is the
         # organisation domain is dropped before flags and search terms read it.
-        out = finalise(make_record(
-            record_id="R1",
-            routing_type="research_institution",
-            record_type="research_institution",
-            domain="nasa.gov",
-            name1_enriched="NASA Ames Research Center",
-            name2_enriched="Space Biosciences Research",
-            department_domain=stored,
-        ), time.monotonic())
+        out = finalise(
+            make_record(
+                record_id="R1",
+                routing_type="research_institution",
+                record_type="research_institution",
+                domain="nasa.gov",
+                name1_enriched="NASA Ames Research Center",
+                name2_enriched="Space Biosciences Research",
+                department_domain=stored,
+            ),
+            time.monotonic(),
+        )
         assert out["department_domain"] is None
         # …and search_term_2 no longer falls back to the institution handle:
         # with the duplicate in place the department column read "NASA", the
@@ -390,15 +475,18 @@ class TestNeverDuplicatesTheOrgDomain:
         assert out["search_term_2"] != "NASA"
 
     def test_finalise_keeps_a_real_department_subdomain(self):
-        out = finalise(make_record(
-            record_id="R2",
-            routing_type="research_institution",
-            record_type="research_institution",
-            domain="mit.edu",
-            name1_enriched="Massachusetts Institute of Technology",
-            name2_enriched="Department of Chemistry",
-            department_domain="chemistry.mit.edu",
-        ), time.monotonic())
+        out = finalise(
+            make_record(
+                record_id="R2",
+                routing_type="research_institution",
+                record_type="research_institution",
+                domain="mit.edu",
+                name1_enriched="Massachusetts Institute of Technology",
+                name2_enriched="Department of Chemistry",
+                department_domain="chemistry.mit.edu",
+            ),
+            time.monotonic(),
+        )
         assert out["department_domain"] == "https://chemistry.mit.edu"
 
 
@@ -423,61 +511,73 @@ class TestHostNamesTheUnit:
     university / hospital eval batches.
     """
 
-    @pytest.mark.parametrize("host, name2", [
-        # Cross-cutting services: one page per department, hosted by the
-        # service. The page verifies; the host names the service.
-        ("digitalcommons.pvamu.edu", "Department of Chemistry and Physics"),
-        ("digitalcommons.usf.edu",
-         "Department of Chemical & Biomedical Engineering"),
-        ("catalog.smu.edu", "Department of Biological Sciences"),
-        ("libguides.csun.edu", "Department of Chemistry and Biochemistry"),
-        ("facultyhonors.umich.edu", "Institute of Howard Hughes Medicine"),
-        # An umbrella school / college: a real unit, but not this one.
-        ("pll.harvard.edu", "Department of Chemistry & Biochemistry"),
-        ("sph.umich.edu", "Institute of Life Sciences"),
-        ("artsci.uc.edu", "Department of Chemistry"),
-        ("science-math.wright.edu", "Department of Chemistry"),
-        # A parent brand's homepage — reached through the §5f redirect
-        # (brighamandwomens.org → massgeneralbrigham.org), so it is not the
-        # record's own Domain and §5h never saw it.
-        ("massgeneralbrigham.org",
-         "Department of Rheumatology, Immunology and Allergy"),
-        ("idfellowship.massgeneralbrigham.org", "Global Health"),
-        ("research.massgeneralbrigham.org",
-         "Massachusetts Eye and Ear Infirmary"),
-        # A third-party directory that outranks the institution itself.
-        ("bigfuture.collegeboard.org", "Department of Physics"),
-    ])
+    @pytest.mark.parametrize(
+        "host, name2",
+        [
+            # Cross-cutting services: one page per department, hosted by the
+            # service. The page verifies; the host names the service.
+            ("digitalcommons.pvamu.edu", "Department of Chemistry and Physics"),
+            ("digitalcommons.usf.edu", "Department of Chemical & Biomedical Engineering"),
+            ("catalog.smu.edu", "Department of Biological Sciences"),
+            ("libguides.csun.edu", "Department of Chemistry and Biochemistry"),
+            ("facultyhonors.umich.edu", "Institute of Howard Hughes Medicine"),
+            # An umbrella school / college: a real unit, but not this one.
+            ("pll.harvard.edu", "Department of Chemistry & Biochemistry"),
+            ("sph.umich.edu", "Institute of Life Sciences"),
+            ("artsci.uc.edu", "Department of Chemistry"),
+            ("science-math.wright.edu", "Department of Chemistry"),
+            # A parent brand's homepage — reached through the §5f redirect
+            # (brighamandwomens.org → massgeneralbrigham.org), so it is not the
+            # record's own Domain and §5h never saw it.
+            ("massgeneralbrigham.org", "Department of Rheumatology, Immunology and Allergy"),
+            ("idfellowship.massgeneralbrigham.org", "Global Health"),
+            ("research.massgeneralbrigham.org", "Massachusetts Eye and Ear Infirmary"),
+            # A third-party directory that outranks the institution itself.
+            ("bigfuture.collegeboard.org", "Department of Physics"),
+        ],
+    )
     def test_host_that_names_no_unit_is_refused(self, host, name2):
-        assert _host_names_the_unit(
-            host, "example.edu", _dept_needles(name2),
-        ) is False
+        assert (
+            _host_names_the_unit(
+                host,
+                "example.edu",
+                _dept_needles(name2),
+            )
+            is False
+        )
 
-    @pytest.mark.parametrize("host, name2", [
-        ("engineering.ucdavis.edu", "College of Engineering"),
-        ("npb.ucdavis.edu",
-         "Department of Neurobiology, Physiology and Behavior"),
-        ("nanoengineering.ucsd.edu", "Department of NanoEngineering"),
-        ("mse.mtu.edu", "Department of Materials Science and Engineering"),
-        ("chemical.uml.edu", "Department of Chemical Engineering"),
-        ("transportation.tamu.edu", "Institute of Texas A&M Transportation"),
-        ("medicine.osu.edu", "College of Medicine"),
-        ("artsandsciences.osu.edu", "College of Arts and Sciences"),
-        ("me.mit.edu", "Department of Mechanical Engineering"),
-        ("phoenix.ucdavis.edu", "Phoenix Cluster"),
-        # Two labels below the registrable domain — either may name the unit.
-        ("heb.fas.harvard.edu", "Department of Human Evolutionary Biology"),
-        # §5e: the institution is itself a subdomain.
-        ("chemistry.gc.cuny.edu", "Department of Chemistry"),
-        # The acronym keeps its ampersand ("S&M"); the host does not.
-        ("csm.rowan.edu", "College of Science & Mathematics"),
-        # A compound label is matched by its parts too.
-        ("rad-onc.medschool.umich.edu", "Department of Radiation Oncology"),
-    ])
+    @pytest.mark.parametrize(
+        "host, name2",
+        [
+            ("engineering.ucdavis.edu", "College of Engineering"),
+            ("npb.ucdavis.edu", "Department of Neurobiology, Physiology and Behavior"),
+            ("nanoengineering.ucsd.edu", "Department of NanoEngineering"),
+            ("mse.mtu.edu", "Department of Materials Science and Engineering"),
+            ("chemical.uml.edu", "Department of Chemical Engineering"),
+            ("transportation.tamu.edu", "Institute of Texas A&M Transportation"),
+            ("medicine.osu.edu", "College of Medicine"),
+            ("artsandsciences.osu.edu", "College of Arts and Sciences"),
+            ("me.mit.edu", "Department of Mechanical Engineering"),
+            ("phoenix.ucdavis.edu", "Phoenix Cluster"),
+            # Two labels below the registrable domain — either may name the unit.
+            ("heb.fas.harvard.edu", "Department of Human Evolutionary Biology"),
+            # §5e: the institution is itself a subdomain.
+            ("chemistry.gc.cuny.edu", "Department of Chemistry"),
+            # The acronym keeps its ampersand ("S&M"); the host does not.
+            ("csm.rowan.edu", "College of Science & Mathematics"),
+            # A compound label is matched by its parts too.
+            ("rad-onc.medschool.umich.edu", "Department of Radiation Oncology"),
+        ],
+    )
     def test_host_that_names_the_unit_is_kept(self, host, name2):
-        assert _host_names_the_unit(
-            host, "example.edu", _dept_needles(name2),
-        ) is True
+        assert (
+            _host_names_the_unit(
+                host,
+                "example.edu",
+                _dept_needles(name2),
+            )
+            is True
+        )
 
     def test_a_units_own_registrable_domain_names_it(self):
         # A unit with a domain of its own names itself in the registrable
@@ -498,19 +598,27 @@ class TestThirdPartyPlatformHosts:
     as the department domain for the Research Institute at Nationwide
     Children's Hospital."""
 
-    @pytest.mark.parametrize("host", [
-        "nationwidechildrenshospital.tumblr.com",
-        "chemistry.wordpress.com",
-        "physicsdept.blogspot.com",
-        "bigfuture.collegeboard.org",
-        "www.usnews.com",
-    ])
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "nationwidechildrenshospital.tumblr.com",
+            "chemistry.wordpress.com",
+            "physicsdept.blogspot.com",
+            "bigfuture.collegeboard.org",
+            "www.usnews.com",
+        ],
+    )
     def test_platform_and_directory_hosts_refused(self, host):
         assert _is_third_party_host(host) is True
 
-    @pytest.mark.parametrize("host", [
-        "chem.ufl.edu", "eecs.mit.edu", "hopkinsmedicine.org",
-    ])
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "chem.ufl.edu",
+            "eecs.mit.edu",
+            "hopkinsmedicine.org",
+        ],
+    )
     def test_institution_hosts_untouched(self, host):
         assert _is_third_party_host(host) is False
 
@@ -518,40 +626,49 @@ class TestThirdPartyPlatformHosts:
 class TestFinaliseRefusesAHostThatNamesNoUnit:
     """The emit-point gate — whatever route wrote the value."""
 
-    @pytest.mark.parametrize("stored", [
-        "https://digitalcommons.mit.edu/chemistry_collection",
-        "catalog.mit.edu",
-        "https://libguides.mit.edu/chemistry",
-        "https://chemistry.tumblr.com",
-        "https://clas.mit.edu/chemistry",
-        "https://facultyhonors.mit.edu/2026/chemistry-prize",
-    ])
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            "https://digitalcommons.mit.edu/chemistry_collection",
+            "catalog.mit.edu",
+            "https://libguides.mit.edu/chemistry",
+            "https://chemistry.tumblr.com",
+            "https://clas.mit.edu/chemistry",
+            "https://facultyhonors.mit.edu/2026/chemistry-prize",
+        ],
+    )
     def test_dropped_before_flags_and_search_terms_read_it(self, stored):
         name2 = "Department of Chemistry"
-        out = finalise(make_record(
-            record_id="R1",
-            routing_type="research_institution",
-            record_type="research_institution",
-            domain="mit.edu",
-            name1_enriched="Massachusetts Institute of Technology",
-            name2_enriched=name2,
-            department_domain=stored,
-        ), time.monotonic())
+        out = finalise(
+            make_record(
+                record_id="R1",
+                routing_type="research_institution",
+                record_type="research_institution",
+                domain="mit.edu",
+                name1_enriched="Massachusetts Institute of Technology",
+                name2_enriched=name2,
+                department_domain=stored,
+            ),
+            time.monotonic(),
+        )
         assert out["department_domain"] is None
         # The value is not inert: a non-null department_domain corroborates
         # Name 2 out of `unverified-inference` and feeds search_term_2.
         assert out["search_term_2"] == "CHEMISTRY"
 
     def test_a_real_department_subdomain_still_ships(self):
-        out = finalise(make_record(
-            record_id="R2",
-            routing_type="research_institution",
-            record_type="research_institution",
-            domain="usf.edu",
-            name1_enriched="University of South Florida",
-            name2_enriched="Department of Chemical & Biomedical Engineering",
-            department_domain="https://cbe.usf.edu/undergraduate",
-        ), time.monotonic())
+        out = finalise(
+            make_record(
+                record_id="R2",
+                routing_type="research_institution",
+                record_type="research_institution",
+                domain="usf.edu",
+                name1_enriched="University of South Florida",
+                name2_enriched="Department of Chemical & Biomedical Engineering",
+                department_domain="https://cbe.usf.edu/undergraduate",
+            ),
+            time.monotonic(),
+        )
         assert out["department_domain"] == "https://cbe.usf.edu"
 
 
@@ -560,28 +677,49 @@ class TestAdminWordThatAlsoNamesAUnit:
     at one institution and a real unit at another must be judged by §5i — so
     it is deliberately absent from `_GENERIC_HOST_PREFIXES`."""
 
-    @pytest.mark.parametrize("host, name2, domain", [
-        ("finance.wharton.upenn.edu", "Department of Finance", "upenn.edu"),
-        ("athletics.osu.edu", "Department of Athletics", "osu.edu"),
-        ("housing.boston.gov", "Department of Housing", "boston.gov"),
-        ("honors.psu.edu", "Schreyer Honors College", "psu.edu"),
-        ("extension.psu.edu", "Cooperative Extension", "psu.edu"),
-    ])
+    @pytest.mark.parametrize(
+        "host, name2, domain",
+        [
+            ("finance.wharton.upenn.edu", "Department of Finance", "upenn.edu"),
+            ("athletics.osu.edu", "Department of Athletics", "osu.edu"),
+            ("housing.boston.gov", "Department of Housing", "boston.gov"),
+            ("honors.psu.edu", "Schreyer Honors College", "psu.edu"),
+            ("extension.psu.edu", "Cooperative Extension", "psu.edu"),
+        ],
+    )
     def test_the_unit_it_names_still_claims_it(self, host, name2, domain):
         from enrichment.orchestrator import _dept_host_is_admissible
-        assert _dept_host_is_admissible(
-            host, domain, domain, _dept_needles(name2),
-        ) is True
 
-    @pytest.mark.parametrize("host", [
-        "finance.smu.edu", "athletics.smu.edu", "catalog.smu.edu",
-    ])
+        assert (
+            _dept_host_is_admissible(
+                host,
+                domain,
+                domain,
+                _dept_needles(name2),
+            )
+            is True
+        )
+
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "finance.smu.edu",
+            "athletics.smu.edu",
+            "catalog.smu.edu",
+        ],
+    )
     def test_every_other_record_is_refused(self, host):
         from enrichment.orchestrator import _dept_host_is_admissible
-        assert _dept_host_is_admissible(
-            host, "smu.edu", "smu.edu",
-            _dept_needles("Department of Biological Sciences"),
-        ) is False
+
+        assert (
+            _dept_host_is_admissible(
+                host,
+                "smu.edu",
+                "smu.edu",
+                _dept_needles("Department of Biological Sciences"),
+            )
+            is False
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -593,13 +731,23 @@ from enrichment.orchestrator import _names_a_legal_entity  # noqa: E402
 
 def _stub_orch(pf, serp):
     st = Settings()
-    return Orchestrator(st, mock_clients={
-        "ror": MockRORClient(st), "lei": MockLEIClient(st),
-        "search": serp, "page_fetcher": pf,
-        "llm": type("L", (), {
-            "extract_json": staticmethod(lambda *a, **k: {}),
-            "aclose": staticmethod(lambda: None)})(),
-    })
+    return Orchestrator(
+        st,
+        mock_clients={
+            "ror": MockRORClient(st),
+            "lei": MockLEIClient(st),
+            "search": serp,
+            "page_fetcher": pf,
+            "llm": type(
+                "L",
+                (),
+                {
+                    "extract_json": staticmethod(lambda *a, **k: {}),
+                    "aclose": staticmethod(lambda: None),
+                },
+            )(),
+        },
+    )
 
 
 def _company_result(name2):
@@ -626,10 +774,13 @@ class TestProbeRunsForAnyOrganisation:
         assert result["department_domain"] == "parflex.parker.com"
 
     @_pytest.mark.asyncio
-    @_pytest.mark.parametrize("name2", [
-        "Parflex Holdings LLC",
-        "DBA Parflex",
-    ])
+    @_pytest.mark.parametrize(
+        "name2",
+        [
+            "Parflex Holdings LLC",
+            "DBA Parflex",
+        ],
+    )
     async def test_a_legal_entity_in_name2_is_not_probed(self, name2):
         """Skipped before any fetch or SERP call: a subsidiary's or trading
         name's own site would otherwise verify and ship as a department."""
@@ -643,30 +794,38 @@ class TestProbeRunsForAnyOrganisation:
 
 
 class TestNamesALegalEntity:
-    @_pytest.mark.parametrize("value", [
-        "Billerud Quinnesec LLC",
-        "Flagship Pioneering Co",
-        "Merck & Co., Inc.",
-        "Solutions of Sandia LLC",
-        "Acme GmbH & Co. KG",
-        "DBA Microsemi Lowell",
-        "d/b/a Dairy Diagnostics Laboratory",
-    ])
+    @_pytest.mark.parametrize(
+        "value",
+        [
+            "Billerud Quinnesec LLC",
+            "Flagship Pioneering Co",
+            "Merck & Co., Inc.",
+            "Solutions of Sandia LLC",
+            "Acme GmbH & Co. KG",
+            "DBA Microsemi Lowell",
+            "d/b/a Dairy Diagnostics Laboratory",
+        ],
+    )
     def test_legal_entities(self, value):
         assert _names_a_legal_entity(value) is True
 
-    @_pytest.mark.parametrize("value", [
-        "Department of Chemistry",
-        "Forensic Services Division",
-        "Technology Center - New England",
-        # Legal forms that are also ordinary words in a unit name, trailing
-        # with no other legal form before them.
-        "Dept of Ag",
-        "Facilities SE",
-        # Not trailing.
-        "Company B Operations",
-        None, "", "   ",
-    ])
+    @_pytest.mark.parametrize(
+        "value",
+        [
+            "Department of Chemistry",
+            "Forensic Services Division",
+            "Technology Center - New England",
+            # Legal forms that are also ordinary words in a unit name, trailing
+            # with no other legal form before them.
+            "Dept of Ag",
+            "Facilities SE",
+            # Not trailing.
+            "Company B Operations",
+            None,
+            "",
+            "   ",
+        ],
+    )
     def test_units_and_blanks(self, value):
         assert _names_a_legal_entity(value) is False
 
@@ -680,10 +839,14 @@ class TestTier3GuessIsNotProbed:
         pf = _StoryPF({"https://parflex.parker.com/": "Parflex Division"})
         o = _stub_orch(pf, _SerpStub([]))
         result = _company_result("Parflex Division")
-        result.update({
-            "tier_used": 3, "confidence": "medium",
-            "_name2_from_tier3": True, "name2_original": None,
-        })
+        result.update(
+            {
+                "tier_used": 3,
+                "confidence": "medium",
+                "_name2_from_tier3": True,
+                "name2_original": None,
+            }
+        )
         await o._probe_department_url("C1", result, BatchCache())
         assert result["department_domain"] is None
         assert pf.fetched == []
@@ -694,9 +857,13 @@ class TestTier3GuessIsNotProbed:
         pf = _StoryPF({"https://parflex.parker.com/": "Parflex Division"})
         o = _stub_orch(pf, _SerpStub([]))
         result = _company_result("Parflex Division")
-        result.update({
-            "tier_used": 3, "confidence": "high",
-            "_name2_from_tier3": True, "name2_original": None,
-        })
+        result.update(
+            {
+                "tier_used": 3,
+                "confidence": "high",
+                "_name2_from_tier3": True,
+                "name2_original": None,
+            }
+        )
         await o._probe_department_url("C1", result, BatchCache())
         assert result["department_domain"] == "parflex.parker.com"

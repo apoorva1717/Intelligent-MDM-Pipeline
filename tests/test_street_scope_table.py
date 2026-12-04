@@ -26,11 +26,18 @@ async def _run(street, **kw):
     return await process_address(
         record_id="t",
         name1=kw.pop("name1", "Some Org"),
-        name2=None, name3=None,
-        street=street, street_2=None, street_3=None,
-        city=kw.pop("city", None), state=kw.pop("state", None),
-        zip_code=kw.pop("zip_code", None), country=kw.pop("country", None),
-        po_box=None, care_of_enriched=None, llm_client=None,
+        name2=None,
+        name3=None,
+        street=street,
+        street_2=None,
+        street_3=None,
+        city=kw.pop("city", None),
+        state=kw.pop("state", None),
+        zip_code=kw.pop("zip_code", None),
+        country=kw.pop("country", None),
+        po_box=None,
+        care_of_enriched=None,
+        llm_client=None,
     )
 
 
@@ -40,11 +47,12 @@ class TestScopeTableReduction:
         # 90000337 remainder after preprocessing routes the org to a Name slot.
         res = await _run(
             "C/O RCUK SSC Ltd, Polaris House, North Star House, North Star Avenue",
-            city="Swindon", country="GB",
+            city="Swindon",
+            country="GB",
         )
-        assert res.care_of_enriched == "RCUK SSC Ltd"      # first segment only
-        assert res.building == "Polaris House"             # first building
-        assert "Star Ave" in (res.street_cleaned or "")    # main street → Street 1
+        assert res.care_of_enriched == "RCUK SSC Ltd"  # first segment only
+        assert res.building == "Polaris House"  # first building
+        assert "Star Ave" in (res.street_cleaned or "")  # main street → Street 1
         # Second building is NOT dropped — it goes to the next street slot.
         assert "Star House" in (res.street_2_cleaned or "")
 
@@ -52,7 +60,8 @@ class TestScopeTableReduction:
     async def test_named_building_and_dropped_location(self):
         res = await _run(
             "ASTER HOUSE, 2A UNIVERSITY ROAD, BELFAST BT7 1NH",
-            city="Belfast", country="GB",
+            city="Belfast",
+            country="GB",
         )
         assert res.building == "Aster House"
         assert "university" in (res.street_cleaned or "").lower()
@@ -65,11 +74,12 @@ class TestScopeTableReduction:
     async def test_building_and_campus_split(self):
         res = await _run(
             "The Sherard Bldg, Edmund Halley Rd, Oxford Science Park",
-            city="Oxford", country="GB",
+            city="Oxford",
+            country="GB",
         )
         assert res.building == "The Sherard Bldg"
         assert res.street_cleaned == "Edmund Halley Rd"
-        assert res.street_2_cleaned == "Oxford Science Park"   # campus → next slot
+        assert res.street_2_cleaned == "Oxford Science Park"  # campus → next slot
 
     @pytest.mark.asyncio
     async def test_simple_suite_case_unchanged(self):
@@ -99,7 +109,8 @@ class TestScopeTableReduction:
 
     @pytest.mark.asyncio
     async def test_tamu_mail_code_and_numbered_building(self):
-        res = await _run("3120 TAMU | 5045 Emerging Technologies Building",
-                         city="College Station", country="US")
+        res = await _run(
+            "3120 TAMU | 5045 Emerging Technologies Building", city="College Station", country="US"
+        )
         assert res.mail_code == "3120 TAMU"
         assert res.building == "Emerging Technologies Building"

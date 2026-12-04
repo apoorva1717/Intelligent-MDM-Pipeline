@@ -90,31 +90,47 @@ IMPRINT_PATHS: tuple[str, ...] = ("/impressum", "/legal", "/about", "/contact")
 
 #: Outcomes. Exhaustive and mutually exclusive over records that reach the
 #: corroborator.
-CORROBORATED = "corroborated"          # name consistent, location not contradicted
-CONTRADICTED = "contradicted"          # name consistent, location contradicted
-NAME_MISMATCH = "name_mismatch"        # the page names a different organisation
+CORROBORATED = "corroborated"  # name consistent, location not contradicted
+CONTRADICTED = "contradicted"  # name consistent, location contradicted
+NAME_MISMATCH = "name_mismatch"  # the page names a different organisation
 FETCH_UNAVAILABLE = "fetch_unavailable"  # blocked, unreachable, or replay miss
-NO_IDENTITY = "no_identity"            # page states no organisation identity
-PARKED = "parked"                      # parked / for-sale placeholder
+NO_IDENTITY = "no_identity"  # page states no organisation identity
+PARKED = "parked"  # parked / for-sale placeholder
 
 #: Markers of a parked or for-sale domain. Matched case-insensitively against
 #: the page title and the first slice of body text. These are the phrases the
 #: parking services themselves render; a real company page does not carry them.
 _PARKING_MARKERS: tuple[str, ...] = (
-    "this domain is for sale", "domain is for sale", "buy this domain",
-    "domain for sale", "parked free", "parked domain",
-    "courtesy of godaddy", "hugedomains", "sedo", "dan.com",
-    "afternic", "namecheap parking", "future home of something quite cool",
-    "this web page is parked", "domain parking",
+    "this domain is for sale",
+    "domain is for sale",
+    "buy this domain",
+    "domain for sale",
+    "parked free",
+    "parked domain",
+    "courtesy of godaddy",
+    "hugedomains",
+    "sedo",
+    "dan.com",
+    "afternic",
+    "namecheap parking",
+    "future home of something quite cool",
+    "this web page is parked",
+    "domain parking",
 )
 
 #: Markers of an interstitial bot challenge. The server answered 200, so the
 #: status code alone does not reveal that we were refused.
 _CHALLENGE_MARKERS: tuple[str, ...] = (
-    "checking your browser", "enable javascript and cookies to continue",
-    "verify you are human", "just a moment", "attention required",
-    "ddos protection by", "access denied", "request blocked",
-    "captcha", "cf-browser-verification",
+    "checking your browser",
+    "enable javascript and cookies to continue",
+    "verify you are human",
+    "just a moment",
+    "attention required",
+    "ddos protection by",
+    "access denied",
+    "request blocked",
+    "captcha",
+    "cf-browser-verification",
 )
 
 #: A page with less than this much text states nothing. Not a tuned threshold:
@@ -151,6 +167,7 @@ def _readable_text(content: Any) -> str:
 @dataclass
 class PageStatement:
     """What the page said about itself, as the reader reported it."""
+
     stated_org_name: str | None = None
     stated_city: str | None = None
     stated_region: str | None = None
@@ -164,15 +181,20 @@ class PageStatement:
 
     @property
     def states_location(self) -> bool:
-        return any((
-            self.stated_city, self.stated_region,
-            self.stated_country, self.stated_postal_code,
-        ))
+        return any(
+            (
+                self.stated_city,
+                self.stated_region,
+                self.stated_country,
+                self.stated_postal_code,
+            )
+        )
 
 
 @dataclass
 class Corroboration:
     """One record's page-read outcome, and the evidence behind it."""
+
     outcome: str
     domain: str
     source_url: str | None = None
@@ -208,19 +230,11 @@ class Corroboration:
             "location": self.location,
             "location_detail": self.location_detail,
             "location_scope": self.location_scope,
-            "stated_org_name": (
-                self.statement.stated_org_name if self.statement else None
-            ),
+            "stated_org_name": (self.statement.stated_org_name if self.statement else None),
             "stated_city": self.statement.stated_city if self.statement else None,
-            "stated_region": (
-                self.statement.stated_region if self.statement else None
-            ),
-            "stated_country": (
-                self.statement.stated_country if self.statement else None
-            ),
-            "legal_form_present": bool(
-                self.statement and self.statement.legal_form_present
-            ),
+            "stated_region": (self.statement.stated_region if self.statement else None),
+            "stated_country": (self.statement.stated_country if self.statement else None),
+            "legal_form_present": bool(self.statement and self.statement.legal_form_present),
             "fetched_paths": list(self.fetched_paths),
             "from_fixture": self.from_fixture,
             "fetched_at": self.fetched_at,
@@ -230,6 +244,7 @@ class Corroboration:
 # ---------------------------------------------------------------------------
 # Fetch
 # ---------------------------------------------------------------------------
+
 
 def _looks_parked(title: str, text: str) -> bool:
     haystack = f"{title} {text[:800]}".lower()
@@ -282,8 +297,14 @@ async def fetch_pages(
 
     if cache.replay_only:
         return {
-            "status": None, "blocked": False, "error": "replay_only_miss",
-            "url": None, "title": "", "h1": "", "text": "", "paths": [],
+            "status": None,
+            "blocked": False,
+            "error": "replay_only_miss",
+            "url": None,
+            "title": "",
+            "h1": "",
+            "text": "",
+            "paths": [],
             "fetched_at": None,
         }
 
@@ -294,7 +315,10 @@ async def fetch_pages(
         "blocked": result.blocked,
         "error": result.error,
         "url": result.url,
-        "title": "", "h1": "", "text": "", "paths": [],
+        "title": "",
+        "h1": "",
+        "text": "",
+        "paths": [],
     }
     if not result.ok or result.content is None:
         cache.set(domain, payload)
@@ -302,18 +326,21 @@ async def fetch_pages(
         return payload
 
     content = result.content
-    payload.update({
-        "title": content.page_title,
-        "h1": content.h1,
-        "text": _readable_text(content),
-        "paths": ["/"],
-    })
+    payload.update(
+        {
+            "title": content.page_title,
+            "h1": content.h1,
+            "text": _readable_text(content),
+            "paths": ["/"],
+        }
+    )
 
     # The imprint probe. Stops at the first 2xx; a 404 on /impressum is not a
     # failure, it is a site that does not use that path.
     for path in IMPRINT_PATHS:
         sub = await fetcher.fetch_page_result(
-            urljoin(root, path.lstrip("/")), timeout=timeout,
+            urljoin(root, path.lstrip("/")),
+            timeout=timeout,
         )
         if not sub.ok or sub.content is None:
             continue
@@ -335,6 +362,7 @@ async def fetch_pages(
 # Extract
 # ---------------------------------------------------------------------------
 
+
 def _clean(value: Any) -> str | None:
     if value is None:
         return None
@@ -345,7 +373,9 @@ def _clean(value: Any) -> str | None:
 
 
 async def read_page(
-    payload: dict[str, Any], llm_client: OpenAIClient, record_id: str,
+    payload: dict[str, Any],
+    llm_client: OpenAIClient,
+    record_id: str,
 ) -> PageStatement | None:
     """Ask the reader what the fetched text states. ``None`` when it states
     nothing — which is the answer the prompt is written to make available."""
@@ -382,6 +412,7 @@ async def read_page(
 # Compare
 # ---------------------------------------------------------------------------
 
+
 def compare_location(
     statement: PageStatement,
     *,
@@ -415,7 +446,10 @@ def compare_location(
         stated_region=statement.stated_region,
         stated_country=statement.stated_country,
         stated_postal_code=statement.stated_postal_code,
-        city=city, region=region, country=country, postal_code=postal_code,
+        city=city,
+        region=region,
+        country=country,
+        postal_code=postal_code,
     )
     # The corroborator's own prose has always led with "page states …"; the
     # shared comparator is source-agnostic and says "states …".
@@ -444,8 +478,11 @@ def compare(
     stated = statement.stated_org_name or ""
     score = _name_match_score(name1 or "", stated)
     location, detail, scope = compare_location(
-        statement, city=city, region=region,
-        country=country, postal_code=postal_code,
+        statement,
+        city=city,
+        region=region,
+        country=country,
+        postal_code=postal_code,
     )
     # The ratio OR containment — one shared answer, see
     # `enrichment.registry_match.names_agree`. The SCORE is still reported
@@ -513,6 +550,7 @@ def page_identifies_record(corroboration: "Corroboration") -> bool:
 # The whole step
 # ---------------------------------------------------------------------------
 
+
 async def corroborate(
     *,
     record_id: str,
@@ -537,9 +575,13 @@ async def corroborate(
 
     def _out(outcome: str, **kw) -> Corroboration:
         result = Corroboration(
-            outcome=outcome, domain=domain, source_url=url,
-            fetched_paths=paths, from_fixture=from_fixture,
-            fetched_at=fetched_at, **kw,
+            outcome=outcome,
+            domain=domain,
+            source_url=url,
+            fetched_paths=paths,
+            from_fixture=from_fixture,
+            fetched_at=fetched_at,
+            **kw,
         )
         line = {
             "record_id": record_id,
@@ -570,13 +612,22 @@ async def corroborate(
         return _out(NO_IDENTITY)
 
     outcome, score, location, detail, scope = compare(
-        statement, name1=name1, city=city, region=region,
-        country=country, postal_code=postal_code, threshold=threshold,
+        statement,
+        name1=name1,
+        city=city,
+        region=region,
+        country=country,
+        postal_code=postal_code,
+        threshold=threshold,
     )
     return _out(
-        outcome, statement=statement, name_score=score,
+        outcome,
+        statement=statement,
+        name_score=score,
         name_consistent=outcome in (CORROBORATED, CONTRADICTED),
-        location=location, location_detail=detail, location_scope=scope,
+        location=location,
+        location_detail=detail,
+        location_scope=scope,
     )
 
 
@@ -603,5 +654,6 @@ def operating_name_provenance(domain: str) -> str:
     diffed chemspeed runs once differed in nothing else.
     """
     return confidence_render(
-        confidence_web_source(domain), PROVISIONAL,
+        confidence_web_source(domain),
+        PROVISIONAL,
     )

@@ -70,8 +70,15 @@ def options() -> EnrichmentOptions:
 
 
 def build(
-    settings, respond, *, ror=None, lei=None, pages=None, search=None,
-    llm=None, **sol_kwargs,
+    settings,
+    respond,
+    *,
+    ror=None,
+    lei=None,
+    pages=None,
+    search=None,
+    llm=None,
+    **sol_kwargs,
 ):
     """An orchestrator on the Sol resolver with everything injected. Returns
     ``(orchestrator, the fake record-call client, clients)``."""
@@ -102,13 +109,18 @@ async def run(orchestrator, options, **fields):
 
 # ── References first ────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_registry_resolved_record_makes_no_call(settings, options):
     """ROR matches Name 1 and its child matches Name 2: nothing is open."""
     orch, llm, _ = build(settings, never, ror={"massachusetts institute of technology": MIT})
     result, summary = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        name2="Department of Chemistry", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="Department of Chemistry",
+        city="Cambridge",
+        state="MA",
     )
     assert llm.calls == []
     assert result.name1_enriched == "Massachusetts Institute of Technology"
@@ -121,14 +133,20 @@ async def test_registry_resolved_record_makes_no_call(settings, options):
 
 @pytest.mark.asyncio
 async def test_rule_joins_a_split_name_without_a_call(settings, options):
-    """"of Technology" cannot stand alone: the rule joins it, and the
+    """ "of Technology" cannot stand alone: the rule joins it, and the
     registries are asked about the joined name."""
     orch, llm, clients = build(
-        settings, never, ror={"massachusetts institute of technology": MIT},
+        settings,
+        never,
+        ror={"massachusetts institute of technology": MIT},
     )
     result, summary = await run(
-        orch, options, name1="Massachusetts Institute", name2="of Technology",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute",
+        name2="of Technology",
+        city="Cambridge",
+        state="MA",
     )
     assert llm.calls == []
     assert "Massachusetts Institute of Technology" in clients["ror"].queries
@@ -138,26 +156,34 @@ async def test_rule_joins_a_split_name_without_a_call(settings, options):
 
 # ── Rules first: locked lines ───────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_accounts_payable_in_name2_is_never_changed(settings, options):
     """The pilot moved "Accounts Payable" to Care Of on the model's say-so.
     Here the line is locked: it is shown as context, not offered for
     judgement, and an answer about it is dropped."""
+
     def respond(user, search):
         # A model that ignores the instruction and judges the locked line.
         return sol_answer(
-            official_name="Squibb Analytical LLC", source_url="https://squibb.example/about",
+            official_name="Squibb Analytical LLC",
+            source_url="https://squibb.example/about",
             website="https://squibb.example",
             lines=[("Name 2", "care_of", "high")],
         )
 
     orch, llm, _ = build(
-        settings, respond,
+        settings,
+        respond,
         pages={"https://squibb.example/about": "Welcome to Squibb Analytical LLC, Princeton."},
     )
     result, summary = await run(
-        orch, options, name1="Squibb Analytical LLC", name2="Accounts Payable",
-        city="Princeton", state="NJ",
+        orch,
+        options,
+        name1="Squibb Analytical LLC",
+        name2="Accounts Payable",
+        city="Princeton",
+        state="NJ",
     )
     assert len(llm.calls) == 1
     prompt = llm.calls[0]["user"]
@@ -174,14 +200,19 @@ async def test_locked_line_alone_needs_no_call(settings, options):
     """Registry-resolved organisation + an admin desk: nothing to ask."""
     orch, llm, _ = build(settings, never, ror={"massachusetts institute of technology": MIT})
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        name2="Accounts Payable", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="Accounts Payable",
+        city="Cambridge",
+        state="MA",
     )
     assert llm.calls == []
     assert result.name2_enriched == "Accounts Payable"
 
 
 # ── The record call: the organisation ───────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_unknown_organisation_is_identified_and_checked_on_its_page(settings, options):
@@ -195,12 +226,18 @@ async def test_unknown_organisation_is_identified_and_checked_on_its_page(settin
         )
 
     orch, llm, _ = build(
-        settings, respond,
-        pages={"https://zenithanalytical.example/about":
-               "About us. Zenith Analytical Laboratories has served Tampa since 1990."},
+        settings,
+        respond,
+        pages={
+            "https://zenithanalytical.example/about": "About us. Zenith Analytical Laboratories has served Tampa since 1990."
+        },
     )
     result, summary = await run(
-        orch, options, name1="Zenith Analytical Labs", city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Zenith Analytical Labs",
+        city="Tampa",
+        state="FL",
     )
     assert len(llm.search_calls) == 1 and not llm.plain_calls
     assert llm.calls[0]["limits"].max_searches == 2
@@ -216,6 +253,7 @@ async def test_unknown_organisation_is_identified_and_checked_on_its_page(settin
 async def test_answer_without_the_legal_form_never_removes_it(settings, options):
     """A website shows the trading name. An answer that is the supplied name
     minus its legal form confirms the record; it does not rewrite it."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Quillon Biotech",
@@ -224,12 +262,18 @@ async def test_answer_without_the_legal_form_never_removes_it(settings, options)
         )
 
     orch, _, _ = build(
-        settings, respond,
-        pages={"https://quillonbiotech.example/about":
-               "Quillon Biotech clones companion animals in Cedar Park, Texas."},
+        settings,
+        respond,
+        pages={
+            "https://quillonbiotech.example/about": "Quillon Biotech clones companion animals in Cedar Park, Texas."
+        },
     )
     result, summary = await run(
-        orch, options, name1="Quillon Biotech Inc", city="Cedar Park", state="TX",
+        orch,
+        options,
+        name1="Quillon Biotech Inc",
+        city="Cedar Park",
+        state="TX",
     )
     assert "inc" in result.name1_enriched.lower()
     assert summary.sol_outcomes["org_adopted"] == 0
@@ -240,6 +284,7 @@ async def test_answer_without_the_legal_form_never_removes_it(settings, options)
 # A name no page of ours states. The previous design wrote its own model's
 # names with no page at all, under the identity gate; the record call's name
 # gets that standing, and nothing more.
+
 
 def _zenith_without_a_page(user, search):
     return sol_answer(
@@ -254,23 +299,34 @@ async def test_name_the_page_does_not_state_is_written_as_a_model_only_name(sett
     """The cited page loads but does not carry the name. The name is the same
     organisation, expanded, so it is written, as unverified."""
     orch, _, _ = build(
-        settings, _zenith_without_a_page,
+        settings,
+        _zenith_without_a_page,
         pages={"https://zenithanalytical.example/about": "A page about something else entirely."},
     )
     result, summary = await run(
-        orch, options, name1="Zenith Analytical Labs", city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Zenith Analytical Labs",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Zenith Analytical Laboratories"
-    assert result.name1_provenance == "llm:provisional"     # never page-verified
+    assert result.name1_provenance == "llm:provisional"  # never page-verified
     assert summary.sol_outcomes["org_adopted_unverified"] == 1
     assert summary.sol_outcomes["org_adopted"] == 0
 
 
 @pytest.mark.asyncio
-async def test_name_whose_cited_page_does_not_load_is_written_as_a_model_only_name(settings, options):
+async def test_name_whose_cited_page_does_not_load_is_written_as_a_model_only_name(
+    settings, options
+):
     orch, _, _ = build(settings, _zenith_without_a_page, pages={})
     result, summary = await run(
-        orch, options, name1="Zenith Analytical Labs", city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Zenith Analytical Labs",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Zenith Analytical Laboratories"
     assert result.name1_provenance == "llm:provisional"
@@ -282,6 +338,7 @@ async def test_name_whose_cited_page_does_not_load_is_written_as_a_model_only_na
 async def test_registry_confirms_a_name_whose_cited_page_did_not_load(settings, options):
     """The page is blocked, the name passes the gate, and ROR, asked about
     it, has the organisation: the registry's name and identifier are written."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Massachusetts Institute of Technology",
@@ -289,11 +346,17 @@ async def test_registry_confirms_a_name_whose_cited_page_did_not_load(settings, 
         )
 
     orch, _, _ = build(
-        settings, respond, pages={},
+        settings,
+        respond,
+        pages={},
         ror={"massachusetts institute of technology": MIT},
     )
     result, _ = await run(
-        orch, options, name1="Mass Inst of Technology", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Mass Inst of Technology",
+        city="Cambridge",
+        state="MA",
     )
     assert result.name1_enriched == "Massachusetts Institute of Technology"
     assert result.ror_id == MIT["ror_id"]
@@ -303,6 +366,7 @@ async def test_registry_confirms_a_name_whose_cited_page_did_not_load(settings, 
 async def test_another_organisation_without_a_page_is_only_a_suggestion(settings, options):
     """The gate is identity: a different organisation is never written on the
     model's word. The reviewer is shown what the call found."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Liberty Science Center",
@@ -311,7 +375,11 @@ async def test_another_organisation_without_a_page_is_only_a_suggestion(settings
 
     orch, _, _ = build(settings, respond, pages={})
     result, summary = await run(
-        orch, options, name1="Liberty Health Sciences", city="Jersey City", state="NJ",
+        orch,
+        options,
+        name1="Liberty Health Sciences",
+        city="Jersey City",
+        state="NJ",
     )
     assert result.name1_enriched == "Liberty Health Sciences"
     assert result.suggested_name == "Liberty Science Center"
@@ -335,8 +403,11 @@ async def test_refused_name_that_only_completes_the_supplied_one_is_written(sett
     model-only name and flagged, and is no longer a suggestion."""
     orch, _, _ = build(settings, _standards_completed, pages={})
     result, _ = await run(
-        orch, options, name1="Northfield Institute of Standards",
-        city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Northfield Institute of Standards",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Northfield Institute of Standards and Metrology"
     assert result.flag_for_review is True
@@ -351,6 +422,7 @@ async def test_refused_name_that_only_completes_the_supplied_one_is_written(sett
 async def test_refused_name_that_adds_a_place_stays_a_suggestion(settings, options):
     """An added place narrows the record to one site of the organisation,
     which the name alone cannot establish."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Northfield Institute of Standards at Denver",
@@ -359,8 +431,11 @@ async def test_refused_name_that_adds_a_place_stays_a_suggestion(settings, optio
 
     orch, _, _ = build(settings, respond, pages={})
     result, _ = await run(
-        orch, options, name1="Northfield Institute of Standards",
-        city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Northfield Institute of Standards",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Northfield Institute of Standards"
     assert result.suggested_name == "Northfield Institute of Standards at Denver"
@@ -373,8 +448,11 @@ async def test_completed_names_can_be_kept_as_suggestions(monkeypatch, options):
     monkeypatch.setenv("ENRICHMENT_SOL_PROMOTE_COMPLETED_NAME", "false")
     orch, _, _ = build(Settings(), _standards_completed, pages={})
     result, _ = await run(
-        orch, options, name1="Northfield Institute of Standards",
-        city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Northfield Institute of Standards",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Northfield Institute of Standards"
     assert result.suggested_name == "Northfield Institute of Standards and Metrology"
@@ -392,7 +470,11 @@ async def test_unverified_names_can_be_kept_as_suggestions_only(monkeypatch, opt
     ):
         orch, _, _ = build(settings, _zenith_without_a_page, pages=pages)
         result, summary = await run(
-            orch, options, name1="Zenith Analytical Labs", city="Tampa", state="FL",
+            orch,
+            options,
+            name1="Zenith Analytical Labs",
+            city="Tampa",
+            state="FL",
         )
         assert result.name1_enriched == "Zenith Analytical Labs"
         assert result.suggested_name == "Zenith Analytical Laboratories"
@@ -401,7 +483,8 @@ async def test_unverified_names_can_be_kept_as_suggestions_only(monkeypatch, opt
 
 @pytest.mark.asyncio
 async def test_page_the_model_opened_counts_only_when_the_setting_says_so(
-    monkeypatch, options,
+    monkeypatch,
+    options,
 ):
     monkeypatch.setenv("ENRICHMENT_RESOLVER", "sol")
     monkeypatch.setenv("ENRICHMENT_SOL_TRUST_MODEL_OPENED_PAGE", "true")
@@ -416,7 +499,11 @@ async def test_page_the_model_opened_counts_only_when_the_setting_says_so(
 
     orch, _, _ = build(settings, respond, pages={})
     result, _ = await run(
-        orch, options, name1="Zenith Analytical Labs", city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Zenith Analytical Labs",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Zenith Analytical Laboratories"
 
@@ -425,18 +512,25 @@ async def test_page_the_model_opened_counts_only_when_the_setting_says_so(
 async def test_answer_about_another_organisation_is_refused(settings, options):
     """The grounded lane's identity guard is unchanged: a different company is
     never written, even when its own page states its name."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Liberty Science Center",
-            source_url="https://lsc.example/about", website="https://lsc.example",
+            source_url="https://lsc.example/about",
+            website="https://lsc.example",
         )
 
     orch, _, _ = build(
-        settings, respond,
+        settings,
+        respond,
         pages={"https://lsc.example/about": "Liberty Science Center is a museum."},
     )
     result, summary = await run(
-        orch, options, name1="Liberty Health Sciences", city="Jersey City", state="NJ",
+        orch,
+        options,
+        name1="Liberty Health Sciences",
+        city="Jersey City",
+        state="NJ",
     )
     assert result.name1_enriched == "Liberty Health Sciences"
     assert summary.sol_outcomes["org_refused"] == 1
@@ -448,19 +542,26 @@ async def test_registry_confirms_the_name_the_call_found(settings, options):
     """The registries missed the abbreviated name; the call reads the full
     name off the organisation's page; ROR is asked again with it and its
     name and identifier are what is written."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Massachusetts Institute of Technology",
-            source_url="https://www.mit.edu/about", website="https://www.mit.edu",
+            source_url="https://www.mit.edu/about",
+            website="https://www.mit.edu",
         )
 
     orch, _, clients = build(
-        settings, respond,
+        settings,
+        respond,
         ror={"massachusetts institute of technology": MIT},
         pages={"https://www.mit.edu/about": "Massachusetts Institute of Technology, Cambridge MA."},
     )
     result, summary = await run(
-        orch, options, name1="Mass Inst of Technology", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Mass Inst of Technology",
+        city="Cambridge",
+        state="MA",
     )
     assert "Massachusetts Institute of Technology" in clients["ror"].queries
     assert result.name1_enriched == "Massachusetts Institute of Technology"
@@ -470,10 +571,12 @@ async def test_registry_confirms_the_name_the_call_found(settings, options):
 
 # ── One answer per organisation ─────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_organisation_is_answered_once_and_reused(settings, options):
     """Two records of one organisation: the second costs no search. Its own
     open line is asked about with search off."""
+
     def respond(user, search):
         if search:
             return sol_answer(
@@ -484,13 +587,22 @@ async def test_organisation_is_answered_once_and_reused(settings, options):
         return sol_answer(lines=[("Name 2", "department", "high")])
 
     orch, llm, _ = build(
-        settings, respond,
+        settings,
+        respond,
         pages={"https://zenithanalytical.example/about": "Zenith Analytical Laboratories, Tampa."},
     )
-    first, _ = await run(orch, options, record_id="A", name1="Zenith Analytical Labs",
-                         city="Tampa", state="FL")
-    second, summary = await run(orch, options, record_id="B", name1="Zenith Analytical Labs",
-                                name2="Mass Spectrometry", city="Tampa", state="FL")
+    first, _ = await run(
+        orch, options, record_id="A", name1="Zenith Analytical Labs", city="Tampa", state="FL"
+    )
+    second, summary = await run(
+        orch,
+        options,
+        record_id="B",
+        name1="Zenith Analytical Labs",
+        name2="Mass Spectrometry",
+        city="Tampa",
+        state="FL",
+    )
     assert len(llm.search_calls) == 1
     assert len(llm.plain_calls) == 1
     assert first.name1_enriched == second.name1_enriched == "Zenith Analytical Laboratories"
@@ -506,13 +618,22 @@ async def test_known_organisation_with_no_open_line_costs_nothing(settings, opti
         )
 
     orch, llm, _ = build(
-        settings, respond,
+        settings,
+        respond,
         pages={"https://zenithanalytical.example/about": "Zenith Analytical Laboratories, Tampa."},
     )
-    await run(orch, options, record_id="A", name1="Zenith Analytical Labs",
-              city="Tampa", state="FL")
-    await run(orch, options, record_id="B", name1="ZENITH ANALYTICAL LABS",
-              name2="Dept of Chemistry", city="Tampa", state="FL")
+    await run(
+        orch, options, record_id="A", name1="Zenith Analytical Labs", city="Tampa", state="FL"
+    )
+    await run(
+        orch,
+        options,
+        record_id="B",
+        name1="ZENITH ANALYTICAL LABS",
+        name2="Dept of Chemistry",
+        city="Tampa",
+        state="FL",
+    )
     assert len(llm.calls) == 1
 
 
@@ -520,6 +641,7 @@ async def test_known_organisation_with_no_open_line_costs_nothing(settings, opti
 async def test_records_of_one_organisation_enriched_together_share_one_search(settings):
     """ADF sends records ordered by customer code, so an organisation's
     records arrive together and are enriched concurrently."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Zenith Analytical Laboratories",
@@ -527,12 +649,18 @@ async def test_records_of_one_organisation_enriched_together_share_one_search(se
         )
 
     orch, llm, _ = build(
-        settings, respond,
+        settings,
+        respond,
         pages={"https://zenithanalytical.example/about": "Zenith Analytical Laboratories, Tampa."},
     )
     records = [
-        EnrichmentRecord(record_id=f"C{i}", name1="Zenith Analytical Labs",
-                         city="Tampa", state="FL", country="US")
+        EnrichmentRecord(
+            record_id=f"C{i}",
+            name1="Zenith Analytical Labs",
+            city="Tampa",
+            state="FL",
+            country="US",
+        )
         for i in range(5)
     ]
     response = await orch.enrich_batch(records, EnrichmentOptions(max_concurrency=5))
@@ -556,11 +684,13 @@ async def test_organisation_nobody_could_identify_is_not_searched_for_again(sett
 
 # ── Decisions the rules left open ───────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_undecided_split_is_joined_by_the_call_and_the_registries_reasked(
-    settings, options,
+    settings,
+    options,
 ):
-    """"Adams Air" / "Hydraulics Inc": no rule can tell. The call says the
+    """ "Adams Air" / "Hydraulics Inc": no rule can tell. The call says the
     second line continues the first; the record starts again and GLEIF is
     asked about the joined name."""
     adams = {"lei_id": "5493001ADAMSAIRHYD01", "legal_name": "ADAMS AIR & HYDRAULICS, INC."}
@@ -568,16 +698,24 @@ async def test_undecided_split_is_joined_by_the_call_and_the_registries_reasked(
     def respond(user, search):
         return sol_answer(
             official_name="Adams Air & Hydraulics, Inc.",
-            source_url="https://adamsair.example", website="https://adamsair.example",
+            source_url="https://adamsair.example",
+            website="https://adamsair.example",
             lines=[("Name 2", "continuation", "high")],
         )
 
     orch, llm, clients = build(
-        settings, respond, lei={"adams air hydraulics inc": adams},
+        settings,
+        respond,
+        lei={"adams air hydraulics inc": adams},
         pages={"https://adamsair.example": "Adams Air & Hydraulics, Inc. Tampa."},
     )
     result, summary = await run(
-        orch, options, name1="Adams Air", name2="Hydraulics Inc", city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Adams Air",
+        name2="Hydraulics Inc",
+        city="Tampa",
+        state="FL",
     )
     assert len(llm.calls) == 1, "one record call, not one per pass"
     assert "Adams Air Hydraulics Inc" in clients["lei"].queries
@@ -597,12 +735,17 @@ async def test_undecided_pair_the_call_does_not_join_stays_apart(settings, optio
         )
 
     orch, llm, _ = build(
-        settings, respond,
+        settings,
+        respond,
         pages={"https://bcm.example": "Baylor College of Medicine, Houston."},
     )
     result, summary = await run(
-        orch, options, name1="Baylor College of Medicine", name2="Texas Heart Inst",
-        city="Houston", state="TX",
+        orch,
+        options,
+        name1="Baylor College of Medicine",
+        name2="Texas Heart Inst",
+        city="Houston",
+        state="TX",
     )
     assert len(llm.calls) == 1
     assert summary.sol_outcomes["records_restarted"] == 0
@@ -612,7 +755,8 @@ async def test_undecided_pair_the_call_does_not_join_stays_apart(settings, optio
 
 @pytest.mark.asyncio
 async def test_person_in_name1_goes_to_contact_and_ror_confirms_the_employer(
-    settings, options,
+    settings,
+    options,
 ):
     def respond(user, search):
         assert search
@@ -623,10 +767,16 @@ async def test_person_in_name1_goes_to_contact_and_ror_confirms_the_employer(
         )
 
     orch, llm, clients = build(
-        settings, respond, ror={"massachusetts institute of technology": MIT},
+        settings,
+        respond,
+        ror={"massachusetts institute of technology": MIT},
     )
     result, summary = await run(
-        orch, options, name1="Priya Raghavan", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Priya Raghavan",
+        city="Cambridge",
+        state="MA",
     )
     assert len(llm.calls) == 1
     assert result.contact_enriched == "Priya Raghavan"
@@ -640,16 +790,22 @@ async def test_person_in_name1_goes_to_contact_and_ror_confirms_the_employer(
 async def test_person_the_rules_recognise_needs_no_restart(settings, options):
     """A title settles it by rule ("Dr."): the call is asked only for the
     employer, with search on, and the record is run once."""
+
     def respond(user, search):
         assert search
         assert "held only a person's name" in user
         return sol_answer(
-            name1_kind="person", institution="Massachusetts Institute of Technology",
+            name1_kind="person",
+            institution="Massachusetts Institute of Technology",
         )
 
     orch, llm, _ = build(settings, respond, ror={"massachusetts institute of technology": MIT})
     result, summary = await run(
-        orch, options, name1="Dr. Priya Raghavan", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Dr. Priya Raghavan",
+        city="Cambridge",
+        state="MA",
     )
     assert len(llm.calls) == 1
     assert summary.sol_outcomes["records_restarted"] == 0
@@ -660,6 +816,7 @@ async def test_person_the_rules_recognise_needs_no_restart(settings, options):
 @pytest.mark.asyncio
 async def test_person_whose_employer_ror_cannot_confirm_stays_unresolved(settings, options):
     """ROR must confirm in the record's country. Nothing invents an employer."""
+
     def respond(user, search):
         return sol_answer(name1_kind="person", institution="Institute Nobody Lists")
 
@@ -673,9 +830,11 @@ async def test_person_whose_employer_ror_cannot_confirm_stays_unresolved(setting
 
 # ── Name lines ──────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_line_question_alone_is_asked_without_web_search(settings, options):
     """The organisation is in ROR; only a line no rule can read is open."""
+
     def respond(user, search):
         assert not search, "nothing needs the web: search must be off"
         assert 'already identified as "Massachusetts Institute of Technology"' in user
@@ -683,9 +842,13 @@ async def test_line_question_alone_is_asked_without_web_search(settings, options
 
     orch, llm, _ = build(settings, respond, ror={"massachusetts institute of technology": MIT})
     result, summary = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        name2="Hanscom Air Force Base", street1="77 Massachusetts Ave",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="Hanscom Air Force Base",
+        street1="77 Massachusetts Ave",
+        city="Cambridge",
+        state="MA",
     )
     assert len(llm.plain_calls) == 1 and not llm.search_calls
     assert not result.name2_enriched
@@ -700,8 +863,12 @@ async def test_alias_of_name1_is_cleared(settings, options):
 
     orch, _, _ = build(settings, respond, ror={"massachusetts institute of technology": MIT})
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology", name2="M I T Campus",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="M I T Campus",
+        city="Cambridge",
+        state="MA",
     )
     assert not result.name2_enriched
 
@@ -713,8 +880,12 @@ async def test_medium_confidence_judgement_moves_nothing(settings, options):
 
     orch, _, _ = build(settings, respond, ror={"massachusetts institute of technology": MIT})
     result, summary = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        name2="Hanscom Air Force Base", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="Hanscom Air Force Base",
+        city="Cambridge",
+        state="MA",
     )
     assert result.name2_enriched == "Hanscom Air Force Base"
     assert summary.sol_outcomes["lines_acted"] == 0
@@ -731,18 +902,24 @@ async def test_line_actions_can_be_switched_off(monkeypatch, options):
 
     orch, _, _ = build(settings, respond, ror={"massachusetts institute of technology": MIT})
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        name2="Hanscom Air Force Base", city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="Hanscom Air Force Base",
+        city="Cambridge",
+        state="MA",
     )
     assert result.name2_enriched == "Hanscom Air Force Base"
 
 
 # ── Departments keep the search lane ────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_open_department_line_is_searched_on_the_organisations_own_site(settings, options):
     """The organisation and its website come from the record call; the
     department line then goes to the SerpAPI lane, on that site first."""
+
     def respond(user, search):
         return sol_answer(
             official_name="Zenith Analytical Laboratories",
@@ -753,13 +930,20 @@ async def test_open_department_line_is_searched_on_the_organisations_own_site(se
 
     search = RecordingSearch()
     orch, _, _ = build(
-        settings, respond, search=search,
-        pages={"https://zenithanalytical.example/about":
-               "About Zenith Analytical Laboratories, Tampa FL"},
+        settings,
+        respond,
+        search=search,
+        pages={
+            "https://zenithanalytical.example/about": "About Zenith Analytical Laboratories, Tampa FL"
+        },
     )
     result, _ = await run(
-        orch, options, name1="Zenith Analytical Labs", name2="Mass Spectrometry",
-        city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Zenith Analytical Labs",
+        name2="Mass Spectrometry",
+        city="Tampa",
+        state="FL",
     )
     assert result.domain == "zenithanalytical.example"
     assert search.queries[0] == "Mass Spectrometry site:zenithanalytical.example"
@@ -775,13 +959,19 @@ async def test_locked_and_moved_lines_are_never_searched(settings, options):
 
     search = RecordingSearch()
     orch, _, _ = build(
-        settings, respond, search=search,
+        settings,
+        respond,
+        search=search,
         ror={"massachusetts institute of technology": MIT},
     )
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        name2="Accounts Payable", name3="Hanscom Air Force Base",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        name2="Accounts Payable",
+        name3="Hanscom Air Force Base",
+        city="Cambridge",
+        state="MA",
     )
     assert result.name2_enriched == "Accounts Payable"
     assert not result.name3_enriched
@@ -789,6 +979,7 @@ async def test_locked_and_moved_lines_are_never_searched(settings, options):
 
 
 # ── A department sitting in a street line ───────────────────────────────────
+
 
 class StreetLineLLM(MockOpenAIClient):
     """The reader client, answering the address stage's street-line question
@@ -819,23 +1010,32 @@ async def test_department_in_a_street_line_is_moved_before_the_lookups(settings,
     llm = StreetLineLLM({"Mass Spectrometry": "DEPARTMENT"})
     search = RecordingSearch()
     orch, sol_llm, _ = build(
-        settings, never, search=search, llm=llm,
+        settings,
+        never,
+        search=search,
+        llm=llm,
         ror={"massachusetts institute of technology": MIT},
     )
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        street="77 Massachusetts Ave", street2="Mass Spectrometry",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        street="77 Massachusetts Ave",
+        street2="Mass Spectrometry",
+        city="Cambridge",
+        state="MA",
     )
-    assert sol_llm.calls == []                      # no record call for it
+    assert sol_llm.calls == []  # no record call for it
     assert result.name2_enriched == "Mass Spectrometry"
     assert "Mass Spectrometry site:mit.edu" in search.queries
-    assert llm.asked == ["Mass Spectrometry"]       # once, not once per run
+    assert llm.asked == ["Mass Spectrometry"]  # once, not once per run
     streets = [
-        result.street_cleaned, result.street_2_cleaned, result.street_3_cleaned,
+        result.street_cleaned,
+        result.street_2_cleaned,
+        result.street_3_cleaned,
     ]
     assert not any(s and "spectrometry" in s.lower() for s in streets)
-    assert not result.name3_enriched                # not placed a second time
+    assert not result.name3_enriched  # not placed a second time
 
 
 @pytest.mark.asyncio
@@ -848,13 +1048,20 @@ async def test_street_department_move_can_be_left_at_the_end(monkeypatch, option
     llm = StreetLineLLM({"Mass Spectrometry": "DEPARTMENT"})
     search = RecordingSearch()
     orch, _, _ = build(
-        settings, never, search=search, llm=llm,
+        settings,
+        never,
+        search=search,
+        llm=llm,
         ror={"massachusetts institute of technology": MIT},
     )
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        street="77 Massachusetts Ave", street2="Mass Spectrometry",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        street="77 Massachusetts Ave",
+        street2="Mass Spectrometry",
+        city="Cambridge",
+        state="MA",
     )
     assert result.name2_enriched == "Mass Spectrometry"
     assert not any("Mass Spectrometry" in q for q in search.queries)
@@ -863,15 +1070,21 @@ async def test_street_department_move_can_be_left_at_the_end(monkeypatch, option
 
 @pytest.mark.asyncio
 async def test_street_line_that_is_not_a_department_stays_a_street_line(settings, options):
-    llm = StreetLineLLM({})                         # everything is a street line
+    llm = StreetLineLLM({})  # everything is a street line
     orch, _, _ = build(
-        settings, never, llm=llm,
+        settings,
+        never,
+        llm=llm,
         ror={"massachusetts institute of technology": MIT},
     )
     result, _ = await run(
-        orch, options, name1="Massachusetts Institute of Technology",
-        street="77 Massachusetts Ave", street2="Mass Spectrometry",
-        city="Cambridge", state="MA",
+        orch,
+        options,
+        name1="Massachusetts Institute of Technology",
+        street="77 Massachusetts Ave",
+        street2="Mass Spectrometry",
+        city="Cambridge",
+        state="MA",
     )
     assert not result.name2_enriched
     assert result.street_2_cleaned == "Mass Spectrometry"
@@ -880,6 +1093,7 @@ async def test_street_line_that_is_not_a_department_stays_a_street_line(settings
 
 # ── Failure ─────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_failed_call_keeps_the_record_and_leaves_it_to_be_asked_again(settings, options):
     def respond(user, search):
@@ -887,7 +1101,11 @@ async def test_failed_call_keeps_the_record_and_leaves_it_to_be_asked_again(sett
 
     orch, _, _ = build(settings, respond)
     result, summary = await run(
-        orch, options, name1="Zenith Analytical Labs", city="Tampa", state="FL",
+        orch,
+        options,
+        name1="Zenith Analytical Labs",
+        city="Tampa",
+        state="FL",
     )
     assert result.name1_enriched == "Zenith Analytical Labs"
     assert result.error is None
@@ -912,17 +1130,24 @@ async def test_spend_limit_stops_live_calls(settings, options):
 
 # ── The previous design is untouched ────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_legacy_resolver_never_builds_or_calls_the_record_call(monkeypatch, options):
     monkeypatch.setenv("ENRICHMENT_RESOLVER", "legacy")
     settings = Settings()
     resolver = make_sol(never)
-    orch = Orchestrator(settings, mock_clients={
-        "ror": TableROR(settings), "lei": TableLEI(settings),
-        "search": RecordingSearch(), "page_fetcher": MockPageFetcher(),
-        "llm": MockOpenAIClient(), "wikidata": MockWikidataClient(settings),
-        "sol": resolver,
-    })
+    orch = Orchestrator(
+        settings,
+        mock_clients={
+            "ror": TableROR(settings),
+            "lei": TableLEI(settings),
+            "search": RecordingSearch(),
+            "page_fetcher": MockPageFetcher(),
+            "llm": MockOpenAIClient(),
+            "wikidata": MockWikidataClient(settings),
+            "sol": resolver,
+        },
+    )
     result, summary = await run(orch, options, name1="Zenith Analytical Labs", city="Tampa")
     assert resolver._llm.calls == []
     assert summary.resolver == "legacy"

@@ -71,13 +71,18 @@ from enrichment.orchestrator import PROVENANCE_COLUMNS  # noqa: E402
 
 #: Columns the migration is allowed to change, beyond the provenance ones.
 FLAG_COLUMNS: tuple[str, ...] = (
-    "flag_for_review", "flag_codes", "flag_reason", "flagged_fields",
+    "flag_for_review",
+    "flag_codes",
+    "flag_reason",
+    "flagged_fields",
 )
 
 #: Not in the shipped schema and not comparable: the event log itself, which
 #: carries the same information the columns do and is expected to change shape.
 _LOG_COLUMNS: tuple[str, ...] = (
-    "provenance", "provenance_rejected", "provenance_rejected_omitted",
+    "provenance",
+    "provenance_rejected",
+    "provenance_rejected_omitted",
 )
 
 
@@ -96,7 +101,8 @@ def load(path: Path) -> list[dict[str, Any]]:
 
 
 def compare(
-    before: list[dict[str, Any]], after: list[dict[str, Any]],
+    before: list[dict[str, Any]],
+    after: list[dict[str, Any]],
 ) -> dict[str, Any]:
     if len(before) != len(after):
         raise SystemExit(
@@ -105,10 +111,9 @@ def compare(
         )
 
     value_columns = [
-        c for c in RESPONSE_COLUMNS
-        if c not in PROVENANCE_COLUMNS
-        and c not in FLAG_COLUMNS
-        and c not in _LOG_COLUMNS
+        c
+        for c in RESPONSE_COLUMNS
+        if c not in PROVENANCE_COLUMNS and c not in FLAG_COLUMNS and c not in _LOG_COLUMNS
     ]
 
     value_diffs: list[dict[str, Any]] = []
@@ -124,26 +129,30 @@ def compare(
             )
         for column in value_columns:
             if _norm(a.get(column)) != _norm(b.get(column)):
-                value_diffs.append({
-                    "row": index,
-                    "name1_original": a.get("name1_original"),
-                    "column": column,
-                    "before": a.get(column),
-                    "after": b.get(column),
-                })
+                value_diffs.append(
+                    {
+                        "row": index,
+                        "name1_original": a.get("name1_original"),
+                        "column": column,
+                        "before": a.get(column),
+                        "after": b.get(column),
+                    }
+                )
         for column in PROVENANCE_COLUMNS:
             mapping[column][(a.get(column), b.get(column))] += 1
         if bool(a.get("flag_for_review")) != bool(b.get("flag_for_review")):
-            flag_moves.append({
-                "row": index,
-                "name1_original": a.get("name1_original"),
-                "before_flagged": bool(a.get("flag_for_review")),
-                "after_flagged": bool(b.get("flag_for_review")),
-                "before_codes": list(a.get("flag_codes") or ()),
-                "after_codes": list(b.get("flag_codes") or ()),
-                "before_reason": a.get("flag_reason"),
-                "after_reason": b.get("flag_reason"),
-            })
+            flag_moves.append(
+                {
+                    "row": index,
+                    "name1_original": a.get("name1_original"),
+                    "before_flagged": bool(a.get("flag_for_review")),
+                    "after_flagged": bool(b.get("flag_for_review")),
+                    "before_codes": list(a.get("flag_codes") or ()),
+                    "after_codes": list(b.get("flag_codes") or ()),
+                    "before_reason": a.get("flag_reason"),
+                    "after_reason": b.get("flag_reason"),
+                }
+            )
         if _norm(a.get("flag_reason")) != _norm(b.get("flag_reason")):
             reason_changes += 1
 
@@ -155,7 +164,8 @@ def compare(
             column: [
                 {"before": old, "after": new, "count": n}
                 for (old, new), n in sorted(
-                    counts.items(), key=lambda kv: (-kv[1], str(kv[0])),
+                    counts.items(),
+                    key=lambda kv: (-kv[1], str(kv[0])),
                 )
             ]
             for column, counts in mapping.items()
@@ -205,8 +215,7 @@ def render(report: dict[str, Any], *, verbose: bool) -> str:
         for entry in shown:
             marker = " " if entry["before"] == entry["after"] else "*"
             add(
-                f"   {marker} {entry['count']:>4}  {entry['before']!r}"
-                f"  ->  {entry['after']!r}",
+                f"   {marker} {entry['count']:>4}  {entry['before']!r}  ->  {entry['after']!r}",
             )
     add("")
 
@@ -228,17 +237,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("before", help="Pre-migration run --json artefact.")
     ap.add_argument("after", help="Post-migration run --json artefact.")
-    ap.add_argument("--json", dest="json_out", default=None,
-                    help="Write the full report as JSON.")
-    ap.add_argument("--verbose", action="store_true",
-                    help="Show unchanged provenance mappings too.")
+    ap.add_argument("--json", dest="json_out", default=None, help="Write the full report as JSON.")
+    ap.add_argument(
+        "--verbose", action="store_true", help="Show unchanged provenance mappings too."
+    )
     args = ap.parse_args()
 
     report = compare(load(Path(args.before)), load(Path(args.after)))
     print(render(report, verbose=args.verbose))
     if args.json_out:
         Path(args.json_out).write_text(
-            json.dumps(report, indent=2, default=str), encoding="utf-8",
+            json.dumps(report, indent=2, default=str),
+            encoding="utf-8",
         )
         print(f"\nreport -> {args.json_out}")
     return 0 if report["passed"] else 1

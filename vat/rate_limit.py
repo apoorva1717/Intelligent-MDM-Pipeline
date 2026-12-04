@@ -78,10 +78,17 @@ class _Bucket:
 
 
 class RateLimiter:
-    def __init__(self, tpm: float | None = None, rpm: float | None = None, *, name: str = "",
-                 share: float = QUOTA_SHARE, configured: bool | None = None,
-                 clock: Callable[[], float] = time.monotonic,
-                 sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep) -> None:
+    def __init__(
+        self,
+        tpm: float | None = None,
+        rpm: float | None = None,
+        *,
+        name: str = "",
+        share: float = QUOTA_SHARE,
+        configured: bool | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+    ) -> None:
         self.name = name
         self.share = share
         self._clock, self._sleep = clock, sleep
@@ -99,8 +106,10 @@ class RateLimiter:
     @property
     def limits(self) -> dict[str, float | None]:
         """The limits in force (after the share), per minute."""
-        return {"tpm": round(self._tokens.rate * 60) if self._tokens else None,
-                "rpm": round(self._requests.rate * 60) if self._requests else None}
+        return {
+            "tpm": round(self._tokens.rate * 60) if self._tokens else None,
+            "rpm": round(self._requests.rate * 60) if self._requests else None,
+        }
 
     def _refill(self) -> float:
         now = self._clock()
@@ -122,8 +131,10 @@ class RateLimiter:
                 now = self._refill()
                 wait = max(0.0, self._paused_until - now)
                 if not wait:
-                    wait = max(self._tokens.wait_for(tokens) if self._tokens else 0.0,
-                               self._requests.wait_for(1) if self._requests else 0.0)
+                    wait = max(
+                        self._tokens.wait_for(tokens) if self._tokens else 0.0,
+                        self._requests.wait_for(1) if self._requests else 0.0,
+                    )
                 if wait <= 0:
                     if self._tokens:
                         self._tokens.level -= tokens
@@ -161,8 +172,13 @@ class RateLimiter:
         self._tokens = _Bucket(tpm * self.share) if tpm else None
         self._requests = _Bucket(rpm * self.share) if rpm else None
         self.configured = True
-        logger.info("Azure quota of %s: %s tokens/min, %s requests/min; pacing at %.0f%%",
-                    self.name or "the deployment", tpm, rpm, self.share * 100)
+        logger.info(
+            "Azure quota of %s: %s tokens/min, %s requests/min; pacing at %.0f%%",
+            self.name or "the deployment",
+            tpm,
+            rpm,
+            self.share * 100,
+        )
 
 
 def _header_number(headers: Any, name: str) -> float | None:

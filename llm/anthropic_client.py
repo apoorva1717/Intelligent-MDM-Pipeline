@@ -51,7 +51,9 @@ WEB_SEARCH_MAX_TOKENS = 64_000
 MAX_PAUSE_CONTINUATIONS = 5
 
 #: Models that take ``fallbacks="default"`` (beta ``server-side-fallback-2026-07-01``).
-_FALLBACK_MODELS = frozenset({"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"})
+_FALLBACK_MODELS = frozenset(
+    {"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
+)
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 JSON_ONLY = (
@@ -114,12 +116,16 @@ def json_text(text: str) -> str:
     also drops a code fence or a sentence around it. Unchanged when there is
     no object, so the caller's ``json.loads`` reports the real reply."""
     start, end = text.find("{"), text.rfind("}")
-    return text[start:end + 1] if 0 <= start < end else text
+    return text[start : end + 1] if 0 <= start < end else text
 
 
 async def complete(
-    client: AsyncAnthropic, system_prompt: str, user_prompt: str, max_tokens: int,
-    *, model: str | None = None,
+    client: AsyncAnthropic,
+    system_prompt: str,
+    user_prompt: str,
+    max_tokens: int,
+    *,
+    model: str | None = None,
 ) -> Completion:
     """One JSON answer from *model* (default ``llm_model()``). Raises
     ``anthropic.APIError`` / RuntimeError on failure."""
@@ -159,8 +165,14 @@ def visited_urls(content: Any) -> list[str]:
 
 
 async def web_search(
-    client: AsyncAnthropic, system_prompt: str, user_prompt: str, effort: str,
-    *, max_uses: int | None = None, max_fetches: int | None = None, max_tokens: int | None = None,
+    client: AsyncAnthropic,
+    system_prompt: str,
+    user_prompt: str,
+    effort: str,
+    *,
+    max_uses: int | None = None,
+    max_fetches: int | None = None,
+    max_tokens: int | None = None,
     with_usage: bool = False,
 ):
     """``(the final answer's JSON text, every URL visited)`` for one search task;
@@ -172,10 +184,21 @@ async def web_search(
     messages: list[dict[str, Any]] = [{"role": "user", "content": user_prompt}]
     visited: list[str] = []
     caps = {"web_search": max_uses, "web_fetch": max_uses if max_fetches is None else max_fetches}
-    tools = [dict(t, max_uses=caps[t["name"]]) if caps.get(t["name"]) else t
-             for t in WEB_TOOLS if caps.get(t["name"]) != 0]
-    totals = {"input_tokens": 0, "cached_tokens": 0, "cache_write_tokens": 0, "output_tokens": 0,
-              "reasoning_tokens": 0, "tool_calls": 0, "search_calls": 0, "other_tool_calls": 0}
+    tools = [
+        dict(t, max_uses=caps[t["name"]]) if caps.get(t["name"]) else t
+        for t in WEB_TOOLS
+        if caps.get(t["name"]) != 0
+    ]
+    totals = {
+        "input_tokens": 0,
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "tool_calls": 0,
+        "search_calls": 0,
+        "other_tool_calls": 0,
+    }
     for _ in range(MAX_PAUSE_CONTINUATIONS + 1):
         async with client.beta.messages.stream(
             model=model,
@@ -212,4 +235,6 @@ async def web_search(
             {"role": "user", "content": user_prompt},
             {"role": "assistant", "content": message.content},
         ]
-    raise RuntimeError(f"Claude web search still paused after {MAX_PAUSE_CONTINUATIONS} continuations")
+    raise RuntimeError(
+        f"Claude web search still paused after {MAX_PAUSE_CONTINUATIONS} continuations"
+    )

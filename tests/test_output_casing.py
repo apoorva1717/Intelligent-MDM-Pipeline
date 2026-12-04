@@ -51,6 +51,7 @@ from utils.text_utils import normalise_case
 # Harness
 # ---------------------------------------------------------------------------
 
+
 class _NoSearch:
     async def search(self, q, num_results=5, *, country=None):
         return []
@@ -89,21 +90,25 @@ class _CountingROR:
     def __init__(self) -> None:
         self.queries: list[str] = []
 
-    async def call(self, name, country_code=None, country=None,
-                   city=None, state=None, **_ctx) -> dict[str, Any]:
+    async def call(
+        self, name, country_code=None, country=None, city=None, state=None, **_ctx
+    ) -> dict[str, Any]:
         self.queries.append(name)
         return {"matched": False, "score": 0.0}
 
 
 def _orch(ror=None, llm=None):
     st = Settings()
-    return Orchestrator(st, mock_clients={
-        "ror": ror if ror is not None else _CountingROR(),
-        "lei": MockLEIClient(st),
-        "search": _NoSearch(),
-        "page_fetcher": MockPageFetcher(),
-        "llm": llm if llm is not None else _EmptyLLM(),
-    })
+    return Orchestrator(
+        st,
+        mock_clients={
+            "ror": ror if ror is not None else _CountingROR(),
+            "lei": MockLEIClient(st),
+            "search": _NoSearch(),
+            "page_fetcher": MockPageFetcher(),
+            "llm": llm if llm is not None else _EmptyLLM(),
+        },
+    )
 
 
 async def _run(orch, **record_kw):
@@ -116,47 +121,57 @@ async def _run(orch, **record_kw):
 # Step 2 — the token caser
 # ---------------------------------------------------------------------------
 
+
 class TestTokenCasing:
-    @pytest.mark.parametrize("value,expected", [
-        # The apostrophe cases. str.title() gives "Women'S" — the reason the
-        # caser is written out rather than delegated to the stdlib.
-        ("WOMEN'S HOSPITAL", "Women's Hospital"),
-        ("O'BRIEN LABORATORIES", "O'Brien Laboratories"),
-        # Mc prefix keeps its internal capital.
-        ("MCDONALD RESEARCH", "McDonald Research"),
-        # Plain upper-case street and city.
-        ("450 INDUSTRIAL WAY", "450 Industrial Way"),
-        ("GAINESVILLE", "Gainesville"),
-        # Token level, not string level: "TECH" is cased even though "Dr" is
-        # already correct, and "MS-4" carries a digit so it is left alone.
-        ("500 TECH Dr MS-4", "500 Tech Dr MS-4"),
-        # Hyphenated tokens are cased on each side.
-        ("JEAN-YVES DUPONT", "Jean-Yves Dupont"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            # The apostrophe cases. str.title() gives "Women'S" — the reason the
+            # caser is written out rather than delegated to the stdlib.
+            ("WOMEN'S HOSPITAL", "Women's Hospital"),
+            ("O'BRIEN LABORATORIES", "O'Brien Laboratories"),
+            # Mc prefix keeps its internal capital.
+            ("MCDONALD RESEARCH", "McDonald Research"),
+            # Plain upper-case street and city.
+            ("450 INDUSTRIAL WAY", "450 Industrial Way"),
+            ("GAINESVILLE", "Gainesville"),
+            # Token level, not string level: "TECH" is cased even though "Dr" is
+            # already correct, and "MS-4" carries a digit so it is left alone.
+            ("500 TECH Dr MS-4", "500 Tech Dr MS-4"),
+            # Hyphenated tokens are cased on each side.
+            ("JEAN-YVES DUPONT", "Jean-Yves Dupont"),
+        ],
+    )
     def test_text_mode(self, value, expected):
         assert normalise_case(value, mode="text") == expected
 
-    @pytest.mark.parametrize("value,expected", [
-        ("ACME CORP GMBH", "Acme Corp GmbH"),
-        ("HYDRAULICS INC", "Hydraulics Inc"),
-        ("STERLING INDUSTRY LLC", "Sterling Industry LLC"),
-        ("BRIGHAM AND WOMEN'S HOSPITAL", "Brigham and Women's Hospital"),
-        # Acronyms survive.
-        ("MRI DEPARTMENT", "MRI Department"),
-        ("ICB&DD MASS SPECTROMETRY", "ICB&DD Mass Spectrometry"),
-        ("AT&T LABS", "AT&T Labs"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("ACME CORP GMBH", "Acme Corp GmbH"),
+            ("HYDRAULICS INC", "Hydraulics Inc"),
+            ("STERLING INDUSTRY LLC", "Sterling Industry LLC"),
+            ("BRIGHAM AND WOMEN'S HOSPITAL", "Brigham and Women's Hospital"),
+            # Acronyms survive.
+            ("MRI DEPARTMENT", "MRI Department"),
+            ("ICB&DD MASS SPECTROMETRY", "ICB&DD Mass Spectrometry"),
+            ("AT&T LABS", "AT&T Labs"),
+        ],
+    )
     def test_name_mode(self, value, expected):
         assert normalise_case(value, mode="name") == expected
 
-    @pytest.mark.parametrize("value", [
-        "Massachusetts Institute of Technology",
-        "Brigham and Women's Hospital",
-        "Coastal Diagnostics, Inc.",
-        "Hochschule fuer Technik Stuttgart",
-        "McIntyre",
-        "500 Tech Dr MS-4",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "Massachusetts Institute of Technology",
+            "Brigham and Women's Hospital",
+            "Coastal Diagnostics, Inc.",
+            "Hochschule fuer Technik Stuttgart",
+            "McIntyre",
+            "500 Tech Dr MS-4",
+        ],
+    )
     def test_mixed_case_input_is_not_recased(self, value):
         """A token that already carries mixed case is intentional. Leave it."""
         assert normalise_case(value, mode="name") == value
@@ -166,19 +181,29 @@ class TestTokenCasing:
     def test_a_token_with_a_digit_is_untouched(self, value):
         assert normalise_case(value, mode="text") == value
 
-    @pytest.mark.parametrize("value,expected", [
-        ("COASTAL DIAGNOSTICS, INC.", "Coastal Diagnostics, Inc."),
-        ("ADAMS AIR HYDRAULICS INC", "Adams Air Hydraulics Inc"),
-        ("SMITH, JONES & CO.", "Smith, Jones & Co."),
-        ("ST. LUKE'S MEDICAL CENTER", "St. Luke's Medical Center"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("COASTAL DIAGNOSTICS, INC.", "Coastal Diagnostics, Inc."),
+            ("ADAMS AIR HYDRAULICS INC", "Adams Air Hydraulics Inc"),
+            ("SMITH, JONES & CO.", "Smith, Jones & Co."),
+            ("ST. LUKE'S MEDICAL CENTER", "St. Luke's Medical Center"),
+        ],
+    )
     def test_punctuation_is_preserved_exactly(self, value, expected):
         assert normalise_case(value, mode="name") == expected
 
-    @pytest.mark.parametrize("value", [
-        "WOMEN'S HOSPITAL", "O'BRIEN LABORATORIES", "COASTAL DIAGNOSTICS, INC.",
-        "500 TECH Dr MS-4", "SMITH, JONES & CO.", "  SPACED   OUT  VALUE  ",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "WOMEN'S HOSPITAL",
+            "O'BRIEN LABORATORIES",
+            "COASTAL DIAGNOSTICS, INC.",
+            "500 TECH Dr MS-4",
+            "SMITH, JONES & CO.",
+            "  SPACED   OUT  VALUE  ",
+        ],
+    )
     def test_no_character_is_added_or_removed(self, value):
         """Casing changes letter case only — same length, same characters
         case-folded, same whitespace."""
@@ -197,6 +222,7 @@ class TestTokenCasing:
 # Step 3 — field coverage
 # ---------------------------------------------------------------------------
 
+
 class TestFieldCoverage:
     def _result(self, **over: Any) -> dict[str, Any]:
         base = _init_result(EnrichmentRecord(record_id="t", country="US"))
@@ -204,13 +230,19 @@ class TestFieldCoverage:
 
     def test_every_free_text_output_field_is_cased(self):
         r = self._result(
-            name1_enriched="ADAMS AIR", name2_enriched="HYDRAULICS INC",
-            name3_enriched="SNYDER LABORATORY", name4_enriched="BUILDING C WING",
-            care_of_enriched="DR EMILY CARTER", contact_enriched="CHARLES FARBER",
+            name1_enriched="ADAMS AIR",
+            name2_enriched="HYDRAULICS INC",
+            name3_enriched="SNYDER LABORATORY",
+            name4_enriched="BUILDING C WING",
+            care_of_enriched="DR EMILY CARTER",
+            contact_enriched="CHARLES FARBER",
             email_enriched="ORDERS@MERIDIANLABS.COM",
-            street_cleaned="450 INDUSTRIAL WAY", street_2_cleaned="500 TECH Dr MS-4",
-            street_3_cleaned="SUITE 200 EAST TOWER", street_4_cleaned="PARK PLACE",
-            street_5_cleaned="LOADING DOCK B", city="GAINESVILLE",
+            street_cleaned="450 INDUSTRIAL WAY",
+            street_2_cleaned="500 TECH Dr MS-4",
+            street_3_cleaned="SUITE 200 EAST TOWER",
+            street_4_cleaned="PARK PLACE",
+            street_5_cleaned="LOADING DOCK B",
+            city="GAINESVILLE",
             po_box_extracted="PO BOX 1200",
         )
         normalise_output_fields(r)
@@ -231,8 +263,11 @@ class TestFieldCoverage:
 
     def test_code_fields_are_left_as_codes(self):
         codes = {
-            "country_region_key": "US", "region": "FL", "language_key": "EN",
-            "postal_code": "32611", "account_group": "DRIT",
+            "country_region_key": "US",
+            "region": "FL",
+            "language_key": "EN",
+            "postal_code": "32611",
+            "account_group": "DRIT",
             "ecc_customer_number": "90000167",
         }
         r = self._result(**codes)
@@ -266,22 +301,30 @@ class TestFieldCoverage:
 # Step 4 — casing does not set a changed flag
 # ---------------------------------------------------------------------------
 
+
 class TestChangedFlags:
     def test_a_casing_only_difference_does_not_set_the_flag(self):
-        r = _init_result(EnrichmentRecord(
-            record_id="t", country="US", name1="GAINESVILLE MEDICAL",
-        ))
+        r = _init_result(
+            EnrichmentRecord(
+                record_id="t",
+                country="US",
+                name1="GAINESVILLE MEDICAL",
+            )
+        )
         seed(r, name1_enriched="GAINESVILLE MEDICAL")
         out = finalise(r, time.monotonic())
         assert out["name1_enriched"] == "Gainesville Medical"
         assert out["name1_changed"] is False
 
     def test_a_substantive_change_still_sets_the_flag(self):
-        r = _init_result(EnrichmentRecord(
-            record_id="t", country="US", name1="Mayo Clinic FLA",
-        ))
-        seed(r, name1_enriched="Mayo Clinic in Florida",
-             _registry_name_fields={"name1"})
+        r = _init_result(
+            EnrichmentRecord(
+                record_id="t",
+                country="US",
+                name1="Mayo Clinic FLA",
+            )
+        )
+        seed(r, name1_enriched="Mayo Clinic in Florida", _registry_name_fields={"name1"})
         out = finalise(r, time.monotonic())
         assert out["name1_changed"] is True
 
@@ -289,6 +332,7 @@ class TestChangedFlags:
 # ---------------------------------------------------------------------------
 # Step 1 — every exit path
 # ---------------------------------------------------------------------------
+
 
 class TestExitPaths:
     @pytest.mark.asyncio
@@ -301,8 +345,10 @@ class TestExitPaths:
         ror = _CountingROR()
         r = await _run(
             _orch(ror=ror, llm=_OverflowLLM()),
-            name1="Adams Air", name2="HYDRAULICS INC",
-            street1="450 INDUSTRIAL WAY", city="GAINESVILLE",
+            name1="Adams Air",
+            name2="HYDRAULICS INC",
+            street1="450 INDUSTRIAL WAY",
+            city="GAINESVILLE",
         )
         # Tier 1 ran, and it was asked about the MERGED name — the whole
         # point of the merge. "Adams Air" alone matches nothing.
@@ -323,8 +369,10 @@ class TestExitPaths:
         r = await _run(
             _orch(),
             name1="COASTAL DIAGNOSTICS, INC.",
-            street1="500 TECH Dr MS-4", city="GAINESVILLE",
-            email="ORDERS@MERIDIANLABS.COM", contact="CHARLES FARBER",
+            street1="500 TECH Dr MS-4",
+            city="GAINESVILLE",
+            email="ORDERS@MERIDIANLABS.COM",
+            contact="CHARLES FARBER",
         )
         # The comma survives, and so does the casing of "Inc". The trailing
         # period does NOT: `strip_address_fragments` removes it during
@@ -344,12 +392,17 @@ class TestExitPaths:
     async def test_the_error_path_is_normalised(self):
         """An orchestrator exception returns the record rather than raising.
         It funnels through `finalise`, so it is normalised too."""
+
         class _Boom(_CountingROR):
             async def call(self, *a, **k):
                 raise RuntimeError("ROR exploded")
 
-        r = await _run(_orch(ror=_Boom()), name1="ACME CORP GMBH",
-                       city="GAINESVILLE", street1="450 INDUSTRIAL WAY")
+        r = await _run(
+            _orch(ror=_Boom()),
+            name1="ACME CORP GMBH",
+            city="GAINESVILLE",
+            street1="450 INDUSTRIAL WAY",
+        )
         assert r.enrichment_status == "failed"
         assert r.error
         assert r.city == "Gainesville"
@@ -370,8 +423,9 @@ class TestExitPaths:
             raise RuntimeError("task died")
 
         orch._enrich_single = _explode  # type: ignore[assignment]
-        rec = EnrichmentRecord(record_id="t", country="US",
-                               name1="ACME CORP GMBH", city="GAINESVILLE")
+        rec = EnrichmentRecord(
+            record_id="t", country="US", name1="ACME CORP GMBH", city="GAINESVILLE"
+        )
         resp = await orch.enrich_batch([rec], EnrichmentOptions(max_concurrency=1))
         r = resp.results[0]
         assert r.enrichment_status == "failed"
@@ -383,14 +437,23 @@ class TestExitPaths:
         the code fields and genuine acronyms."""
         r = await _run(
             _orch(),
-            name1="MERIDIAN LABS LLC", name2="HYDRAULICS INC",
-            care_of="DR EMILY CARTER", contact="EMILY CARTER",
+            name1="MERIDIAN LABS LLC",
+            name2="HYDRAULICS INC",
+            care_of="DR EMILY CARTER",
+            contact="EMILY CARTER",
             email="ORDERS@MERIDIANLABS.COM",
-            street1="450 INDUSTRIAL WAY", city="GAINESVILLE",
+            street1="450 INDUSTRIAL WAY",
+            city="GAINESVILLE",
         )
-        for field in ("name1_enriched", "name2_enriched", "care_of_enriched",
-                      "contact_enriched", "email_enriched", "street_cleaned",
-                      "city"):
+        for field in (
+            "name1_enriched",
+            "name2_enriched",
+            "care_of_enriched",
+            "contact_enriched",
+            "email_enriched",
+            "street_cleaned",
+            "city",
+        ):
             val = getattr(r, field)
             if not val:
                 continue
@@ -410,42 +473,57 @@ class TestOneAcronymRule:
     now defined once and consulted by both.
     """
 
-    @pytest.mark.parametrize("value,expected", [
-        # The VA rows that surfaced it. Four letters, final pair carrying no
-        # vowel — an acronym, not a word.
-        ("VAMC REDDING VISN 21", "VAMC Redding VISN 21"),
-        ("VAMC MIAMI VISN 8", "VAMC Miami VISN 8"),
-        # The token that got the unpronounceable rule copied here originally.
-        ("USDA - KERRVILLE MLRA OFFICE", "USDA - Kerrville MLRA Office"),
-        ("UTSW MEDICAL CENTER", "UTSW Medical Center"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            # The VA rows that surfaced it. Four letters, final pair carrying no
+            # vowel — an acronym, not a word.
+            ("VAMC REDDING VISN 21", "VAMC Redding VISN 21"),
+            ("VAMC MIAMI VISN 8", "VAMC Miami VISN 8"),
+            # The token that got the unpronounceable rule copied here originally.
+            ("USDA - KERRVILLE MLRA OFFICE", "USDA - Kerrville MLRA Office"),
+            ("UTSW MEDICAL CENTER", "UTSW Medical Center"),
+        ],
+    )
     def test_a_four_letter_acronym_survives_the_final_pass(self, value, expected):
         assert normalise_case(value, mode="name") == expected
 
-    @pytest.mark.parametrize("value,expected", [
-        # The other half of the rule, and the reason the wordlist is asked
-        # first: these all end in two consonants and are all words.
-        ("FIRST NATIONAL BANK", "First National Bank"),
-        ("WEST PARK LABS", "West Park Labs"),
-        ("ACME TECH", "Acme Tech"),
-        ("NORTH MILL WORKS", "North Mill Works"),
-        # A four-letter word with a vowel in its final pair was never at risk.
-        ("AMES RESEARCH CENTER", "Ames Research Center"),
-        # A <=3-letter word. Its escape hatch is `_FORCE_TITLE_SHORT`, not
-        # `_SHORT_ORG_WORDS` — `_case_core` does not consult the latter for a
-        # token this short, which is why "SOUTHWEST GAS" shipped with one word
-        # title-cased and one shouting.
-        ("SOUTHWEST GAS", "Southwest Gas"),
-        ("GAS TECHNOLOGY INSTITUTE", "Gas Technology Institute"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            # The other half of the rule, and the reason the wordlist is asked
+            # first: these all end in two consonants and are all words.
+            ("FIRST NATIONAL BANK", "First National Bank"),
+            ("WEST PARK LABS", "West Park Labs"),
+            ("ACME TECH", "Acme Tech"),
+            ("NORTH MILL WORKS", "North Mill Works"),
+            # A four-letter word with a vowel in its final pair was never at risk.
+            ("AMES RESEARCH CENTER", "Ames Research Center"),
+            # A <=3-letter word. Its escape hatch is `_FORCE_TITLE_SHORT`, not
+            # `_SHORT_ORG_WORDS` — `_case_core` does not consult the latter for a
+            # token this short, which is why "SOUTHWEST GAS" shipped with one word
+            # title-cased and one shouting.
+            ("SOUTHWEST GAS", "Southwest Gas"),
+            ("GAS TECHNOLOGY INSTITUTE", "Gas Technology Institute"),
+        ],
+    )
     def test_a_known_word_is_still_a_word(self, value, expected):
         assert normalise_case(value, mode="name") == expected
 
-    @pytest.mark.parametrize("token,keeps_supplied_case", [
-        ("VAMC", True), ("VISN", True), ("UTSW", True), ("MLRA", True),
-        ("BANK", False), ("LABS", False), ("MASS", False), ("WING", False),
-        ("AMES", False),
-    ])
+    @pytest.mark.parametrize(
+        "token,keeps_supplied_case",
+        [
+            ("VAMC", True),
+            ("VISN", True),
+            ("UTSW", True),
+            ("MLRA", True),
+            ("BANK", False),
+            ("LABS", False),
+            ("MASS", False),
+            ("WING", False),
+            ("AMES", False),
+        ],
+    )
     def test_the_two_paths_agree_token_by_token(self, token, keeps_supplied_case):
         # The invariant the shared rule exists to hold. Asserted on tokens
         # rather than whole strings: `smart_title_case` and `normalise_case`
@@ -458,29 +536,37 @@ class TestOneAcronymRule:
 
 
 class TestMemExpansion:
-    """"W A FOOTE MEM HOSPITAL" — the middle position is the only safe one.
+    """ "W A FOOTE MEM HOSPITAL" — the middle position is the only safe one.
 
     Whitespace is required on both sides. Leading or standalone, "MEM" is far
     more likely to be an acronym or a code than the word "Memorial", and this
     map has no way to tell them apart.
     """
 
-    @pytest.mark.parametrize("value,expected", [
-        ("W A FOOTE MEM HOSPITAL", "W A Foote Memorial Hospital"),
-        ("Foote Mem Hospital", "Foote Memorial Hospital"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("W A FOOTE MEM HOSPITAL", "W A Foote Memorial Hospital"),
+            ("Foote Mem Hospital", "Foote Memorial Hospital"),
+        ],
+    )
     def test_the_middle_position_expands(self, value, expected):
         from utils.text_utils import expand_abbreviations
+
         assert normalise_case(expand_abbreviations(value), mode="name") == expected
 
-    @pytest.mark.parametrize("value", [
-        "MEM",              # standalone
-        "MEM Hospital",     # leading
-        "Huntsville Mem",   # trailing
-        "MEMPHIS CLINIC",   # not the token at all
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "MEM",  # standalone
+            "MEM Hospital",  # leading
+            "Huntsville Mem",  # trailing
+            "MEMPHIS CLINIC",  # not the token at all
+        ],
+    )
     def test_standalone_leading_and_trailing_are_left_alone(self, value):
         from utils.text_utils import expand_abbreviations
+
         assert "Memorial" not in (expand_abbreviations(value) or "")
 
 
@@ -501,29 +587,35 @@ class TestASlashJoinsTwoIndependentlyCasedSegments:
     factored out to end.
     """
 
-    @pytest.mark.parametrize("value,expected", [
-        ("CALM/UCSD", "CALM/UCSD"),
-        ("UCLA/USC", "UCLA/USC"),
-        ("LABORATORY/STE 150", "Laboratory/STE 150"),
-        ("CHEMISTRY/BIOLOGY", "Chemistry/Biology"),
-        # Regressions: the joiners that already worked, and the whole-value
-        # rules that must not notice the change.
-        ("DANA-FARBER", "Dana-Farber"),
-        ("MCINTYRE", "McIntyre"),
-        ("STERLING INDUSTRY LLC", "Sterling Industry LLC"),
-        ("VAMC REDDING VISN 21", "VAMC Redding VISN 21"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("CALM/UCSD", "CALM/UCSD"),
+            ("UCLA/USC", "UCLA/USC"),
+            ("LABORATORY/STE 150", "Laboratory/STE 150"),
+            ("CHEMISTRY/BIOLOGY", "Chemistry/Biology"),
+            # Regressions: the joiners that already worked, and the whole-value
+            # rules that must not notice the change.
+            ("DANA-FARBER", "Dana-Farber"),
+            ("MCINTYRE", "McIntyre"),
+            ("STERLING INDUSTRY LLC", "Sterling Industry LLC"),
+            ("VAMC REDDING VISN 21", "VAMC Redding VISN 21"),
+        ],
+    )
     def test_smart_title_case_cases_each_segment(self, value, expected):
         from utils.text_utils import smart_title_case
 
         assert smart_title_case(value) == expected
 
-    @pytest.mark.parametrize("value,expected", [
-        ("CALM/UCSD", "CALM/UCSD"),
-        ("LABORATORY/STE", "Laboratory/STE"),
-        ("TECHNOLOGY-NIST", "Technology-NIST"),
-        ("ICB&DD", "ICB&DD"),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("CALM/UCSD", "CALM/UCSD"),
+            ("LABORATORY/STE", "Laboratory/STE"),
+            ("TECHNOLOGY-NIST", "Technology-NIST"),
+            ("ICB&DD", "ICB&DD"),
+        ],
+    )
     def test_the_output_pass_agrees_with_it(self, value, expected):
         from utils.text_utils import _case_core
 

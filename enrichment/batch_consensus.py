@@ -174,6 +174,7 @@ class _Group:
 # Grouping key — internal only
 # ---------------------------------------------------------------------------
 
+
 def _address_block_id(result: "EnrichmentResult") -> Optional[str]:
     """The record's address block, derived by the SAME function Phase 2 uses.
 
@@ -229,7 +230,7 @@ def _name_parts(name: Optional[str]) -> tuple[str, str]:
         # Nothing stripped, or the name IS a legal form (strip_legal_suffix
         # keeps the full name in that case rather than returning nothing).
         return (canon, "")
-    return (base, canon[len(base):].strip())
+    return (base, canon[len(base) :].strip())
 
 
 def _legal_forms_compatible(a: str, b: str) -> bool:
@@ -262,9 +263,7 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
     # Both keys go through `_name_parts`, so the supplied side is normalised
     # exactly as the enriched side is and no third notion of "same name"
     # enters the pass.
-    by_block: "OrderedDict[str, list[tuple[int, frozenset, str, str]]]" = (
-        OrderedDict()
-    )
+    by_block: "OrderedDict[str, list[tuple[int, frozenset, str, str]]]" = OrderedDict()
     for index, result in enumerate(results):
         block_id = _address_block_id(result)
         if not block_id:
@@ -289,10 +288,13 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
         for index, keys, legal_form, base in entries:
             touching = [b for b in merged if b["keys"] & keys]
             if not touching:
-                merged.append({
-                    "keys": set(keys), "base": base,
-                    "members": [(index, legal_form)],
-                })
+                merged.append(
+                    {
+                        "keys": set(keys),
+                        "base": base,
+                        "members": [(index, legal_form)],
+                    }
+                )
                 continue
             head = touching[0]
             for other in touching[1:]:
@@ -313,8 +315,9 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
         if len(forms) <= 1:
             # One legal form (or none) in play: every form present is
             # compatible with every other, so the whole bucket is one group.
-            groups.append(_Group(block_id, base, next(iter(forms), ""),
-                                 [index for index, _ in items]))
+            groups.append(
+                _Group(block_id, base, next(iter(forms), ""), [index for index, _ in items])
+            )
             continue
         by_form: dict[str, list[int]] = defaultdict(list)
         for index, form in items:
@@ -323,15 +326,14 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
             # inherits nothing.
             by_form[form or f"\x00{index}"].append(index)
         for form, members in by_form.items():
-            groups.append(_Group(block_id, base,
-                                 "" if form.startswith("\x00") else form,
-                                 members))
+            groups.append(_Group(block_id, base, "" if form.startswith("\x00") else form, members))
     return groups
 
 
 # ---------------------------------------------------------------------------
 # Propagation
 # ---------------------------------------------------------------------------
+
 
 def _sole(values: list[Any]) -> Optional[Any]:
     """The single distinct non-null value in *values*, else None."""
@@ -362,7 +364,8 @@ def _supplied_name(member: "EnrichmentResult") -> str:
     if carried and str(carried).strip():
         return str(carried)
     log = log_from_dicts(
-        member.provenance, member.provenance_rejected,
+        member.provenance,
+        member.provenance_rejected,
         member.provenance_rejected_omitted,
     )
     original = log.original_value("name1_enriched")
@@ -391,10 +394,9 @@ def _input_affinity(form: str, supplied: list[str]) -> int:
     `token_sort_ratio` the rest of the pipeline matches names with, and
     rounded so the sort key is integral and cannot turn on a float.
     """
-    return round(sum(
-        fuzz.token_sort_ratio(form.lower(), original.lower())
-        for original in supplied
-    ))
+    return round(
+        sum(fuzz.token_sort_ratio(form.lower(), original.lower()) for original in supplied)
+    )
 
 
 def _consensus_name_form(
@@ -434,17 +436,17 @@ def _consensus_name_form(
         if not name:
             continue
         count, tier, first = forms.get(name, (0, 99, index))
-        forms[name] = (count + 1, min(tier, int(member.tier_used or 3)),
-                       min(first, index))
+        forms[name] = (count + 1, min(tier, int(member.tier_used or 3)), min(first, index))
     if len(forms) < 2:
         return None
     supplied = _supplied_names(members)
     return min(
         forms.items(),
         key=lambda kv: (
-            -kv[1][0],                            # modal count first
-            -_input_affinity(kv[0], supplied),    # then closest to the input
-            kv[1][1], kv[1][2],                   # then tier, then batch order
+            -kv[1][0],  # modal count first
+            -_input_affinity(kv[0], supplied),  # then closest to the input
+            kv[1][1],
+            kv[1][2],  # then tier, then batch order
         ),
     )[0]
 
@@ -500,8 +502,8 @@ def _consensus_values(
     # which is authoritative for the whole group. Without one, the group's modal
     # surface form wins — see _consensus_name_form.
     if donor is not None:
-        values["name1_enriched"] = (
-            donor.name1_enriched or _sole([m.name1_enriched for m in members])
+        values["name1_enriched"] = donor.name1_enriched or _sole(
+            [m.name1_enriched for m in members]
         )
     else:
         values["name1_enriched"] = _consensus_name_form(members, indices)
@@ -524,9 +526,7 @@ def _consensus_values(
 
     # "unknown" asserts nothing, so it is treated as absent on both sides.
     donor_type = (
-        donor.record_type
-        if donor is not None and donor.record_type != _UNKNOWN_TYPE
-        else None
+        donor.record_type if donor is not None and donor.record_type != _UNKNOWN_TYPE else None
     )
     values["record_type"] = donor_type or _sole(
         [m.record_type for m in members if m.record_type != _UNKNOWN_TYPE]
@@ -544,10 +544,7 @@ def _snapshot(
     value would otherwise be named as its donor and the trail would stop one
     hop short of the record that actually resolved the organisation.
     """
-    return {
-        id(m): {f: getattr(m, f, None) for f in PROPAGATED_FIELDS}
-        for m in members
-    }
+    return {id(m): {f: getattr(m, f, None) for f in PROPAGATED_FIELDS} for m in members}
 
 
 def _donor_for(
@@ -574,7 +571,8 @@ def _donor_for(
 
 
 def _donor_scale(
-    donor: Optional["EnrichmentResult"], field: str,
+    donor: Optional["EnrichmentResult"],
+    field: str,
 ) -> Optional[str]:
     """The confidence scale the DONOR's own write was on.
 
@@ -589,7 +587,8 @@ def _donor_scale(
 
 
 def _donor_derived(
-    donor: Optional["EnrichmentResult"], field: str,
+    donor: Optional["EnrichmentResult"],
+    field: str,
 ) -> Optional[str]:
     """The donor's DERIVED ``source:confidence`` for *field*.
 
@@ -656,7 +655,8 @@ def apply_batch_consensus(
                 if name in SCOPED_FIELDS:
                     field_donor = _donor_for(members, before, member, name, new)
                     member.write(
-                        name, new,
+                        name,
+                        new,
                         inherited_evidence(
                             field_donor.record_id if field_donor else "",
                             mode=mode,
@@ -676,9 +676,7 @@ def apply_batch_consensus(
                 )
             telemetry.records_updated += 1
             for name in changed:
-                telemetry.fields_propagated[name] = (
-                    telemetry.fields_propagated.get(name, 0) + 1
-                )
+                telemetry.fields_propagated[name] = telemetry.fields_propagated.get(name, 0) + 1
             logger.info(
                 "%s",
                 {

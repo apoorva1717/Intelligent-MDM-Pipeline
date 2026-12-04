@@ -18,7 +18,7 @@ from vat.llm_cache import VatLLM
 
 _REJECT = (
     "Error code: 400 - {'error': {'message': \"Unsupported value: 'temperature' "
-    "does not support 0.0 with this model. Only the default (1) value is supported.\"}}"
+    'does not support 0.0 with this model. Only the default (1) value is supported."}}'
 )
 
 

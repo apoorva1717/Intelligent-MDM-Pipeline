@@ -111,6 +111,7 @@ class DuplicateRowIdError(ValueError):
 # Request / response models
 # ---------------------------------------------------------------------------
 
+
 class ScoringRow(BaseModel):
     """One SAP customer / business partner to score.
 
@@ -140,11 +141,13 @@ class ScoringRow(BaseModel):
         description="SAP Customer / BP number, join key.",
     )
     cluster_id: Optional[str] = Field(
-        default=None, alias="Cluster ID",
+        default=None,
+        alias="Cluster ID",
         description="Stable cluster key from the adjudicator. None => no cluster.",
     )
     confidence: Optional[float] = Field(
-        default=None, alias="Confidence",
+        default=None,
+        alias="Confidence",
         description=(
             "Adjudication merge confidence from clustering (0-1). Below the "
             "configured threshold the cluster gets a low_confidence_merge "
@@ -153,7 +156,8 @@ class ScoringRow(BaseModel):
         ),
     )
     routing: Optional[str] = Field(
-        default=None, alias="Routing",
+        default=None,
+        alias="Routing",
         description=(
             "Incoming clustering routing: cluster | unique | manual_review. The "
             "file route reads cluster membership from it; election itself "
@@ -161,7 +165,8 @@ class ScoringRow(BaseModel):
         ),
     )
     reasoning: Optional[str] = Field(
-        default=None, alias="Reasoning",
+        default=None,
+        alias="Reasoning",
         description=(
             "Adjudication reasoning from clustering. Surfaced in the issue list "
             "to flag a verdict_contradiction (reasoning that disowns a merge)."
@@ -180,9 +185,7 @@ class ScoringRow(BaseModel):
         ),
         serialization_alias="Sales_Order_Total_Count",
     )
-    partner_last_order_year: Scalar = Field(
-        default=None, alias="Sales_Order_Partner_Last_Used"
-    )
+    partner_last_order_year: Scalar = Field(default=None, alias="Sales_Order_Partner_Last_Used")
     # G1: within-year partner order count (mirror of orders_in_last_used_year).
     # Legacy name ``partner_order_count`` accepted on input (deprecated).
     partner_orders_in_last_used_year: Scalar = Field(
@@ -202,16 +205,16 @@ class ScoringRow(BaseModel):
     # "Customer Account Group" is the click report's spelling.
     account_group: Optional[str] = Field(
         default=None,
-        validation_alias=AliasChoices(
-            "Account group", "Customer Account Group", "account_group"
-        ),
+        validation_alias=AliasChoices("Account group", "Customer Account Group", "account_group"),
         serialization_alias="Account group",
     )
     company_code_consolidated: Optional[str] = Field(
-        default=None, alias="Company_Code_Consolidated"  # "," or ";"-delimited
+        default=None,
+        alias="Company_Code_Consolidated",  # "," or ";"-delimited
     )
     sales_org_consolidated: Optional[str] = Field(
-        default=None, alias="Sales_Org_Consolidated"  # "," or ";"-delimited
+        default=None,
+        alias="Sales_Org_Consolidated",  # "," or ";"-delimited
     )
     # Salesforce ids as 8 flat scalar columns (no list/object on the wire).
     # Only non-empty ids count toward Salesforce_Instance_Count. Any
@@ -267,7 +270,14 @@ class ScoringRow(BaseModel):
         "account_group",
         "company_code_consolidated",
         "sales_org_consolidated",
-        "sf1", "sf2", "sf3", "sf4", "sf5", "sf6", "sf7", "sf8",
+        "sf1",
+        "sf2",
+        "sf3",
+        "sf4",
+        "sf5",
+        "sf6",
+        "sf7",
+        "sf8",
         mode="before",
     )
     @classmethod
@@ -455,8 +465,13 @@ _CANDIDATE_CAP_MARKER = "candidate_cap_exceeded"
 _COUNT_SUPPRESSED_MARKER = "count suppressed (G1)"
 
 _CONTRADICTION_MARKERS = (
-    "should not be merged", "should not merge", "must not be merged",
-    "not be merged", "do not merge", "should be split", "must be split",
+    "should not be merged",
+    "should not merge",
+    "must not be merged",
+    "not be merged",
+    "do not merge",
+    "should be split",
+    "must be split",
 )
 
 
@@ -508,31 +523,40 @@ def detect_issues(
     seen_cap_clusters: set = set()
     for row in rows:
         if _reasoning_is_contradiction(row.reasoning):
-            issues.append(DedupIssue(
-                row_id=row.row_id, cluster_id=row.cluster_id,
-                issue_type="verdict_contradiction",
-                detail=row.reasoning.strip()[:200],  # type: ignore[union-attr]
-            ))
+            issues.append(
+                DedupIssue(
+                    row_id=row.row_id,
+                    cluster_id=row.cluster_id,
+                    issue_type="verdict_contradiction",
+                    detail=row.reasoning.strip()[:200],  # type: ignore[union-attr]
+                )
+            )
         if row.reasoning and _CANDIDATE_CAP_MARKER in row.reasoning:
             # One issue per capped block (keyed by cluster_id, or row when none).
             key = row.cluster_id or row.row_id
             if key not in seen_cap_clusters:
                 seen_cap_clusters.add(key)
-                issues.append(DedupIssue(
-                    row_id=row.row_id, cluster_id=row.cluster_id,
-                    issue_type="candidate_cap_exceeded",
-                    detail=row.reasoning.strip()[:200],
-                ))
+                issues.append(
+                    DedupIssue(
+                        row_id=row.row_id,
+                        cluster_id=row.cluster_id,
+                        issue_type="candidate_cap_exceeded",
+                        detail=row.reasoning.strip()[:200],
+                    )
+                )
 
     # Row-level — G1 recency gate zeroed a count component (Bernd's rule firing).
     for res in results:
         for warning in res.warnings:
             if _COUNT_SUPPRESSED_MARKER in warning:
-                issues.append(DedupIssue(
-                    row_id=res.row_id, cluster_id=res.cluster_id,
-                    issue_type="count_suppressed_by_recency",
-                    detail=warning,
-                ))
+                issues.append(
+                    DedupIssue(
+                        row_id=res.row_id,
+                        cluster_id=res.cluster_id,
+                        issue_type="count_suppressed_by_recency",
+                        detail=warning,
+                    )
+                )
 
     clusters: Dict[str, List[ScoringResultRow]] = {}
     for res in results:
@@ -545,33 +569,50 @@ def detect_issues(
 
         confs = [im.confidence for im in inputs if im.confidence is not None]
         if confs and min(confs) < threshold:
-            issues.append(DedupIssue(
-                row_id=winner, cluster_id=cid, issue_type="low_confidence_merge",
-                detail=f"min merge confidence {min(confs):.2f} < {threshold:.2f}",
-            ))
+            issues.append(
+                DedupIssue(
+                    row_id=winner,
+                    cluster_id=cid,
+                    issue_type="low_confidence_merge",
+                    detail=f"min merge confidence {min(confs):.2f} < {threshold:.2f}",
+                )
+            )
         if inputs and all(_normalized_status(im) == "blocked" for im in inputs):
-            issues.append(DedupIssue(
-                row_id=winner, cluster_id=cid, issue_type="all_blocked_cluster",
-                detail="every member is blocked",
-            ))
+            issues.append(
+                DedupIssue(
+                    row_id=winner,
+                    cluster_id=cid,
+                    issue_type="all_blocked_cluster",
+                    detail="every member is blocked",
+                )
+            )
         scores = [m.score for m in members]
         top = max(scores)
         if len(scores) >= 2 and scores.count(top) >= 2:
-            issues.append(DedupIssue(
-                row_id=winner, cluster_id=cid, issue_type="tiebreak_decided",
-                detail=f"top score {top} shared by {scores.count(top)} members",
-            ))
+            issues.append(
+                DedupIssue(
+                    row_id=winner,
+                    cluster_id=cid,
+                    issue_type="tiebreak_decided",
+                    detail=f"top score {top} shared by {scores.count(top)} members",
+                )
+            )
         if members and all(m.score == 0 for m in members):
-            issues.append(DedupIssue(
-                row_id=winner, cluster_id=cid, issue_type="empty_scoring_payload",
-                detail="all members scored 0 — winner decided by tie-break only",
-            ))
+            issues.append(
+                DedupIssue(
+                    row_id=winner,
+                    cluster_id=cid,
+                    issue_type="empty_scoring_payload",
+                    detail="all members scored 0 — winner decided by tie-break only",
+                )
+            )
     return issues
 
 
 # ---------------------------------------------------------------------------
 # Weights
 # ---------------------------------------------------------------------------
+
 
 def weights_version(weights: dict) -> str:
     """Stable 12-hex fingerprint of the weights table (sha256 of the canonical
@@ -629,6 +670,7 @@ def coerce_weights(
 # ---------------------------------------------------------------------------
 # Coercion helpers — permissive, never guess, never raise
 # ---------------------------------------------------------------------------
+
 
 def _iso_year(text: str) -> Optional[int]:
     """Year of an ISO-ish date string ("2026-07-28", "2026-07-28 00:00:00").
@@ -736,9 +778,7 @@ def derived_counts(row: ScoringRow) -> Tuple[int, int, int]:
     company_codes = len(split_consolidated(row.company_code_consolidated))
     sales_orgs = len(split_consolidated(row.sales_org_consolidated))
     sf_instances = sum(
-        1
-        for field in SF_FIELDS
-        if (sid := getattr(row, field)) is not None and str(sid).strip()
+        1 for field in SF_FIELDS if (sid := getattr(row, field)) is not None and str(sid).strip()
     )
     return company_codes, sales_orgs, sf_instances
 
@@ -746,6 +786,7 @@ def derived_counts(row: ScoringRow) -> Tuple[int, int, int]:
 # ---------------------------------------------------------------------------
 # Band matching — generic so weights.json stays a pure data retune
 # ---------------------------------------------------------------------------
+
 
 def _match_numeric_band(value: Optional[int], bands: Dict[str, int]) -> int:
     """Points for a numeric value against band labels.
@@ -814,6 +855,7 @@ def _single_band_value(bands: Dict[str, int]) -> int:
 # Scoring
 # ---------------------------------------------------------------------------
 
+
 def _award_count(row_year: Optional[int], cluster_max_year: Optional[int]) -> bool:
     """G1 recency-dominance gate for a sales-order count component.
 
@@ -871,19 +913,18 @@ def score_row(
     warnings: List[str] = []
     breakdown: Dict[str, int] = {}
 
-    last_year = _coerce_int(
-        row.last_order_year, "last_order_year", warnings, allow_date=True
-    )
-    order_count = _coerce_int(
-        row.orders_in_last_used_year, "orders_in_last_used_year", warnings
-    )
+    last_year = _coerce_int(row.last_order_year, "last_order_year", warnings, allow_date=True)
+    order_count = _coerce_int(row.orders_in_last_used_year, "orders_in_last_used_year", warnings)
     partner_year = _coerce_int(
-        row.partner_last_order_year, "partner_last_order_year", warnings,
+        row.partner_last_order_year,
+        "partner_last_order_year",
+        warnings,
         allow_date=True,
     )
     partner_count = _coerce_int(
         row.partner_orders_in_last_used_year,
-        "partner_orders_in_last_used_year", warnings,
+        "partner_orders_in_last_used_year",
+        warnings,
     )
     equipment = _coerce_int(row.equipment_count, "equipment_count", warnings)
     company_codes, sales_orgs, sf_instances = derived_counts(row)
@@ -916,9 +957,7 @@ def score_row(
     )
     # UNCONFIRMED: partner count tiers mirror sales order count. CONFIRM w/ Bernd.
     # G1: mirror the recency-dominance gate on the partner pair.
-    partner_count_pts = _match_numeric_band(
-        partner_count, weights["sales_order_partner_count"]
-    )
+    partner_count_pts = _match_numeric_band(partner_count, weights["sales_order_partner_count"])
     if _award_count(partner_year, cluster_max_partner_year):
         breakdown["sales_order_partner_count"] = partner_count_pts
     else:
@@ -931,24 +970,31 @@ def score_row(
                 f"{partner_year} is not the cluster's most recent "
                 f"({cluster_max_partner_year})"
             )
-    breakdown["equipment_count"] = _match_numeric_band(
-        equipment, weights["equipment_count"]
-    )
+    breakdown["equipment_count"] = _match_numeric_band(equipment, weights["equipment_count"])
     breakdown["sleeping_customer"] = _match_label_band(
-        _clean_str(row.sleeping_band), weights["sleeping_customer"],
-        "sleeping_band", warnings, warn_unknown=True,
+        _clean_str(row.sleeping_band),
+        weights["sleeping_customer"],
+        "sleeping_band",
+        warnings,
+        warn_unknown=True,
     )
     # "blocked" scores 0 but stays ELIGIBLE to win — a differentiator, not an
     # eligibility exclusion. Absent status is never defaulted to "active".
     breakdown["customer_status"] = _match_label_band(
-        _clean_str(row.customer_status), weights["customer_status"],
-        "customer_status", warnings, warn_unknown=True,
+        _clean_str(row.customer_status),
+        weights["customer_status"],
+        "customer_status",
+        warnings,
+        warn_unknown=True,
     )
     # account_group has an explicit anything-else=0 band (DBRU/Dios parked),
     # so unknown values score 0 silently.
     breakdown["account_group"] = _match_label_band(
-        _clean_str(row.account_group), weights["account_group"],
-        "account_group", warnings, warn_unknown=False,
+        _clean_str(row.account_group),
+        weights["account_group"],
+        "account_group",
+        warnings,
+        warn_unknown=False,
     )
     breakdown["company_code_count"] = _match_numeric_band(
         company_codes, weights["company_code_count"]
@@ -959,8 +1005,8 @@ def score_row(
         if company_codes > 0 and sales_orgs > 0
         else 0
     )
-    breakdown["salesforce_instance_count"] = (
-        sf_instances * _single_band_value(weights["salesforce_instance_count"])
+    breakdown["salesforce_instance_count"] = sf_instances * _single_band_value(
+        weights["salesforce_instance_count"]
     )
 
     return breakdown, warnings
@@ -969,6 +1015,7 @@ def score_row(
 # ---------------------------------------------------------------------------
 # Election
 # ---------------------------------------------------------------------------
+
 
 def _normalized_status(row: ScoringRow) -> Optional[str]:
     status = _clean_str(row.customer_status)
@@ -997,8 +1044,7 @@ def _tiebreak_key(scored: "_Scored", numeric_ids: bool):
 class _Scored:
     """Internal per-row working record (score + tie-break inputs)."""
 
-    __slots__ = ("row", "breakdown", "warnings", "total", "last_year",
-                 "equipment", "company_codes")
+    __slots__ = ("row", "breakdown", "warnings", "total", "last_year", "equipment", "company_codes")
 
     def __init__(
         self,
@@ -1011,7 +1057,10 @@ class _Scored:
     ):
         self.row = row
         self.breakdown, self.warnings = score_row(
-            row, weights, cluster_max_year, cluster_max_partner_year,
+            row,
+            weights,
+            cluster_max_year,
+            cluster_max_partner_year,
             current_year=current_year,
         )
         self.total = sum(self.breakdown.values())
@@ -1032,21 +1081,24 @@ def _cluster_year_maxima(
     silent: List[str] = []
     # ABSOLUTE years — the G1 gate compares a row's year against these.
     years = [
-        y for y in (
-            _coerce_int(m.last_order_year, "last_order_year", silent,
-                        allow_date=True)
+        y
+        for y in (
+            _coerce_int(m.last_order_year, "last_order_year", silent, allow_date=True)
             for m in members
-        ) if y is not None
+        )
+        if y is not None
     ]
     partner_years = [
-        y for y in (
-            _coerce_int(m.partner_last_order_year, "partner_last_order_year",
-                        silent, allow_date=True)
+        y
+        for y in (
+            _coerce_int(
+                m.partner_last_order_year, "partner_last_order_year", silent, allow_date=True
+            )
             for m in members
-        ) if y is not None
+        )
+        if y is not None
     ]
-    return (max(years) if years else None,
-            max(partner_years) if partner_years else None)
+    return (max(years) if years else None, max(partner_years) if partner_years else None)
 
 
 def _resolve_confidence_threshold(explicit: Optional[float]) -> float:
@@ -1060,7 +1112,8 @@ def _resolve_confidence_threshold(explicit: Optional[float]) -> float:
         except ValueError:
             logger.warning(
                 "Invalid CONFIDENCE_MERGE_THRESHOLD %r; using %.2f",
-                raw, DEFAULT_CONFIDENCE_MERGE_THRESHOLD,
+                raw,
+                DEFAULT_CONFIDENCE_MERGE_THRESHOLD,
             )
     return DEFAULT_CONFIDENCE_MERGE_THRESHOLD
 
@@ -1094,9 +1147,7 @@ def elect_golden_records(
     # on 31 December would band its first and last rows differently).
     current_year = datetime.date.today().year
 
-    duplicates = sorted(
-        rid for rid, n in Counter(r.row_id for r in rows).items() if n > 1
-    )
+    duplicates = sorted(rid for rid, n in Counter(r.row_id for r in rows).items() if n > 1)
     if duplicates:
         raise DuplicateRowIdError(duplicates)
 
@@ -1115,8 +1166,12 @@ def elect_golden_records(
     }
 
     scored = [
-        _Scored(row, weights, *cluster_maxima.get(row.cluster_id, (None, None)),
-                current_year=current_year)
+        _Scored(
+            row,
+            weights,
+            *cluster_maxima.get(row.cluster_id, (None, None)),
+            current_year=current_year,
+        )
         for row in rows
     ]
 
@@ -1131,9 +1186,7 @@ def elect_golden_records(
     # what's seen. (Test/JSON ids like "C1" aren't hashes and never trip this.)
     partial_clusters: set[str] = set()
     for cid, members in clusters.items():
-        if cid.startswith(CLUSTER_ID_PREFIX) and cluster_hash(
-            m.row.row_id for m in members
-        ) != cid:
+        if cid.startswith(CLUSTER_ID_PREFIX) and cluster_hash(m.row.row_id for m in members) != cid:
             partial_clusters.add(cid)
 
     winner_by_cluster: Dict[str, str] = {}
@@ -1160,7 +1213,9 @@ def elect_golden_records(
 
 
 def _build_result(
-    s: "_Scored", winner_id: Optional[str], wv: Optional[str] = None,
+    s: "_Scored",
+    winner_id: Optional[str],
+    wv: Optional[str] = None,
     ref_year: Optional[int] = None,
 ) -> ScoringResultRow:
     """Assemble one result row with the golden fields.
@@ -1170,12 +1225,12 @@ def _build_result(
       loser is golden=false and points at the winner.
     """
     row_id = s.row.row_id
-    company_code_count, sales_org_count, salesforce_instance_count = derived_counts(
-        s.row
-    )
+    company_code_count, sales_org_count, salesforce_instance_count = derived_counts(s.row)
     is_winner = winner_id is None or row_id == winner_id
     return ScoringResultRow(
-        row_id=row_id, cluster_id=s.row.cluster_id, score=s.total,
+        row_id=row_id,
+        cluster_id=s.row.cluster_id,
+        score=s.total,
         company_code_count=company_code_count,
         sales_org_count=sales_org_count,
         salesforce_instance_count=salesforce_instance_count,
@@ -1184,7 +1239,8 @@ def _build_result(
         election_status="unique" if winner_id is None else "cluster",
         scored_with_weights_version=wv,
         scored_with_reference_year=ref_year,
-        score_breakdown=s.breakdown, warnings=s.warnings,
+        score_breakdown=s.breakdown,
+        warnings=s.warnings,
     )
 
 

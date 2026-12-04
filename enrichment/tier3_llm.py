@@ -52,14 +52,13 @@ def _is_address_like_name(value: str | None, street: str | None) -> bool:
 # One suggestion attribute per name slot: "name1_suggestion" … The prompt
 # asks for the whole block, so the guard, the caller and the dataclass all
 # walk the same list.
-SUGGESTION_ATTRS: tuple[str, ...] = tuple(
-    f"{slot}_suggestion" for slot in NAME_SLOTS
-)
+SUGGESTION_ATTRS: tuple[str, ...] = tuple(f"{slot}_suggestion" for slot in NAME_SLOTS)
 
 
 @dataclass
 class Tier3Result:
     """Outcome of Tier 3 LLM inference."""
+
     success: bool = False
     name1_suggestion: str | None = None
     name2_suggestion: str | None = None
@@ -164,7 +163,8 @@ async def run_tier3(
             # what it holds, not by what was rejected on the way.
             logger.info(
                 "[%s] Tier 3: rejected address-like name suggestion(s): %s",
-                record_id, rejected,
+                record_id,
+                rejected,
             )
 
         logger.info(

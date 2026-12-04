@@ -93,6 +93,7 @@ def _is_blank(value: object) -> bool:
 # Weights sheet override
 # ---------------------------------------------------------------------------
 
+
 def _parse_weights_sheet(ws, expected: dict) -> Tuple[Optional[dict], Optional[str]]:
     """Parse a Weights sheet into a weights dict, or explain why not.
 
@@ -117,6 +118,7 @@ def _parse_weights_sheet(ws, expected: dict) -> Tuple[Optional[dict], Optional[s
 # ---------------------------------------------------------------------------
 # Workbook scoring
 # ---------------------------------------------------------------------------
+
 
 def _find_data_sheet(wb):
     """First sheet whose header row carries a Customer column."""
@@ -209,9 +211,7 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
     default_weights = load_weights()
     weights = default_weights
     request_warnings: List[str] = []
-    weights_ws = next(
-        (s for s in wb.worksheets if s.title.strip().casefold() == "weights"), None
-    )
+    weights_ws = next((s for s in wb.worksheets if s.title.strip().casefold() == "weights"), None)
     if weights_ws is not None:
         sheet_weights, reason = _parse_weights_sheet(weights_ws, default_weights)
         if sheet_weights is not None:
@@ -222,9 +222,7 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
 
     # First spelling actually present in the sheet wins; None if none is.
     input_cols = {
-        field: next(
-            (columns[k] for k in map(_norm, headers) if k in columns), None
-        )
+        field: next((columns[k] for k in map(_norm, headers) if k in columns), None)
         for field, headers in INPUT_HEADERS.items()
     }
     if input_cols["row_id"] is None:
@@ -258,20 +256,18 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
             errors += 1
             logger.warning("scoring file: row %d has a blank Customer — skipped", ws_row)
             continue
-        payload = {
-            field: cell(col)
-            for field, col in input_cols.items()
-            if field != "row_id"
-        }
-        rows.append(ScoringRow(
-            row_id=str(customer).strip(),
-            cluster_id=_cluster_id_from_cells(cell(routing_col), cell(cluster_col)),
-            routing=cell(routing_col),
-            confidence=cell(confidence_col),
-            reasoning=cell(reasoning_col),
-            salesforce_ids=[cell(c) for c in sf_cols],
-            **payload,
-        ))
+        payload = {field: cell(col) for field, col in input_cols.items() if field != "row_id"}
+        rows.append(
+            ScoringRow(
+                row_id=str(customer).strip(),
+                cluster_id=_cluster_id_from_cells(cell(routing_col), cell(cluster_col)),
+                routing=cell(routing_col),
+                confidence=cell(confidence_col),
+                reasoning=cell(reasoning_col),
+                salesforce_ids=[cell(c) for c in sf_cols],
+                **payload,
+            )
+        )
         row_indices.append(ws_row)
 
     results = elect_golden_records(rows, weights)
@@ -280,13 +276,10 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
 
     # Writeback — locate/append every output column by header name.
     breakdown_cols = {
-        key: _ensure_column(ws, columns, header)
-        for key, header in BREAKDOWN_COLUMNS.items()
+        key: _ensure_column(ws, columns, header) for key, header in BREAKDOWN_COLUMNS.items()
     }
     final_col = _ensure_column(ws, columns, "score_final")
-    cc_col, so_col, sf_count_col = (
-        _ensure_column(ws, columns, h) for h in DERIVED_COLUMNS
-    )
+    cc_col, so_col, sf_count_col = (_ensure_column(ws, columns, h) for h in DERIVED_COLUMNS)
     golden_col, golden_id_col, status_col = (
         _ensure_column(ws, columns, h) for h in ELECTION_COLUMNS
     )
@@ -309,10 +302,8 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
         ws.cell(row=ws_row, column=golden_col, value=result.is_golden_record)
         ws.cell(row=ws_row, column=golden_id_col, value=result.golden_record_id)
         ws.cell(row=ws_row, column=status_col, value=result.election_status)
-        ws.cell(row=ws_row, column=weights_ver_col,
-                value=result.scored_with_weights_version)
-        ws.cell(row=ws_row, column=ref_year_col,
-                value=result.scored_with_reference_year)
+        ws.cell(row=ws_row, column=weights_ver_col, value=result.scored_with_weights_version)
+        ws.cell(row=ws_row, column=ref_year_col, value=result.scored_with_reference_year)
 
     # Second sheet: the potential-inconsistency list (Bernd's feedback loop).
     # Rebuilt fresh each run — never round-tripped through pandas — so the
@@ -322,9 +313,7 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
     issues_ws = wb.create_sheet(ISSUES_SHEET_NAME)
     issues_ws.append(list(ISSUES_COLUMNS))
     for issue in issues:
-        issues_ws.append(
-            [issue.row_id, issue.cluster_id, issue.issue_type, issue.detail]
-        )
+        issues_ws.append([issue.row_id, issue.cluster_id, issue.issue_type, issue.detail])
 
     buffer = io.BytesIO()
     wb.save(buffer)

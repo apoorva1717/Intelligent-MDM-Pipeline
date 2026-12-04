@@ -40,20 +40,22 @@ def _text(value) -> str:
 
 
 def _header_index(ws) -> dict[str, int]:
-    return {
-        str(cell.value).strip(): cell.column
-        for cell in ws[1] if cell.value is not None
-    }
+    return {str(cell.value).strip(): cell.column for cell in ws[1] if cell.value is not None}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("input", help="The workbook that was enriched (supplied values).")
     ap.add_argument("output", help="The enriched workbook; changed in place.")
-    ap.add_argument("--sheet", default=None, help="Sheet in the enriched workbook (default: the first).")
-    ap.add_argument("--out", default=None,
-                    help="Write the result here instead of changing the enriched "
-                         "workbook in place (use when it is open in Excel).")
+    ap.add_argument(
+        "--sheet", default=None, help="Sheet in the enriched workbook (default: the first)."
+    )
+    ap.add_argument(
+        "--out",
+        default=None,
+        help="Write the result here instead of changing the enriched "
+        "workbook in place (use when it is open in Excel).",
+    )
     args = ap.parse_args()
     target = args.out or args.output
 
@@ -127,8 +129,7 @@ def main() -> None:
             "unchanged."
         )
         row = next(
-            (r for r in range(1, notes.max_row + 1)
-             if notes.cell(row=r, column=1).value == label),
+            (r for r in range(1, notes.max_row + 1) if notes.cell(row=r, column=1).value == label),
             notes.max_row + 1,
         )
         notes.cell(row=row, column=1, value=label)

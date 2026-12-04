@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 # Payload builders — the real wbgetentities shape, spelled once
 # ---------------------------------------------------------------------------
 
+
 def entity_claim(prop: str, qid: str) -> dict[str, Any]:
     """A ``wikibase-entityid`` statement (``P31``, ``P17``, ``P159``, ``P1366``)."""
     return {
@@ -77,9 +78,7 @@ def make_entity(
     if label is not None:
         payload["labels"] = {"en": {"language": "en", "value": label}}
     if aliases:
-        payload["aliases"] = {
-            "en": [{"language": "en", "value": a} for a in aliases]
-        }
+        payload["aliases"] = {"en": [{"language": "en", "value": a} for a in aliases]}
     return payload
 
 

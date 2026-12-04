@@ -35,10 +35,12 @@ def main() -> int:
     ap.add_argument("input", help="Input XLSX (the /enrich/file output columns).")
     ap.add_argument("--out", required=True, help="Output dedup XLSX.")
     ap.add_argument("--json", dest="json_out", help="Dump the full response as JSON.")
-    ap.add_argument("--cache-dir", default=None,
-                    help="Record/replay directory (DEDUP_FIXTURE_CACHE_DIR).")
-    ap.add_argument("--replay", action="store_true",
-                    help="Replay only: an unrecorded model call fails the run.")
+    ap.add_argument(
+        "--cache-dir", default=None, help="Record/replay directory (DEDUP_FIXTURE_CACHE_DIR)."
+    )
+    ap.add_argument(
+        "--replay", action="store_true", help="Replay only: an unrecorded model call fails the run."
+    )
     args = ap.parse_args()
 
     if args.replay and not args.cache_dir:
@@ -76,9 +78,7 @@ def main() -> int:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(
-        _build_dedup_xlsx(headers, row_dicts, rows, response, source_contents=contents)
-    )
+    out.write_bytes(_build_dedup_xlsx(headers, row_dicts, rows, response, source_contents=contents))
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps(response.model_dump(mode="json"), indent=2, ensure_ascii=False),

@@ -58,7 +58,7 @@ WEIGHTS = load_weights()
 # would start failing on 1 January 2027 — the very drift the relative ladder
 # exists to prevent.
 THIS_YEAR = datetime.date.today().year
-Y0 = THIS_YEAR      # this year          -> offset 0 -> 20 pts
+Y0 = THIS_YEAR  # this year          -> offset 0 -> 20 pts
 Y1 = THIS_YEAR - 1  # last year          -> offset 1 -> 15 pts
 Y2 = THIS_YEAR - 2  # two years back     -> offset 2 -> 10 pts
 Y3 = THIS_YEAR - 3  # three years back   -> offset 3 -> 5 pts
@@ -70,7 +70,8 @@ Y6 = THIS_YEAR - 6
 def _score(field_values: dict, *, current_year: int = None) -> tuple[dict, list]:
     row = ScoringRow(row_id="1", **field_values)
     return score_row(
-        row, WEIGHTS,
+        row,
+        WEIGHTS,
         current_year=THIS_YEAR if current_year is None else current_year,
     )
 
@@ -88,114 +89,186 @@ def _by_row(results):
 # Band boundaries
 # ---------------------------------------------------------------------------
 
+
 class TestBands:
-    @pytest.mark.parametrize("year,expected", [
-        (Y0, 20), (Y1, 15), (Y2, 10), (Y3, 5),
-        (Y4, 0), (Y5, 0), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "year,expected",
+        [
+            (Y0, 20),
+            (Y1, 15),
+            (Y2, 10),
+            (Y3, 5),
+            (Y4, 0),
+            (Y5, 0),
+            (None, 0),
+        ],
+    )
     def test_sales_order_last_used(self, year, expected):
         assert _points({"last_order_year": year}, "sales_order_last_used") == expected
 
     # §2: the band starts at 1, not 0 — the click report encodes "none" as
     # NULL and never as a literal 0 (min value is 1 in all 22,224 rows), so a
     # literal 0 is not "has activity" and must not score the first tier.
-    @pytest.mark.parametrize("count,expected", [
-        (0, 0), (1, 5), (5, 5), (6, 15), (10, 15), (11, 25), (100, 25), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "count,expected",
+        [
+            (0, 0),
+            (1, 5),
+            (5, 5),
+            (6, 15),
+            (10, 15),
+            (11, 25),
+            (100, 25),
+            (None, 0),
+        ],
+    )
     def test_sales_order_count(self, count, expected):
         # G1: count points are only AWARDED when the row owns its (here trivial,
         # context-free) most-recent year, so a year must be present for the band
         # mapping to apply. The band VALUES themselves are unchanged.
-        assert _points(
-            {"last_order_year": Y0, "order_count": count}, "sales_order_count"
-        ) == expected
+        assert (
+            _points({"last_order_year": Y0, "order_count": count}, "sales_order_count") == expected
+        )
 
-    @pytest.mark.parametrize("year,expected", [
-        (Y0, 20), (Y1, 15), (Y2, 10), (Y3, 5), (Y6, 0), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "year,expected",
+        [
+            (Y0, 20),
+            (Y1, 15),
+            (Y2, 10),
+            (Y3, 5),
+            (Y6, 0),
+            (None, 0),
+        ],
+    )
     def test_partner_last_used(self, year, expected):
-        assert _points(
-            {"partner_last_order_year": year}, "sales_order_partner_last_used"
-        ) == expected
+        assert (
+            _points({"partner_last_order_year": year}, "sales_order_partner_last_used") == expected
+        )
 
     # UNCONFIRMED: partner count tiers mirror sales_order_count. CONFIRM w/ Bernd.
-    @pytest.mark.parametrize("count,expected", [
-        (0, 0), (1, 5), (5, 5), (6, 15), (10, 15), (11, 25), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "count,expected",
+        [
+            (0, 0),
+            (1, 5),
+            (5, 5),
+            (6, 15),
+            (10, 15),
+            (11, 25),
+            (None, 0),
+        ],
+    )
     def test_partner_count(self, count, expected):
         # G1: partner count mirrors the recency gate — a partner year must be
         # present for the (unchanged) band values to apply.
-        assert _points(
-            {"partner_last_order_year": Y0, "partner_order_count": count},
-            "sales_order_partner_count",
-        ) == expected
+        assert (
+            _points(
+                {"partner_last_order_year": Y0, "partner_order_count": count},
+                "sales_order_partner_count",
+            )
+            == expected
+        )
 
     # §2: same NULL-encoding evidence as the two count ladders above.
-    @pytest.mark.parametrize("count,expected", [
-        (0, 0), (1, 5), (3, 5), (4, 12), (8, 12), (9, 20), (15, 20), (16, 30),
-        (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "count,expected",
+        [
+            (0, 0),
+            (1, 5),
+            (3, 5),
+            (4, 12),
+            (8, 12),
+            (9, 20),
+            (15, 20),
+            (16, 30),
+            (None, 0),
+        ],
+    )
     def test_equipment_count(self, count, expected):
         assert _points({"equipment_count": count}, "equipment_count") == expected
 
     # §3: two explicit values. "Yes" scores a KNOWN zero (no warning), the
     # same way blocked: 0 does — see test_known_zero_bands_do_not_warn.
-    @pytest.mark.parametrize("band,expected", [
-        ("No", 15), ("Yes", 0), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "band,expected",
+        [
+            ("No", 15),
+            ("Yes", 0),
+            (None, 0),
+        ],
+    )
     def test_sleeping_bands(self, band, expected):
         assert _points({"sleeping_band": band}, "sleeping_customer") == expected
 
-    @pytest.mark.parametrize("status,expected", [
-        ("active", 10), ("blocked", 0), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "status,expected",
+        [
+            ("active", 10),
+            ("blocked", 0),
+            (None, 0),
+        ],
+    )
     def test_customer_status(self, status, expected):
         assert _points({"customer_status": status}, "customer_status") == expected
 
-    @pytest.mark.parametrize("group,expected", [
-        ("DRIT", 20), ("0002", 15), ("SHIP2", 15), ("0003", 10), ("0004", 10),
-        ("0005", 5), ("LIEF", 5), ("MLIEF", 5),
-        ("DBRU", 0),  # parked -> 0 (explicit anything-else band)
-        ("XXXX", 0), (None, 0),
-    ])
+    @pytest.mark.parametrize(
+        "group,expected",
+        [
+            ("DRIT", 20),
+            ("0002", 15),
+            ("SHIP2", 15),
+            ("0003", 10),
+            ("0004", 10),
+            ("0005", 5),
+            ("LIEF", 5),
+            ("MLIEF", 5),
+            ("DBRU", 0),  # parked -> 0 (explicit anything-else band)
+            ("XXXX", 0),
+            (None, 0),
+        ],
+    )
     def test_account_group(self, group, expected):
         assert _points({"account_group": group}, "account_group") == expected
 
-    @pytest.mark.parametrize("codes,expected", [
-        (None, 0),                       # 0 codes -> 0
-        ("1001", 5),                     # 1 -> 5
-        ("1001;1002", 15),               # 2 -> 15
-        ("1001;1002;1003;1004", 15),     # company-code edge: 4 sits in the 15 band
-        ("1001;1002;1003;1004;1005", 25),  # 5 -> 25
-    ])
+    @pytest.mark.parametrize(
+        "codes,expected",
+        [
+            (None, 0),  # 0 codes -> 0
+            ("1001", 5),  # 1 -> 5
+            ("1001;1002", 15),  # 2 -> 15
+            ("1001;1002;1003;1004", 15),  # company-code edge: 4 sits in the 15 band
+            ("1001;1002;1003;1004;1005", 25),  # 5 -> 25
+        ],
+    )
     def test_company_code_count(self, codes, expected):
-        assert _points(
-            {"company_code_consolidated": codes}, "company_code_count"
-        ) == expected
+        assert _points({"company_code_consolidated": codes}, "company_code_count") == expected
 
     # UNCONFIRMED bonus value (10); sales org has no standalone tier.
     def test_combined_presence_bonus(self):
-        assert _points(
-            {"company_code_consolidated": "1001", "sales_org_consolidated": "2001"},
-            "combined_presence_bonus",
-        ) == 10
-        assert _points(
-            {"company_code_consolidated": "1001"}, "combined_presence_bonus"
-        ) == 0
-        assert _points(
-            {"sales_org_consolidated": "2001"}, "combined_presence_bonus"
-        ) == 0
+        assert (
+            _points(
+                {"company_code_consolidated": "1001", "sales_org_consolidated": "2001"},
+                "combined_presence_bonus",
+            )
+            == 10
+        )
+        assert _points({"company_code_consolidated": "1001"}, "combined_presence_bonus") == 0
+        assert _points({"sales_org_consolidated": "2001"}, "combined_presence_bonus") == 0
 
     def test_salesforce_instances_x10_non_empty_only(self):
-        breakdown, _ = _score({
-            "salesforce_ids": ["a", None, "", "  ", "b", None, "c", None],
-        })
+        breakdown, _ = _score(
+            {
+                "salesforce_ids": ["a", None, "", "  ", "b", None, "c", None],
+            }
+        )
         assert breakdown["salesforce_instance_count"] == 30
 
 
 # ---------------------------------------------------------------------------
 # Coercion — permissive, never raises
 # ---------------------------------------------------------------------------
+
 
 class TestCoercion:
     def test_all_none_scores_zero_no_exception(self):
@@ -208,9 +281,12 @@ class TestCoercion:
     def test_unrecognized_enums_warn_not_422(self):
         # "Yes" is now a KNOWN sleeping band (§3), so the unrecognised case
         # needs a genuinely unknown value.
-        breakdown, warnings = _score({
-            "sleeping_band": "dormant", "customer_status": "n/a",
-        })
+        breakdown, warnings = _score(
+            {
+                "sleeping_band": "dormant",
+                "customer_status": "n/a",
+            }
+        )
         assert breakdown["sleeping_customer"] == 0
         assert breakdown["customer_status"] == 0
         assert any("sleeping_band 'dormant' unrecognized" in w for w in warnings)
@@ -223,9 +299,12 @@ class TestCoercion:
         explicit 0 band, so neither may produce an "unrecognized" warning —
         that channel is reserved for values the table has never heard of.
         """
-        breakdown, warnings = _score({
-            "sleeping_band": "Yes", "customer_status": "blocked",
-        })
+        breakdown, warnings = _score(
+            {
+                "sleeping_band": "Yes",
+                "customer_status": "blocked",
+            }
+        )
         assert breakdown["sleeping_customer"] == 0
         assert breakdown["customer_status"] == 0
         assert warnings == []
@@ -278,12 +357,18 @@ class TestCoercion:
 # Derived counts
 # ---------------------------------------------------------------------------
 
+
 class TestDerivedCounts:
-    @pytest.mark.parametrize("value,expected", [
-        (None, 0), ("", 0), ("1003;1017;1042", 3),
-        ("1003;1017;", 2),   # trailing ";" ignored
-        (" 1003 ; ;1017", 2),
-    ])
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            (None, 0),
+            ("", 0),
+            ("1003;1017;1042", 3),
+            ("1003;1017;", 2),  # trailing ";" ignored
+            (" 1003 ; ;1017", 2),
+        ],
+    )
     def test_company_code_split(self, value, expected):
         row = ScoringRow(row_id="1", company_code_consolidated=value)
         assert derived_counts(row)[0] == expected
@@ -301,16 +386,20 @@ class TestDerivedCounts:
 # Election
 # ---------------------------------------------------------------------------
 
+
 def _cluster_row(row_id, cluster_id="C1", **kw):
     return ScoringRow(row_id=row_id, cluster_id=cluster_id, **kw)
 
 
 class TestElection:
     def test_highest_score_wins(self):
-        results = elect_golden_records([
-            _cluster_row("1", last_order_year=Y0, order_count=20),   # 20+25
-            _cluster_row("2", last_order_year=Y3),                   # 5
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("1", last_order_year=Y0, order_count=20),  # 20+25
+                _cluster_row("2", last_order_year=Y3),  # 5
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["1"].is_golden_record is True
         assert by["1"].golden_record_id == "1"
@@ -320,9 +409,7 @@ class TestElection:
         assert by["2"].election_status == "cluster"
 
     def test_unique_row_self_references(self):
-        results = elect_golden_records(
-            [ScoringRow(row_id="9", cluster_id=None)], WEIGHTS
-        )
+        results = elect_golden_records([ScoringRow(row_id="9", cluster_id=None)], WEIGHTS)
         (r,) = results
         assert r.is_golden_record is True
         assert r.golden_record_id == "9"
@@ -336,14 +423,16 @@ class TestElection:
         assert r.election_status == "unique"
 
     def test_blocked_scores_zero_but_can_win(self):
-        results = elect_golden_records([
-            _cluster_row("1", customer_status="blocked",
-                         last_order_year=Y0, order_count=20),
-            _cluster_row("2", customer_status="active"),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("1", customer_status="blocked", last_order_year=Y0, order_count=20),
+                _cluster_row("2", customer_status="active"),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["1"].score_breakdown["customer_status"] == 0
-        assert by["1"].is_golden_record is True     # eligibility unaffected
+        assert by["1"].is_golden_record is True  # eligibility unaffected
         assert by["1"].election_status == "cluster"
 
     def test_all_blocked_cluster_still_elects(self):
@@ -359,8 +448,7 @@ class TestElection:
         assert by["1"].is_golden_record is True
         assert by["2"].golden_record_id == "1"
         assert all(r.election_status == "cluster" for r in results)
-        assert any(i.issue_type == "all_blocked_cluster"
-                   for i in detect_issues(rows, results))
+        assert any(i.issue_type == "all_blocked_cluster" for i in detect_issues(rows, results))
 
     def test_low_confidence_merge_still_elects(self):
         """A merge below the confidence threshold keeps its winner and its
@@ -386,8 +474,11 @@ class TestElection:
             _cluster_row("2", confidence=0.80),  # dragged the merge down
         ]
         results = elect_golden_records(rows, WEIGHTS)
-        low = [i for i in detect_issues(rows, results, confidence_threshold=0.95)
-               if i.issue_type == "low_confidence_merge"]
+        low = [
+            i
+            for i in detect_issues(rows, results, confidence_threshold=0.95)
+            if i.issue_type == "low_confidence_merge"
+        ]
         assert len(low) == 1 and "0.80" in low[0].detail
 
     def test_none_confidence_never_flags(self):
@@ -411,18 +502,19 @@ class TestElection:
             _cluster_row("2", confidence=0.90),
         ]
         results = elect_golden_records(rows, WEIGHTS)  # 0.90 >= 0.85
-        assert not any(i.issue_type == "low_confidence_merge"
-                       for i in detect_issues(rows, results))
+        assert not any(i.issue_type == "low_confidence_merge" for i in detect_issues(rows, results))
 
     def test_clustering_routing_never_changes_the_election(self):
         """Clustering's manual_review routing is not read by election: a lone
         row is unique, and a cluster member is an ordinary cluster member."""
-        results = elect_golden_records([
-            _cluster_row("1", cluster_id="C1", routing="manual_review",
-                         last_order_year=Y0),
-            _cluster_row("2", cluster_id="C1", routing="cluster"),
-            ScoringRow(row_id="9", cluster_id=None, routing="manual_review"),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("1", cluster_id="C1", routing="manual_review", last_order_year=Y0),
+                _cluster_row("2", cluster_id="C1", routing="cluster"),
+                ScoringRow(row_id="9", cluster_id=None, routing="manual_review"),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["1"].election_status == by["2"].election_status == "cluster"
         assert by["1"].is_golden_record is True
@@ -435,10 +527,14 @@ class TestElection:
         """A lone row counts as unique whatever its clustering routing, and
         does not mint a phantom cluster."""
         from dedup.scoring import build_summary
-        results = elect_golden_records([
-            ScoringRow(row_id="9", cluster_id=None, routing="manual_review"),
-            ScoringRow(row_id="8", cluster_id=None, routing="unique"),
-        ], WEIGHTS)
+
+        results = elect_golden_records(
+            [
+                ScoringRow(row_id="9", cluster_id=None, routing="manual_review"),
+                ScoringRow(row_id="8", cluster_id=None, routing="unique"),
+            ],
+            WEIGHTS,
+        )
         summary = build_summary(results)
         assert summary.rows_unique == 2
         assert summary.clusters == 0
@@ -446,11 +542,14 @@ class TestElection:
     def test_no_proposal_or_approval_fields(self):
         """Every golden_record_id is a proposal by design, so the output
         carries no separate proposed_golden_id and no approval_status."""
-        results = elect_golden_records([
-            _cluster_row("1", cluster_id="C1", last_order_year=Y0),
-            _cluster_row("2", cluster_id="C1"),
-            ScoringRow(row_id="9", cluster_id=None),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("1", cluster_id="C1", last_order_year=Y0),
+                _cluster_row("2", cluster_id="C1"),
+                ScoringRow(row_id="9", cluster_id=None),
+            ],
+            WEIGHTS,
+        )
         for r in results:
             dumped = r.model_dump(by_alias=True)
             assert "proposed_golden_id" not in dumped
@@ -458,9 +557,13 @@ class TestElection:
 
     def test_duplicate_row_id_raises(self):
         with pytest.raises(DuplicateRowIdError) as exc:
-            elect_golden_records([
-                ScoringRow(row_id="7"), ScoringRow(row_id="7"),
-            ], WEIGHTS)
+            elect_golden_records(
+                [
+                    ScoringRow(row_id="7"),
+                    ScoringRow(row_id="7"),
+                ],
+                WEIGHTS,
+            )
         assert exc.value.row_ids == ["7"]
 
     def test_empty_rows(self):
@@ -494,8 +597,7 @@ class TestElection:
         # Row 2: 2 codes (15). Equal totals, equal year/equipment (absent) ->
         # higher company_code_count wins.
         rows = [
-            _cluster_row("1", company_code_consolidated="1001",
-                         customer_status="active"),
+            _cluster_row("1", company_code_consolidated="1001", customer_status="active"),
             _cluster_row("2", company_code_consolidated="1001;1002"),
         ]
         by = _by_row(elect_golden_records(rows, WEIGHTS))
@@ -521,17 +623,20 @@ class TestElection:
         assert by["BP-10"].is_golden_record is True
 
     def test_winner_invariant_under_shuffle(self):
-        rows = [
-            _cluster_row(str(i), cluster_id="C1",
-                         last_order_year=Y3 + (i % 4),
-                         order_count=i, equipment_count=i % 7)
-            for i in range(1, 12)
-        ] + [
-            ScoringRow(row_id=str(i)) for i in range(100, 105)
-        ] + [
-            _cluster_row(str(i), cluster_id="C2", last_order_year=Y0)
-            for i in range(200, 204)
-        ]
+        rows = (
+            [
+                _cluster_row(
+                    str(i),
+                    cluster_id="C1",
+                    last_order_year=Y3 + (i % 4),
+                    order_count=i,
+                    equipment_count=i % 7,
+                )
+                for i in range(1, 12)
+            ]
+            + [ScoringRow(row_id=str(i)) for i in range(100, 105)]
+            + [_cluster_row(str(i), cluster_id="C2", last_order_year=Y0) for i in range(200, 204)]
+        )
         baseline = {
             r.row_id: (r.is_golden_record, r.golden_record_id, r.election_status)
             for r in elect_golden_records(rows, WEIGHTS)
@@ -566,14 +671,22 @@ class TestElection:
                 assert target.cluster_id == r.cluster_id  # resolves within cluster
 
     def test_score_equals_breakdown_sum(self):
-        results = elect_golden_records([
-            _cluster_row("1", last_order_year=Y0, order_count=12,
-                         sleeping_band="No", customer_status="active",
-                         account_group="DRIT",
-                         company_code_consolidated="1;2;3",
-                         sales_org_consolidated="9",
-                         salesforce_ids=["a", "b"]),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row(
+                    "1",
+                    last_order_year=Y0,
+                    order_count=12,
+                    sleeping_band="No",
+                    customer_status="active",
+                    account_group="DRIT",
+                    company_code_consolidated="1;2;3",
+                    sales_org_consolidated="9",
+                    salesforce_ids=["a", "b"],
+                ),
+            ],
+            WEIGHTS,
+        )
         (r,) = results
         assert r.score == sum(r.score_breakdown.values())
         # year 20 + orders 25 + partner 0/0 + equipment 0 + sleeping 15
@@ -603,9 +716,12 @@ class TestIssues:
             _cluster_row("3", cluster_id="cB", customer_status="blocked"),
             _cluster_row("4", cluster_id="cB", customer_status="blocked"),
             # cC: a deterministic identity-split reasoning → verdict_contradiction.
-            _cluster_row("5", cluster_id="cC", last_order_year=Y0,
-                         reasoning="Split: different non-empty ROR ids (a, b) "
-                                   "indicate different entities."),
+            _cluster_row(
+                "5",
+                cluster_id="cC",
+                last_order_year=Y0,
+                reasoning="Split: different non-empty ROR ids (a, b) indicate different entities.",
+            ),
             _cluster_row("6", cluster_id="cC", last_order_year=Y3),
         ]
         results = elect_golden_records(rows, WEIGHTS)
@@ -626,14 +742,21 @@ class TestIssues:
         """The adjudicator's candidate_cap_exceeded marker (persisted in the
         Reasoning column) surfaces as a scoring issue, one per capped block."""
         rows = [
-            ScoringRow(row_id="1", cluster_id="C1", routing="manual_review",
-                       reasoning="candidate_cap_exceeded: 80 candidate pairs exceed the per-block cap of 50"),
-            ScoringRow(row_id="2", cluster_id="C1", routing="manual_review",
-                       reasoning="candidate_cap_exceeded: 80 candidate pairs exceed the per-block cap of 50"),
+            ScoringRow(
+                row_id="1",
+                cluster_id="C1",
+                routing="manual_review",
+                reasoning="candidate_cap_exceeded: 80 candidate pairs exceed the per-block cap of 50",
+            ),
+            ScoringRow(
+                row_id="2",
+                cluster_id="C1",
+                routing="manual_review",
+                reasoning="candidate_cap_exceeded: 80 candidate pairs exceed the per-block cap of 50",
+            ),
         ]
         results = elect_golden_records(rows, WEIGHTS)
-        caps = [i for i in detect_issues(rows, results)
-                if i.issue_type == "candidate_cap_exceeded"]
+        caps = [i for i in detect_issues(rows, results) if i.issue_type == "candidate_cap_exceeded"]
         assert len(caps) == 1 and caps[0].cluster_id == "C1"
 
     def test_no_issues_on_clean_confident_cluster(self):
@@ -654,9 +777,17 @@ async def client(transport):
 class TestScoreEndpoint:
     @pytest.mark.asyncio
     async def test_duplicate_row_id_400_lists_ids(self, client):
-        resp = await client.post("/api/dedup/score", json={"rows": [
-            {"row_id": "7"}, {"row_id": "7"}, {"row_id": "8"}, {"row_id": "8"},
-        ]})
+        resp = await client.post(
+            "/api/dedup/score",
+            json={
+                "rows": [
+                    {"row_id": "7"},
+                    {"row_id": "7"},
+                    {"row_id": "8"},
+                    {"row_id": "8"},
+                ]
+            },
+        )
         assert resp.status_code == 400
         assert "7" in resp.json()["detail"]
         assert "8" in resp.json()["detail"]
@@ -679,24 +810,37 @@ class TestScoreEndpoint:
     @pytest.mark.asyncio
     async def test_score_endpoint_returns_issues(self, client):
         """Q7: the JSON score endpoint returns an issues list."""
-        resp = await client.post("/api/dedup/score", json={"rows": [
-            {"row_id": "1", "cluster_id": "C1", "confidence": 0.80,
-             "last_order_year": Y0},
-            {"row_id": "2", "cluster_id": "C1", "confidence": 0.80},
-        ]})
+        resp = await client.post(
+            "/api/dedup/score",
+            json={
+                "rows": [
+                    {"row_id": "1", "cluster_id": "C1", "confidence": 0.80, "last_order_year": Y0},
+                    {"row_id": "2", "cluster_id": "C1", "confidence": 0.80},
+                ]
+            },
+        )
         assert resp.status_code == 200
         issues = resp.json()["issues"]
         assert any(i["issue_type"] == "low_confidence_merge" for i in issues)
-        assert all(set(i) == {"row_id", "cluster_id", "issue_type", "detail"}
-                   for i in issues)
+        assert all(set(i) == {"row_id", "cluster_id", "issue_type", "detail"} for i in issues)
 
     @pytest.mark.asyncio
     async def test_dirty_values_do_not_422(self, client):
-        resp = await client.post("/api/dedup/score", json={"rows": [
-            {"row_id": "1", "cluster_id": "C1", "sleeping_band": "Yes",
-             "customer_status": "parked", "last_order_year": "n/a"},
-            {"row_id": "2", "cluster_id": "C1", "last_order_year": float(Y0)},
-        ]})
+        resp = await client.post(
+            "/api/dedup/score",
+            json={
+                "rows": [
+                    {
+                        "row_id": "1",
+                        "cluster_id": "C1",
+                        "sleeping_band": "Yes",
+                        "customer_status": "parked",
+                        "last_order_year": "n/a",
+                    },
+                    {"row_id": "2", "cluster_id": "C1", "last_order_year": float(Y0)},
+                ]
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         by = {r["Customer"]: r for r in data["rows"]}
@@ -707,13 +851,18 @@ class TestScoreEndpoint:
 
     @pytest.mark.asyncio
     async def test_summary_counts(self, client):
-        resp = await client.post("/api/dedup/score", json={"rows": [
-            {"row_id": "1", "cluster_id": "C1", "last_order_year": Y0},
-            {"row_id": "2", "cluster_id": "C1"},
-            {"row_id": "3"},
-            {"row_id": "4", "cluster_id": "C2", "customer_status": "blocked"},
-            {"row_id": "5", "cluster_id": "C2", "customer_status": "blocked"},
-        ]})
+        resp = await client.post(
+            "/api/dedup/score",
+            json={
+                "rows": [
+                    {"row_id": "1", "cluster_id": "C1", "last_order_year": Y0},
+                    {"row_id": "2", "cluster_id": "C1"},
+                    {"row_id": "3"},
+                    {"row_id": "4", "cluster_id": "C2", "customer_status": "blocked"},
+                    {"row_id": "5", "cluster_id": "C2", "customer_status": "blocked"},
+                ]
+            },
+        )
         assert resp.status_code == 200
         s = resp.json()["summary"]
         assert s["rows_in"] == 5
@@ -732,60 +881,145 @@ class TestScoreEndpoint:
 # The 45 original columns of the scoring workbook (SAP export + Phase 1/2
 # expectations) — must survive the round-trip untouched.
 ORIGINAL_COLUMNS = [
-    "Customer", "ECC Customer Number", "Central Deletion Flag", "Comments",
-    "Account group", "Company Code", "Sales Organization",
-    "Distribution Channel", "Division", "Name 1", "Name 2", "Name 3", "Name 4",
-    "Contact", "Street 1", "House Number", "Street 2", "Street 3", "Street 4",
-    "Street 5", "PO Box", "Country/Region Key", "Postal Code", "City", "Region",
-    "Language Key", "Reconciliation acct", "Tax Jurisdiction",
-    "Central delivery block", "Delivery Priority", "Shipping Conditions",
-    "Delivering Plant", "Created On", "Created By", "VAT Registration No.",
-    "Search Term 1", "Search Term 2", "Terms of Payment", "ror_id", "lei_id",
-    "classification", "expected_cluster", "expected_routing",
-    "expected_llm_flag", "test_category",
+    "Customer",
+    "ECC Customer Number",
+    "Central Deletion Flag",
+    "Comments",
+    "Account group",
+    "Company Code",
+    "Sales Organization",
+    "Distribution Channel",
+    "Division",
+    "Name 1",
+    "Name 2",
+    "Name 3",
+    "Name 4",
+    "Contact",
+    "Street 1",
+    "House Number",
+    "Street 2",
+    "Street 3",
+    "Street 4",
+    "Street 5",
+    "PO Box",
+    "Country/Region Key",
+    "Postal Code",
+    "City",
+    "Region",
+    "Language Key",
+    "Reconciliation acct",
+    "Tax Jurisdiction",
+    "Central delivery block",
+    "Delivery Priority",
+    "Shipping Conditions",
+    "Delivering Plant",
+    "Created On",
+    "Created By",
+    "VAT Registration No.",
+    "Search Term 1",
+    "Search Term 2",
+    "Terms of Payment",
+    "ror_id",
+    "lei_id",
+    "classification",
+    "expected_cluster",
+    "expected_routing",
+    "expected_llm_flag",
+    "test_category",
 ]
 
 CRM_COLUMNS = [
-    "Sales_Order_Last_Used", "Sales_Order_Total_Count",
-    "Sales_Order_Partner_Last_Used", "Sales_Order_Partner_Total_Count",
-    "Equipment_Total_Count", "SleepingCustomer", "CustomerStatus", "Is_ZFIS",
-    "Company_Code_Consolidated", "Company_Code_Count", "Sales_Org_Consolidated",
-    "Sales_Org_Count", "SF_ID_Biosystems", "SF_ID_AXS", "SF_ID_3", "SF_ID_4",
-    "SF_ID_5", "SF_ID_6", "SF_ID_7", "SF_ID_8", "Salesforce_Instance_Count",
+    "Sales_Order_Last_Used",
+    "Sales_Order_Total_Count",
+    "Sales_Order_Partner_Last_Used",
+    "Sales_Order_Partner_Total_Count",
+    "Equipment_Total_Count",
+    "SleepingCustomer",
+    "CustomerStatus",
+    "Is_ZFIS",
+    "Company_Code_Consolidated",
+    "Company_Code_Count",
+    "Sales_Org_Consolidated",
+    "Sales_Org_Count",
+    "SF_ID_Biosystems",
+    "SF_ID_AXS",
+    "SF_ID_3",
+    "SF_ID_4",
+    "SF_ID_5",
+    "SF_ID_6",
+    "SF_ID_7",
+    "SF_ID_8",
+    "Salesforce_Instance_Count",
 ]
 
 SCORE_COLUMNS = [
-    "score_SalesOrderLastUsed", "score_SalesOrderCount",
-    "score_SalesOrderPartnerLastUsed", "score_SalesOrderPartnerCount",
-    "score_EquipmentCount", "score_SleepingCustomer", "score_CustomerStatus",
-    "score_AccountGroup", "score_CompanyCodeCount", "score_CombinedPresence",
-    "score_SalesforceInstances", "score_final",
+    "score_SalesOrderLastUsed",
+    "score_SalesOrderCount",
+    "score_SalesOrderPartnerLastUsed",
+    "score_SalesOrderPartnerCount",
+    "score_EquipmentCount",
+    "score_SleepingCustomer",
+    "score_CustomerStatus",
+    "score_AccountGroup",
+    "score_CompanyCodeCount",
+    "score_CombinedPresence",
+    "score_SalesforceInstances",
+    "score_final",
 ]
 
 ALL_HEADERS = ORIGINAL_COLUMNS + CRM_COLUMNS + SCORE_COLUMNS
 
 
-def _data_row(customer, *, cluster="unique", routing="unique", year=None,
-              orders=None, p_year=None, p_orders=None, equipment=None,
-              sleeping=None, status=None, group="DRIT", codes=None, orgs=None,
-              sf=(None,) * 8, name=None):
+def _data_row(
+    customer,
+    *,
+    cluster="unique",
+    routing="unique",
+    year=None,
+    orders=None,
+    p_year=None,
+    p_orders=None,
+    equipment=None,
+    sleeping=None,
+    status=None,
+    group="DRIT",
+    codes=None,
+    orgs=None,
+    sf=(None,) * 8,
+    name=None,
+):
     values = {h: None for h in ALL_HEADERS}
-    values.update({
-        "Customer": customer, "Account group": group,
-        "Name 1": name or f"Firm {customer}",
-        "Street 1": "Hauptstrasse 1", "Postal Code": "10115", "City": "Berlin",
-        "Country/Region Key": "DE",
-        "expected_cluster": cluster, "expected_routing": routing,
-        "Sales_Order_Last_Used": year, "Sales_Order_Total_Count": orders,
-        "Sales_Order_Partner_Last_Used": p_year,
-        "Sales_Order_Partner_Total_Count": p_orders,
-        "Equipment_Total_Count": equipment, "SleepingCustomer": sleeping,
-        "CustomerStatus": status, "Is_ZFIS": 0,
-        "Company_Code_Consolidated": codes, "Sales_Org_Consolidated": orgs,
-        "SF_ID_Biosystems": sf[0], "SF_ID_AXS": sf[1], "SF_ID_3": sf[2],
-        "SF_ID_4": sf[3], "SF_ID_5": sf[4], "SF_ID_6": sf[5], "SF_ID_7": sf[6],
-        "SF_ID_8": sf[7],
-    })
+    values.update(
+        {
+            "Customer": customer,
+            "Account group": group,
+            "Name 1": name or f"Firm {customer}",
+            "Street 1": "Hauptstrasse 1",
+            "Postal Code": "10115",
+            "City": "Berlin",
+            "Country/Region Key": "DE",
+            "expected_cluster": cluster,
+            "expected_routing": routing,
+            "Sales_Order_Last_Used": year,
+            "Sales_Order_Total_Count": orders,
+            "Sales_Order_Partner_Last_Used": p_year,
+            "Sales_Order_Partner_Total_Count": p_orders,
+            "Equipment_Total_Count": equipment,
+            "SleepingCustomer": sleeping,
+            "CustomerStatus": status,
+            "Is_ZFIS": 0,
+            "Company_Code_Consolidated": codes,
+            "Sales_Org_Consolidated": orgs,
+            "SF_ID_Biosystems": sf[0],
+            "SF_ID_AXS": sf[1],
+            "SF_ID_3": sf[2],
+            "SF_ID_4": sf[3],
+            "SF_ID_5": sf[4],
+            "SF_ID_6": sf[5],
+            "SF_ID_7": sf[6],
+            "SF_ID_8": sf[7],
+        }
+    )
     return [values[h] for h in ALL_HEADERS]
 
 
@@ -806,7 +1040,7 @@ def _build_workbook(data_rows, *, weights_rows=None, drop_weights_sheet=False):
         ws.append(row)
     if not drop_weights_sheet:
         weights = wb.create_sheet("Weights")
-        for row in (weights_rows or _weights_sheet_rows()):
+        for row in weights_rows or _weights_sheet_rows():
             weights.append(row)
     buffer = io.BytesIO()
     wb.save(buffer)
@@ -817,12 +1051,13 @@ class TestScoreWorkbook:
     def test_all_blocked_cluster_keeps_golden_in_file(self):
         """An all-blocked cluster writes its golden fields like any other
         cluster; the file has no proposed_golden_id / approval_status columns."""
-        original = _build_workbook([
-            _data_row("1", cluster="A1", routing="cluster", status="blocked",
-                      year=Y0),
-            _data_row("2", cluster="A1", routing="cluster", status="blocked"),
-            _data_row("3"),  # unique
-        ])
+        original = _build_workbook(
+            [
+                _data_row("1", cluster="A1", routing="cluster", status="blocked", year=Y0),
+                _data_row("2", cluster="A1", routing="cluster", status="blocked"),
+                _data_row("3"),  # unique
+            ]
+        )
         output, _ = score_workbook(original)
         ws = load_workbook(io.BytesIO(output))["Sheet1"]
         headers = [c.value for c in ws[1]]
@@ -845,12 +1080,13 @@ class TestScoreWorkbook:
     def test_issues_sheet_written_preserving_weights(self):
         """Q7: an Issues sheet is added (all_blocked_cluster) while the Weights
         sheet and original columns survive."""
-        original = _build_workbook([
-            _data_row("1", cluster="A1", routing="cluster", status="blocked",
-                      year=Y0),
-            _data_row("2", cluster="A1", routing="cluster", status="blocked"),
-            _data_row("3"),
-        ])
+        original = _build_workbook(
+            [
+                _data_row("1", cluster="A1", routing="cluster", status="blocked", year=Y0),
+                _data_row("2", cluster="A1", routing="cluster", status="blocked"),
+                _data_row("3"),
+            ]
+        )
         output, _ = score_workbook(original)
         wb = load_workbook(io.BytesIO(output))
         assert "Issues" in wb.sheetnames
@@ -863,13 +1099,23 @@ class TestScoreWorkbook:
         assert "all_blocked_cluster" in types
 
     def test_round_trip_preserves_weights_sheet_and_45_columns(self):
-        original = _build_workbook([
-            _data_row("72000001", cluster="A1", routing="cluster", year=Y0,
-                      orders=12, sleeping="No", status="active", codes="1001",
-                      orgs="2001"),
-            _data_row("72000002", cluster="A1", routing="cluster", year=Y3),
-            _data_row("72000003"),
-        ])
+        original = _build_workbook(
+            [
+                _data_row(
+                    "72000001",
+                    cluster="A1",
+                    routing="cluster",
+                    year=Y0,
+                    orders=12,
+                    sleeping="No",
+                    status="active",
+                    codes="1001",
+                    orgs="2001",
+                ),
+                _data_row("72000002", cluster="A1", routing="cluster", year=Y3),
+                _data_row("72000003"),
+            ]
+        )
         output, summary = score_workbook(original)
         wb = load_workbook(io.BytesIO(output))
         assert "Weights" in wb.sheetnames  # sheet survived
@@ -900,7 +1146,8 @@ class TestScoreWorkbook:
         for r in (2, 3, 4):
             parts = sum(
                 ws.cell(row=r, column=col(h)).value or 0
-                for h in SCORE_COLUMNS if h != "score_final"
+                for h in SCORE_COLUMNS
+                if h != "score_final"
             )
             final = ws.cell(row=r, column=col("score_final")).value
             assert isinstance(final, int)
@@ -919,9 +1166,7 @@ class TestScoreWorkbook:
         # Drop one band -> the WHOLE sheet must be ignored (never merged),
         # scoring falls back to dedup/weights.json, and the summary warns.
         broken = [r for r in _weights_sheet_rows() if r[1] != "6-10"]
-        original = _build_workbook(
-            [_data_row("1", year=Y0)], weights_rows=broken
-        )
+        original = _build_workbook([_data_row("1", year=Y0)], weights_rows=broken)
         output, summary = score_workbook(original)
         assert any("Weights sheet ignored" in w for w in summary.warnings)
         ws = load_workbook(io.BytesIO(output))["Sheet1"]
@@ -955,9 +1200,9 @@ class TestScoreWorkbook:
         # The skipped row's score cells stay empty; others are filled
         # (year band + the helper's default DRIT account group = 20).
         col = headers.index("score_final") + 1
-        assert ws.cell(row=2, column=col).value == 40   # Y0 (20) + DRIT (20)
+        assert ws.cell(row=2, column=col).value == 40  # Y0 (20) + DRIT (20)
         assert ws.cell(row=3, column=col).value is None
-        assert ws.cell(row=4, column=col).value == 25   # Y3 (5) + DRIT (20)
+        assert ws.cell(row=4, column=col).value == 25  # Y3 (5) + DRIT (20)
 
     def test_manual_review_routing_keeps_cluster_membership(self):
         # Adjudicator semantics: manual_review means membership certain,
@@ -1000,8 +1245,7 @@ class TestScoreWorkbook:
         # with the expected_* pair).
         wb = Workbook()
         ws = wb.active
-        ws.append(["Customer", "expected_routing", "expected_cluster",
-                   "Routing", "Cluster ID"])
+        ws.append(["Customer", "expected_routing", "expected_cluster", "Routing", "Cluster ID"])
         ws.append(["1", "cluster", "A1", "unique", None])
         ws.append(["2", "cluster", "A1", "unique", None])
         buffer = io.BytesIO()
@@ -1014,14 +1258,21 @@ class TestScoreWorkbook:
 
     @pytest.mark.asyncio
     async def test_file_endpoint_end_to_end(self, client):
-        contents = _build_workbook([
-            _data_row("1", cluster="A1", routing="cluster", year=Y0),
-            _data_row("2", cluster="A1", routing="cluster"),
-        ])
+        contents = _build_workbook(
+            [
+                _data_row("1", cluster="A1", routing="cluster", year=Y0),
+                _data_row("2", cluster="A1", routing="cluster"),
+            ]
+        )
         resp = await client.post(
             "/api/dedup/score/file",
-            files={"file": ("scores.xlsx", contents,
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            files={
+                "file": (
+                    "scores.xlsx",
+                    contents,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
         )
         assert resp.status_code == 200
         assert "scores_scored.xlsx" in resp.headers["content-disposition"]
@@ -1033,8 +1284,13 @@ class TestScoreWorkbook:
         contents = _build_workbook([_data_row("1"), _data_row("1")])
         resp = await client.post(
             "/api/dedup/score/file",
-            files={"file": ("scores.xlsx", contents,
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            files={
+                "file": (
+                    "scores.xlsx",
+                    contents,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
         )
         assert resp.status_code == 400
         assert "1" in resp.json()["detail"]
@@ -1057,9 +1313,16 @@ class TestPipelineFieldPreservation:
         # stage clusters them deterministically (no LLM merge needed, so the
         # conservative mock is fine). The third row is unique.
         rows = [
-            _data_row("72000001", name="Acme Labs GmbH", year=Y0, orders=12,
-                      sleeping="No", status="active", codes="1001;1002",
-                      orgs="2001"),
+            _data_row(
+                "72000001",
+                name="Acme Labs GmbH",
+                year=Y0,
+                orders=12,
+                sleeping="No",
+                status="active",
+                codes="1001;1002",
+                orgs="2001",
+            ),
             _data_row("72000002", name="Acme Labs GmbH", year=Y3),
             _data_row("72000003", name="Zeta Institut", year=Y1),
         ]
@@ -1067,18 +1330,22 @@ class TestPipelineFieldPreservation:
 
         # Stage 1 — enrichment must carry the unconsumed CRM columns and the
         # Weights sheet through to its output.
-        r1 = await client.post(
-            "/enrich/file", files={"file": ("pipe.xlsx", contents, XLSX_MEDIA)}
-        )
+        r1 = await client.post("/enrich/file", files={"file": ("pipe.xlsx", contents, XLSX_MEDIA)})
         assert r1.status_code == 200
         wb1 = load_workbook(io.BytesIO(r1.content))
         assert "Weights" in wb1.sheetnames
         ws1 = wb1.worksheets[0]
         h1 = [c.value for c in ws1[1]]
-        for header in ("Sales_Order_Last_Used", "Sales_Order_Total_Count",
-                       "SleepingCustomer", "CustomerStatus",
-                       "Company_Code_Consolidated", "Sales_Org_Consolidated",
-                       "SF_ID_Biosystems", "SF_ID_8"):
+        for header in (
+            "Sales_Order_Last_Used",
+            "Sales_Order_Total_Count",
+            "SleepingCustomer",
+            "CustomerStatus",
+            "Company_Code_Consolidated",
+            "Sales_Org_Consolidated",
+            "SF_ID_Biosystems",
+            "SF_ID_8",
+        ):
             assert header in h1, f"enrichment dropped {header}"
         col1 = {h: i + 1 for i, h in enumerate(h1)}
         assert str(ws1.cell(2, col1["Sales_Order_Last_Used"]).value) == str(Y0)
@@ -1115,12 +1382,11 @@ class TestPipelineFieldPreservation:
             rid = str(ws3.cell(r, col3["Customer"]).value)
             by[rid] = {
                 h: ws3.cell(r, col3[h]).value
-                for h in ("is_golden_record", "golden_record_id",
-                          "election_status", "score_final")
+                for h in ("is_golden_record", "golden_record_id", "election_status", "score_final")
             }
         assert by["72000001"]["election_status"] == "cluster"
         assert by["72000002"]["election_status"] == "cluster"
-        assert by["72000001"]["is_golden_record"] is True   # higher score
+        assert by["72000001"]["is_golden_record"] is True  # higher score
         assert by["72000002"]["is_golden_record"] is False
         assert by["72000002"]["golden_record_id"] == "72000001"
         assert by["72000003"]["election_status"] == "unique"
@@ -1166,16 +1432,16 @@ class TestEdgeCases:
         w_year = json.loads(json.dumps(WEIGHTS))
         w_equip = json.loads(json.dumps(WEIGHTS))
         for band in w_year["equipment_count"]:
-            w_year["equipment_count"][band] = 0        # year dominates
+            w_year["equipment_count"][band] = 0  # year dominates
         for band in w_equip["sales_order_last_used"]:
             w_equip["sales_order_last_used"][band] = 0
         for band in w_equip["equipment_count"]:
-            w_equip["equipment_count"][band] = 999      # equipment dominates
+            w_equip["equipment_count"][band] = 999  # equipment dominates
 
         by_year = _by_row(elect_golden_records(rows, w_year))
         by_equip = _by_row(elect_golden_records(rows, w_equip))
-        assert by_year["1"].is_golden_record is True    # year winner
-        assert by_equip["2"].is_golden_record is True    # equipment winner
+        assert by_year["1"].is_golden_record is True  # year winner
+        assert by_equip["2"].is_golden_record is True  # equipment winner
         # Version fingerprints differ and are stamped on the rows.
         v1 = by_year["1"].scored_with_weights_version
         v2 = by_equip["1"].scored_with_weights_version
@@ -1186,6 +1452,7 @@ class TestEdgeCases:
         hash (a subset submitted separately) warns 'partial_cluster'; a complete
         submission does not."""
         from dedup.cluster_key import cluster_hash
+
         cid = cluster_hash(["1", "2"])  # id encodes the FULL membership {1, 2}
 
         # Only member "1" submitted → subset → partial_cluster warning.
@@ -1193,29 +1460,37 @@ class TestEdgeCases:
         assert any("partial_cluster" in w for w in subset[0].warnings)
 
         # Both members submitted → hash matches → no partial warning.
-        full = elect_golden_records([
-            _cluster_row("1", cluster_id=cid, last_order_year=Y0),
-            _cluster_row("2", cluster_id=cid),
-        ], WEIGHTS)
+        full = elect_golden_records(
+            [
+                _cluster_row("1", cluster_id=cid, last_order_year=Y0),
+                _cluster_row("2", cluster_id=cid),
+            ],
+            WEIGHTS,
+        )
         assert not any("partial_cluster" in w for r in full for w in r.warnings)
 
     def test_non_hash_cluster_id_never_warns_partial(self):
         """A plain id like 'C1' is not a content hash and must never trip the
         partial-cluster check."""
-        results = elect_golden_records([
-            _cluster_row("1", cluster_id="C1", last_order_year=Y0),
-            _cluster_row("2", cluster_id="C1"),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("1", cluster_id="C1", last_order_year=Y0),
+                _cluster_row("2", cluster_id="C1"),
+            ],
+            WEIGHTS,
+        )
         assert not any("partial_cluster" in w for r in results for w in r.warnings)
 
     def test_rerun_is_deterministic_end_to_end(self):
         """Scoring the same workbook twice yields identical scoring/election
         column values (determinism end to end)."""
-        wb = _build_workbook([
-            _data_row("1", cluster="A1", routing="cluster", year=Y0, orders=12),
-            _data_row("2", cluster="A1", routing="cluster", year=Y3),
-            _data_row("3"),
-        ])
+        wb = _build_workbook(
+            [
+                _data_row("1", cluster="A1", routing="cluster", year=Y0, orders=12),
+                _data_row("2", cluster="A1", routing="cluster", year=Y3),
+                _data_row("3"),
+            ]
+        )
         out1, _ = score_workbook(wb)
         out2, _ = score_workbook(wb)
         ws1 = load_workbook(io.BytesIO(out1))["Sheet1"]
@@ -1245,32 +1520,41 @@ class TestG1CountRecency:
 
     def test_bernd_example_2026_three_orders_beats_older_record_with_25(self):
         # Bernd's verbatim example: 2019+25 vs Y0+3 → the Y0 record is golden.
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", last_order_year=2019, order_count=25),
-            _cluster_row("B", cluster_id="C1", last_order_year=Y0, order_count=3),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("A", cluster_id="C1", last_order_year=2019, order_count=25),
+                _cluster_row("B", cluster_id="C1", last_order_year=Y0, order_count=3),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["B"].is_golden_record is True
         assert by["A"].is_golden_record is False
-        assert by["A"].score_breakdown["sales_order_count"] == 0   # suppressed
-        assert by["B"].score_breakdown["sales_order_count"] == 5   # 3 -> band 0-5
+        assert by["A"].score_breakdown["sales_order_count"] == 0  # suppressed
+        assert by["B"].score_breakdown["sales_order_count"] == 5  # 3 -> band 0-5
 
     def test_discovered_failure_2023_12_beaten_by_2026_3(self):
         # The exact regression: flat-additive gave Y3+12=30 > Y0+3=25.
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", last_order_year=Y3, order_count=12),
-            _cluster_row("B", cluster_id="C1", last_order_year=Y0, order_count=3),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("A", cluster_id="C1", last_order_year=Y3, order_count=12),
+                _cluster_row("B", cluster_id="C1", last_order_year=Y0, order_count=3),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["B"].is_golden_record is True
         assert by["A"].score_breakdown["sales_order_count"] == 0
 
     def test_same_year_count_differentiates(self):
         # Count only "adds something" WITHIN the same year.
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", last_order_year=Y0, order_count=3),
-            _cluster_row("B", cluster_id="C1", last_order_year=Y0, order_count=12),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("A", cluster_id="C1", last_order_year=Y0, order_count=3),
+                _cluster_row("B", cluster_id="C1", last_order_year=Y0, order_count=12),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["A"].score_breakdown["sales_order_count"] == 5
         assert by["B"].score_breakdown["sales_order_count"] == 25
@@ -1279,35 +1563,50 @@ class TestG1CountRecency:
     # -- Partner mirror -----------------------------------------------------
 
     def test_partner_bernd_example(self):
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", partner_last_order_year=2019,
-                         partner_order_count=25),
-            _cluster_row("B", cluster_id="C1", partner_last_order_year=Y0,
-                         partner_order_count=3),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row(
+                    "A", cluster_id="C1", partner_last_order_year=2019, partner_order_count=25
+                ),
+                _cluster_row(
+                    "B", cluster_id="C1", partner_last_order_year=Y0, partner_order_count=3
+                ),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["A"].score_breakdown["sales_order_partner_count"] == 0
         assert by["B"].score_breakdown["sales_order_partner_count"] == 5
         assert by["B"].is_golden_record is True
 
     def test_partner_discovered_failure(self):
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", partner_last_order_year=Y3,
-                         partner_order_count=12),
-            _cluster_row("B", cluster_id="C1", partner_last_order_year=Y0,
-                         partner_order_count=3),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row(
+                    "A", cluster_id="C1", partner_last_order_year=Y3, partner_order_count=12
+                ),
+                _cluster_row(
+                    "B", cluster_id="C1", partner_last_order_year=Y0, partner_order_count=3
+                ),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["B"].is_golden_record is True
         assert by["A"].score_breakdown["sales_order_partner_count"] == 0
 
     def test_partner_same_year_differentiates(self):
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", partner_last_order_year=Y0,
-                         partner_order_count=3),
-            _cluster_row("B", cluster_id="C1", partner_last_order_year=Y0,
-                         partner_order_count=12),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row(
+                    "A", cluster_id="C1", partner_last_order_year=Y0, partner_order_count=3
+                ),
+                _cluster_row(
+                    "B", cluster_id="C1", partner_last_order_year=Y0, partner_order_count=12
+                ),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["A"].score_breakdown["sales_order_partner_count"] == 5
         assert by["B"].score_breakdown["sales_order_partner_count"] == 25
@@ -1315,10 +1614,12 @@ class TestG1CountRecency:
     # -- Edge cases ---------------------------------------------------------
 
     def test_singleton_receives_count_points(self):
-        (r,) = elect_golden_records([
-            ScoringRow(row_id="1", cluster_id=None, last_order_year=Y3,
-                       order_count=12),
-        ], WEIGHTS)
+        (r,) = elect_golden_records(
+            [
+                ScoringRow(row_id="1", cluster_id=None, last_order_year=Y3, order_count=12),
+            ],
+            WEIGHTS,
+        )
         assert r.election_status == "unique"
         assert r.score_breakdown["sales_order_count"] == 25  # 12 -> >10, awarded
 
@@ -1333,8 +1634,7 @@ class TestG1CountRecency:
         assert by["B"].score_breakdown["sales_order_count"] == 0
         # No recency competitor (cluster max year is None) → not flagged as noise.
         assert not any(
-            i.issue_type == "count_suppressed_by_recency"
-            for i in detect_issues(rows, results)
+            i.issue_type == "count_suppressed_by_recency" for i in detect_issues(rows, results)
         )
 
     def test_context_free_year_none_suppression_is_not_flagged(self):
@@ -1344,22 +1644,24 @@ class TestG1CountRecency:
         rows = [ScoringRow(row_id="1", cluster_id=None, order_count=12)]  # no year
         results = elect_golden_records(rows, WEIGHTS)
         (r,) = results
-        assert r.score_breakdown["sales_order_count"] == 0   # rule 1 still applies
+        assert r.score_breakdown["sales_order_count"] == 0  # rule 1 still applies
         assert not any("count suppressed" in w for w in r.warnings)
         assert not any(
-            i.issue_type == "count_suppressed_by_recency"
-            for i in detect_issues(rows, results)
+            i.issue_type == "count_suppressed_by_recency" for i in detect_issues(rows, results)
         )
 
     def test_max_year_record_with_none_count_still_wins_on_recency(self):
-        results = elect_golden_records([
-            _cluster_row("A", cluster_id="C1", last_order_year=Y0),          # max, no count
-            _cluster_row("B", cluster_id="C1", last_order_year=Y3, order_count=25),
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("A", cluster_id="C1", last_order_year=Y0),  # max, no count
+                _cluster_row("B", cluster_id="C1", last_order_year=Y3, order_count=25),
+            ],
+            WEIGHTS,
+        )
         by = _by_row(results)
         assert by["A"].is_golden_record is True
-        assert by["A"].score_breakdown["sales_order_count"] == 0   # no count field
-        assert by["B"].score_breakdown["sales_order_count"] == 0   # suppressed
+        assert by["A"].score_breakdown["sales_order_count"] == 0  # no count field
+        assert by["B"].score_breakdown["sales_order_count"] == 0  # suppressed
         assert any("count suppressed (G1)" in w for w in by["B"].warnings)
 
     def test_suppression_emits_issue(self):
@@ -1384,8 +1686,10 @@ class TestG1CountRecency:
         for _ in range(300):
             n = rng.randint(2, 5)
             spec = [(str(i), rng.choice(YEARS), rng.randint(0, 30)) for i in range(n)]
-            rows = [_cluster_row(rid, cluster_id="C1", last_order_year=y,
-                                 order_count=c) for rid, y, c in spec]
+            rows = [
+                _cluster_row(rid, cluster_id="C1", last_order_year=y, order_count=c)
+                for rid, y, c in spec
+            ]
             by = _by_row(elect_golden_records(rows, WEIGHTS))
             comp = {rid: self._comp(by[rid]) for rid, _, _ in spec}
             year = {rid: y for rid, y, _ in spec}
@@ -1400,12 +1704,16 @@ class TestG1CountRecency:
         for _ in range(300):
             n = rng.randint(2, 5)
             spec = [(str(i), rng.choice(YEARS), rng.randint(0, 30)) for i in range(n)]
-            rows = [_cluster_row(rid, cluster_id="C1", partner_last_order_year=y,
-                                 partner_order_count=c) for rid, y, c in spec]
+            rows = [
+                _cluster_row(rid, cluster_id="C1", partner_last_order_year=y, partner_order_count=c)
+                for rid, y, c in spec
+            ]
             by = _by_row(elect_golden_records(rows, WEIGHTS))
-            comp = {rid: by[rid].score_breakdown["sales_order_partner_last_used"]
-                         + by[rid].score_breakdown["sales_order_partner_count"]
-                    for rid, _, _ in spec}
+            comp = {
+                rid: by[rid].score_breakdown["sales_order_partner_last_used"]
+                + by[rid].score_breakdown["sales_order_partner_count"]
+                for rid, _, _ in spec
+            }
             year = {rid: y for rid, y, _ in spec}
             for a in year:
                 for b in year:
@@ -1417,6 +1725,7 @@ class TestG1CountRecency:
 # Dates, the relative ladder, and the header bindings the click report needs
 # ---------------------------------------------------------------------------
 
+
 class TestDateCoercion:
     """The two *_last_used columns arrive from the click report as real dates.
 
@@ -1427,23 +1736,28 @@ class TestDateCoercion:
     through the G1 gate, i.e. 90 of the 200 available points on every record.
     """
 
-    @pytest.mark.parametrize("value", [
-        datetime.datetime(2026, 7, 28, 0, 0),
-        datetime.date(2026, 7, 28),
-        "2026-07-28",
-        "2026-07-28 00:00:00",
-        "2026/07/28",
-        2026,
-        "2026",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            datetime.datetime(2026, 7, 28, 0, 0),
+            datetime.date(2026, 7, 28),
+            "2026-07-28",
+            "2026-07-28 00:00:00",
+            "2026/07/28",
+            2026,
+            "2026",
+        ],
+    )
     def test_year_is_extracted_from_a_date(self, value):
-        assert _points(
-            {"last_order_year": value}, "sales_order_last_used", current_year=2026
-        ) == 20
-        assert _points(
-            {"partner_last_order_year": value},
-            "sales_order_partner_last_used", current_year=2026,
-        ) == 20
+        assert _points({"last_order_year": value}, "sales_order_last_used", current_year=2026) == 20
+        assert (
+            _points(
+                {"partner_last_order_year": value},
+                "sales_order_partner_last_used",
+                current_year=2026,
+            )
+            == 20
+        )
 
     def test_a_date_does_not_raise_at_the_model_boundary(self):
         # Scalar must ACCEPT a date: the file route builds ScoringRow straight
@@ -1455,18 +1769,26 @@ class TestDateCoercion:
         # The count rules are gated on the row having a year at all, so a
         # date that coerced to None took the counts down with it.
         breakdown, warnings = _score(
-            {"last_order_year": datetime.datetime(2026, 3, 1), "order_count": 7,
-             "partner_last_order_year": datetime.datetime(2026, 3, 1),
-             "partner_order_count": 7},
+            {
+                "last_order_year": datetime.datetime(2026, 3, 1),
+                "order_count": 7,
+                "partner_last_order_year": datetime.datetime(2026, 3, 1),
+                "partner_order_count": 7,
+            },
             current_year=2026,
         )
         assert breakdown["sales_order_count"] == 15
         assert breakdown["sales_order_partner_count"] == 15
         assert warnings == []
 
-    @pytest.mark.parametrize("value", [
-        datetime.datetime(2026, 7, 28), datetime.date(2026, 7, 28), "2026-07-28",
-    ])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            datetime.datetime(2026, 7, 28),
+            datetime.date(2026, 7, 28),
+            "2026-07-28",
+        ],
+    )
     def test_a_date_in_a_count_column_is_still_dirt(self, value):
         """A date is only meaningful in the two *_last_used columns.
 
@@ -1495,36 +1817,51 @@ class TestRelativeLadder:
     zero from 1 January 2027.
     """
 
-    @pytest.mark.parametrize("offset,expected", [
-        (0, 20), (1, 15), (2, 10), (3, 5), (4, 0), (10, 0),
-    ])
+    @pytest.mark.parametrize(
+        "offset,expected",
+        [
+            (0, 20),
+            (1, 15),
+            (2, 10),
+            (3, 5),
+            (4, 0),
+            (10, 0),
+        ],
+    )
     @pytest.mark.parametrize("reference", [2026, 2027, 2031, 2100])
     def test_ladder_follows_the_reference_year(self, offset, expected, reference):
-        assert _points(
-            {"last_order_year": reference - offset},
-            "sales_order_last_used", current_year=reference,
-        ) == expected
-        assert _points(
-            {"partner_last_order_year": reference - offset},
-            "sales_order_partner_last_used", current_year=reference,
-        ) == expected
+        assert (
+            _points(
+                {"last_order_year": reference - offset},
+                "sales_order_last_used",
+                current_year=reference,
+            )
+            == expected
+        )
+        assert (
+            _points(
+                {"partner_last_order_year": reference - offset},
+                "sales_order_partner_last_used",
+                current_year=reference,
+            )
+            == expected
+        )
 
     def test_the_same_year_ages_out_of_the_ladder(self):
         """The regression the relative ladder exists to prevent: a fixed 2026
         scored 20 forever under absolute bands, and 0 for everything from
         1 January 2027 under a table that was never retuned."""
-        assert _points({"last_order_year": 2026}, "sales_order_last_used",
-                       current_year=2026) == 20
-        assert _points({"last_order_year": 2026}, "sales_order_last_used",
-                       current_year=2029) == 5
-        assert _points({"last_order_year": 2026}, "sales_order_last_used",
-                       current_year=2030) == 0
+        assert _points({"last_order_year": 2026}, "sales_order_last_used", current_year=2026) == 20
+        assert _points({"last_order_year": 2026}, "sales_order_last_used", current_year=2029) == 5
+        assert _points({"last_order_year": 2026}, "sales_order_last_used", current_year=2030) == 0
 
     @pytest.mark.parametrize("ahead", [1, 2, 5])
     def test_a_future_dated_order_scores_zero(self, ahead):
         # A negative offset matches no band. It must not wrap onto a tier.
-        assert _points({"last_order_year": 2026 + ahead}, "sales_order_last_used",
-                       current_year=2026) == 0
+        assert (
+            _points({"last_order_year": 2026 + ahead}, "sales_order_last_used", current_year=2026)
+            == 0
+        )
 
     def test_reference_year_is_resolved_once_per_election(self):
         # Every row of one election carries the same anchor — a per-row clock
@@ -1536,11 +1873,14 @@ class TestRelativeLadder:
         assert {r.scored_with_reference_year for r in results} == {THIS_YEAR}
 
     def test_reference_year_is_stamped_on_every_row(self):
-        results = elect_golden_records([
-            _cluster_row("1", cluster_id="C1", last_order_year=Y0),
-            _cluster_row("2", cluster_id="C1", last_order_year=Y3),
-            _cluster_row("3"),  # unique
-        ], WEIGHTS)
+        results = elect_golden_records(
+            [
+                _cluster_row("1", cluster_id="C1", last_order_year=Y0),
+                _cluster_row("2", cluster_id="C1", last_order_year=Y3),
+                _cluster_row("3"),  # unique
+            ],
+            WEIGHTS,
+        )
         for r in results:
             assert r.scored_with_reference_year == THIS_YEAR
 
@@ -1579,9 +1919,7 @@ class TestClickReportHeaders:
     def test_json_route_binds_every_customer_spelling(self, key):
         assert ScoringRow.model_validate({key: "0013012902"}).row_id == "0013012902"
 
-    @pytest.mark.parametrize(
-        "key", ["Account group", "Customer Account Group", "account_group"]
-    )
+    @pytest.mark.parametrize("key", ["Account group", "Customer Account Group", "account_group"])
     def test_json_route_binds_every_account_group_spelling(self, key):
         row = ScoringRow.model_validate({"row_id": "1", key: "DRIT"})
         assert row.account_group == "DRIT"
@@ -1591,16 +1929,32 @@ class TestClickReportHeaders:
         and account_group alone is worth 20 points a record."""
         wb = Workbook()
         ws = wb.active
-        ws.append([
-            "Customer No.", "Customer Account Group", "Sales Order Last Used",
-            "Sales Order Total Count", "Sales Order Partner Last Used",
-            "Sales Order Partner Total Count", "Equipment Total Count",
-            "SleepingCustomer", "CustomerStatus",
-        ])
-        ws.append([
-            "0013012902", "DRIT", datetime.datetime(THIS_YEAR, 7, 28), 7,
-            datetime.datetime(THIS_YEAR, 7, 28), 7, 5, "No", "Active",
-        ])
+        ws.append(
+            [
+                "Customer No.",
+                "Customer Account Group",
+                "Sales Order Last Used",
+                "Sales Order Total Count",
+                "Sales Order Partner Last Used",
+                "Sales Order Partner Total Count",
+                "Equipment Total Count",
+                "SleepingCustomer",
+                "CustomerStatus",
+            ]
+        )
+        ws.append(
+            [
+                "0013012902",
+                "DRIT",
+                datetime.datetime(THIS_YEAR, 7, 28),
+                7,
+                datetime.datetime(THIS_YEAR, 7, 28),
+                7,
+                5,
+                "No",
+                "Active",
+            ]
+        )
         buffer = io.BytesIO()
         wb.save(buffer)
 
@@ -1614,7 +1968,7 @@ class TestClickReportHeaders:
         # The click report's own headers survive; nothing is renamed.
         assert "Customer No." in headers and "Customer Account Group" in headers
         assert cell("Customer No.") == "0013012902"
-        assert cell("score_AccountGroup") == 20        # was 0 — bound on name
+        assert cell("score_AccountGroup") == 20  # was 0 — bound on name
         assert cell("score_SalesOrderLastUsed") == 20  # was 0 — date not a year
         assert cell("score_SalesOrderCount") == 15
         assert cell("score_SalesOrderPartnerLastUsed") == 20
@@ -1649,9 +2003,13 @@ class TestSalesforceHeaders:
         assert derived_counts(row)[2] == 8
 
     def test_explicit_file_header_beats_legacy_list(self):
-        row = ScoringRow.model_validate({
-            "row_id": "1", "SF_ID_AXS": "x", "salesforce_ids": ["a", "b", "c"],
-        })
+        row = ScoringRow.model_validate(
+            {
+                "row_id": "1",
+                "SF_ID_AXS": "x",
+                "salesforce_ids": ["a", "b", "c"],
+            }
+        )
         assert derived_counts(row)[2] == 1
 
     def test_json_response_still_serializes_sf_fields(self):
@@ -1683,21 +2041,21 @@ class TestStaleWeightsTable:
     now stale. coerce_weights rejects a stale table WHOLESALE — a half-applied
     retune is worse than none — and says which pair it missed."""
 
-    @pytest.mark.parametrize("criterion,stale_band,new_band", [
-        ("sales_order_last_used", "2026", "0"),
-        ("sales_order_partner_last_used", "2026", "0"),
-        ("sales_order_count", "0-5", "1-5"),
-        ("sales_order_partner_count", "0-5", "1-5"),
-        ("equipment_count", "0-3", "1-3"),
-        ("sleeping_customer", ">5", "Yes"),
-    ])
-    def test_each_changed_label_rejects_a_stale_table(
-        self, criterion, stale_band, new_band
-    ):
+    @pytest.mark.parametrize(
+        "criterion,stale_band,new_band",
+        [
+            ("sales_order_last_used", "2026", "0"),
+            ("sales_order_partner_last_used", "2026", "0"),
+            ("sales_order_count", "0-5", "1-5"),
+            ("sales_order_partner_count", "0-5", "1-5"),
+            ("equipment_count", "0-3", "1-3"),
+            ("sleeping_customer", ">5", "Yes"),
+        ],
+    )
+    def test_each_changed_label_rejects_a_stale_table(self, criterion, stale_band, new_band):
         stale = {c: dict(b) for c, b in WEIGHTS.items()}
         stale[criterion] = {
-            (stale_band if k == new_band else k): v
-            for k, v in stale[criterion].items()
+            (stale_band if k == new_band else k): v for k, v in stale[criterion].items()
         }
         weights, reason = coerce_weights(stale, WEIGHTS, source="Weights sheet")
         assert weights is None
@@ -1713,25 +2071,23 @@ class TestStaleWeightsTable:
         for criterion, bands in WEIGHTS.items():
             for band, points in bands.items():
                 if (criterion, band) == ("equipment_count", "1-3"):
-                    band = "0-3"                      # the stale label
+                    band = "0-3"  # the stale label
                 if criterion == "account_group":
-                    points = 99                       # a retune that must NOT apply
+                    points = 99  # a retune that must NOT apply
                 stale_rows.append((criterion, band, points, None))
 
-        output, summary = score_workbook(_build_workbook(
-            [_data_row("1", year=Y0, group="DRIT")], weights_rows=stale_rows
-        ))
+        output, summary = score_workbook(
+            _build_workbook([_data_row("1", year=Y0, group="DRIT")], weights_rows=stale_rows)
+        )
         assert any(
             w == "Weights sheet ignored: missing (criterion, band) pair "
-                 "('equipment_count', '1-3'); using dedup/weights.json"
+            "('equipment_count', '1-3'); using dedup/weights.json"
             for w in summary.warnings
         )
         ws = load_workbook(io.BytesIO(output))["Sheet1"]
         headers = [c.value for c in ws[1]]
         # weights.json's DRIT = 20, NOT the sheet's 99.
-        assert ws.cell(
-            row=2, column=headers.index("score_AccountGroup") + 1
-        ).value == 20
+        assert ws.cell(row=2, column=headers.index("score_AccountGroup") + 1).value == 20
 
     def test_the_current_table_is_accepted(self):
         weights, reason = coerce_weights(WEIGHTS, WEIGHTS)

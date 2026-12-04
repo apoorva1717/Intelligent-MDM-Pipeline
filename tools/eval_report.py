@@ -73,8 +73,16 @@ STRATA = ("S1", "S2", "S3", "S4", "S5")
 # they exist on EnrichmentResult, not on EnrichmentRecord.
 NAME_FIELDS: tuple[str, ...] = RECORD_NAME_FIELDS
 ADDRESS_FIELDS: tuple[str, ...] = (
-    "street_1", "house_number", "street_2", "street_3", "street_4",
-    "street_5", "po_box", "country_region_key", "postal_code", "city",
+    "street_1",
+    "house_number",
+    "street_2",
+    "street_3",
+    "street_4",
+    "street_5",
+    "po_box",
+    "country_region_key",
+    "postal_code",
+    "city",
     "region",
 )
 KPI_FIELDS: tuple[str, ...] = NAME_FIELDS + ADDRESS_FIELDS
@@ -83,16 +91,30 @@ KPI_FIELDS: tuple[str, ...] = NAME_FIELDS + ADDRESS_FIELDS
 # Street block. Reported separately: they have no pre-side counterpart, so
 # including them in a pre-vs-post fill rate would compare against zero.
 POST_ONLY_SUBLOCATION = (
-    "Suite", "Building", "Floor", "Room", "Unit", "Mail Stop",
-    "Unloading Point", "Mail Code", "Care Of", "Contact", "Email",
-    "Operating Name", "Suggested Name", "Domain", "Department Domain",
-    "Record Type", "ROR ID", "LEI ID", "Search Term 1", "Search Term 2",
+    "Suite",
+    "Building",
+    "Floor",
+    "Room",
+    "Unit",
+    "Mail Stop",
+    "Unloading Point",
+    "Mail Code",
+    "Care Of",
+    "Contact",
+    "Email",
+    "Operating Name",
+    "Suggested Name",
+    "Domain",
+    "Department Domain",
+    "Record Type",
+    "ROR ID",
+    "LEI ID",
+    "Search Term 1",
+    "Search Term 2",
 )
 
 LIVE_CODES: tuple[str, ...] = tuple(EMITTED_CODES)
-MANDATORY_CODES: tuple[str, ...] = tuple(
-    c for c in LIVE_CODES if ISSUE_CATALOGUE[c].mandatory
-)
+MANDATORY_CODES: tuple[str, ...] = tuple(c for c in LIVE_CODES if ISSUE_CATALOGUE[c].mandatory)
 
 
 def sap_label(field: str) -> str:
@@ -116,12 +138,11 @@ def segment(code: str) -> str:
     return "Reduced"
 
 
-REDUCTION_SET: tuple[str, ...] = tuple(
-    c for c in LIVE_CODES if segment(c) == "Reduced"
-)
+REDUCTION_SET: tuple[str, ...] = tuple(c for c in LIVE_CODES if segment(c) == "Reduced")
 
 
 # ── loading ──────────────────────────────────────────────────────────────
+
 
 class Audit:
     """One workbook, parsed and audited on the ``POST /issues`` path."""
@@ -130,9 +151,7 @@ class Audit:
         self.path = path
         self.headers, self.row_dicts = _parse_xlsx(path.read_bytes())
         self.records, self.issues = _audit_rows(self.headers, self.row_dicts)
-        self.issue_columns = [
-            i for i, h in enumerate(self.headers) if h == "Issues"
-        ]
+        self.issue_columns = [i for i, h in enumerate(self.headers) if h == "Issues"]
         self.shipped = {i: self._shipped(i) for i in self.issue_columns}
 
     def _shipped(self, index: int) -> list[set[str]]:
@@ -147,6 +166,7 @@ class Audit:
         comparison.
         """
         from openpyxl import load_workbook
+
         wb = load_workbook(self.path, read_only=True, data_only=True)
         ws = wb.worksheets[0]
         out: list[set[str]] = []
@@ -154,8 +174,7 @@ class Audit:
             if all(c is None or str(c).strip() == "" for c in raw):
                 continue
             cell = raw[index] if index < len(raw) else None
-            out.append({c.strip() for c in str(cell or "").split(";")
-                        if c.strip()})
+            out.append({c.strip() for c in str(cell or "").split(";") if c.strip()})
         wb.close()
         return out
 
@@ -191,13 +210,13 @@ def pairs() -> dict[str, tuple[Path, Path]]:
         out[s] = (pre, post)
     if missing:
         raise SystemExit(
-            "STOP — stratum file(s) missing, no figure can be computed:\n  "
-            + "\n  ".join(missing)
+            "STOP — stratum file(s) missing, no figure can be computed:\n  " + "\n  ".join(missing)
         )
     return out
 
 
 # ── printing helpers ─────────────────────────────────────────────────────
+
 
 def rule(title: str) -> None:
     print()
@@ -208,9 +227,7 @@ def rule(title: str) -> None:
 
 def table(headers: list[str], rows: list[list[Any]]) -> None:
     cells = [[str(c) for c in r] for r in rows]
-    widths = [
-        max([len(h)] + [len(r[i]) for r in cells]) for i, h in enumerate(headers)
-    ]
+    widths = [max([len(h)] + [len(r[i]) for r in cells]) for i, h in enumerate(headers)]
     print("  " + "  ".join(h.ljust(widths[i]) for i, h in enumerate(headers)))
     print("  " + "  ".join("-" * w for w in widths))
     for r in cells:
@@ -220,8 +237,11 @@ def table(headers: list[str], rows: list[list[Any]]) -> None:
 def pct(after: int, before: int) -> str:
     if before == 0:
         return "n/a"
-    return f"{(before - after) / before * 100:+.1f}%".replace("+", "-", 1) \
-        if after <= before else f"+{(after - before) / before * 100:.1f}%"
+    return (
+        f"{(before - after) / before * 100:+.1f}%".replace("+", "-", 1)
+        if after <= before
+        else f"+{(after - before) / before * 100:.1f}%"
+    )
 
 
 def rel(before: int, after: int) -> str:
@@ -233,19 +253,27 @@ def rel(before: int, after: int) -> str:
 
 # ── section 1: pairing ───────────────────────────────────────────────────
 
+
 def section_pairing(audits: dict[str, dict[str, Audit]]) -> None:
     rule("1 — FILE PAIRING AND ROW COUNTS")
     rows = []
     for s in STRATA:
         a, b = audits[s]["pre"], audits[s]["post"]
-        rows.append([
-            s,
-            a.path.relative_to(_ROOT), a.rows, len(a.headers), len(a.records),
-            b.path.relative_to(_ROOT), b.rows, len(b.headers), len(b.records),
-        ])
+        rows.append(
+            [
+                s,
+                a.path.relative_to(_ROOT),
+                a.rows,
+                len(a.headers),
+                len(a.records),
+                b.path.relative_to(_ROOT),
+                b.rows,
+                len(b.headers),
+                len(b.records),
+            ]
+        )
     table(
-        ["stratum", "pre file", "rows", "cols", "records",
-         "post file", "rows", "cols", "records"],
+        ["stratum", "pre file", "rows", "cols", "records", "post file", "rows", "cols", "records"],
         rows,
     )
     print()
@@ -254,14 +282,17 @@ def section_pairing(audits: dict[str, dict[str, Audit]]) -> None:
 
 # ── section 2: vocabulary ────────────────────────────────────────────────
 
+
 def section_vocabulary() -> None:
     rule("2 — VOCABULARY")
     status = Counter(e.status for e in ISSUE_CATALOGUE.values())
     print(f"  ISSUE_CATALOGUE declared : {len(ISSUE_CATALOGUE)}")
     print(f"  live / emittable         : {len(LIVE_CODES)}  {dict(status)}")
     print(f"  quality groups           : {list(QUALITY_GROUPS)}")
-    print(f"  verification groups      : {list(VERIFICATION_GROUPS)}"
-          "  (never counted in a reduction figure)")
+    print(
+        f"  verification groups      : {list(VERIFICATION_GROUPS)}"
+        "  (never counted in a reduction figure)"
+    )
     print()
     print(f"  Reduction set (segment == 'Reduced'): {len(REDUCTION_SET)} codes")
     by_group: dict[str, list[str]] = defaultdict(list)
@@ -281,6 +312,7 @@ def section_vocabulary() -> None:
 
 # ── section 3: issues, pre vs post ───────────────────────────────────────
 
+
 def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     rule("3 — ISSUES PER STRATUM, PRE VS POST (recomputed at this commit)")
 
@@ -296,21 +328,28 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
         print()
         print(f"--- {s} " + "-" * (74 - len(s)))
         print(f"  rows: pre {pre.rows}  post {post.rows}")
-        print(f"  records carrying >=1 issue: pre {pre.records_with_issues()}"
-              f"  post {post.records_with_issues()}")
+        print(
+            f"  records carrying >=1 issue: pre {pre.records_with_issues()}"
+            f"  post {post.records_with_issues()}"
+        )
 
         # per code
         codes = sorted(set(cp) | set(cq))
         rows = [
-            [c, issue_group(c), segment(c),
-             "yes" if ISSUE_CATALOGUE[c].mandatory else "",
-             cp.get(c, 0), cq.get(c, 0), cq.get(c, 0) - cp.get(c, 0),
-             rel(cp.get(c, 0), cq.get(c, 0))]
+            [
+                c,
+                issue_group(c),
+                segment(c),
+                "yes" if ISSUE_CATALOGUE[c].mandatory else "",
+                cp.get(c, 0),
+                cq.get(c, 0),
+                cq.get(c, 0) - cp.get(c, 0),
+                rel(cp.get(c, 0), cq.get(c, 0)),
+            ]
             for c in codes
         ]
         print()
-        table(["code", "grp", "segment", "mand", "pre", "post", "delta",
-               "reduction"], rows)
+        table(["code", "grp", "segment", "mand", "pre", "post", "delta", "reduction"], rows)
 
         # per group
         gp, gq = pre.group_counts(), post.group_counts()
@@ -318,8 +357,16 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
         print()
         table(
             ["group", "pre", "post", "delta", "reduction"],
-            [[g, gp.get(g, 0), gq.get(g, 0), gq.get(g, 0) - gp.get(g, 0),
-              rel(gp.get(g, 0), gq.get(g, 0))] for g in groups],
+            [
+                [
+                    g,
+                    gp.get(g, 0),
+                    gq.get(g, 0),
+                    gq.get(g, 0) - gp.get(g, 0),
+                    rel(gp.get(g, 0), gq.get(g, 0)),
+                ]
+                for g in groups
+            ],
         )
 
         # segments + the two named sets
@@ -331,12 +378,10 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
             seg_rows.append([name, b, a, a - b, rel(b, a)])
         b = sum(cp.get(c, 0) for c in REDUCTION_SET)
         a = sum(cq.get(c, 0) for c in REDUCTION_SET)
-        seg_rows.append([f"reduction set ({len(REDUCTION_SET)} codes)",
-                         b, a, a - b, rel(b, a)])
+        seg_rows.append([f"reduction set ({len(REDUCTION_SET)} codes)", b, a, a - b, rel(b, a)])
         b = sum(cp.get(c, 0) for c in MANDATORY_CODES)
         a = sum(cq.get(c, 0) for c in MANDATORY_CODES)
-        seg_rows.append([f"mandatory ({len(MANDATORY_CODES)} codes)",
-                         b, a, a - b, rel(b, a)])
+        seg_rows.append([f"mandatory ({len(MANDATORY_CODES)} codes)", b, a, a - b, rel(b, a)])
         b, a = sum(cp.values()), sum(cq.values())
         seg_rows.append(["all live codes", b, a, a - b, rel(b, a)])
         table(["set", "pre", "post", "delta", "reduction"], seg_rows)
@@ -350,9 +395,12 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     print("  so its pre count is 0 by construction, not by cleanliness.")
     print()
     from api.routes import _present_fields
+
     req = {
-        "G2-VAL-001": "name_1", "G2-VAL-002": "postal_code",
-        "G2-VAL-004": "region", "G2-VAL-007": "search_term_1",
+        "G2-VAL-001": "name_1",
+        "G2-VAL-002": "postal_code",
+        "G2-VAL-004": "region",
+        "G2-VAL-007": "search_term_1",
         "G2-VAL-008": "country_region_key",
     }
     rows = []
@@ -361,8 +409,7 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
         for s in STRATA:
             pre_f = _present_fields(audits[s]["pre"].headers)
             post_f = _present_fields(audits[s]["post"].headers)
-            row.append(("y" if field in pre_f else "n") + "/"
-                       + ("y" if field in post_f else "n"))
+            row.append(("y" if field in pre_f else "n") + "/" + ("y" if field in post_f else "n"))
         rows.append(row)
     table(["code", "column"] + [f"{s} pre/post" for s in STRATA], rows)
 
@@ -373,9 +420,18 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     print()
     table(
         ["code", "grp", "segment", "pre", "post", "delta", "reduction"],
-        [[c, issue_group(c), segment(c), totals_pre.get(c, 0),
-          totals_post.get(c, 0), totals_post.get(c, 0) - totals_pre.get(c, 0),
-          rel(totals_pre.get(c, 0), totals_post.get(c, 0))] for c in codes],
+        [
+            [
+                c,
+                issue_group(c),
+                segment(c),
+                totals_pre.get(c, 0),
+                totals_post.get(c, 0),
+                totals_post.get(c, 0) - totals_pre.get(c, 0),
+                rel(totals_pre.get(c, 0), totals_post.get(c, 0)),
+            ]
+            for c in codes
+        ],
     )
     print()
     seg_rows = []
@@ -389,14 +445,20 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     b = sum(totals_pre.get(c, 0) for c in MANDATORY_CODES)
     a = sum(totals_post.get(c, 0) for c in MANDATORY_CODES)
     seg_rows.append([f"mandatory ({len(MANDATORY_CODES)})", b, a, a - b, rel(b, a)])
-    seg_rows.append(["all live codes", sum(totals_pre.values()),
-                     sum(totals_post.values()),
-                     sum(totals_post.values()) - sum(totals_pre.values()),
-                     rel(sum(totals_pre.values()), sum(totals_post.values()))])
+    seg_rows.append(
+        [
+            "all live codes",
+            sum(totals_pre.values()),
+            sum(totals_post.values()),
+            sum(totals_post.values()) - sum(totals_pre.values()),
+            rel(sum(totals_pre.values()), sum(totals_post.values())),
+        ]
+    )
     table(["set", "pre", "post", "delta", "reduction"], seg_rows)
 
 
 # ── section 4: shipped column vs recomputation ───────────────────────────
+
 
 def section_divergence(audits: dict[str, dict[str, Audit]]) -> None:
     rule("4 — SHIPPED `Issues` COLUMN VS THE DETECTOR AT THIS COMMIT")
@@ -410,30 +472,34 @@ def section_divergence(audits: dict[str, dict[str, Audit]]) -> None:
         for kind in ("pre", "post"):
             a = audits[s][kind]
             if not a.issue_columns:
-                rows.append([f"{s}_{kind}", "-", "-", "-", "-",
-                             "no Issues column"])
+                rows.append([f"{s}_{kind}", "-", "-", "-", "-", "no Issues column"])
                 continue
             for i in a.issue_columns:
                 shipped = a.shipped[i]
-                agree = sum(1 for sh, lv in zip(shipped, a.issues)
-                            if sh == set(lv))
+                agree = sum(1 for sh, lv in zip(shipped, a.issues) if sh == set(lv))
                 only_ship: Counter = Counter()
                 only_live: Counter = Counter()
                 for sh, lv in zip(shipped, a.issues):
                     only_ship.update(sh - set(lv))
                     only_live.update(set(lv) - sh)
-                rows.append([
-                    f"{s}_{kind}", i,
-                    "last" if i == a.issue_columns[-1] else "earlier",
-                    f"{agree}/{a.rows}",
-                    dict(only_ship.most_common()) or "-",
-                    dict(only_live.most_common()) or "-",
-                ])
-    table(["workbook", "col (0-based)", "position", "rows agreeing",
-           "shipped only", "detector only"], rows)
+                rows.append(
+                    [
+                        f"{s}_{kind}",
+                        i,
+                        "last" if i == a.issue_columns[-1] else "earlier",
+                        f"{agree}/{a.rows}",
+                        dict(only_ship.most_common()) or "-",
+                        dict(only_live.most_common()) or "-",
+                    ]
+                )
+    table(
+        ["workbook", "col (0-based)", "position", "rows agreeing", "shipped only", "detector only"],
+        rows,
+    )
 
 
 # ── section 5: completeness KPI ──────────────────────────────────────────
+
 
 def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
     rule("5 — COMPLETENESS KPI (filled / expected, name + address block)")
@@ -454,35 +520,35 @@ def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
         for f in KPI_FIELDS:
             fp = sum(1 for r in pre.records if not is_blank(getattr(r, f)))
             fq = sum(1 for r in post.records if not is_blank(getattr(r, f)))
-            rows.append([
-                sap_label(f), f,
-                "y" if f in pre_cols else "n", f"{fp}/{pre.rows}",
-                "y" if f in post_cols else "n", f"{fq}/{post.rows}",
-                fq - fp,
-            ])
-        table(["SAP column", "field", "col", "pre filled", "col",
-               "post filled", "delta"], rows)
+            rows.append(
+                [
+                    sap_label(f),
+                    f,
+                    "y" if f in pre_cols else "n",
+                    f"{fp}/{pre.rows}",
+                    "y" if f in post_cols else "n",
+                    f"{fq}/{post.rows}",
+                    fq - fp,
+                ]
+            )
+        table(["SAP column", "field", "col", "pre filled", "col", "post filled", "delta"], rows)
 
         both = [f for f in KPI_FIELDS if f in pre_cols and f in post_cols]
-        fp = sum(1 for f in both for r in pre.records
-                 if not is_blank(getattr(r, f)))
-        fq = sum(1 for f in both for r in post.records
-                 if not is_blank(getattr(r, f)))
+        fp = sum(1 for f in both for r in pre.records if not is_blank(getattr(r, f)))
+        fq = sum(1 for f in both for r in post.records if not is_blank(getattr(r, f)))
         exp = len(both) * pre.rows
         print()
         print(f"  headline over the {len(both)} fields carried by BOTH files:")
         print(f"    pre  {fp}/{exp} = {fp / exp * 100:.1f}%")
         print(f"    post {fq}/{exp} = {fq / exp * 100:.1f}%")
-        print(f"    delta {fq - fp:+d} filled cells "
-              f"({(fq - fp) / exp * 100:+.1f} pp)")
+        print(f"    delta {fq - fp:+d} filled cells ({(fq - fp) / exp * 100:+.1f} pp)")
         missing = [sap_label(f) for f in KPI_FIELDS if f not in pre_cols]
         if missing:
             print(f"    fields with no pre-side column: {', '.join(missing)}")
 
     # values present before and gone after, joined on the record id
     print()
-    print("--- values lost: filled in pre, blank in post, joined on Customer "
-          + "-" * 12)
+    print("--- values lost: filled in pre, blank in post, joined on Customer " + "-" * 12)
     rows = []
     for s in STRATA:
         pre, post = audits[s]["pre"], audits[s]["post"]
@@ -491,11 +557,13 @@ def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
         shared = [k for k in pre_by if k in post_by]
         row = [s, len(shared)]
         for f in KPI_FIELDS:
-            row.append(sum(
-                1 for k in shared
-                if not is_blank(getattr(pre_by[k], f))
-                and is_blank(getattr(post_by[k], f))
-            ))
+            row.append(
+                sum(
+                    1
+                    for k in shared
+                    if not is_blank(getattr(pre_by[k], f)) and is_blank(getattr(post_by[k], f))
+                )
+            )
         rows.append(row)
     table(["stratum", "joined"] + [sap_label(f) for f in KPI_FIELDS], rows)
     print("  A count here is a value the pre file carried and the post file")
@@ -505,8 +573,7 @@ def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
 
     # post-only columns
     print()
-    print("--- columns the enriched export adds (no pre-side counterpart) "
-          + "-" * 15)
+    print("--- columns the enriched export adds (no pre-side counterpart) " + "-" * 15)
     rows = []
     for s in STRATA:
         post = audits[s]["post"]
@@ -524,10 +591,12 @@ def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
 
 def _mapped_headers(a: Audit) -> set[str]:
     from api.routes import _present_fields
+
     return _present_fields(a.headers)
 
 
 # ── section 6: improvement index ─────────────────────────────────────────
+
 
 def section_improvement(audits: dict[str, dict[str, Audit]]) -> None:
     rule("6 — IMPROVEMENT INDEX (post-run count / mean count across categories)")
@@ -544,27 +613,45 @@ def section_improvement(audits: dict[str, dict[str, Audit]]) -> None:
         mean = sum(counts) / len(cats) if cats else 0.0
         print()
         print(f"--- {s}: by issue group " + "-" * (57 - len(s)))
-        rows = [[c, g.get(c, 0), f"{(g.get(c, 0) / mean if mean else 0):.2f}",
-                 "ABOVE" if mean and g.get(c, 0) / mean > 1.0 else ""]
-                for c in cats]
+        rows = [
+            [
+                c,
+                g.get(c, 0),
+                f"{(g.get(c, 0) / mean if mean else 0):.2f}",
+                "ABOVE" if mean and g.get(c, 0) / mean > 1.0 else "",
+            ]
+            for c in cats
+        ]
         table(["group", "post count", "index", ""], rows)
-        print(f"  mean across {len(cats)} groups = {mean:.2f}"
-              f"   above 1.0: "
-              f"{', '.join(c for c in cats if mean and g.get(c, 0) / mean > 1.0) or 'none'}")
+        print(
+            f"  mean across {len(cats)} groups = {mean:.2f}"
+            f"   above 1.0: "
+            f"{', '.join(c for c in cats if mean and g.get(c, 0) / mean > 1.0) or 'none'}"
+        )
 
     # (b) stratum as the category, one table
     print()
     print("--- across strata (the stratum IS the record category) " + "-" * 23)
-    counts = {s: sum(audits[s]['post'].code_counts().values()) for s in STRATA}
+    counts = {s: sum(audits[s]["post"].code_counts().values()) for s in STRATA}
     mean = sum(counts.values()) / len(STRATA)
     cat = {s: audits[s]["post"].row_dicts[0].get("category", "?") for s in STRATA}
     table(
         ["stratum", "category", "post count", "index", ""],
-        [[s, cat[s], counts[s], f"{counts[s] / mean:.2f}",
-          "ABOVE" if counts[s] / mean > 1.0 else ""] for s in STRATA],
+        [
+            [
+                s,
+                cat[s],
+                counts[s],
+                f"{counts[s] / mean:.2f}",
+                "ABOVE" if counts[s] / mean > 1.0 else "",
+            ]
+            for s in STRATA
+        ],
     )
-    print(f"  mean across {len(STRATA)} strata = {mean:.2f}   above 1.0: "
-          f"{', '.join(s for s in STRATA if counts[s] / mean > 1.0) or 'none'}")
+    print(
+        f"  mean across {len(STRATA)} strata = {mean:.2f}   above 1.0: "
+        f"{', '.join(s for s in STRATA if counts[s] / mean > 1.0) or 'none'}"
+    )
 
 
 # ── section 7: clustering ────────────────────────────────────────────────
@@ -594,6 +681,7 @@ def _gt_routing(action: str | None) -> str | None:
 def _gt_table(path: Path, sheet: str) -> dict[str, dict[str, str]]:
     """{Customer: {gt_* column: value}} from a stress workbook sheet."""
     from openpyxl import load_workbook
+
     wb = load_workbook(path, read_only=True, data_only=True)
     ws = wb[sheet]
     rows = list(ws.iter_rows(values_only=True))
@@ -646,23 +734,20 @@ def _merge_breakdown(rows: list[dict]) -> dict[str, Any]:
     for members in pred.values():
         for a, b in combinations(sorted(members), 2):
             ra, rb = by_id[a], by_id[b]
-            same_dup = (
-                ra.get("expected_cluster")
-                and ra["expected_cluster"] == rb.get("expected_cluster")
+            same_dup = ra.get("expected_cluster") and ra["expected_cluster"] == rb.get(
+                "expected_cluster"
             )
             if same_dup:
                 continue
-            same_entity = (
-                ra.get("gt_entity_id")
-                and ra["gt_entity_id"] == rb.get("gt_entity_id")
+            same_entity = ra.get("gt_entity_id") and ra["gt_entity_id"] == rb.get("gt_entity_id")
+            same_trap = ra.get("gt_trap_group") and ra["gt_trap_group"] == rb.get("gt_trap_group")
+            kind = (
+                "link (same entity, different site)"
+                if same_entity
+                else "TRAP (different organisation)"
+                if same_trap
+                else "unrelated"
             )
-            same_trap = (
-                ra.get("gt_trap_group")
-                and ra["gt_trap_group"] == rb.get("gt_trap_group")
-            )
-            kind = ("link (same entity, different site)" if same_entity
-                    else "TRAP (different organisation)" if same_trap
-                    else "unrelated")
             over[kind] += 1
             over_examples[kind].append(f"{a}+{b}")
 
@@ -687,8 +772,7 @@ def _merge_breakdown(rows: list[dict]) -> dict[str, Any]:
     }
 
 
-def _score_workbook(path: Path, gt_source: Path, gt_sheet: str,
-                    label: str) -> None:
+def _score_workbook(path: Path, gt_source: Path, gt_sheet: str, label: str) -> None:
     print()
     print(f"--- {label} " + "-" * max(0, 74 - len(label)))
     print(f"  scored workbook : {path.relative_to(_ROOT)}")
@@ -699,9 +783,10 @@ def _score_workbook(path: Path, gt_source: Path, gt_sheet: str,
     print(f"  rows scored     : {len(rows)}   ground truth matched: {matched}")
     unmatched = [r["row_id"] for r in rows if not gt.get(r["row_id"])]
     if unmatched:
-        print(f"  rows with NO ground truth ({len(unmatched)}): "
-              f"{', '.join(unmatched[:10])}"
-              + (" ..." if len(unmatched) > 10 else ""))
+        print(
+            f"  rows with NO ground truth ({len(unmatched)}): "
+            f"{', '.join(unmatched[:10])}" + (" ..." if len(unmatched) > 10 else "")
+        )
 
     routing = Counter(r.get("routing") or "blank" for r in rows)
     print(f"  routing         : {dict(routing.most_common())}")
@@ -716,32 +801,31 @@ def _score_workbook(path: Path, gt_source: Path, gt_sheet: str,
     print()
     print(f"  ground-truth MERGE groups of size >= 2 : {br['gt_merge_groups']}")
     print(f"  clusters the run produced              : {br['predicted_clusters']}")
-    print(f"  under-merge pairs (truth MERGE, not clustered): "
-          f"{br['under_merge_pairs']}")
+    print(f"  under-merge pairs (truth MERGE, not clustered): {br['under_merge_pairs']}")
     if br["under_merge_examples"]:
         print(f"    e.g. {', '.join(br['under_merge_examples'])}")
     print(f"  over-merge pairs (clustered, truth not MERGE):")
     if br["over_merge_pairs"]:
         for k, v in br["over_merge_pairs"].items():
-            print(f"    {k}: {v}   e.g. "
-                  f"{', '.join(br['over_merge_examples'][k])}")
+            print(f"    {k}: {v}   e.g. {', '.join(br['over_merge_examples'][k])}")
     else:
         print("    none")
 
     if any(r.get("election_status") for r in rows):
         print()
         em = election_metrics(rows)
-        table(["election metric", "value"],
-              [[k, v] for k, v in em.items() if k != "tiebreak_decided_clusters"]
-              + [["tiebreak_decided_clusters",
-                  em["tiebreak_decided_clusters"]["count"]]])
-        print(f"    tie-break cluster ids: "
-              f"{em['tiebreak_decided_clusters']['cluster_ids']}")
+        table(
+            ["election metric", "value"],
+            [[k, v] for k, v in em.items() if k != "tiebreak_decided_clusters"]
+            + [["tiebreak_decided_clusters", em["tiebreak_decided_clusters"]["count"]]],
+        )
+        print(f"    tie-break cluster ids: {em['tiebreak_decided_clusters']['cluster_ids']}")
         print()
         brm = business_risk_metrics(rows)
-        table(["business risk", "count", "row ids"],
-              [[k, v["count"], ", ".join(v["row_ids"][:8]) or "-"]
-               for k, v in brm.items()])
+        table(
+            ["business risk", "count", "row ids"],
+            [[k, v["count"], ", ".join(v["row_ids"][:8]) or "-"] for k, v in brm.items()],
+        )
     else:
         print()
         print("  No election columns in this workbook — election and")
@@ -760,28 +844,32 @@ def section_clustering(audits: dict[str, dict[str, Audit]]) -> None:
 
     _score_workbook(
         EVAL / "dedup_STRESS_200_v1_enriched_dedup.xlsx",
-        EVAL / "dedup_STRESS_200_v1_enriched_dedup.xlsx", "Sheet",
+        EVAL / "dedup_STRESS_200_v1_enriched_dedup.xlsx",
+        "Sheet",
         "stress set, 200-row grain (clustering run, no scoring)",
     )
     _score_workbook(
         EVAL / "stress_200_scored.xlsx",
-        EVAL / "dedup_STRESS_200_v1-verified.xlsx", "Data",
+        EVAL / "dedup_STRESS_200_v1-verified.xlsx",
+        "Data",
         "stress set, 183-row grain (clustering + scoring + election)",
     )
 
     print()
     print("--- S5 test set " + "-" * 62)
     post = audits["S5"]["post"]
-    produced = [h for h in post.headers if h in ("Cluster ID", "Routing",
-                                                 "election_status")]
-    ann = Counter(r.get("cluster_id") for r in post.row_dicts
-                  if r.get("cluster_id"))
+    produced = [h for h in post.headers if h in ("Cluster ID", "Routing", "election_status")]
+    ann = Counter(r.get("cluster_id") for r in post.row_dicts if r.get("cluster_id"))
     print(f"  annotation columns present : cluster_id, cluster_role")
-    print(f"  annotated clusters         : {len(ann)} over "
-          f"{sum(ann.values())} records, sizes "
-          f"{dict(Counter(ann.values()))}")
-    print(f"  cluster_role distribution  : "
-          f"{dict(Counter((r.get('cluster_role') or 'blank') for r in post.row_dicts).most_common())}")
+    print(
+        f"  annotated clusters         : {len(ann)} over "
+        f"{sum(ann.values())} records, sizes "
+        f"{dict(Counter(ann.values()))}"
+    )
+    print(
+        f"  cluster_role distribution  : "
+        f"{dict(Counter((r.get('cluster_role') or 'blank') for r in post.row_dicts).most_common())}"
+    )
     print(f"  clustering OUTPUT columns  : {produced or 'NONE'}")
     print("  ** MEASUREMENT REQUIRED ** — no run output exists for S5, so")
     print("  expected-vs-found, over-merges, under-merges, manual_review and")
@@ -795,11 +883,21 @@ def section_clustering(audits: dict[str, dict[str, Audit]]) -> None:
 # ── section 8: cost ──────────────────────────────────────────────────────
 
 _COST_KEYS = (
-    "total", "tier1_resolved", "lei_attempts", "tier2a_population_count",
-    "tier2a_verification_count", "tier2b_count", "tier3_count",
-    "page_reads_attempted", "wikidata_queried", "liveness_ror_queried",
-    "domain_from_serp", "contact_lookup_attempted",
-    "evidence_network_calls", "evidence_cache_hits", "evidence_cache_frozen",
+    "total",
+    "tier1_resolved",
+    "lei_attempts",
+    "tier2a_population_count",
+    "tier2a_verification_count",
+    "tier2b_count",
+    "tier3_count",
+    "page_reads_attempted",
+    "wikidata_queried",
+    "liveness_ror_queried",
+    "domain_from_serp",
+    "contact_lookup_attempted",
+    "evidence_network_calls",
+    "evidence_cache_hits",
+    "evidence_cache_frozen",
     "processing_time_ms",
 )
 
@@ -817,33 +915,31 @@ def section_cost() -> None:
         rows = []
         for k in _COST_KEYS:
             v = s.get(k, "-")
-            per = (f"{v / s['total']:.2f}"
-                   if isinstance(v, int) and not isinstance(v, bool)
-                   and k != "total" else "")
+            per = (
+                f"{v / s['total']:.2f}"
+                if isinstance(v, int) and not isinstance(v, bool) and k != "total"
+                else ""
+            )
             rows.append([k, v, per])
         table(["counter", "value", "per record"], rows)
         print()
         print("  evidence_network_calls = 0 and evidence_cache_frozen = true:")
         print("  this run replayed a recorded cache, so it measures the WORK")
         print("  the pipeline asked for, not calls billed on that run.")
-        print(f"  network calls by namespace: "
-              f"{s.get('evidence_network_calls_by_namespace')}")
+        print(f"  network calls by namespace: {s.get('evidence_network_calls_by_namespace')}")
     else:
         print(f"  ** MEASUREMENT REQUIRED ** — {report} absent.")
 
     print()
     print("  Dedup LLM calls — data/eval/stress_200_scored.xlsx :: Run sheet")
     from openpyxl import load_workbook
-    wb = load_workbook(EVAL / "stress_200_scored.xlsx", read_only=True,
-                       data_only=True)
-    run = {str(r[0]): r[1] for r in wb["Run"].iter_rows(values_only=True)
-           if r[0] is not None}
+
+    wb = load_workbook(EVAL / "stress_200_scored.xlsx", read_only=True, data_only=True)
+    run = {str(r[0]): r[1] for r in wb["Run"].iter_rows(values_only=True) if r[0] is not None}
     wb.close()
-    table(["setting", "value"],
-          [[k, v] for k, v in run.items() if k != "setting"])
+    table(["setting", "value"], [[k, v] for k, v in run.items() if k != "setting"])
     if run.get("llm_calls") and run.get("rows_in"):
-        print(f"  LLM calls per record: "
-              f"{int(run['llm_calls']) / int(run['rows_in']):.3f}")
+        print(f"  LLM calls per record: {int(run['llm_calls']) / int(run['rows_in']):.3f}")
 
     print()
     print("  Recorded evidence caches (unique keys per namespace, NOT calls —")
@@ -851,16 +947,20 @@ def section_cost() -> None:
     print("  stratum: no cache directory records the batch it was recorded on.")
     cache = _ROOT / "logs" / "cache"
     if cache.is_dir():
-        namespaces = sorted({n.name for d in cache.iterdir() if d.is_dir()
-                             for n in d.iterdir() if n.is_dir()})
+        namespaces = sorted(
+            {n.name for d in cache.iterdir() if d.is_dir() for n in d.iterdir() if n.is_dir()}
+        )
         rows = []
         for d in sorted(cache.iterdir()):
             if not d.is_dir():
                 continue
-            rows.append([d.name] + [
-                str(len(list((d / n).iterdir()))) if (d / n).is_dir() else "-"
-                for n in namespaces
-            ])
+            rows.append(
+                [d.name]
+                + [
+                    str(len(list((d / n).iterdir()))) if (d / n).is_dir() else "-"
+                    for n in namespaces
+                ]
+            )
         table(["cache dir"] + namespaces, rows)
 
     print()
@@ -881,14 +981,18 @@ _RUN_DIFF_PAIRS = (
     # (label, run1, run2) — the tracked scripts/run_batch.py --json artefacts
     # under eval/out/, which are keyed by the commit that produced them
     # (eval/out/RUNS.md). Bare files are d3a3cfc.
-    ("S1  d3a3cfc -> f57782f", "eval/out/S1_results.json",
-     "eval/out/f57782f/S1_results.json"),
-    ("S1  f57782f -> 327ee53", "eval/out/f57782f/S1_results.json",
-     "eval/out/327ee53/S1_results.json"),
-    ("S4  d3a3cfc -> f57782f", "eval/out/S4_results.json",
-     "eval/out/f57782f/S4_results.json"),
-    ("S4  f57782f -> 327ee53", "eval/out/f57782f/S4_results.json",
-     "eval/out/327ee53/S4_results.json"),
+    ("S1  d3a3cfc -> f57782f", "eval/out/S1_results.json", "eval/out/f57782f/S1_results.json"),
+    (
+        "S1  f57782f -> 327ee53",
+        "eval/out/f57782f/S1_results.json",
+        "eval/out/327ee53/S1_results.json",
+    ),
+    ("S4  d3a3cfc -> f57782f", "eval/out/S4_results.json", "eval/out/f57782f/S4_results.json"),
+    (
+        "S4  f57782f -> 327ee53",
+        "eval/out/f57782f/S4_results.json",
+        "eval/out/327ee53/S4_results.json",
+    ),
 )
 
 
@@ -902,6 +1006,7 @@ def section_determinism() -> None:
     print("  non-determinism: this measures how far the output moved between")
     print("  commits, not whether one commit repeats itself.")
     import subprocess
+
     for label, a, b in _RUN_DIFF_PAIRS:
         pa, pb = _ROOT / a, _ROOT / b
         print()
@@ -911,9 +1016,10 @@ def section_determinism() -> None:
             continue
         print(f"$ python tools/run_diff.py {a} {b} --quiet")
         proc = subprocess.run(
-            [sys.executable, str(_ROOT / "tools" / "run_diff.py"),
-             str(pa), str(pb), "--quiet"],
-            capture_output=True, text=True, cwd=str(_ROOT),
+            [sys.executable, str(_ROOT / "tools" / "run_diff.py"), str(pa), str(pb), "--quiet"],
+            capture_output=True,
+            text=True,
+            cwd=str(_ROOT),
         )
         print(proc.stdout.rstrip())
         for line in proc.stderr.splitlines():
@@ -935,8 +1041,7 @@ def section_determinism() -> None:
         print()
         print(f"--- {path.relative_to(_ROOT)} " + "-" * 20)
         print(render(data, verbose=True))
-        print(f"\nrun 2 network calls: "
-              f"{data['summary_run2'].get('evidence_network_calls')}")
+        print(f"\nrun 2 network calls: {data['summary_run2'].get('evidence_network_calls')}")
 
 
 # ── section 10: cross-check against the recorded runs ────────────────────
@@ -996,8 +1101,7 @@ def section_recorded(audits: dict[str, dict[str, Audit]]) -> None:
         run_ids = {r.record_id for r in recs}
         wb_ids = {r.record_id for r in post.records}
         print(f"  {rel}")
-        print(f"  records {len(recs)}   ids shared with {s}_post.xlsx: "
-              f"{len(run_ids & wb_ids)}")
+        print(f"  records {len(recs)}   ids shared with {s}_post.xlsx: {len(run_ids & wb_ids)}")
 
         run_counts: Counter = Counter()
         for codes in issues:
@@ -1006,11 +1110,21 @@ def section_recorded(audits: dict[str, dict[str, Audit]]) -> None:
         codes = sorted(set(run_counts) | set(wb_counts))
         table(
             ["code", "grp", "recorded run @327ee53", f"{s}_post.xlsx", "delta"],
-            [[c, issue_group(c), run_counts.get(c, 0), wb_counts.get(c, 0),
-              wb_counts.get(c, 0) - run_counts.get(c, 0)] for c in codes],
+            [
+                [
+                    c,
+                    issue_group(c),
+                    run_counts.get(c, 0),
+                    wb_counts.get(c, 0),
+                    wb_counts.get(c, 0) - run_counts.get(c, 0),
+                ]
+                for c in codes
+            ],
         )
-        print(f"  totals: recorded run {sum(run_counts.values())}   "
-              f"{s}_post.xlsx {sum(wb_counts.values())}")
+        print(
+            f"  totals: recorded run {sum(run_counts.values())}   "
+            f"{s}_post.xlsx {sum(wb_counts.values())}"
+        )
 
         # the fields the completeness KPI is measured over
         by_id = {r.record_id: r for r in recs}
@@ -1021,8 +1135,7 @@ def section_recorded(audits: dict[str, dict[str, Audit]]) -> None:
             if a or b:
                 rows_out.append([sap_label(f), a, b, b - a])
         print()
-        table([f"field", "filled, recorded run", f"filled, {s}_post.xlsx",
-               "delta"], rows_out)
+        table([f"field", "filled, recorded run", f"filled, {s}_post.xlsx", "delta"], rows_out)
 
 
 # ── main ─────────────────────────────────────────────────────────────────
@@ -1049,8 +1162,15 @@ def main(argv: list[str] | None = None) -> int:
 
     resolved = pairs()
     audits: dict[str, dict[str, Audit]] = {}
-    need_audits = {"pairing", "issues", "divergence", "completeness",
-                   "improvement", "clustering", "recorded"}
+    need_audits = {
+        "pairing",
+        "issues",
+        "divergence",
+        "completeness",
+        "improvement",
+        "clustering",
+        "recorded",
+    }
     if need_audits & set(wanted):
         for s, (pre, post) in resolved.items():
             audits[s] = {"pre": Audit(pre), "post": Audit(post)}

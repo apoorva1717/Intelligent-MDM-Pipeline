@@ -46,11 +46,21 @@ def classify(usage: dict[str, Any], sap_vat: str | None) -> tuple[str, str]:
     if on:
         return "C", f"on {on[0][0]}, outside the sections"
     if answered:
-        why = ("own Impressum-type page read; SAP's number on no page fetched" if known
-               else "own Impressum-type page read; no number (SAP has none either)")
+        why = (
+            "own Impressum-type page read; SAP's number on no page fetched"
+            if known
+            else "own Impressum-type page read; no number (SAP has none either)"
+        )
         if not_fetched:
             why += "; also not fetched: " + ", ".join(n["url"] for n in not_fetched)
         return "E", why
     if not_fetched:
-        return "B", "own host(s) in the results not fetched: " + ", ".join(n["url"] for n in not_fetched)
-    return "A", "no own host in the results" if not hosts else "own host(s) rejected / blocked / unreadable"
+        return "B", "own host(s) in the results not fetched: " + ", ".join(
+            n["url"] for n in not_fetched
+        )
+    return (
+        "A",
+        "no own host in the results"
+        if not hosts
+        else "own host(s) rejected / blocked / unreadable",
+    )

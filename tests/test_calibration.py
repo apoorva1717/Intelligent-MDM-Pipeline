@@ -75,6 +75,7 @@ _THRESHOLD = 88.0
 # Fix 1a — an independent witness verifies a candidate domain
 # ===========================================================================
 
+
 class TestWitnessDomainEquality:
     """A stated official website that IS the candidate is a second source."""
 
@@ -94,7 +95,8 @@ class TestWitnessDomainEquality:
                 name1="Johnson & Johnson",
                 stated_websites=(("wikidata", "https://www.jnj.com"),),
             ),
-            threshold=82, guard_enabled=True,
+            threshold=82,
+            guard_enabled=True,
         )
         assert decision.domain == "jnj.com"
         assert decision.verified_by == "witness_wikidata"
@@ -112,7 +114,8 @@ class TestWitnessDomainEquality:
                 name1="Fisher Scientific Co. LLC",
                 stated_websites=(("registry", "http://www.thermofisher.com"),),
             ),
-            threshold=82, guard_enabled=True,
+            threshold=82,
+            guard_enabled=True,
         )
         assert decision.verified_by == "witness_registry"
         assert decision.witness == "registry"
@@ -122,9 +125,7 @@ class TestWitnessDomainEquality:
         of writing one website, and the witness check runs on the value the
         `domain` field would carry."""
         evidence = DomainEvidence(
-            stated_websites=(
-                ("registry", "http://www.example.co.uk/en/about/index.html"),
-            ),
+            stated_websites=(("registry", "http://www.example.co.uk/en/about/index.html"),),
         )
         assert stated_website_witness(evidence, "example.co.uk") == "registry"
 
@@ -138,7 +139,8 @@ class TestWitnessDomainEquality:
                 name1="Delta Analytical",
                 stated_websites=(("wikidata", "https://delta.com"),),
             ),
-            threshold=82, guard_enabled=True,
+            threshold=82,
+            guard_enabled=True,
         )
         assert decision.domain is None
         assert decision.rejected is True
@@ -147,7 +149,8 @@ class TestWitnessDomainEquality:
         decision = resolve_domain(
             "https://www.jnj.com",
             DomainEvidence(name1="Johnson & Johnson"),
-            threshold=82, guard_enabled=True,
+            threshold=82,
+            guard_enabled=True,
         )
         assert decision.domain is None and decision.rejected is True
 
@@ -161,7 +164,8 @@ class TestWitnessDomainEquality:
                 registry="ROR",
                 stated_websites=(("registry", "https://thermofisher.com"),),
             ),
-            threshold=82, guard_enabled=True,
+            threshold=82,
+            guard_enabled=True,
         )
         assert decision.verified_by == "registry"
 
@@ -224,12 +228,15 @@ class TestTheCorroborationOnlyPass:
     @pytest.mark.parametrize(
         ("result", "why"),
         [
-            ({"ror_id": None, "lei_id": None},
-             "no registry identity — the crosswalk lane's own population"),
-            ({"lei_id": "L1", "_wikidata_qid": "Q1"},
-             "the lane already ran on this record"),
-            ({"lei_id": "L1", "domain_verified_by": "registry"},
-             "the register already supplied the domain"),
+            (
+                {"ror_id": None, "lei_id": None},
+                "no registry identity — the crosswalk lane's own population",
+            ),
+            ({"lei_id": "L1", "_wikidata_qid": "Q1"}, "the lane already ran on this record"),
+            (
+                {"lei_id": "L1", "domain_verified_by": "registry"},
+                "the register already supplied the domain",
+            ),
         ],
     )
     async def test_the_pass_declines_where_it_can_buy_nothing(self, result, why):
@@ -246,14 +253,16 @@ class TestTheCorroborationOnlyPass:
             raise AssertionError("the pass should not have queried")
 
         orch_module = __import__(
-            "enrichment.orchestrator", fromlist=["resolve_wikidata"],
+            "enrichment.orchestrator",
+            fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
         orch_module.resolve_wikidata = _spy
         try:
             record = EnrichmentRecord(record_id="t", name1="Acme Labs", country="US")
             await orch._retain_wikidata_website(
-                record, {"name1_enriched": "Acme Labs", **result},
+                record,
+                {"name1_enriched": "Acme Labs", **result},
             )
         finally:
             orch_module.resolve_wikidata = original
@@ -265,10 +274,13 @@ class TestTheCorroborationOnlyPass:
 
         orch = self._orch()
         object.__setattr__(
-            orch._settings, "wikidata_domain_corroboration", False,
+            orch._settings,
+            "wikidata_domain_corroboration",
+            False,
         )
         orch_module = __import__(
-            "enrichment.orchestrator", fromlist=["resolve_wikidata"],
+            "enrichment.orchestrator",
+            fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
 
@@ -293,15 +305,18 @@ class TestTheCorroborationOnlyPass:
 
         orch = self._orch()
         orch_module = __import__(
-            "enrichment.orchestrator", fromlist=["resolve_wikidata"],
+            "enrichment.orchestrator",
+            fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
 
         async def _matched(**kw):
             return WikidataOutcome(
-                outcome=MATCHED, query=kw.get("name", ""),
+                outcome=MATCHED,
+                query=kw.get("name", ""),
                 item=WikidataItem(
-                    qid="Q333718", label="Johnson & Johnson",
+                    qid="Q333718",
+                    label="Johnson & Johnson",
                     website="https://www.jnj.com",
                     lei_id="549300G0CFPGEF6X2043",
                 ),
@@ -314,7 +329,9 @@ class TestTheCorroborationOnlyPass:
         try:
             await orch._retain_wikidata_website(
                 EnrichmentRecord(
-                    record_id="13017857", name1="Johnson & Johnson", country="US",
+                    record_id="13017857",
+                    name1="Johnson & Johnson",
+                    country="US",
                 ),
                 after,
             )
@@ -334,6 +351,7 @@ class TestTheCorroborationOnlyPass:
 # ===========================================================================
 # Fix 1b — containment-aware name comparison
 # ===========================================================================
+
 
 class TestContainmentComparator:
     """One function, used by the page reader and the cross-source gate."""
@@ -371,29 +389,43 @@ class TestContainmentComparator:
         ("record", "other", "why"),
         [
             # GATE 4 — the distinctive HEAD token is missing from the subset.
-            ("Owens Corning Sales LLC", "Corning Incorporated",
-             "Corning Incorporated is a different company"),
-            ("Owens Corning Sales LLC", "Corning",
-             "the bare brand, same reason"),
+            (
+                "Owens Corning Sales LLC",
+                "Corning Incorporated",
+                "Corning Incorporated is a different company",
+            ),
+            ("Owens Corning Sales LLC", "Corning", "the bare brand, same reason"),
             # The same shape one level up: a subsidiary's name is contained in
             # its parent's and they are still two entities.
-            ("Fisher Scientific Co. LLC", "Thermo Fisher Scientific",
-             "the head token 'thermo' is absent"),
+            (
+                "Fisher Scientific Co. LLC",
+                "Thermo Fisher Scientific",
+                "the head token 'thermo' is absent",
+            ),
             # GATE 5 — nothing distinctive is shared at all.
-            ("KELLOGG CO BATTLE CREEK MI PLANT", "Clara's Restaurant Group",
-             "an unrelated local business"),
-            ("Kellogg North America", "Kellogg Community College",
-             "neither token set contains the other"),
+            (
+                "KELLOGG CO BATTLE CREEK MI PLANT",
+                "Clara's Restaurant Group",
+                "an unrelated local business",
+            ),
+            (
+                "Kellogg North America",
+                "Kellogg Community College",
+                "neither token set contains the other",
+            ),
             ("BIC CORPORATION", "Centene Corporation", "two companies"),
         ],
     )
     def test_a_name_that_drops_the_head_token_does_not_agree(
-        self, record, other, why,
+        self,
+        record,
+        other,
+        why,
     ):
         assert names_agree_by_containment(record, other) is False, why
 
     def test_a_name_made_only_of_generic_words_agrees_with_nothing(self):
-        """"The Company Group" contains no identity. "Contained in
+        """ "The Company Group" contains no identity. "Contained in
         everything" must not read as "agrees with everything"."""
         assert distinctive_tokens("The Company Group Ltd") == []
         assert names_agree_by_containment("The Company Group Ltd", "Acme") is False
@@ -420,9 +452,13 @@ class TestContainmentComparator:
         string typed twice — and containment must not answer it. A brand
         against a brand-plus-division is a FUZZY match whose address check
         stays armed."""
-        assert name_match_tier(
-            ["Stryker Orthopaedics Corp"], ["Stryker"],
-        ) == FUZZY_TIER
+        assert (
+            name_match_tier(
+                ["Stryker Orthopaedics Corp"],
+                ["Stryker"],
+            )
+            == FUZZY_TIER
+        )
 
 
 class TestContainmentInThePageReader:
@@ -440,12 +476,15 @@ class TestContainmentInThePageReader:
 
         outcome, score, location, _, _ = compare(
             self._statement("Stryker"),
-            name1="Stryker Orthopaedics", threshold=_THRESHOLD,
-            city="MAHWAH", region="NJ", country="US",
+            name1="Stryker Orthopaedics",
+            threshold=_THRESHOLD,
+            city="MAHWAH",
+            region="NJ",
+            country="US",
         )
         assert outcome == CORROBORATED
-        assert score < _THRESHOLD          # the ratio did not carry it
-        assert location == "neutral"       # and neither did the address
+        assert score < _THRESHOLD  # the ratio did not carry it
+        assert location == "neutral"  # and neither did the address
 
     def test_a_page_naming_a_different_organisation_is_still_a_mismatch(self):
         """GATE 5 — battlecreekmich.com states "Clara's Restaurant Group"."""
@@ -453,8 +492,11 @@ class TestContainmentInThePageReader:
 
         outcome, _, _, _, _ = compare(
             self._statement("Clara's Restaurant Group"),
-            name1="KELLOGG CO BATTLE CREEK MI PLANT", threshold=_THRESHOLD,
-            city="BATTLE CREEK", region="MI", country="US",
+            name1="KELLOGG CO BATTLE CREEK MI PLANT",
+            threshold=_THRESHOLD,
+            city="BATTLE CREEK",
+            region="MI",
+            country="US",
         )
         assert outcome == NAME_MISMATCH
 
@@ -471,14 +513,25 @@ class TestContainmentInThePageReader:
 
         outcome, score, location, detail, scope = compare(
             self._statement("Stryker", stated_region="Michigan"),
-            name1="Stryker Orthopaedics", threshold=_THRESHOLD,
-            city="MAHWAH", region="NJ", country="US",
+            name1="Stryker Orthopaedics",
+            threshold=_THRESHOLD,
+            city="MAHWAH",
+            region="NJ",
+            country="US",
         )
         assert (outcome, location, scope) == (CONTRADICTED, "contradicted", "region")
-        assert page_identifies_record(Corroboration(
-            outcome=outcome, domain="stryker.com", name_consistent=True,
-            location=location, location_scope=scope,
-        )) is False
+        assert (
+            page_identifies_record(
+                Corroboration(
+                    outcome=outcome,
+                    domain="stryker.com",
+                    name_consistent=True,
+                    location=location,
+                    location_scope=scope,
+                )
+            )
+            is False
+        )
 
     def test_a_city_difference_inside_an_agreeing_region_does_not_block(self):
         """GATE 3 — KLA states Milpitas, California; the record says Santa
@@ -493,21 +546,35 @@ class TestContainmentInThePageReader:
 
         outcome, _, location, _, scope = compare(
             self._statement(
-                "KLA", stated_city="Milpitas", stated_region="California",
+                "KLA",
+                stated_city="Milpitas",
+                stated_region="California",
             ),
-            name1="KLA-Tencor Corporation", threshold=_THRESHOLD,
-            city="SANTA CLARA", region="CA", country="US",
+            name1="KLA-Tencor Corporation",
+            threshold=_THRESHOLD,
+            city="SANTA CLARA",
+            region="CA",
+            country="US",
         )
         assert (outcome, scope) == (CONTRADICTED, "city")
-        assert page_identifies_record(Corroboration(
-            outcome=outcome, domain="kla.com", name_consistent=True,
-            location=location, location_scope=scope,
-        )) is True
+        assert (
+            page_identifies_record(
+                Corroboration(
+                    outcome=outcome,
+                    domain="kla.com",
+                    name_consistent=True,
+                    location=location,
+                    location_scope=scope,
+                )
+            )
+            is True
+        )
 
 
 # ===========================================================================
 # Fix 1c — a fetch we were refused is not evidence
 # ===========================================================================
+
 
 class TestFetchBlockedIsNotEvidence:
     """Confirmed, not changed: a block counts for nothing, in either
@@ -520,16 +587,28 @@ class TestFetchBlockedIsNotEvidence:
         agrees"."""
         from enrichment.page_corroborator import Corroboration, page_identifies_record
 
-        assert page_identifies_record(Corroboration(
-            outcome=outcome, domain="corning.com",
-        )) is False
+        assert (
+            page_identifies_record(
+                Corroboration(
+                    outcome=outcome,
+                    domain="corning.com",
+                )
+            )
+            is False
+        )
 
     def test_a_blocked_fetch_can_never_withdraw_a_domain(self):
         from enrichment.page_corroborator import Corroboration, location_decides
 
-        assert location_decides(Corroboration(
-            outcome="fetch_unavailable", domain="corning.com",
-        )) is False
+        assert (
+            location_decides(
+                Corroboration(
+                    outcome="fetch_unavailable",
+                    domain="corning.com",
+                )
+            )
+            is False
+        )
 
     def test_a_challenge_page_is_recorded_as_unavailable_not_as_content(self):
         """The server answered 200, so the status code alone does not reveal
@@ -544,6 +623,7 @@ class TestFetchBlockedIsNotEvidence:
 # ===========================================================================
 # Fix 2 — one trigger, every registry lane
 # ===========================================================================
+
 
 class TestTheSharedTrigger:
     """`location_check_action` is the rule; no lane carries its own copy."""
@@ -564,7 +644,10 @@ class TestTheSharedTrigger:
         ],
     )
     def test_the_rule_is_a_pure_function_of_verdict_and_tier(
-        self, verdict, tier, expected,
+        self,
+        verdict,
+        tier,
+        expected,
     ):
         assert location_check_action(verdict, tier) == expected
 
@@ -580,7 +663,9 @@ class TestTheSharedTrigger:
             result[key] = {
                 "verdict": "contradicted",
                 "detail": "states region MA; record says FL",
-                "scope": "region", "notes": [], "tier": tier,
+                "scope": "region",
+                "notes": [],
+                "tier": tier,
             }
             line = apply_registry_location_check(result)
             assert line is not None
@@ -601,13 +686,14 @@ class TestTheSharedTrigger:
         result: dict[str, Any] = {
             "record_id": "t",
             "_src_locality_ror": {
-                "verdict": "contradicted", "detail": "states region IL",
-                "scope": "region", "notes": [], "tier": CROSSWALK_TIER,
+                "verdict": "contradicted",
+                "detail": "states region IL",
+                "scope": "region",
+                "notes": [],
+                "tier": CROSSWALK_TIER,
             },
         }
-        assert apply_registry_location_check(result)["step"] == (
-            "registry_location_mismatch"
-        )
+        assert apply_registry_location_check(result)["step"] == ("registry_location_mismatch")
 
 
 class TestTheAddressSetEveryLaneCompares:
@@ -620,27 +706,37 @@ class TestTheAddressSetEveryLaneCompares:
         address blocks were given to the comparator to fix."""
         from enrichment.tier1_ror import _extract_org_fields
 
-        fields = _extract_org_fields({
-            "id": "https://ror.org/0test0001",
-            "names": [{"types": ["ror_display"], "value": "Acme Research"}],
-            "locations": [
-                {"geonames_details": {
-                    "name": "Waltham", "country_subdivision_name": "Massachusetts",
-                    "country_name": "United States",
-                }},
-                {"geonames_details": {
-                    "name": "Jacksonville", "country_subdivision_name": "Florida",
-                    "country_name": "United States",
-                }},
-            ],
-        })
+        fields = _extract_org_fields(
+            {
+                "id": "https://ror.org/0test0001",
+                "names": [{"types": ["ror_display"], "value": "Acme Research"}],
+                "locations": [
+                    {
+                        "geonames_details": {
+                            "name": "Waltham",
+                            "country_subdivision_name": "Massachusetts",
+                            "country_name": "United States",
+                        }
+                    },
+                    {
+                        "geonames_details": {
+                            "name": "Jacksonville",
+                            "country_subdivision_name": "Florida",
+                            "country_name": "United States",
+                        }
+                    },
+                ],
+            }
+        )
         assert len(fields["addresses"]) == 2
         # The flat keys still name the PRIMARY location — they are output
         # fields, and only the comparison reads the set.
         assert (fields["city"], fields["region"]) == ("Waltham", "Massachusetts")
 
         verdict, _, _, _ = compare_registry_addresses(
-            fields["addresses"], city="JACKSONVILLE", region="FL",
+            fields["addresses"],
+            city="JACKSONVILLE",
+            region="FL",
             country="United States",
         )
         assert verdict == "consistent"
@@ -648,20 +744,31 @@ class TestTheAddressSetEveryLaneCompares:
     def test_a_single_location_behaves_exactly_as_before(self):
         from enrichment.tier1_ror import _extract_org_fields
 
-        fields = _extract_org_fields({
-            "id": "https://ror.org/03x1ewr52",
-            "names": [{
-                "types": ["ror_display"],
-                "value": "Thermo Fisher Scientific (United States)",
-            }],
-            "locations": [{"geonames_details": {
-                "name": "Waltham", "country_subdivision_name": "Massachusetts",
-                "country_name": "United States",
-            }}],
-        })
+        fields = _extract_org_fields(
+            {
+                "id": "https://ror.org/03x1ewr52",
+                "names": [
+                    {
+                        "types": ["ror_display"],
+                        "value": "Thermo Fisher Scientific (United States)",
+                    }
+                ],
+                "locations": [
+                    {
+                        "geonames_details": {
+                            "name": "Waltham",
+                            "country_subdivision_name": "Massachusetts",
+                            "country_name": "United States",
+                        }
+                    }
+                ],
+            }
+        )
         assert len(fields["addresses"]) == 1
         verdict, _, scope, _ = compare_registry_addresses(
-            fields["addresses"], city="JACKSONVILLE", region="FL",
+            fields["addresses"],
+            city="JACKSONVILLE",
+            region="FL",
             country="United States",
         )
         assert (verdict, scope) == ("contradicted", "region")
@@ -669,15 +776,20 @@ class TestTheAddressSetEveryLaneCompares:
     def test_duplicate_locations_are_not_double_counted(self):
         from enrichment.tier1_ror import _extract_org_fields
 
-        geo = {"geonames_details": {
-            "name": "Waltham", "country_subdivision_name": "Massachusetts",
-            "country_name": "United States",
-        }}
-        fields = _extract_org_fields({
-            "id": "https://ror.org/0test0002",
-            "names": [{"types": ["ror_display"], "value": "Acme"}],
-            "locations": [geo, dict(geo)],
-        })
+        geo = {
+            "geonames_details": {
+                "name": "Waltham",
+                "country_subdivision_name": "Massachusetts",
+                "country_name": "United States",
+            }
+        }
+        fields = _extract_org_fields(
+            {
+                "id": "https://ror.org/0test0002",
+                "names": [{"types": ["ror_display"], "value": "Acme"}],
+                "locations": [geo, dict(geo)],
+            }
+        )
         assert len(fields["addresses"]) == 1
 
 
@@ -688,25 +800,33 @@ class TestTierClassificationParity:
     def test_ror_counts_every_name_variant(self):
         """A record stating an alias verbatim has named the organisation as
         surely as one stating the display name."""
-        assert name_match_tier(
-            ["Aurora University"],
-            ["Aurora College", "Aurora University"],
-        ) == EXACT_TIER
+        assert (
+            name_match_tier(
+                ["Aurora University"],
+                ["Aurora College", "Aurora University"],
+            )
+            == EXACT_TIER
+        )
 
     def test_gleif_counts_its_other_names(self):
         from enrichment.tier1_lei import _record_fields
 
-        fields = _record_fields({
-            "id": "LEI00TEST0000000001",
-            "attributes": {"entity": {
-                "legalName": {"name": "ACME HOLDINGS INTERNATIONAL LLC"},
-                "otherNames": [{"name": "Acme Labs", "type": "TRADING_OR_OPERATING_NAME"}],
-                "legalAddress": {"city": "WILMINGTON", "region": "US-DE", "country": "US"},
-                "status": "ACTIVE",
-            }},
-        })
+        fields = _record_fields(
+            {
+                "id": "LEI00TEST0000000001",
+                "attributes": {
+                    "entity": {
+                        "legalName": {"name": "ACME HOLDINGS INTERNATIONAL LLC"},
+                        "otherNames": [{"name": "Acme Labs", "type": "TRADING_OR_OPERATING_NAME"}],
+                        "legalAddress": {"city": "WILMINGTON", "region": "US-DE", "country": "US"},
+                        "status": "ACTIVE",
+                    }
+                },
+            }
+        )
         assert fields["entity_names"] == [
-            "ACME HOLDINGS INTERNATIONAL LLC", "Acme Labs",
+            "ACME HOLDINGS INTERNATIONAL LLC",
+            "Acme Labs",
         ]
         assert name_match_tier(["Acme Labs"], fields["entity_names"]) == EXACT_TIER
 
@@ -719,20 +839,32 @@ class TestTierClassificationParity:
         """
         reset_consistency_counters()
         tier = name_match_tier(
-            ["Thermo Fisher Scientific"], ["Thermo Fisher Scientific"],
+            ["Thermo Fisher Scientific"],
+            ["Thermo Fisher Scientific"],
         )
         verdict, detail, scope, notes = compare_registry_addresses(
-            [{"kind": "registered", "city": "Waltham",
-              "region": "Massachusetts", "country": "United States"}],
-            city="JACKSONVILLE", region="FL", country="United States",
+            [
+                {
+                    "kind": "registered",
+                    "city": "Waltham",
+                    "region": "Massachusetts",
+                    "country": "United States",
+                }
+            ],
+            city="JACKSONVILLE",
+            region="FL",
+            country="United States",
         )
         assert tier == EXACT_TIER and verdict == "contradicted"
 
         result: dict[str, Any] = {
             "record_id": "13017576",
             "_src_locality_ror": {
-                "verdict": verdict, "detail": detail, "scope": scope,
-                "notes": notes, "tier": tier,
+                "verdict": verdict,
+                "detail": detail,
+                "scope": scope,
+                "notes": notes,
+                "tier": tier,
             },
         }
         line = apply_registry_location_check(result)
@@ -745,15 +877,19 @@ class TestTierClassificationParity:
         [
             # GATE 7 — ROR answered "Cargill Foundation" for "Cargill
             # Incorporated", Minnesota against an Ohio record.
-            ("13056499", "Cargill Incorporated", "Cargill Foundation",
-             "OH", "Minnesota"),
+            ("13056499", "Cargill Incorporated", "Cargill Foundation", "OH", "Minnesota"),
             # GATE 8 — GLEIF answered "Jansen LLC" for "Janssen", Oregon
             # against a New Jersey record.
             ("13018096", "Janssen", "Jansen LLC", "NJ", "OR"),
         ],
     )
     def test_the_weak_tier_catches_still_fire(
-        self, record_id, query, official, record_region, registry_region,
+        self,
+        record_id,
+        query,
+        official,
+        record_region,
+        registry_region,
     ):
         """The two genuine catches, and the half of this calibration that is
         not allowed to change.
@@ -770,9 +906,17 @@ class TestTierClassificationParity:
         assert tier == FUZZY_TIER
 
         verdict, detail, scope, notes = compare_registry_addresses(
-            [{"kind": "registered", "city": "Somewhere",
-              "region": registry_region, "country": "United States"}],
-            city="Elsewhere", region=record_region, country="United States",
+            [
+                {
+                    "kind": "registered",
+                    "city": "Somewhere",
+                    "region": registry_region,
+                    "country": "United States",
+                }
+            ],
+            city="Elsewhere",
+            region=record_region,
+            country="United States",
         )
         assert verdict == "contradicted"
 
@@ -780,13 +924,14 @@ class TestTierClassificationParity:
         result: dict[str, Any] = {
             "record_id": record_id,
             "_src_locality_ror": {
-                "verdict": verdict, "detail": detail, "scope": scope,
-                "notes": notes, "tier": tier,
+                "verdict": verdict,
+                "detail": detail,
+                "scope": scope,
+                "notes": notes,
+                "tier": tier,
             },
         }
-        assert apply_registry_location_check(result)["step"] == (
-            "registry_location_mismatch"
-        )
+        assert apply_registry_location_check(result)["step"] == ("registry_location_mismatch")
         assert registry_location_unconfirmed_count() == 0
 
 
@@ -794,8 +939,8 @@ class TestTierClassificationParity:
 # Fix 3 — the cross-source gate compares normalised entities
 # ===========================================================================
 
-class TestCrossSourceNormalisedComparison:
 
+class TestCrossSourceNormalisedComparison:
     @staticmethod
     def _result(**kw):
         """A working record, scoped fields and all — `_resolve` nulls a losing
@@ -804,8 +949,11 @@ class TestCrossSourceNormalisedComparison:
         from enrichment.provenance import EnrichedRecord
 
         base: dict[str, Any] = {
-            "record_id": "t", "name1_original": "", "domain": None,
-            "ror_id": None, "lei_id": None,
+            "record_id": "t",
+            "name1_original": "",
+            "domain": None,
+            "ror_id": None,
+            "lei_id": None,
         }
         base.update(kw)
         return EnrichedRecord(base)
@@ -839,8 +987,10 @@ class TestCrossSourceNormalisedComparison:
         reset_consistency_counters()
         result = self._result(
             name1_original=gleif.title(),
-            _src_name_gleif=gleif, _src_name_ror=ror,
-            ror_id="https://ror.org/0test0001", lei_id="LEI00TEST0000000001",
+            _src_name_gleif=gleif,
+            _src_name_ror=ror,
+            ror_id="https://ror.org/0test0001",
+            lei_id="LEI00TEST0000000001",
         )
         assert apply_cross_source_gate(result, _THRESHOLD) is None
         assert result["ror_id"] and result["lei_id"]
@@ -856,7 +1006,8 @@ class TestCrossSourceNormalisedComparison:
             _src_name_ror="Centene Corporation",
             ror_id="https://ror.org/0centene1",
             lei_id="LEI00BIC0000000000001",
-            domain="centene.com", domain_verified_by="registry",
+            domain="centene.com",
+            domain_verified_by="registry",
             website_url="https://centene.com",
         )
         action = apply_cross_source_gate(result, _THRESHOLD)
@@ -902,6 +1053,7 @@ class TestCrossSourceNormalisedComparison:
 # The genericity requirement, as a test
 # ===========================================================================
 
+
 class TestNoNamedRecordReachesNonTestCode:
     """Every rule above is a rule of a comparator. None of them may be a
     lookup keyed on a company, a domain, or anything in the evidence files —
@@ -921,9 +1073,24 @@ class TestNoNamedRecordReachesNonTestCode:
 
     #: Every organisation and domain named in the gates.
     _GATE_NAMES: tuple[str, ...] = (
-        "johnson", "jnj", "stryker", "kla", "tencor", "corteva", "chemours",
-        "abbott", "thermo", "fisher", "cargill", "jansen", "janssen",
-        "kellogg", "owens", "corning", "battlecreek", "agriscience",
+        "johnson",
+        "jnj",
+        "stryker",
+        "kla",
+        "tencor",
+        "corteva",
+        "chemours",
+        "abbott",
+        "thermo",
+        "fisher",
+        "cargill",
+        "jansen",
+        "janssen",
+        "kellogg",
+        "owens",
+        "corning",
+        "battlecreek",
+        "agriscience",
     )
 
     #: The non-test modules this calibration changed.
@@ -950,13 +1117,14 @@ class TestNoNamedRecordReachesNonTestCode:
         exempt = set()
         for node in ast.walk(tree):
             if not isinstance(
-                node, (ast.Module, ast.ClassDef,
-                       ast.FunctionDef, ast.AsyncFunctionDef),
+                node,
+                (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef),
             ):
                 continue
             body = getattr(node, "body", None) or []
             if (
-                body and isinstance(body[0], ast.Expr)
+                body
+                and isinstance(body[0], ast.Expr)
                 and isinstance(body[0].value, ast.Constant)
                 and isinstance(body[0].value.value, str)
             ):
@@ -974,7 +1142,8 @@ class TestNoNamedRecordReachesNonTestCode:
         import re
 
         return [
-            name for name in cls._GATE_NAMES
+            name
+            for name in cls._GATE_NAMES
             if re.search(rf"(?<![a-z0-9]){re.escape(name)}", haystack)
         ]
 
@@ -996,19 +1165,15 @@ class TestNoNamedRecordReachesNonTestCode:
                     haystack = node.id.lower()
                 elif isinstance(node, ast.Attribute):
                     haystack = node.attr.lower()
-                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
-                                       ast.ClassDef)):
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     haystack = node.name.lower()
                 else:
                     continue
                 for name in self._hits(haystack):
                     offences.append(
-                        f"{relative}:{getattr(node, 'lineno', '?')}: "
-                        f"{name!r} in {haystack[:60]!r}"
+                        f"{relative}:{getattr(node, 'lineno', '?')}: {name!r} in {haystack[:60]!r}"
                     )
-        assert not offences, (
-            "a gate name reached executable code: " + "; ".join(offences)
-        )
+        assert not offences, "a gate name reached executable code: " + "; ".join(offences)
 
     def test_the_gate_names_would_be_found_if_they_were_there(self):
         """The check above passes trivially if the walk is broken. This one
@@ -1019,7 +1184,8 @@ class TestNoNamedRecordReachesNonTestCode:
         tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
         exempt = self._docstring_nodes(tree)
         found = [
-            node.value for node in ast.walk(tree)
+            node.value
+            for node in ast.walk(tree)
             if isinstance(node, ast.Constant)
             and isinstance(node.value, str)
             and id(node) not in exempt
