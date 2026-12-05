@@ -194,6 +194,48 @@ async def process_address(
     if care_of_enriched and care_of_enriched.strip():
         res.care_of_enriched = care_of_enriched.strip()
 
+    _dept_values, slots = _clean_address_slots(
+        name2, name3, name4, name5, res, street, street_2, street_3, street_4, street_5
+    )
+
+    po_box_present = _elect_primary_street(city, name1, po_box, res, slots, state, zip_code)
+
+    po_box_present = _extract_from_street_slots(name1, po_box_present, res, slots)
+
+    _po_box_and_cross_checks(_dept_values, name1, po_box, po_box_present, res, slots)
+
+    await _classify_residual_lines(city, country, llm_client, name1, res, residual_memo, slots)
+
+    _finish_street_fields(res, slots)
+
+    logger.info(
+        {
+            "record_id": record_id,
+            "step": "address_stage1",
+            "issues": res.address_issues,
+            "po_box": bool(res.po_box_extracted),
+            "suite": bool(res.suite),
+            "mail_code": bool(res.mail_code),
+            "care_of": bool(res.care_of_enriched),
+            "unloading_point": bool(res.unloading_point),
+        }
+    )
+    return res
+
+
+def _clean_address_slots(
+    name2: str | None,
+    name3: str | None,
+    name4: str | None,
+    name5: str | None,
+    res,
+    street: str | None,
+    street_2: str | None,
+    street_3: str | None,
+    street_4: str | None,
+    street_5: str | None,
+):
+    """Steps 1 and 1b: clean every input slot, and pull a street address a tier wrote into a name field."""
     # Step 1 — clean every input we care about, then scrub non-address
     # junk (URLs, phones, emails, stray person references) so the cleaned
     # street output is never polluted, even when the orchestrator fell back
@@ -250,7 +292,19 @@ async def process_address(
         if _placed_all:
             res.name_overrides[_name_field] = _cleaned or None
             _dept_values[_name_field] = _cleaned or None
+    return _dept_values, slots
 
+
+def _elect_primary_street(
+    city: str | None,
+    name1: str | None,
+    po_box: str | None,
+    res,
+    slots,
+    state: str | None,
+    zip_code: str | None,
+):
+    """Step 2: elect the primary street, split a full address jammed into street 1, and reduce a mixed one."""
     # Step 2 — elect the primary street.
     #
     # Which slot a line arrived in says nothing about what it IS. Records
@@ -312,7 +366,11 @@ async def process_address(
             slots[k] = lines[i] if i < len(lines) else None
         if len(lines) > len(keys):
             res.issue("G3-ADDR-011")  # street slots full — content left over
+    return po_box_present
 
+
+def _extract_from_street_slots(name1: str | None, po_box_present, res, slots):
+    """Step 2b: run the extractors over each street slot."""
     # Step 2b — extractors over each street slot.
     for slot_name in ("s1", "s2", "s3", "s4", "s5"):
         value = slots[slot_name]
@@ -421,7 +479,13 @@ async def process_address(
         # `strip_residue` leaves behind ("Heroy Bldg/") — and blanks a slot
         # that is nothing but separators.
         slots[slot_name] = trim_fragment(strip_residue(work))
+    return po_box_present
 
+
+def _po_box_and_cross_checks(
+    _dept_values, name1: str | None, po_box: str | None, po_box_present, res, slots
+):
+    """The PO Box output (preserve-on-blank) and Step 3, the cross-field checks (flag only)."""
     # PO Box output — preserve-on-blank.
     #
     # `po_box_extracted` is populated ONLY by street extraction (the branch
@@ -461,6 +525,17 @@ async def process_address(
         po_box_present=po_box_present,
     )
 
+
+async def _classify_residual_lines(
+    city: str | None,
+    country: str | None,
+    llm_client: OpenAIClient | None,
+    name1: str | None,
+    res,
+    residual_memo: dict[str, tuple[str, float]] | None,
+    slots,
+):
+    """Step 4: LLM residual classification of the secondary slots, and Step 4b, trailing access qualifiers."""
     # Step 4 — LLM residual classification on the secondary slots
     # (street_2 … street_5).
     secondary = await apply_residual_llm(
@@ -492,6 +567,9 @@ async def process_address(
         slots[slot_name] = street_part
         slots[target] = qualifier
 
+
+def _finish_street_fields(res, slots):
+    """Steps 5-7: normalise, dedupe and left-pack the street fields."""
     # Step 5 — normalise abbreviations on the cleaned street fields.
     res.street_cleaned = normalise_street_value(slots["s1"])
     res.street_2_cleaned = normalise_street_value(slots["s2"])
@@ -550,17 +628,3 @@ async def process_address(
     _packed += [None] * (len(_street_slots) - len(_packed))
     for _slot, _val in zip(_street_slots, _packed):
         setattr(res, _slot, _val)
-
-    logger.info(
-        {
-            "record_id": record_id,
-            "step": "address_stage1",
-            "issues": res.address_issues,
-            "po_box": bool(res.po_box_extracted),
-            "suite": bool(res.suite),
-            "mail_code": bool(res.mail_code),
-            "care_of": bool(res.care_of_enriched),
-            "unloading_point": bool(res.unloading_point),
-        }
-    )
-    return res
