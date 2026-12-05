@@ -6,7 +6,7 @@ import logging
 import re
 from dataclasses import dataclass
 
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import TIER3_SYSTEM_PROMPT, TIER3_USER_PROMPT_TEMPLATE
 from utils.name_slots import NAME_SLOTS
 

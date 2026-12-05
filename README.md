@@ -94,7 +94,7 @@ services/           What the routes do, apart from HTTP; the scripts call the sa
 enrichment/         The enrichment pipeline (orchestrator, rules, registries, web lanes, flags, provenance)
 dedup/              Clustering, scoring and election, consolidation
 vat/                VAT validation
-llm/, search/       Model and web-search clients
+clients/            Model clients (llm/) and web-search and page-fetch clients (search/)
 utils/              Shared text, domain and cache helpers
 eval/               Dedup evaluation harness
 deploy/             Data Factory pipelines (adf/) and the SQL merge procedures they call (sql/)

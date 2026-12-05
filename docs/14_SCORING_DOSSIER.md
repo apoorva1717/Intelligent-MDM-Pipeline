@@ -1184,7 +1184,7 @@ over an editable weights table … so it can be re-run on retuned weights"*).
 **Confirmed by grep.** `grep -n "llm\|LLM\|openai\|Azure\|http\|requests" dedup/scoring.py
 dedup/scoring_xlsx.py` returns **five matches, all of them prose in docstrings or comments**
 (dedup/scoring.py:3, :6, :47, :1024; dedup/scoring_xlsx.py:224) explaining that the LLM is *not*
-used here. There is **no import** of `dedup.llm`, `llm.openai_client`, `openai`, `httpx` or
+used here. There is **no import** of `dedup.llm`, `clients.llm.openai_client`, `openai`, `httpx` or
 `requests` in either module, and no network call of any kind.
 
 The module docstring states the boundary (dedup/scoring.py:3-7):

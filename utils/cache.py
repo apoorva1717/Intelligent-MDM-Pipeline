@@ -95,7 +95,7 @@ from pathlib import Path
 from typing import Any, Optional, Tuple
 
 from dedup.signatures import normalize_key
-from search.base import SearchUnavailable
+from clients.search.base import SearchUnavailable
 from utils.text_utils import country_to_iso_code
 
 logger = logging.getLogger(__name__)
@@ -644,7 +644,7 @@ def _serp_to_json(results: Any) -> Any:
 
 
 def _serp_from_json(raw: Any) -> Any:
-    from search.base import SearchResult
+    from clients.search.base import SearchResult
 
     return [
         SearchResult(
@@ -735,7 +735,7 @@ async def cached_serp(
     store, so the record proceeds with no SERP evidence for this query rather
     than with fresh evidence the frozen run was supposed to exclude.
 
-    A :class:`~search.base.SearchUnavailable` — the provider could not execute
+    A :class:`~clients.search.base.SearchUnavailable` — the provider could not execute
     the search at all — returns ``[]`` and records **nothing**. Any other
     exception propagates: each caller has its own idea of what a failed lane
     means, and swallowing them here would flatten that.

@@ -736,7 +736,7 @@ class SolResolver:
         """One call for one record. Never raises: a call that fails comes back
         as a :class:`SolAnswer` whose ``status`` says why, and the record
         keeps what the rules and registries gave it."""
-        from llm.openai_client import LLMUnavailableFrozen
+        from clients.llm.openai_client import LLMUnavailableFrozen
 
         limits = self._search_limits if view.search else self._plain_limits
         user = build_user_prompt(view)

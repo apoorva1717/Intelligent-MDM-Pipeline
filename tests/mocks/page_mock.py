@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 
-from search.page_fetcher import PageContent, PageFetcher, PageFetchResult
+from clients.search.page_fetcher import PageContent, PageFetcher, PageFetchResult
 
 logger = logging.getLogger(__name__)
 

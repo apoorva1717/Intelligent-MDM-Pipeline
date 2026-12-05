@@ -9,8 +9,8 @@ import json
 import re
 from typing import Any
 
-from search.base import SearchResult
-from search.page_fetcher import PageContent, PageFetchResult
+from clients.search.base import SearchResult
+from clients.search.page_fetcher import PageContent, PageFetchResult
 
 
 class FakeSearch:

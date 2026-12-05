@@ -11,7 +11,7 @@ import pytest
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
-from search.page_fetcher import PageFetchResult
+from clients.search.page_fetcher import PageFetchResult
 from tests.test_vat_hybrid import BOSCH, BODY, IMPRESSUM, QUOTE, Model, _settings, found, read, run
 from utils.cache import EvidenceCache
 from vat.email_domain import own_domain, shared_domains, why_not

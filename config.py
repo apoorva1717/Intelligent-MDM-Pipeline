@@ -99,7 +99,7 @@ def _cache_dir(override_var: str, subdir: str) -> str:
 #     The model is OPENAI_MODEL; OPENAI_BASE_URL optionally overrides the URL.
 #   * Anthropic (Claude) — only when neither of the above is configured and
 #     ANTHROPIC_API_KEY is set. The model is ANTHROPIC_MODEL (dedup too, unless
-#     ANTHROPIC_MODEL_DEDUP is set); see llm/anthropic_client.py.
+#     ANTHROPIC_MODEL_DEDUP is set); see clients/llm/anthropic_client.py.
 # Azure wins whenever more than one is configured, then OpenAI direct.
 AZURE = "azure"
 OPENAI = "openai"

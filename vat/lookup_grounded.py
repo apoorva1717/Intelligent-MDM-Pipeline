@@ -108,9 +108,9 @@ from urllib.parse import urlparse
 import requests
 
 from enrichment.page_corroborator import _readable_text
-from llm.openai_client import LLMUnavailableFrozen
-from search.page_fetcher import REMOVE_TAGS, PageContent, PageFetcher, PageFetchResult
-from search.serpapi_client import SerpAPIClient
+from clients.llm.openai_client import LLMUnavailableFrozen
+from clients.search.page_fetcher import REMOVE_TAGS, PageContent, PageFetcher, PageFetchResult
+from clients.search.serpapi_client import SerpAPIClient
 
 from config import llm_model
 from utils.cache import BatchCache, SerpCache, cached_serp, serp_disk_key

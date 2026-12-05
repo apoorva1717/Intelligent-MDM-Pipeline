@@ -25,13 +25,13 @@ import logging
 from dataclasses import dataclass
 
 from config import Settings
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     LAB_PARENT_SYSTEM_PROMPT,
     LAB_PARENT_USER_PROMPT_TEMPLATE,
 )
-from search.base import SearchClient, SearchResult
-from search.page_fetcher import PageFetcher
+from clients.search.base import SearchClient, SearchResult
+from clients.search.page_fetcher import PageFetcher
 from utils.cache import BatchCache, cached_serp
 
 logger = logging.getLogger(__name__)

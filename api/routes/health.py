@@ -56,7 +56,7 @@ async def diag_llm() -> dict:
         "AZURE_OPENAI_API_KEY_length": len(os.getenv("AZURE_OPENAI_API_KEY", "")),
     }
     try:
-        from llm.openai_client import call_openai
+        from clients.llm.openai_client import call_openai
 
         raw = await call_openai(
             system_prompt="Return valid JSON only.",

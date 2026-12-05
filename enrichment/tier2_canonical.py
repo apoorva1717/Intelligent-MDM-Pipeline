@@ -18,7 +18,7 @@ import logging
 import re
 from dataclasses import dataclass
 
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     TIER2_CANONICAL_SYSTEM_PROMPT,
     TIER2_CANONICAL_USER_PROMPT_TEMPLATE,

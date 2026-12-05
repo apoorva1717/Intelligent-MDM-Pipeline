@@ -20,7 +20,7 @@ from enrichment.person_affiliation import (
     _email_domain,
     run_person_affiliation,
 )
-from search.base import SearchResult
+from clients.search.base import SearchResult
 
 
 class _FakeSearch:

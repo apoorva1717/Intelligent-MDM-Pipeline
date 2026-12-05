@@ -8,7 +8,7 @@ from functools import partial
 
 from duckduckgo_search import DDGS
 
-from search.base import SearchClient, SearchResult, SearchUnavailable
+from clients.search.base import SearchClient, SearchResult, SearchUnavailable
 
 logger = logging.getLogger(__name__)
 

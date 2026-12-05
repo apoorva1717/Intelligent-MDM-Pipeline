@@ -53,12 +53,12 @@ from urllib.parse import urljoin
 from enrichment.locality import compare_locality
 from enrichment.registry_match import names_agree
 from enrichment.tier1_lei import _name_match_score
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     PAGE_READ_SYSTEM_PROMPT,
     PAGE_READ_USER_PROMPT_TEMPLATE,
 )
-from search.page_fetcher import PageFetcher
+from clients.search.page_fetcher import PageFetcher
 from utils.cache import PageCache
 
 logger = logging.getLogger(__name__)

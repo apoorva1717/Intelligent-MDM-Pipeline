@@ -12,7 +12,7 @@ The provider is chosen by :func:`config.llm_provider`:
 * **Anthropic** when neither is set and ``ANTHROPIC_API_KEY`` is. The model is
   ``ANTHROPIC_MODEL``. :func:`get_openai_client` then returns an
   ``AsyncAnthropic`` and :func:`call_openai` hands the call to
-  ``llm/anthropic_client.py``, so callers do not change.
+  ``clients/llm/anthropic_client.py``, so callers do not change.
 
 Azure and OpenAI get the same TLS handling, timeouts and request parameters.
 """
@@ -296,7 +296,7 @@ def get_openai_client(api_version: str | None = None) -> "AsyncAzureOpenAI | Asy
             ".env and add your values, then restart the server."
         )
     if provider == ANTHROPIC:
-        from llm.anthropic_client import get_anthropic_client
+        from clients.llm.anthropic_client import get_anthropic_client
 
         return get_anthropic_client()
     # Connect timeout is generous because a VPN tunnel can add real latency
@@ -356,8 +356,8 @@ async def call_openai(
         client = get_openai_client()
 
     if llm_provider() == ANTHROPIC:
-        # temperature / top_p / seed do not apply (llm/anthropic_client.py).
-        from llm import anthropic_client
+        # temperature / top_p / seed do not apply (clients/llm/anthropic_client.py).
+        from clients.llm import anthropic_client
 
         try:
             return (

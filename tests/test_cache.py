@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from search.base import SearchResult
+from clients.search.base import SearchResult
 from utils.cache import BatchCache, SerpCache, cached_serp
 
 
@@ -116,7 +116,7 @@ class TestSerpAPIGeoParam:
             def get_dict(self):
                 return {"organic_results": []}
 
-        import search.serpapi_client as mod
+        import clients.search.serpapi_client as mod
 
         real = mod.GoogleSearch
         mod.GoogleSearch = _FakeGoogleSearch

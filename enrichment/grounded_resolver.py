@@ -63,13 +63,13 @@ from enrichment.search_terms import clean_name2_phrase
 # The Tier 3 address-like-name guard. Imported, never reimplemented: a NAME
 # slot holding street content is one rule, and two copies of it would drift.
 from enrichment.tier3_llm import _is_address_like_name
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     GROUNDED_RESOLVER_SYSTEM_PROMPT,
     GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE,
 )
-from search.base import SearchClient, SearchResult
-from search.page_fetcher import PageContent, PageFetcher
+from clients.search.base import SearchClient, SearchResult
+from clients.search.page_fetcher import PageContent, PageFetcher
 from utils.cache import BatchCache, cached_serp
 from utils.name_identity import DIFFERENT, classify_name_change
 from utils.text_utils import (

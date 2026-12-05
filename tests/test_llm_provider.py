@@ -1,4 +1,4 @@
-"""LLM provider selection (config.llm_provider / llm.openai_client.get_openai_client).
+"""LLM provider selection (config.llm_provider / clients.llm.openai_client.get_openai_client).
 
 Azure OpenAI when AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT are both set;
 otherwise OpenAI direct when OPENAI_API_KEY is set; otherwise Anthropic when
@@ -14,7 +14,7 @@ import pytest
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 import config
-from llm import openai_client as oc
+from clients.llm import openai_client as oc
 
 _ALL = (
     "AZURE_OPENAI_API_KEY",
@@ -278,7 +278,7 @@ class TestAnthropic:
 
     def test_web_search_continues_a_paused_turn_and_reports_visited_urls(self, env):
         from types import SimpleNamespace as NS
-        from llm import anthropic_client
+        from clients.llm import anthropic_client
 
         env(**ANTHROPIC)
         search = NS(

@@ -10,7 +10,7 @@ from dataclasses import replace
 
 import pytest
 
-from search.page_fetcher import PageFetchResult
+from clients.search.page_fetcher import PageFetchResult
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.test_vat_hybrid import (
     BOSCH,

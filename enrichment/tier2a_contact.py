@@ -13,15 +13,15 @@ from dataclasses import dataclass, field
 from rapidfuzz import fuzz
 
 from config import Settings
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE,
     TIER2A_SYSTEM_PROMPT,
     TIER2A_USER_PROMPT_TEMPLATE,
 )
 from utils.name_slots import DEPT_SLOTS, slot_label
-from search.base import SearchClient, SearchResult
-from search.page_fetcher import PageFetcher
+from clients.search.base import SearchClient, SearchResult
+from clients.search.page_fetcher import PageFetcher
 from utils.cache import BatchCache, cached_serp
 from utils.text_utils import is_blank, is_granular_unit, score_search_result
 

@@ -1,6 +1,6 @@
 """The VAT lookups' LLM call, cached in their own ``vat_llm`` namespace.
 
-``llm.openai_client.OpenAIClient.extract_json`` caches through the
+``clients.llm.openai_client.OpenAIClient.extract_json`` caches through the
 *process-wide* active evidence cache, which only the enrichment Orchestrator
 installs. Outside a batch it therefore has no cache and no frozen mode, and
 inside one it would file VAT answers under enrichment's ``llm`` namespace —
@@ -36,9 +36,9 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
-from llm import openai_client
+from clients.llm import openai_client
 from config import ANTHROPIC, llm_model, llm_provider
-from llm.openai_client import (
+from clients.llm.openai_client import (
     LLM_SEED,
     LLM_TEMPERATURE,
     LLM_TOP_P,
@@ -446,8 +446,8 @@ class VatLLM:
         if self._client is None:
             self._client = get_openai_client()
         if llm_provider() == ANTHROPIC:
-            # web_search + web_fetch server tools (llm/anthropic_client.py).
-            from llm import anthropic_client
+            # web_search + web_fetch server tools (clients/llm/anthropic_client.py).
+            from clients.llm import anthropic_client
 
             try:
                 return await anthropic_client.web_search(

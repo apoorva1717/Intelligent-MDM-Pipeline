@@ -394,7 +394,7 @@ class TestGroundedResolver:
         snippet up as page evidence.
         """
         from tests.mocks.serp_mock import MockSearchClient
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
         from tests.mocks.page_mock import MockPageFetcher
         from utils.cache import BatchCache
 
@@ -961,7 +961,7 @@ class _EvidenceStating:
         self._phrases = list(phrases)
 
     async def search(self, query, num_results=5, *, country=None):
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
 
         return [
             SearchResult(
@@ -972,7 +972,7 @@ class _EvidenceStating:
         ]
 
     async def fetch_page_content(self, url, **kwargs):
-        from search.page_fetcher import PageContent
+        from clients.search.page_fetcher import PageContent
 
         return PageContent(
             url=url,
@@ -992,7 +992,7 @@ class _ReddingSearch:
     does not state `Veterans Affairs Medical Center Redding`."""
 
     async def search(self, query, num_results=5, *, country=None):
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
 
         return [
             SearchResult(
@@ -1016,7 +1016,7 @@ class _ReddingPages:
     """
 
     async def fetch_page_content(self, url, **kwargs):
-        from search.page_fetcher import PageContent
+        from clients.search.page_fetcher import PageContent
 
         return PageContent(
             url=url,

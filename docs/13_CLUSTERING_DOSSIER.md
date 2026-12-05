@@ -951,7 +951,7 @@ def parse_json_object(raw: str) -> Optional[dict[str, Any]]:
     return obj if isinstance(obj, dict) else None
 ````
 
-`_FENCE_RE` is the fenced-code regex at llm/openai_client.py:75. The request also asks for
+`_FENCE_RE` is the fenced-code regex at clients/llm/openai_client.py:75. The request also asks for
 `response_format={"type": "json_object"}` (dedup/llm.py:215).
 
 **There is no schema validation.** Beyond `isinstance(obj, dict)`, no key is type-checked;
@@ -1236,8 +1236,8 @@ The only stand-ins are test doubles: `ScriptedLLM` (tests/test_dedup.py:41-66) a
 
 | Parameter | Value | Sent? | Cite |
 |---|---|---|---|
-| `top_p` | `1.0` | **always** | dedup/llm.py:223; llm/openai_client.py:103 |
-| `seed` | `42` | always, until the deployment rejects it once | dedup/llm.py:224-225; llm/openai_client.py:108 |
+| `top_p` | `1.0` | **always** | dedup/llm.py:223; clients/llm/openai_client.py:103 |
+| `seed` | `42` | always, until the deployment rejects it once | dedup/llm.py:224-225; clients/llm/openai_client.py:108 |
 | `reasoning_effort` | `"low"` | when `DEDUP_REASONING_EFFORT` is non-empty (it defaults to `"low"`) | dedup/llm.py:148, :226-227 |
 | `temperature` | `0.0` | **only when `reasoning_effort` is inactive** — mutually exclusive | dedup/llm.py:138, :228-237 |
 | `max_completion_tokens` | 1000 at both application call sites; the method default 4000 is unreachable from the app | dedup/llm.py:195, :214; dedup/adjudicator.py:452, :638 |

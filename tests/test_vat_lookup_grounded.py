@@ -607,7 +607,7 @@ class _TwoQueries(FakeSearch):
 
     async def search(self, query, num_results=5, *, country=None):
         self.queries.append(query)
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
 
         urls = self.lists["Impressum" if query.endswith("Impressum") else "Imprint"]
         return [SearchResult(title=u, url=u, snippet="") for u in urls]
@@ -929,7 +929,7 @@ class TestHeaderKept:
     )
 
     def test_vat_fetcher_keeps_header_text(self):
-        from search.page_fetcher import PageFetcher
+        from clients.search.page_fetcher import PageFetcher
         from vat.lookup_grounded import PAGE_MAX_CHARS, VAT_REMOVE_TAGS
 
         url = "https://www.molit.eu/impressum/"
@@ -939,7 +939,7 @@ class TestHeaderKept:
         assert "DE319116859" in vat.body_text
 
     def test_default_fetcher_unchanged_for_enrichment(self):
-        from search.page_fetcher import PageFetcher
+        from clients.search.page_fetcher import PageFetcher
 
         content = PageFetcher()._parse("https://www.molit.eu/impressum/", self.HTML)
         assert "DE319116859" not in content.body_text

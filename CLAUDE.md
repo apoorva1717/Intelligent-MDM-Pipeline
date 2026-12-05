@@ -14,7 +14,7 @@ records (Bruker DATAshaper MDM pipeline). Three parts behind one app:
 - **Dedup** (`dedup/`): clusters already-enriched rows into entities
   (LLM adjudicator) and elects a golden record per cluster (deterministic scoring).
 - **VAT validation** (`vat/`, routes in `api/vat_routes.py`): looks up and
-  validates VAT numbers. It shares `llm/`, `utils/`, `search/` and `config.py`
+  validates VAT numbers. It shares `clients/`, `utils/` and `config.py`
   with enrichment and is **not covered by the golden gate** below. The issue
   audit, consolidation and scoring are covered by the gate's deterministic set.
 
@@ -220,7 +220,7 @@ Two runs of the same 101-row batch on the same code once produced 7 different
 records. The controls that followed:
 
 - **Sampling params are module constants, not env knobs** — `LLM_TEMPERATURE=0.0`,
-  `LLM_TOP_P=1.0`, `LLM_SEED=42` in `llm/openai_client.py` (and `TEMPERATURE` in
+  `LLM_TOP_P=1.0`, `LLM_SEED=42` in `clients/llm/openai_client.py` (and `TEMPERATURE` in
   `dedup/llm.py`). A reproducibility control that varies per environment is not a
   control. Do not make them configurable.
 - **No prompt may interpolate a clock, run id or record id**, and every evidence
@@ -230,7 +230,7 @@ records. The controls that followed:
   fetch, Wikidata, ROR, GLEIF, *and the LLM*) is recorded under a key that is a
   pure function of the request — no run/batch/record ids, no dates. Entries are
   immutable. `utils.cache.cached_serp` and `PageFetcher(store=…)` are the only
-  ways to issue a search or a fetch. `search.base.SearchUnavailable` distinguishes
+  ways to issue a search or a fetch. `clients.search.base.SearchUnavailable` distinguishes
   "the provider failed" from "no results" so a dropped TLS handshake is never
   cached as "this organisation has no web presence".
 

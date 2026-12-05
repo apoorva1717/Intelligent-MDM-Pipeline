@@ -77,7 +77,7 @@ class Completion:
 
 def get_anthropic_client() -> AsyncAnthropic:
     """The async client, with the same TLS / proxy handling as the OpenAI one."""
-    from llm.openai_client import resolve_tls_verify  # import cycle
+    from clients.llm.openai_client import resolve_tls_verify  # import cycle
 
     connect_timeout = float(os.getenv("LLM_HTTP_CONNECT_TIMEOUT", "30"))
     read_timeout = float(os.getenv("LLM_HTTP_TIMEOUT", "60"))

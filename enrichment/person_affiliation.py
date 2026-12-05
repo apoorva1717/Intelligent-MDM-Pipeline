@@ -21,12 +21,12 @@ import logging
 from dataclasses import dataclass
 
 from config import Settings
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     PERSON_AFFILIATION_SYSTEM_PROMPT,
     PERSON_AFFILIATION_USER_PROMPT_TEMPLATE,
 )
-from search.base import SearchClient
+from clients.search.base import SearchClient
 from utils.cache import BatchCache, cached_serp
 from utils.domain_resolver import first_email
 

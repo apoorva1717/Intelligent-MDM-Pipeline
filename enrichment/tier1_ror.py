@@ -30,7 +30,7 @@ from enrichment.registry_match import (
     rank_key,
     second_signal,
 )
-from llm.openai_client import resolve_tls_verify
+from clients.llm.openai_client import resolve_tls_verify
 from utils.cache import (
     CacheKey,
     RegistryUnavailableFrozen,

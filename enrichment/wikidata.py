@@ -111,7 +111,7 @@ from enrichment.confidence import (
 )
 from enrichment.locality import normalise_region
 from enrichment.tier1_lei import _name_match_score
-from llm.openai_client import resolve_tls_verify
+from clients.llm.openai_client import resolve_tls_verify
 from utils.cache import PageCache, note_network_call
 from utils.domain_resolver import canonicalise_domain
 

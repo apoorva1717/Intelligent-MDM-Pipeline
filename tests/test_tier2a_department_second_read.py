@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import Settings
 from enrichment.tier2a_contact import run_tier2a
-from search.base import SearchResult
-from search.page_fetcher import PageContent
+from clients.search.base import SearchResult
+from clients.search.page_fetcher import PageContent
 from utils.cache import BatchCache
 
 CENTER = "Donna and Benjamin M. Rosen Bioengineering Center"

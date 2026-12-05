@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from search.base import SearchClient, SearchResult
+from clients.search.base import SearchClient, SearchResult
 
 logger = logging.getLogger(__name__)
 

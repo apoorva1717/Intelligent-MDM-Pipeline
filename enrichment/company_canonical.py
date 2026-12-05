@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     COMPANY_CANONICAL_SYSTEM_PROMPT,
     COMPANY_CANONICAL_USER_PROMPT_TEMPLATE,

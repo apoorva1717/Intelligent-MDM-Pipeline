@@ -26,7 +26,7 @@ from enrichment.website_resolver import (
     resolve_website_via_serp,
     select_website_from_serp,
 )
-from search.base import SearchResult
+from clients.search.base import SearchResult
 from tests.conftest import seed
 from utils.cache import BatchCache
 

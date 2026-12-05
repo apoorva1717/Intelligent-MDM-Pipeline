@@ -214,7 +214,7 @@ from enrichment.website_resolver import (
     infer_website_via_llm,
     resolve_website_via_serp,
 )
-from llm.openai_client import (
+from clients.llm.openai_client import (
     LLM_SEED,
     LLM_TEMPERATURE,
     OpenAIClient,
@@ -230,10 +230,10 @@ from enrichment.prompts import (
     TIER2_CANONICAL_PROMPT_VERSION,
     TIER3_PROMPT_VERSION,
 )
-from search.base import SearchClient
-from search.duckduckgo_client import DuckDuckGoClient
-from search.page_fetcher import PageFetcher
-from search.serpapi_client import SerpAPIClient
+from clients.search.base import SearchClient
+from clients.search.duckduckgo_client import DuckDuckGoClient
+from clients.search.page_fetcher import PageFetcher
+from clients.search.serpapi_client import SerpAPIClient
 from utils.cache import (
     BatchCache,
     SerpCache,

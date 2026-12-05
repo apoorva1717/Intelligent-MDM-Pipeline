@@ -8,8 +8,8 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from enrichment.sol_resolver import SolOrgStore, SolResolver
-from search.base import SearchClient, SearchResult
-from search.page_fetcher import PageContent
+from clients.search.base import SearchClient, SearchResult
+from clients.search.page_fetcher import PageContent
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.ror_mock import MockRORClient
 from vat.llm_cache import SearchAnswer

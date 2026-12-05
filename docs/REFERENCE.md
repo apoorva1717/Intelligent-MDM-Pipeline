@@ -1861,7 +1861,7 @@ The XLSX output goes from **59 to 65 columns**. `/enrich/file` cannot carry the 
 
 ## Determinism and Reproducibility
 
-**Files:** `llm/openai_client.py` (Fix A) · `utils/cache.py` (Fix B) · `enrichment/registry_match.py`, `enrichment/locality.py` (Fix C) · `enrichment/consistency.py` (Fix D) · `tools/run_diff.py` (the gate)
+**Files:** `clients/llm/openai_client.py` (Fix A) · `utils/cache.py` (Fix B) · `enrichment/registry_match.py`, `enrichment/locality.py` (Fix C) · `enrichment/consistency.py` (Fix D) · `tools/run_diff.py` (the gate)
 
 Two runs of the identical 101-row chemspeed batch, on the identical codebase, produced **7 substantively different records** — including two silent wrong-entity acceptances. Nothing in the repository could have detected that: the runs had been compared by eye. Everything in this section exists because of that measurement, and `tools/run_diff.py` is what turns "the pipeline is reproducible" into a claim that can fail.
 
@@ -1879,9 +1879,9 @@ So every Phase 1 call and the Phase 2 adjudication call now send all three of:
 
 | Parameter | Value | Where |
 |---|---|---|
-| `temperature` | `LLM_TEMPERATURE = 0.0` | `llm/openai_client.py` |
-| `top_p` | `LLM_TOP_P = 1.0` | `llm/openai_client.py` |
-| `seed` | `LLM_SEED = 42` | `llm/openai_client.py` |
+| `temperature` | `LLM_TEMPERATURE = 0.0` | `clients/llm/openai_client.py` |
+| `top_p` | `LLM_TOP_P = 1.0` | `clients/llm/openai_client.py` |
+| `seed` | `LLM_SEED = 42` | `clients/llm/openai_client.py` |
 
 > These three are necessary and **not sufficient**. Measured on this deployment (`gpt-5.4-2026-03-05`, seed accepted on every API version probed, no `system_fingerprint` returned): two warm runs still differed on 10 of 100 rows. `seed` is a best-effort request. The `llm` cache namespace below is what closes the remaining gap.
 
@@ -1912,7 +1912,7 @@ Four properties:
 - **Every lane goes through it.** The SERP and registry caches used to be in-memory only and cleared per batch; the person-affiliation lane and every `PageFetcher` entry point (the department probe's subdomain HEADs, its link scrape, its candidate verifications, Tier 2A's profile pages, Tier 2B's department pages) called out directly and were never recorded at all. `utils.cache.cached_serp` and `PageFetcher(store=…)` are now the only ways a search or a fetch is issued.
 - **Entries are immutable and dated.** An entry is written once, by the live fetch that produced it, and carries `fetched_at`. That date used to be stamped into `Operating Name Provenance`, which is what made the string reproduce on a warm re-run; the provenance migration then removed it from the column altogether, so the column is now reproducible by construction rather than by care. The date is still on the entry and is emitted on the `operating_name_extracted` trace line, which is where a reviewer can act on it. A legacy entry with no `fetched_at` falls back to the file's own modification date, which is still the day the fetch happened and still stable.
 - **The model is a source too.** `temperature=0` + `top_p=1` + an *accepted* `seed` still left **10 of 100 rows** differing between two warm runs — every one an LLM decision. `seed` is documented as best-effort, and this deployment returns no `system_fingerprint` to detect a backend change with, so the last of the nondeterminism cannot be closed from the client side. An LLM answer is evidence the pipeline reads, on exactly the argument `PAGE_FIXTURE_DIR` already makes about a page, so `OpenAIClient.extract_json` records it under a digest of everything that could change it. Editing a prompt template invalidates every entry that used it, which is correct: the recorded answer answered a different question.
-- **A failed search is not an empty one.** `search.base.SearchUnavailable` separates "the provider could not execute this query" from "this query has no results". The providers used to swallow a reset connection and return `[]`; a durable cache would have made one dropped TLS handshake permanent, recorded as "this organisation has no web presence". Callers still see `[]` and behave exactly as before, and nothing is recorded.
+- **A failed search is not an empty one.** `clients.search.base.SearchUnavailable` separates "the provider could not execute this query" from "this query has no results". The providers used to swallow a reset connection and return `[]`; a durable cache would have made one dropped TLS handshake permanent, recorded as "this organisation has no web presence". Callers still see `[]` and behave exactly as before, and nothing is recorded.
 - **`CACHE_FROZEN` is the evaluation freeze switch** — the direct analogue of freezing `dedup/weights.json` before a measurement. With it on, a cache miss is an **error**, not a call: the miss is recorded per record as `evidence-unavailable-frozen` on the `enrichment.trace.cache` logger, counted in the batch summary as `evidence_frozen_misses`, and the record proceeds without that piece of evidence. It applies to every namespace at once — freezing three of five sources would not freeze the run.
 
 The batch summary reports `evidence_network_calls` (answers this run had to go and get), `evidence_cache_hits`, `evidence_frozen_misses` and `evidence_cache_frozen`. `evidence_network_calls == 0` on a warm second run is the reproducibility gate's precondition: a run that called out is not comparing the same evidence the first one saw.
@@ -2600,7 +2600,7 @@ Telemetry adds `candidates_generated`, `candidates_by_rule`, `rejected_with_reas
 | Aspect | Value |
 |---|---|
 | **Model** | GPT-5.4 (full, not mini/nano), AI Foundry deployment from env `AOAI_DEPLOYMENT_DEDUP` |
-| **Client** | Reuses the Phase 1 AI Foundry client factory (`llm/openai_client.py::get_openai_client`) — no new client is written |
+| **Client** | Reuses the Phase 1 AI Foundry client factory (`clients/llm/openai_client.py::get_openai_client`) — no new client is written |
 | **API version** | `AOAI_API_VERSION_DEDUP` (default `2025-04-01-preview`) — newer than Phase 1's default because reasoning models / `reasoning_effort` require it |
 | **Reasoning effort** | `low` (`DEDUP_REASONING_EFFORT`) |
 | **Temperature** | `0.0`, but sent **only when `reasoning_effort` is not in use**. The two are mutually exclusive on a reasoning deployment: gpt-5.4 answers a request carrying both with `400 Unsupported value: 'temperature' does not support 0.0 with this model. Only the default (1) value is supported.` On the default config (`reasoning_effort=low`) temperature is therefore not sent, and adjudication output is **not** bit-reproducible. `seed` **is** accepted by the deployment alongside `reasoning_effort` and is the stronger control, but is not yet sent |
@@ -2730,7 +2730,7 @@ Copy `.env.example` to `.env` and configure:
 
 ### Azure OpenAI / AI Foundry (Phase 1)
 
-Azure OpenAI is the **only** LLM backend, in every environment — there is no direct-OpenAI / "local" path (a legacy `OPENAI_API_KEY` / `OPENAI_MODEL=gpt-4o` pair was dead config and has been removed). The same Azure credentials are used locally and in production — the only difference is delivery: a local `.env` file versus **Azure Application Settings** in the deployed Function App. The client is `AsyncAzureOpenAI`, constructed in `llm/openai_client.py::get_openai_client`; its TLS `verify` is resolved by `resolve_tls_verify()` (corporate CA bundle → certifi), the same helper now used by the ROR and GLEIF clients. See [TLS and Corporate VPN](#tls-and-corporate-vpn).
+Azure OpenAI is the **only** LLM backend, in every environment — there is no direct-OpenAI / "local" path (a legacy `OPENAI_API_KEY` / `OPENAI_MODEL=gpt-4o` pair was dead config and has been removed). The same Azure credentials are used locally and in production — the only difference is delivery: a local `.env` file versus **Azure Application Settings** in the deployed Function App. The client is `AsyncAzureOpenAI`, constructed in `clients/llm/openai_client.py::get_openai_client`; its TLS `verify` is resolved by `resolve_tls_verify()` (corporate CA bundle → certifi), the same helper now used by the ROR and GLEIF clients. See [TLS and Corporate VPN](#tls-and-corporate-vpn).
 
 | Variable | Default | Description |
 |----------|---------|-------------|

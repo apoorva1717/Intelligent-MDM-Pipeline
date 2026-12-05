@@ -1,7 +1,7 @@
 """LLM call wrapper for the dedup adjudicator.
 
 Reuses the Phase 1 AI Foundry client construction (``get_openai_client`` in
-``llm.openai_client``) — it does NOT build a new client. The only differences
+``clients.llm.openai_client``) — it does NOT build a new client. The only differences
 from the Phase 1 tier calls are dedup-specific: a separate deployment
 (``AOAI_DEPLOYMENT_DEDUP``), ``reasoning_effort``, bounded retries on 429/5xx,
 and per-call token/latency capture for telemetry.
@@ -27,7 +27,7 @@ from typing import Any, Optional
 
 from config import ANTHROPIC, llm_model, llm_provider
 
-from llm.openai_client import (
+from clients.llm.openai_client import (
     _FENCE_RE,
     LLM_SEED,
     LLM_TOP_P,
@@ -136,7 +136,7 @@ class DedupLLM:
     # Sampling temperature for adjudication. Fixed at 0.0 rather than made
     # configurable: this is a reproducibility control, and an env knob would
     # let it drift silently between runs. Matches the Phase 1 enrichment path,
-    # which hardcodes temperature=0.0 in ``llm.openai_client.call_openai``.
+    # which hardcodes temperature=0.0 in ``clients.llm.openai_client.call_openai``.
     TEMPERATURE = 0.0
 
     def __init__(self, settings: Any = None) -> None:
@@ -306,10 +306,10 @@ class DedupLLM:
         user_prompt: str,
         max_tokens: int,
     ) -> DedupLLMResult:
-        """The same call on Claude (llm/anthropic_client.py). No temperature,
+        """The same call on Claude (clients/llm/anthropic_client.py). No temperature,
         seed or reasoning_effort to fall back from, and the SDK already retries
         429 / 5xx / connection errors, so one attempt; never raises."""
-        from llm import anthropic_client
+        from clients.llm import anthropic_client
 
         start = time.perf_counter()
         try:

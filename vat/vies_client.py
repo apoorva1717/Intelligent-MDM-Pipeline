@@ -46,7 +46,7 @@ from typing import Any, Awaitable, Callable, Iterable
 
 import httpx
 
-from llm.openai_client import resolve_tls_verify
+from clients.llm.openai_client import resolve_tls_verify
 from utils.cache import DiskCache, EvidenceCache
 from vat.cache_guard import WriteFailures
 from vat.normalize import VatFormat

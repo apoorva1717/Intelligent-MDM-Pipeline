@@ -125,7 +125,7 @@ flowchart LR
 | Not written back | 37 of 69 response columns are never merged, including the Scheme B provenance columns, **`Flag Codes`** (the only source of `G3-NAME-006`, `G6-CONFIRM-001`, `G7-UNCHANGED-001`), `Flagged Fields`, `Operating Name`, `Suggested Name`, `Suggestion Source`, `Name 5`, `Error` | `02_ARCHITECTURE.md` §2.5 |
 | Production workflow steps | 1 preprocess file · 2 DS import · 3 process legacy · 4 `/enrich` · 5 merge back · **6 address validation, auto write-back above 80% confidence (ADF pipeline not exported)** · 7 `/issues` · 8 validation · 9 steward review · 10 dedup cluster-block · 11 cluster review · 12 golden-record election | `docs/thesis/CONTEXT-EXTERNAL.md:416-429` |
 | Address-validation service | Not reachable from any code in the repo; the address stage's only outbound call is the LLM. The vendor is not named in the repo — **"HERE API" comes from the project team** | `docs/thesis/06_EXTERNAL_DEPS.md` §2.9 |
-| Evidence cache | Registry, SERP, page and LLM calls go through one evidence cache keyed on the request; a repeat run replays identical calls (LLM namespace keyed on the rendered prompt) | README "Fix B"; `llm/openai_client.py:435-437` |
+| Evidence cache | Registry, SERP, page and LLM calls go through one evidence cache keyed on the request; a repeat run replays identical calls (LLM namespace keyed on the rendered prompt) | README "Fix B"; `clients/llm/openai_client.py:435-437` |
 
 ---
 
@@ -968,7 +968,7 @@ Accounts Payable/Room/Suite/Floor/Bldg/PO Box, starts with a house number, or co
 
 At ~100k records that is roughly **70,000 overflow calls on a first run** (0.4–1.3 per row by
 dataset), made sequentially per record (up to 4 round trips before anything else). Repeat runs are
-free for identical prompts (evidence cache, `llm/openai_client.py:435-437`). The yield (how often a
+free for identical prompts (evidence cache, `clients/llm/openai_client.py:435-437`). The yield (how often a
 call finds a real split) could not be measured: no run log records it, and the stress sets are built to
 contain edge cases.
 

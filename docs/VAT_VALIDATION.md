@@ -88,7 +88,7 @@ the status code.
   own invoices)"*. Checking our own customers' VAT IDs fits that purpose. Whether the returned
   name and address may be stored in MDM (and in the evidence cache) needs sign-off.
 - **Scraping Impressum pages (missing-VAT lookup, Mode A).** The lookup fetches company web
-  pages with the existing `search.page_fetcher.PageFetcher`. That fetcher identifies itself as
+  pages with the existing `clients.search.page_fetcher.PageFetcher`. That fetcher identifies itself as
   `BrukerMDM-Enrichment/1.0` and **does not consult robots.txt**. This is the existing
   behaviour and was kept unchanged. Whether automated retrieval of Impressum pages is
   acceptable belongs in the same legal/compliance review as the VIES terms above.

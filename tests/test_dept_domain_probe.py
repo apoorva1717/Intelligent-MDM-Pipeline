@@ -191,8 +191,8 @@ class TestProbeBaseResolution:
 # ---------------------------------------------------------------------------
 
 from enrichment.orchestrator import _host_prefix_is_generic  # noqa: E402
-from search.base import SearchResult  # noqa: E402
-from search.page_fetcher import PageContent  # noqa: E402
+from clients.search.base import SearchResult  # noqa: E402
+from clients.search.page_fetcher import PageContent  # noqa: E402
 
 
 class TestHostPrefixIsGeneric:

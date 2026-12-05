@@ -25,12 +25,12 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from llm.openai_client import OpenAIClient
+from clients.llm.openai_client import OpenAIClient
 from enrichment.prompts import (
     WEBSITE_INFERENCE_SYSTEM_PROMPT,
     WEBSITE_INFERENCE_USER_PROMPT_TEMPLATE,
 )
-from search.base import SearchClient, SearchResult
+from clients.search.base import SearchClient, SearchResult
 from utils.cache import BatchCache, cached_serp
 from utils.domain_resolver import country_conflict
 from utils.text_utils import acronym_matches_name, extract_domain, name_initials

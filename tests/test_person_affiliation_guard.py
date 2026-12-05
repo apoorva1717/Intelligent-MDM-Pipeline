@@ -25,7 +25,7 @@ from enrichment.orchestrator import Orchestrator
 from tests.mocks.ror_mock import MockRORClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.lei_mock import MockLEIClient
-from search.base import SearchResult
+from clients.search.base import SearchResult
 
 
 class _CountryAwareROR(MockRORClient):

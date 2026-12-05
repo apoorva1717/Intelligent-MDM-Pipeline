@@ -59,7 +59,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from config import llm_model
-from llm.openai_client import LLMUnavailableFrozen
+from clients.llm.openai_client import LLMUnavailableFrozen
 from vat.entity_match import (
     ACCEPTED_ADDRESS,
     CONFLICTING_SOURCES,

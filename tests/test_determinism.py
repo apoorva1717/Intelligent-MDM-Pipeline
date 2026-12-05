@@ -51,8 +51,8 @@ from enrichment.registry_match import (
 from enrichment.tier1_lei import call_lei, clear_lei_cache
 from enrichment.tier1_ror import call_ror, clear_ror_cache
 from enrichment.tier3_llm import run_tier3
-from llm import openai_client
-from llm.openai_client import (
+from clients.llm import openai_client
+from clients.llm.openai_client import (
     LLM_SEED,
     LLM_TEMPERATURE,
     LLM_TOP_P,
@@ -321,7 +321,7 @@ class TestPromptsCarryNothingNondeterministic:
         prompt. Two runs that retrieve the same five results in a different
         order must build the SAME prompt, or temperature 0 buys nothing."""
         from enrichment.person_affiliation import run_person_affiliation
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
 
         hits = [
             SearchResult(title="C", url="https://c.example/p", snippet="c"),
@@ -550,7 +550,7 @@ class TestEntriesAreImmutableAndDated(object):
 
 class TestTheCacheIsSharedAndSurvivesTheProcess:
     def test_serp_results_survive_a_new_cache_object(self, tmp_path):
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
 
         store = DiskCache(tmp_path, prefix="serp", namespace="serp")
         first = SerpCache(disk=store)
@@ -657,7 +657,7 @@ class TestCacheFrozenIsAnEvaluationControl:
 
     @pytest.mark.asyncio
     async def test_a_frozen_hit_is_served_normally(self, tmp_path):
-        from search.base import SearchResult
+        from clients.search.base import SearchResult
 
         warm = DiskCache(tmp_path, prefix="serp", namespace="serp")
         SerpCache(disk=warm).set("acme labs", [SearchResult("T", "u", "s")])
