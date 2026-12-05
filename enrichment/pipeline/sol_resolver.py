@@ -580,6 +580,7 @@ class SolOrgStore:
                 try:
                     data = json.loads(path.read_text(encoding="utf-8"))
                 except Exception:  # noqa: BLE001 - a corrupt entry is a miss
+                    logger.debug("SolOrgStore.get: exception ignored", exc_info=True)
                     data = None
                 if isinstance(data, dict) and data.get("key") == key:
                     raw = data.get("organisation")
@@ -731,6 +732,7 @@ class SolResolver:
             counts = self.meter.counts(dict(usage), label="sol_record", cache_hit=cache_hit)
             return float(self.meter.cost(counts))
         except Exception:  # noqa: BLE001 - cost is telemetry, never a failure
+            logger.debug("SolResolver._cost: exception ignored", exc_info=True)
             return None
 
     async def ask(self, view: RecordView) -> SolAnswer:
@@ -808,6 +810,7 @@ class SolResolver:
             try:
                 await close()
             except Exception:  # noqa: BLE001
+                logger.debug("SolResolver.aclose: exception ignored", exc_info=True)
                 pass
 
 

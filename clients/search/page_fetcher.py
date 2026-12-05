@@ -326,6 +326,9 @@ class PageFetcher:
                     partial(self._sync_resolve_final_url, url, timeout),
                 )
             except Exception:
+                logger.debug(
+                    "PageFetcher.resolve_final_url._live: exception ignored", exc_info=True
+                )
                 final = None
             return final, {"final_url": final}
 
@@ -360,6 +363,7 @@ class PageFetcher:
                 return final or None
             return resp.url or None
         except Exception:
+            logger.debug("PageFetcher._sync_resolve_final_url: exception ignored", exc_info=True)
             return None
 
     def _sync_subdomain_exists(self, host: str, timeout: int) -> bool:
@@ -372,6 +376,7 @@ class PageFetcher:
                 verify=certifi.where(),
             )
         except Exception:
+            logger.debug("PageFetcher._sync_subdomain_exists: exception ignored", exc_info=True)
             return False
         return 200 <= resp.status_code < 400
 
@@ -440,6 +445,9 @@ class PageFetcher:
             try:
                 host = (urlparse(absolute).hostname or "").lower()
             except Exception:
+                logger.debug(
+                    "PageFetcher._sync_fetch_outgoing_links: exception ignored", exc_info=True
+                )
                 continue
             if not host:
                 continue

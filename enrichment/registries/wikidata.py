@@ -688,6 +688,7 @@ def _backoff(attempt: int, status: int | None, response: Any) -> float:
     try:
         header = (getattr(response, "headers", None) or {}).get("Retry-After")
     except Exception:  # noqa: BLE001 — a malformed header is just absent
+        logger.debug("_backoff: exception ignored", exc_info=True)
         header = None
     if header:
         try:

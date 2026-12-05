@@ -33,6 +33,7 @@ disabled), both on ``config.Settings`` — see the LEI_LOOKUP_ENABLED pattern.
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from urllib.parse import urlparse
@@ -48,6 +49,8 @@ from enrichment.output.provenance import (
     Evidence,
 )
 from enrichment.registries.tier1_ror import normalise_for_tokens
+
+logger = logging.getLogger(__name__)
 
 # Flag code raised when a candidate domain fails every ownership condition.
 DOMAIN_UNVERIFIED_CODE = "domain-unverified"
@@ -166,6 +169,7 @@ def canonicalise_host(url: str | None) -> str | None:
     try:
         host = (urlparse(_with_scheme(url)).hostname or "").strip().lower()
     except Exception:
+        logger.debug("canonicalise_host: exception ignored", exc_info=True)
         return None
     host = host.rstrip(".")
     if host.startswith("www."):

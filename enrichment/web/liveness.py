@@ -310,6 +310,7 @@ async def probe_ror_status(
             if stripped and stripped != query.lower():
                 score = max(score, float(score_org(stripped, org)))
         except Exception:  # noqa: BLE001 — a malformed candidate is not fatal
+            logger.debug("probe_ror_status: exception ignored", exc_info=True)
             continue
         current_id = str((best or {}).get("id") or "")
         if score > best_score or (

@@ -43,6 +43,7 @@ collapses to empty.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -52,6 +53,8 @@ from enrichment.names.title_case import acronym_matches_name, seg_matches_needle
 from enrichment.names.units import is_admin_unit, is_granular_unit, looks_like_research_institution
 from enrichment.output.confidence import LOW
 from enrichment.output.provenance import derived_scalar, log_from_dicts
+
+logger = logging.getLogger(__name__)
 
 # Stopwords excluded from acronym derivation (search_term_1 only).
 _ACRONYM_STOPWORDS = {
@@ -348,6 +351,7 @@ def unit_domain_or_path(source_url: str | None, base_domain: str | None) -> str 
     try:
         parsed = urlparse(source_url)
     except Exception:
+        logger.debug("unit_domain_or_path: exception ignored", exc_info=True)
         return None
 
     host = (parsed.hostname or "").lower()

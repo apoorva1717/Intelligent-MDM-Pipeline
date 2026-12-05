@@ -637,6 +637,7 @@ def _root_url(url: str) -> str:
         if parsed.scheme and parsed.netloc:
             return f"{parsed.scheme}://{parsed.netloc}"
     except Exception:
+        logger.debug("_root_url: exception ignored", exc_info=True)
         pass
     return url
 
@@ -732,6 +733,7 @@ def _assemble_path_b_trace(
             try:
                 host = urlparse(sr.url).netloc.lower()
             except Exception:
+                logger.debug("_assemble_path_b_trace: exception ignored", exc_info=True)
                 host = ""
         entry: dict = {
             "position": i,
@@ -1143,6 +1145,7 @@ def _looks_like_url(value: str | None) -> bool:
     try:
         parsed = urlparse(value.strip())
     except Exception:
+        logger.debug("_looks_like_url: exception ignored", exc_info=True)
         return False
     return bool(parsed.netloc and "." in parsed.netloc)
 

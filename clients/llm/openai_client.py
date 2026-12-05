@@ -369,6 +369,7 @@ async def call_openai(
                 try:
                     await client.close()
                 except Exception:  # noqa: BLE001
+                    logger.debug("call_openai: exception ignored", exc_info=True)
                     pass
 
     def _params(with_seed: bool) -> dict[str, Any]:
@@ -420,6 +421,7 @@ async def call_openai(
             try:
                 await client.close()
             except Exception:  # noqa: BLE001
+                logger.debug("call_openai: exception ignored", exc_info=True)
                 pass
 
 
@@ -466,6 +468,7 @@ class OpenAIClient:
             try:
                 await self._client.close()
             except Exception:  # noqa: BLE001
+                logger.debug("OpenAIClient.aclose: exception ignored", exc_info=True)
                 pass
             self._client = None
 

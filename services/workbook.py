@@ -8,8 +8,11 @@ if TYPE_CHECKING:
     from openpyxl.workbook.workbook import Workbook
 
 import io
+import logging
 
 from fastapi import HTTPException
+
+logger = logging.getLogger(__name__)
 
 
 def norm_header(name: str) -> str:
@@ -99,6 +102,7 @@ def copy_extra_sheets(contents: bytes, wb: Workbook) -> None:
     try:
         src = load_workbook(io.BytesIO(contents), read_only=True, data_only=True)
     except Exception:  # noqa: BLE001 - the upload already parsed once; be lenient
+        logger.debug("copy_extra_sheets: exception ignored", exc_info=True)
         return
     active_title = src.active.title if src.active else None
     for sheet in src.worksheets:

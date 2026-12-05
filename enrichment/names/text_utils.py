@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from urllib.parse import urlparse
 
 from enrichment.names.name_slots import DEPT_SLOTS
+
+logger = logging.getLogger(__name__)
 
 
 def is_blank(value: str | None) -> bool:
@@ -53,6 +56,7 @@ def extract_domain(url: str | None) -> str | None:
             return f"{parts[-2]}.{parts[-1]}"
         return hostname
     except Exception:
+        logger.debug("extract_domain: exception ignored", exc_info=True)
         return None
 
 

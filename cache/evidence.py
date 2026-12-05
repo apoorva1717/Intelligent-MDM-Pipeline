@@ -341,6 +341,7 @@ class DiskCache:
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001 — a corrupt fixture is a miss
+            logger.debug("DiskCache.get_entry: exception ignored", exc_info=True)
             self._note_frozen_miss(key)
             return None
         if raw.get("domain") != key:
@@ -352,6 +353,7 @@ class DiskCache:
             try:
                 fetched_at = date.fromtimestamp(path.stat().st_mtime).isoformat()
             except Exception:  # noqa: BLE001
+                logger.debug("DiskCache.get_entry: exception ignored", exc_info=True)
                 fetched_at = None
         self._store[key] = payload
         if fetched_at:
@@ -429,6 +431,7 @@ class DiskCache:
             )
             self.recorded += 1
         except Exception:  # noqa: BLE001 — a fixture we cannot write is not fatal
+            logger.debug("DiskCache.set: exception ignored", exc_info=True)
             pass
 
     @property
@@ -710,6 +713,7 @@ def _serp_geo_enabled() -> bool:
 
         return bool(get_settings().serp_country_localisation_enabled)
     except Exception:  # noqa: BLE001
+        logger.debug("_serp_geo_enabled: exception ignored", exc_info=True)
         return True
 
 

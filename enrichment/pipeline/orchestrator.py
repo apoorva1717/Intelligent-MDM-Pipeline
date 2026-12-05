@@ -5586,6 +5586,7 @@ class Orchestrator:
         try:
             final = await self._page_fetcher.resolve_final_url(website)
         except Exception:  # noqa: BLE001 — a redirect failure is never fatal
+            logger.debug("Orchestrator._resolve_final_url_cached: exception ignored", exc_info=True)
             final = None
         cache.set_resolved_final(website, final)
         return final
@@ -5805,6 +5806,9 @@ class Orchestrator:
             try:
                 host = (urlparse(url).hostname or "").lower()
             except Exception:
+                logger.debug(
+                    "Orchestrator._probe_department_url._host_of: exception ignored", exc_info=True
+                )
                 return None
             if not host:
                 return None
@@ -5894,6 +5898,7 @@ class Orchestrator:
             try:
                 path = urlparse(link_url).path or ""
             except Exception:
+                logger.debug("Orchestrator._probe_department_url: exception ignored", exc_info=True)
                 path = ""
             score = _score_dept_candidate(
                 host,
@@ -5957,6 +5962,7 @@ class Orchestrator:
             try:
                 path = urlparse(sr.url).path or ""
             except Exception:
+                logger.debug("Orchestrator._probe_department_url: exception ignored", exc_info=True)
                 path = ""
             score = _score_dept_candidate(
                 host,
@@ -6008,6 +6014,7 @@ class Orchestrator:
             try:
                 parsed = urlparse(sr.url)
             except Exception:
+                logger.debug("Orchestrator._probe_department_url: exception ignored", exc_info=True)
                 continue
             host = (parsed.hostname or "").lower()
             if host.startswith("www."):
@@ -6177,6 +6184,7 @@ class Orchestrator:
         try:
             page = await self._page_fetcher.fetch_page_content(url)
         except Exception:
+            logger.debug("Orchestrator._verify_candidate_url: exception ignored", exc_info=True)
             return False
         if page is None or page.is_empty():
             return False

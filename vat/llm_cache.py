@@ -679,6 +679,7 @@ class VatLLM:
             try:
                 await self._client.close()
             except Exception:  # noqa: BLE001
+                logger.debug("VatLLM.aclose: exception ignored", exc_info=True)
                 pass
             self._client = None
 
