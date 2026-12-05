@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openpyxl.workbook.workbook import Workbook
+
 import io
 
 from fastapi import HTTPException
@@ -80,7 +85,7 @@ def parse_xlsx(contents: bytes) -> tuple[list[str], list[dict[str, str]]]:
     return headers, row_dicts
 
 
-def copy_extra_sheets(contents: bytes, wb) -> None:
+def copy_extra_sheets(contents: bytes, wb: Workbook) -> None:
     """Copy every sheet except the data sheet (values only) from the uploaded
     workbook into ``wb``.
 

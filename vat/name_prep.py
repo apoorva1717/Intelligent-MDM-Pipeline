@@ -20,6 +20,7 @@ which name the search uses and which names a page may show for it.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from vat.entity_match import SAP_NAME_LIMIT, fold, parse_name
@@ -112,7 +113,7 @@ def _is_person(text: str) -> bool:
     return fold(words[0]) in FIRST_NAMES and all(w[:1].isupper() for w in words)
 
 
-def clean(names) -> tuple[tuple[str | None, ...], tuple[str, ...]]:
+def clean(names: Sequence[str | None]) -> tuple[tuple[str | None, ...], tuple[str, ...]]:
     """``(Name 1–4 cleaned, contact parts removed)``. Name 1 is kept as it is,
     but for a long number in it (with its brackets): "#INTERTEK DEUTSCHLAND
     (USE 315791)" → "#INTERTEK DEUTSCHLAND". A Name 2–4 with a long number is
@@ -467,7 +468,7 @@ def _cut(name_1: str) -> bool:
     return len(name_1.strip()) >= SAP_NAME_LIMIT - 1
 
 
-def prepare(names, *, city: str | None = None) -> NamePlan:
+def prepare(names: Sequence[str | None], *, city: str | None = None) -> NamePlan:
     """The :class:`NamePlan` for Name 1–4 (raw, as in SAP)."""
     cleaned, contact = clean(names)
     n1 = cleaned[0] or ""

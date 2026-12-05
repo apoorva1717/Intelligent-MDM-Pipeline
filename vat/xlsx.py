@@ -12,6 +12,12 @@ Shared by ``tools/vat_validate_xlsx.py`` (a file on disk) and
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openpyxl.workbook.workbook import Workbook
+    from openpyxl.worksheet.worksheet import Worksheet
+
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -30,7 +36,7 @@ DATA_SHEET = "Data"
 SUMMARY_SHEET = "Summary"
 
 
-def data_sheet(wb):
+def data_sheet(wb: Workbook) -> Worksheet:
     if DATA_SHEET in wb.sheetnames:
         return wb[DATA_SHEET]
     ws = wb.active
@@ -254,7 +260,7 @@ def _write_kpis(ws, kpis: dict[str, Any] | None) -> None:
 
 
 async def validate_workbook(
-    wb,
+    wb: Workbook,
     client: VIESClient,
     *,
     source: str,

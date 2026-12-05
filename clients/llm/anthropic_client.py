@@ -174,7 +174,7 @@ async def web_search(
     max_fetches: int | None = None,
     max_tokens: int | None = None,
     with_usage: bool = False,
-):
+) -> tuple[str, list[str]] | tuple[str, list[str], dict[str, Any]]:
     """``(the final answer's JSON text, every URL visited)`` for one search task;
     with *with_usage* also the usage. *max_uses* caps web_search and
     *max_fetches* web_fetch (default: *max_uses*), each separately: past it

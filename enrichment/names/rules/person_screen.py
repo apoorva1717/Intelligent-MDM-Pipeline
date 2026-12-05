@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from clients.llm.openai_client import OpenAIClient
+
 import logging
 
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOTS
@@ -124,7 +129,9 @@ PERSON_CLASSIFIER_USER_PROMPT_TEMPLATE = (
 )
 
 
-async def llm_classify_plain_names_async(llm_client, candidates: list[str]) -> dict[str, str]:
+async def llm_classify_plain_names_async(
+    llm_client: OpenAIClient, candidates: list[str]
+) -> dict[str, str]:
     """Classify each candidate as person / organisation / other.
 
     Returns a dict mapping ``text.lower()`` → ``"person"`` for

@@ -8,6 +8,11 @@ sheets). All columns are located by header name, never by index.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
+
 import io
 import logging
 
@@ -131,7 +136,7 @@ def _find_data_sheet(wb):
     raise ScoringFileError("No sheet with a 'Customer' header column found.")
 
 
-def header_columns(ws) -> dict[str, int]:
+def header_columns(ws: Worksheet) -> dict[str, int]:
     """Normalised header -> 1-based column index (first occurrence wins)."""
     columns: dict[str, int] = {}
     header_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
@@ -144,7 +149,7 @@ def header_columns(ws) -> dict[str, int]:
     return columns
 
 
-def ensure_column(ws, columns: dict[str, int], header: str) -> int:
+def ensure_column(ws: Worksheet, columns: dict[str, int], header: str) -> int:
     """Column index for ``header``, appending a new header cell if absent."""
     key = _norm(header)
     if key in columns:

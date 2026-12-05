@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from clients.llm.openai_client import OpenAIClient
+
 import logging
 import re
 
@@ -150,7 +155,7 @@ def strip_contact_trailing_junk(name: str) -> str:
 
 
 def extract_contact_from_field(
-    text: str, allow_llm: bool = False, llm_client=None
+    text: str, allow_llm: bool = False, llm_client: OpenAIClient | None = None
 ) -> tuple[str | None, str, str | None]:
     """Attempt to extract a contact person from *text*.
 
