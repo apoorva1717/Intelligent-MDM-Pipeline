@@ -37,7 +37,7 @@ import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
@@ -1128,7 +1128,6 @@ def section_recorded(audits: dict[str, dict[str, Audit]]) -> None:
         )
 
         # the fields the completeness KPI is measured over
-        by_id = {r.record_id: r for r in recs}
         rows_out = []
         for f in KPI_FIELDS:
             a = sum(1 for r in recs if not is_blank(getattr(r, f)))

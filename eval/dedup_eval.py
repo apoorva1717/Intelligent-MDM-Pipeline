@@ -37,7 +37,7 @@ import json
 import sys
 from itertools import combinations
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 # Normalised header -> canonical field name. Same tolerant matching as the
 # scoring/route readers (case / whitespace / punctuation insensitive).

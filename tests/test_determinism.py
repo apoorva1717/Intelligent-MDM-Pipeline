@@ -845,7 +845,7 @@ class TestTruncationIsNotAHidingPlace:
     `completions[:5]` and `items[:10]` both let the API's arrival order decide
     which candidates were even looked at — invisible to a double-run diff
     against one frozen cache, and found only by reversing the recorded order
-    (`tools/shuffle_evidence.py`). It changed one record of the chemspeed
+    (a one-off tool, since removed). It changed one record of the chemspeed
     batch.
     """
 
