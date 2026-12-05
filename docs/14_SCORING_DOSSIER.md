@@ -961,7 +961,7 @@ api/routes.py:1386-1387) when no row carries the id.
 
 ### 4.4 `survivor` / `merge_into` columns
 
-**There are none.** `grep -rn "survivor\|merge_into\|survivorship" api/ dedup/ sql/ tests/`
+**There are none.** `grep -rn "survivor\|merge_into\|survivorship" api/ dedup/ deploy/sql/ tests/`
 returns only a docstring (dedup/scoring.py:261) and a test comment
 (tests/test_scoring.py:538). The survivor relationship is expressed **entirely** through
 `golden_record_id` / `proposed_golden_id` pointing from loser to winner.
@@ -1060,9 +1060,9 @@ the file writes, and `ScoringResultRow` uses the file headers as field aliases
 
 | Procedure | Target | Reads scoring columns? |
 |---|---|---|
-| `dbo.usp_merge_validation_scores` (sql/usp_merge_validation_scores.sql:1) | `test_77.Validation` | **yes — all 21**, via `OPENJSON(@payload, '$.rows')`, matched `ON tgt.Customer = src.Customer` |
-| `dbo.usp_merge_validation_clusters` (sql/usp_merge_validation_clusters.sql:1) | `test_77.Validation` | no — writes `Block ID`, `Cluster ID`, `Routing`, `Signature ID`, `Confidence`, `Reasoning` |
-| `dbo.usp_merge_legacy_enriched` (sql/usp_merge_legacy_enriched.sql:1) | `dp_legacy.test_77.Legacy` | **no.** Its `OPENJSON` `WITH` clause binds only the Phase 1 enrichment fields (`Name 1..4`, `Domain`, `Department Domain`, `Search Term 1/2`, `Care Of`, `Contact`, `Email`, the address block, `Record Type`, `ROR ID`, `LEI ID`, `Flag for Review`, `Flag Reason`). **No `score_*`, no `is_golden_record`, no `election_status`.** |
+| `dbo.usp_merge_validation_scores` (deploy/sql/usp_merge_validation_scores.sql:1) | `test_77.Validation` | **yes — all 21**, via `OPENJSON(@payload, '$.rows')`, matched `ON tgt.Customer = src.Customer` |
+| `dbo.usp_merge_validation_clusters` (deploy/sql/usp_merge_validation_clusters.sql:1) | `test_77.Validation` | no — writes `Block ID`, `Cluster ID`, `Routing`, `Signature ID`, `Confidence`, `Reasoning` |
+| `dbo.usp_merge_legacy_enriched` (deploy/sql/usp_merge_legacy_enriched.sql:1) | `dp_legacy.test_77.Legacy` | **no.** Its `OPENJSON` `WITH` clause binds only the Phase 1 enrichment fields (`Name 1..4`, `Domain`, `Department Domain`, `Search Term 1/2`, `Care Of`, `Contact`, `Email`, the address block, `Record Type`, `ROR ID`, `LEI ID`, `Flag for Review`, `Flag Reason`). **No `score_*`, no `is_golden_record`, no `election_status`.** |
 
 So the task's phrase "the `usp_merge_legacy_*` inputs" does not apply: **scoring output never
 reaches `usp_merge_legacy_enriched`.** It lands in `test_77.Validation` via

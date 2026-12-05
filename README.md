@@ -97,7 +97,7 @@ vat/                VAT validation
 llm/, search/       Model and web-search clients
 utils/              Shared text, domain and cache helpers
 eval/               Dedup evaluation harness
-adf/, sql/          Data Factory pipelines and the SQL merge procedures they call
+deploy/             Data Factory pipelines (adf/) and the SQL merge procedures they call (sql/)
 scripts/            Operational scripts: the gate, offline batch runs, local smoke test
 tools/              Analysis and VAT tooling: run diffs, eval report, app-settings export
 tests/              Unit tests, mocks, golden gate inputs and expected outputs
@@ -160,8 +160,8 @@ function resumes VAT file jobs every minute.
   leaves out local-only and secret-path settings.
 - Application Insights is enabled in `host.json`.
 
-In production, Azure Data Factory calls the API (`adf/` holds the pipeline
-definitions; `sql/` the merge procedures that write results back). Preprocess runs
+In production, Azure Data Factory calls the API (`deploy/adf/` holds the pipeline
+definitions; `deploy/sql/` the merge procedures that write results back). Preprocess runs
 once over the whole extract, then enrichment, then DATAshaper's address gates,
 then dedup and scoring. *ADF Integration and DATAshaper Mapping* in
 [docs/REFERENCE.md](docs/REFERENCE.md) covers the flow and the status-to-severity

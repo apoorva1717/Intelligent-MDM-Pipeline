@@ -1065,13 +1065,13 @@ alphabetically and neither preserves insertion order.
 
 ### 6.3 What DATAshaper reads, and the binding state of `Flag Codes`
 
-**`usp_merge_legacy_issues` does not exist in this repository.** `sql/` contains three
+**`usp_merge_legacy_issues` does not exist in this repository.** `deploy/sql/` contains three
 procedures and no issues merge:
 
 ```
-sql/usp_merge_legacy_enriched.sql
-sql/usp_merge_validation_clusters.sql
-sql/usp_merge_validation_scores.sql
+deploy/sql/usp_merge_legacy_enriched.sql
+deploy/sql/usp_merge_validation_clusters.sql
+deploy/sql/usp_merge_validation_scores.sql
 ```
 
 A repo-wide search for `usp_merge_legacy_issues` returns nothing. The `Issues` column's
@@ -1079,7 +1079,7 @@ write-back path is therefore not represented in this tree at all — that is a g
 an omission from this dossier.
 
 **`Flag Codes` is NOT bound in the one merge procedure that exists.**
-`sql/usp_merge_legacy_enriched.sql` declares in its `OPENJSON … WITH` list:
+`deploy/sql/usp_merge_legacy_enriched.sql` declares in its `OPENJSON … WITH` list:
 
 ```sql
 [Flag for Review] BIT           '$."Flag for Review"',
@@ -1402,7 +1402,7 @@ api/routes.py:274-275 and neither column reads `low`). `_detect_verification` re
 · **`Issues` prose:** none.
 
 **What DATAshaper would do.** Nothing. `Flag for Review` merges as `0`
-(sql/usp_merge_legacy_enriched.sql), `Flag Reason` as NULL, and the record's
+(deploy/sql/usp_merge_legacy_enriched.sql), `Flag Reason` as NULL, and the record's
 `enrichment_status` routes it to no-issue or Info (README.md:3484-3487). It loads.
 
 ### 10.2 A single G-group flag — S4 / customer 13141073

@@ -34,7 +34,7 @@ tests
 scripts
 tools
 eval
-sql
+deploy
 
 # ── Local config and secrets ─────────────────────────────────────────
 local.settings.json

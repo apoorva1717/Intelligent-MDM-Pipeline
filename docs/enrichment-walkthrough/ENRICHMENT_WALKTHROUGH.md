@@ -117,10 +117,10 @@ flowchart LR
 | Fact | Detail | Evidence |
 |---|---|---|
 | Pipeline shape | Every ADF pipeline is `Lookup → Web activity → stored procedure`, chained on Succeeded; retry **0** everywhere | `docs/thesis/02_ARCHITECTURE.md` §2.2 |
-| Batching | Enrichment pipeline: `Lookup2` emits one offset per 30 rows; `ForEach1` (sequential) pages `ORDER BY [code] OFFSET n FETCH NEXT 30`; each page is POSTed to `/enrich` and merged immediately | `adf/enrichment_pipeline.json:21,:46-50,:68,:105,:136` |
+| Batching | Enrichment pipeline: `Lookup2` emits one offset per 30 rows; `ForEach1` (sequential) pages `ORDER BY [code] OFFSET n FETCH NEXT 30`; each page is POSTed to `/enrich` and merged immediately | `deploy/adf/enrichment_pipeline.json:21,:46-50,:68,:105,:136` |
 | In-call concurrency | `EnrichmentOptions.max_concurrency` default 5 records in flight (`asyncio.Semaphore`) | `enrichment/orchestrator.py:4513` |
 | Already-enriched rows | A record arriving with `enriched = true` skips the pipeline and is echoed back; a record whose enrichment raised is not marked enriched, so the next run retries it | `orchestrator.py:4519-4552` |
-| Legacy table is input and output | ADF reads `/enrich` input from the same table the merge proc writes | memory note; `sql/usp_merge_legacy_enriched.sql` |
+| Legacy table is input and output | ADF reads `/enrich` input from the same table the merge proc writes | memory note; `deploy/sql/usp_merge_legacy_enriched.sql` |
 | Merge blank-handling | 26 of 31 columns use `COALESCE(NULLIF(...), tgt)` — a blank keeps the old value. **`Record Type`, `ROR ID`, `LEI ID` overwrite unconditionally** (a run that misses clears a previously stored id); `Flag for Review` / `Flag Reason` overwrite directly by design | `usp_merge_legacy_enriched.sql:86`; ⚠-29 |
 | Not written back | 37 of 69 response columns are never merged, including the Scheme B provenance columns, **`Flag Codes`** (the only source of `G3-NAME-006`, `G6-CONFIRM-001`, `G7-UNCHANGED-001`), `Flagged Fields`, `Operating Name`, `Suggested Name`, `Suggestion Source`, `Name 5`, `Error` | `02_ARCHITECTURE.md` §2.5 |
 | Production workflow steps | 1 preprocess file · 2 DS import · 3 process legacy · 4 `/enrich` · 5 merge back · **6 address validation, auto write-back above 80% confidence (ADF pipeline not exported)** · 7 `/issues` · 8 validation · 9 steward review · 10 dedup cluster-block · 11 cluster review · 12 golden-record election | `docs/thesis/CONTEXT-EXTERNAL.md:416-429` |

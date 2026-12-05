@@ -2845,7 +2845,7 @@ Phase 2 runs **after** Phase 1 and the address gates: enrichment first canonical
 | `Operating Name Provenance` | `NVARCHAR(255)` NULL | `web:{domain}:provisional` |
 
 1. `dp_legacy.test_77.Legacy` — add both columns as nullable.
-2. `sql/usp_merge_legacy_enriched.sql` — add both to the `OPENJSON … WITH` list and to `WHEN MATCHED THEN UPDATE SET`. `Operating Name` should follow the `COALESCE(NULLIF(…),'')` pattern the name columns use; the provenance column can be assigned directly, as `[Record Type]` and `[ROR ID]` are.
+2. `deploy/sql/usp_merge_legacy_enriched.sql` — add both to the `OPENJSON … WITH` list and to `WHEN MATCHED THEN UPDATE SET`. `Operating Name` should follow the `COALESCE(NULLIF(…),'')` pattern the name columns use; the provenance column can be assigned directly, as `[Record Type]` and `[ROR ID]` are.
 3. The DATAshaper mapping — `Operating Name` is a **reference** column. It is not a substitute for `Name 1` and must not be mapped onto it; recommend display-only with no validation rule.
 4. ADF's column allow-list, if the copy activity enumerates columns explicitly.
 
