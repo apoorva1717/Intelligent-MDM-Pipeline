@@ -233,7 +233,7 @@ The reviewer sees two token sets, and the dossier must not conflate them:
 
 * **`enrichment.output.flags.ALL_CODES`** (enrichment/output/flags.py:196-214) — 17 codes, the pipeline's
   own vocabulary, shipped in the `Flag Codes` column.
-* **`issues.issue_detection.ISSUE_CATALOGUE`** (issues/issue_detection.py:201-312) —
+* **`issues.catalogue.ISSUE_CATALOGUE`** (issues/issue_detection.py:201-312) —
   41 declared Issue-Catalogue entries, shipped in the `Issues` column.
 
 ### 2.2 `Flag Codes` vocabulary — every code the pipeline can emit

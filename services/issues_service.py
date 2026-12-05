@@ -9,12 +9,9 @@ from collections import Counter
 from typing import Any
 
 from api.models.enrichment import EnrichmentRecord
-from issues.issue_detection import (
-    ISSUE_CATALOGUE,
-    detect_issues,
-    flag_for_review_is_set,
-    split_flag_codes,
-)
+from issues.catalogue import ISSUE_CATALOGUE
+from issues.issue_detection import detect_issues
+from issues.flag_codes import flag_for_review_is_set, split_flag_codes
 from services.enrichment_service import present_fields, rows_to_records
 from services.workbook import norm_header, parse_xlsx
 

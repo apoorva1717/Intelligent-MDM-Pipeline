@@ -46,7 +46,7 @@ from api.models.enrichment import EnrichmentRecord  # noqa: E402
 from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
 from services.issues_service import audit_rows  # noqa: E402
 from services.workbook import cell_value, parse_xlsx  # noqa: E402
-from issues.issue_detection import (  # noqa: E402
+from issues.catalogue import (
     EMITTED_CODES,
     ISSUE_CATALOGUE,
     QUALITY_GROUPS,
