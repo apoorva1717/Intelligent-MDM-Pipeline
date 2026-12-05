@@ -750,7 +750,7 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
     fixture,
 ) -> None:
     """The v1 workbook keeps exactly v1's columns."""
-    from api.routes import _DEDUP_RESULT_COLUMNS, _build_dedup_xlsx, _rows_to_dedup_rows
+    from services.dedup_service import DEDUP_RESULT_COLUMNS, build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
     from dedup.adjudicator import cluster_blocks
     from tests.dedup_v2_support import V1ReplayLLM, fixture_row_dicts
@@ -762,18 +762,18 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
         monkeypatch.setenv(flag, "false")
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]
-    rows = _rows_to_dedup_rows(row_dicts)
+    rows = rows_to_dedup_rows(row_dicts)
     response = asyncio.run(cluster_blocks(rows, V1ReplayLLM(fixture), settings=Settings()))
     workbook = openpyxl.load_workbook(
-        io.BytesIO(_build_dedup_xlsx(headers, row_dicts, rows, response))
+        io.BytesIO(build_dedup_xlsx(headers, row_dicts, rows, response))
     )
     written = [cell.value for cell in workbook.active[1]]
-    assert written[-len(_DEDUP_RESULT_COLUMNS) :] == _DEDUP_RESULT_COLUMNS
+    assert written[-len(DEDUP_RESULT_COLUMNS) :] == DEDUP_RESULT_COLUMNS
     assert "Link ID" not in written
 
 
 def test_the_link_id_column_is_written_with_the_flags_on(flags_on, fixture) -> None:
-    from api.routes import _build_dedup_xlsx, _rows_to_dedup_rows
+    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
     from dedup.adjudicator import cluster_blocks
     from tests.dedup_v2_support import fixture_row_dicts
@@ -783,10 +783,10 @@ def test_the_link_id_column_is_written_with_the_flags_on(flags_on, fixture) -> N
 
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]
-    rows = _rows_to_dedup_rows(row_dicts)
+    rows = rows_to_dedup_rows(row_dicts)
     response = asyncio.run(cluster_blocks(rows, SpecOracleLLM(fixture), settings=Settings()))
     workbook = openpyxl.load_workbook(
-        io.BytesIO(_build_dedup_xlsx(headers, row_dicts, rows, response))
+        io.BytesIO(build_dedup_xlsx(headers, row_dicts, rows, response))
     )
     header_row = [cell.value for cell in workbook.active[1]]
     assert header_row.index("Link ID") == header_row.index("Cluster ID") + 1
@@ -803,16 +803,16 @@ def _run_sheet(fixture, llm_cls) -> dict[str, str]:
 
     import openpyxl
 
-    from api.routes import _build_dedup_xlsx, _rows_to_dedup_rows
+    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
     from dedup.adjudicator import cluster_blocks
     from tests.dedup_v2_support import fixture_row_dicts
 
     row_dicts = fixture_row_dicts(fixture)
-    rows = _rows_to_dedup_rows(row_dicts)
+    rows = rows_to_dedup_rows(row_dicts)
     response = asyncio.run(cluster_blocks(rows, llm_cls(fixture), settings=Settings()))
     workbook = openpyxl.load_workbook(
-        io.BytesIO(_build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response))
+        io.BytesIO(build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response))
     )
     sheet = workbook["Run"]
     return {row[0].value: row[1].value for row in sheet.iter_rows(min_row=2)}
@@ -860,11 +860,11 @@ def test_the_run_sheet_does_not_disturb_the_data_sheets(
 
     import openpyxl
 
-    from api.routes import (
-        _DEDUP_DEBUG_COLUMNS,
-        _DEDUP_RESULT_COLUMNS,
-        _build_dedup_xlsx,
-        _rows_to_dedup_rows,
+    from services.dedup_service import (
+        DEDUP_DEBUG_COLUMNS,
+        DEDUP_RESULT_COLUMNS,
+        build_dedup_xlsx,
+        rows_to_dedup_rows,
     )
     from config import Settings
     from dedup.adjudicator import cluster_blocks
@@ -873,14 +873,14 @@ def test_the_run_sheet_does_not_disturb_the_data_sheets(
     for flag in V2_FLAGS:
         monkeypatch.setenv(flag, "false")
     row_dicts = fixture_row_dicts(fixture)
-    rows = _rows_to_dedup_rows(row_dicts)
+    rows = rows_to_dedup_rows(row_dicts)
     response = asyncio.run(cluster_blocks(rows, V1ReplayLLM(fixture), settings=Settings()))
     workbook = openpyxl.load_workbook(
-        io.BytesIO(_build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response))
+        io.BytesIO(build_dedup_xlsx(fixture["input_columns"], row_dicts, rows, response))
     )
     assert workbook.sheetnames == ["Sheet", "Dedup Debug", "Run"]
     main = [cell.value for cell in workbook["Sheet"][1]]
-    assert main[-len(_DEDUP_RESULT_COLUMNS) :] == _DEDUP_RESULT_COLUMNS
+    assert main[-len(DEDUP_RESULT_COLUMNS) :] == DEDUP_RESULT_COLUMNS
     assert "Link ID" not in main
-    assert [c.value for c in workbook["Dedup Debug"][1]] == _DEDUP_DEBUG_COLUMNS
+    assert [c.value for c in workbook["Dedup Debug"][1]] == DEDUP_DEBUG_COLUMNS
     assert workbook["Sheet"].max_row == 201

@@ -1,7 +1,7 @@
 """Run an XLSX batch through the enrichment pipeline, offline.
 
-Does exactly what ``POST /enrich/file`` does — the same ``_parse_xlsx`` /
-``_rows_to_records`` / ``_build_output_xlsx`` helpers, the same orchestrator —
+Does exactly what ``POST /enrich/file`` does — the same ``parse_xlsx`` /
+``rows_to_records`` / ``build_output_xlsx`` helpers, the same orchestrator —
 without standing up the API, so a thesis batch can be re-run and diffed from
 the command line.
 
@@ -111,11 +111,8 @@ async def _main() -> None:
         os.environ["EVIDENCE_CACHE_DIR"] = args.cache_dir
 
     from api.models import EnrichmentOptions  # noqa: E402
-    from api.routes import (  # noqa: E402
-        _build_output_xlsx,
-        _parse_xlsx,
-        _rows_to_records,
-    )
+    from services.enrichment_service import build_output_xlsx, rows_to_records
+    from services.workbook import parse_xlsx
     from config import Settings  # noqa: E402
     from enrichment.orchestrator import Orchestrator  # noqa: E402
 
@@ -141,10 +138,10 @@ async def _main() -> None:
         trace_log.propagate = False  # keep raw JSON out of the app log
 
     contents = Path(args.input).read_bytes()
-    headers, row_dicts = _parse_xlsx(contents)
+    headers, row_dicts = parse_xlsx(contents)
     if args.limit:
         row_dicts = row_dicts[: args.limit]
-    records = _rows_to_records(row_dicts)
+    records = rows_to_records(row_dicts)
     print(f"{len(records)} records parsed from {args.input}")
 
     orchestrator = Orchestrator(settings)
@@ -163,7 +160,7 @@ async def _main() -> None:
     out_path = _ROOT / args.out if not Path(args.out).is_absolute() else Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(
-        _build_output_xlsx(response.results, headers, row_dicts, source_contents=contents)
+        build_output_xlsx(response.results, headers, row_dicts, source_contents=contents)
     )
     print(f"workbook  -> {out_path}")
 

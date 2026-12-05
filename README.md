@@ -2735,10 +2735,24 @@ enrichment_api/
 │
 ├── api/                          # FastAPI application layer
 │   ├── app.py                    # FastAPI app instance (shared between local + Azure)
-│   ├── routes.py                 # Route definitions: enrichment, issues, dedup, diagnostics
+│   ├── routes/                   # Route definitions, one module per area
+│   │   ├── health.py             #   /health, /tiers, /diag/*
+│   │   ├── enrichment.py         #   /enrich, /enrich/file
+│   │   ├── issues.py             #   /issues, /issues/json, /issues/compare
+│   │   ├── preprocess.py         #   /api/preprocess/consolidate (+ /file)
+│   │   ├── dedup.py              #   /api/dedup/* (clustering and scoring)
+│   │   └── _uploads.py           #   Shared upload check and XLSX response
+│   ├── vat_routes.py             # VAT validation routes
 │   ├── models.py                 # Pydantic v2 request/response schemas (Phase 1)
 │   ├── output_columns.py         # Response-field → XLSX column mapping
 │   └── middleware.py             # Request logging, timing, error handling
+│
+├── services/                     # What the endpoints do, apart from HTTP (also used by scripts/)
+│   ├── workbook.py               # Parse and write XLSX
+│   ├── enrichment_service.py     # Orchestrator factory, rows → records, result workbook
+│   ├── issues_service.py         # Issue audit and its workbooks
+│   ├── dedup_service.py          # Dedup LLM factory, rows → DedupRow, clustering, result workbook
+│   └── mock_clients.py           # Offline doubles for MOCK_EXTERNAL_CALLS (local only)
 │
 ├── dedup/                        # Phase 2: deduplication adjudicator + election
 │   ├── consolidate.py            # Preprocess: row grain -> customer grain (company codes, sales orgs)
@@ -2842,9 +2856,9 @@ Loads environment variables into a frozen `Settings` dataclass at startup. Uses 
 
 Creates the shared FastAPI app instance with middleware attached. This single app is used by both `main.py` (local uvicorn) and `function_app.py` (Azure Functions ASGI wrapper).
 
-### `api/routes.py` — Route Definitions
+### `api/routes/` — Route Definitions
 
-Defines all endpoints: `/health`, `/tiers`, `/enrich`, `/enrich/file`, `/issues`, `/issues/json`, `/issues/compare`, the Phase 2 `/api/dedup/cluster-block` and `/api/dedup/file`, and the `/diag/llm` + `/diag/dedup-llm` diagnostics. The `/enrich` endpoint instantiates the Orchestrator and runs `enrich_batch()`; the dedup endpoint builds a `DedupLLM` (or its mock in mock mode) and runs `cluster_blocks()`, closing the client cleanly in a `finally` block.
+One module per area (`health.py`, `enrichment.py`, `issues.py`, `preprocess.py`, `dedup.py`), gathered into one router in `__init__.py`. A route reads the request, calls a function in `services/` and shapes the response. Together they define: `/health`, `/tiers`, `/enrich`, `/enrich/file`, `/issues`, `/issues/json`, `/issues/compare`, the Phase 2 `/api/dedup/cluster-block` and `/api/dedup/file`, and the `/diag/llm` + `/diag/dedup-llm` diagnostics. The `/enrich` endpoint instantiates the Orchestrator and runs `enrich_batch()`; the dedup endpoint builds a `DedupLLM` (or its mock in mock mode) and runs `cluster_blocks()`, closing the client cleanly in a `finally` block.
 
 ### `api/models.py` — Pydantic Schemas
 

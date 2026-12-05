@@ -1683,9 +1683,9 @@ def test_region_is_reachable_from_the_region_column_header():
     column maps and the gate passes, which is what localised the fault to the
     rule's own condition (see
     test_g2_val_004_fires_for_a_blank_region_whatever_the_country)."""
-    from api.routes import _present_fields
+    from services.enrichment_service import present_fields
 
-    assert "region" in _present_fields(["Customer", "Name 1", "Region"])
+    assert "region" in present_fields(["Customer", "Name 1", "Region"])
     # Present-and-blank on a US record: the gate lets it through and it fires.
     assert "G2-VAL-004" in detect_issues(
         _record(**{"Region": ""}),

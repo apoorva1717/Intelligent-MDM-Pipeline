@@ -23,12 +23,12 @@ Two earlier columns, ``Reasoning`` (index 7) and ``Cluster ID`` (index 9), hold
 a verbatim copy of that same output (verified cell-for-cell against the
 trailing pair). They are dropped for the same reason: leaving them in ``rows``
 would ship the answer inside the question. Neither binds to a ``DedupRow``
-field (``api/routes.py:_DEDUP_HEADER_ALIASES``), so dropping them cannot change
+field (``services/dedup_service.py:DEDUP_HEADER_ALIASES``), so dropping them cannot change
 an adjudication — it only stops the fixture lying about its provenance.
 
-Blank cells are omitted per row, which is exactly what ``_parse_xlsx``
+Blank cells are omitted per row, which is exactly what ``parse_xlsx``
 (api/routes.py:274-293) does with them: no key, so the ``DedupRow`` default
-applies. Every value is stringified the way ``_parse_xlsx`` stringifies it.
+applies. Every value is stringified the way ``parse_xlsx`` stringifies it.
 """
 
 from __future__ import annotations
@@ -55,13 +55,13 @@ RESULT_COLUMNS = ["Cluster ID", "Routing", "LLM Flag", "Confidence", "Reasoning"
 #: result block.
 MIRRORED_OUTPUT_INDICES = (7, 9)
 
-#: The key column. "Customer" is what ``_DEDUP_HEADER_ALIASES`` maps to
+#: The key column. "Customer" is what ``DEDUP_HEADER_ALIASES`` maps to
 #: ``row_id``, and it is the join key for the whole output workbook.
 KEY_COLUMN = "Customer"
 
 
 def _cell(value: Any) -> str:
-    """Stringify one cell the way ``_parse_xlsx`` does (api/routes.py:282)."""
+    """Stringify one cell the way ``parse_xlsx`` does."""
     if value is None:
         return ""
     return str(value).strip()
@@ -84,7 +84,7 @@ def build() -> dict[str, Any]:
     input_indices = [
         i for i in range(result_start) if headers[i] and i not in MIRRORED_OUTPUT_INDICES
     ]
-    # A repeated header is not an error: ``_parse_xlsx`` builds a dict keyed by
+    # A repeated header is not an error: ``parse_xlsx`` builds a dict keyed by
     # header, so the last non-empty cell under a repeated name wins and the
     # column list is the de-duplicated one. Mirror that exactly rather than
     # inventing a shape the parser cannot produce. ("Central delivery block"

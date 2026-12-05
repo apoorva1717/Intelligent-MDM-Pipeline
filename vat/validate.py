@@ -27,7 +27,7 @@ from typing import Any, Iterable, Mapping
 from pydantic import AliasChoices
 
 from api.models import EnrichmentRecord
-from api.routes import _norm_header
+from services.workbook import norm_header
 from vat.lookup import AGREEMENT_COLUMN, BLANK_COLUMNS, agreement, grounded_compare_columns
 from vat.lookup import (
     COMPARE_COLUMNS,
@@ -133,7 +133,7 @@ def _accepted_headers(field: str) -> set[str]:
         alias = EnrichmentRecord.model_fields[field].validation_alias
         names = list(alias.choices) if isinstance(alias, AliasChoices) else [alias or field]
     names += _EXTRA_HEADERS.get(field, ())
-    return {_norm_header(n) for n in [*names, field]}
+    return {norm_header(n) for n in [*names, field]}
 
 
 def resolve_columns(
@@ -145,7 +145,7 @@ def resolve_columns(
     found: dict[str, str | None] = {role: None for role in roles}
     accepted = {role: _accepted_headers(f) for role, f in roles.items()}
     for header in headers:
-        norm = _norm_header(header)
+        norm = norm_header(header)
         for role, names in accepted.items():
             if found[role] is None and norm in names:
                 found[role] = header

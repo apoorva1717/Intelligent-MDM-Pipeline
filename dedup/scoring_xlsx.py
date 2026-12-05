@@ -81,7 +81,7 @@ class ScoringFileError(ValueError):
 
 def _norm(name: object) -> str:
     """Normalise a header for tolerant by-name matching (same collapsing as
-    api.routes._norm_header, duplicated here to avoid a circular import)."""
+    services.workbook.norm_header, duplicated here to avoid a circular import)."""
     return "".join(ch for ch in str(name).lower() if ch.isalnum())
 
 

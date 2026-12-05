@@ -73,23 +73,20 @@ def catalogue_census() -> dict[str, object]:
 
 def file_census(path: Path) -> tuple[Counter, int, int]:
     """(code -> record count, records, records with >=1 issue) for an XLSX."""
-    from api.routes import (
-        _flag_for_review,
-        _parse_xlsx,
-        _present_fields,
-        _rows_to_records,
-    )
+    from services.enrichment_service import present_fields, rows_to_records
+    from services.issues_service import read_flag_for_review
+    from services.workbook import parse_xlsx
 
-    headers, rows = _parse_xlsx(path.read_bytes())
-    records = _rows_to_records(rows)
-    present = _present_fields(headers)
+    headers, rows = parse_xlsx(path.read_bytes())
+    records = rows_to_records(rows)
+    present = present_fields(headers)
     counts: Counter = Counter()
     with_issue = 0
     for record, row in zip(records, rows):
         codes = detect_issues(
             record,
             present,
-            flag_for_review=_flag_for_review(row, headers),
+            flag_for_review=read_flag_for_review(row, headers),
         )
         counts.update(codes)
         if codes:

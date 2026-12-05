@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from api.routes import _audit_rows, _json_rows
+from services.issues_service import audit_rows, json_rows
 
 BASE = {
     "Customer": "1",
@@ -36,8 +36,8 @@ BASE = {
 def issues(**over):
     row = dict(BASE)
     row.update(over)
-    headers, rows = _json_rows([row])
-    return _audit_rows(headers, rows)[1][0]
+    headers, rows = json_rows([row])
+    return audit_rows(headers, rows)[1][0]
 
 
 # -- G3-ADDR-014: PO Box and street both present ----------------------------

@@ -424,7 +424,7 @@ def test_two_runs_produce_a_byte_identical_workbook(flags_on, fixture) -> None:
     be the ONLY difference — so if content ever starts drifting, this test says
     so rather than widening quietly.
 
-    (``_build_dedup_xlsx`` could pin that timestamp and make the file literally
+    (``build_dedup_xlsx`` could pin that timestamp and make the file literally
     byte-identical. It deliberately does not: with the flags off this change is
     required to leave v1's output untouched, and rewriting the archive would
     alter every workbook v1 produces.)
@@ -432,7 +432,7 @@ def test_two_runs_produce_a_byte_identical_workbook(flags_on, fixture) -> None:
     import io
     import zipfile
 
-    from api.routes import _build_dedup_xlsx, _rows_to_dedup_rows
+    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
     from dedup.adjudicator import cluster_blocks
 
@@ -440,9 +440,9 @@ def test_two_runs_produce_a_byte_identical_workbook(flags_on, fixture) -> None:
     headers = fixture["input_columns"]
 
     def build() -> dict[str, bytes]:
-        rows = _rows_to_dedup_rows(row_dicts)
+        rows = rows_to_dedup_rows(row_dicts)
         response = asyncio.run(cluster_blocks(rows, SpecOracleLLM(fixture), settings=Settings()))
-        raw = _build_dedup_xlsx(headers, row_dicts, rows, response)
+        raw = build_dedup_xlsx(headers, row_dicts, rows, response)
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             return {name: archive.read(name) for name in archive.namelist()}
 

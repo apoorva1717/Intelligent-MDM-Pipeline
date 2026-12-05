@@ -717,7 +717,7 @@ QUALITY_GROUPS: tuple[str, ...] = ("G1", "G2", "G3", "G4", "G5")
 # by reading its group, and the two questions had come apart: G2 holds codes a
 # rule fixes (G2-VAL-007) beside codes only a steward can (G2-VAL-001), and a
 # single group could no longer name the persistent set. `remedy` and `raised`
-# answer it per code — see `IssueDefinition` and `api.routes`.
+# answer it per code — see `IssueDefinition` and `services.issues_service`.
 
 # The groups reported separately and never counted in any reduction figure.
 # G6 asks a steward to CONFIRM a value enrichment wrote; G7 says enrichment
@@ -786,7 +786,7 @@ _REQUIRED_FIELD_CODES: list[tuple[str, str, Callable[[EnrichmentRecord], bool] |
 def _input_aliases(field_name: str) -> list[str]:
     """Every header spelling that routes onto *field_name* on EnrichmentRecord.
 
-    Mirrors ``api.routes._input_alias_to_field`` without importing it — that
+    Mirrors ``services.enrichment_service.input_alias_to_field`` without importing it — that
     module imports this one, so the dependency only runs one way.
     """
     field = EnrichmentRecord.model_fields.get(field_name)

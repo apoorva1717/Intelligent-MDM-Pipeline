@@ -952,7 +952,7 @@ class TestRoutes:
         import time
 
         from api.models import EnrichmentRecord, EnrichmentResult
-        from api.routes import _build_output_xlsx
+        from services.enrichment_service import build_output_xlsx
         from enrichment.orchestrator import _init_result, finalise
 
         result = _init_result(
@@ -971,7 +971,7 @@ class TestRoutes:
         )
         assert "low-confidence-unchanged" in record.flag_codes
 
-        ws = load_workbook(io.BytesIO(_build_output_xlsx([record]))).active
+        ws = load_workbook(io.BytesIO(build_output_xlsx([record]))).active
         headers = [c.value for c in ws[1]]
         row = [c.value for c in ws[2]]
         codes = row[headers.index("Flag Codes")] or ""
@@ -1172,11 +1172,11 @@ _FULL_DEDUP_JSON = [
 def _capture_cluster_rows(monkeypatch) -> dict:
     """Intercept the DedupRow list each route hands to ``cluster_blocks``.
 
-    Both endpoints call ``cluster_blocks`` from the ``api.routes`` namespace,
+    Both endpoints call ``cluster_blocks`` from the ``services.dedup_service`` namespace,
     so patching it there captures what the route actually built — the real
     wiring, not a re-run of the parsing helper.
     """
-    import api.routes as routes
+    import services.dedup_service as routes
 
     captured: dict = {}
     real = routes.cluster_blocks
@@ -1317,14 +1317,14 @@ class TestDedupFile:
         let it survive unnoticed.
 
         Note "LEI Code" is used rather than a whitespace variant like
-        "LEI  I D": ``_norm_header`` strips all non-alphanumerics, so the
+        "LEI  I D": ``norm_header`` strips all non-alphanumerics, so the
         latter normalises to "leiid" and is correctly recognised.
         """
         data = self._xlsx_bytes(
             ["Customer", "Name 1", "LEI Code", "Widget Count"],
             ["R1", "Acme GmbH", "529900W18LQJJN6SJ336", "7"],
         )
-        with caplog.at_level(logging.WARNING, logger="api.routes"):
+        with caplog.at_level(logging.WARNING, logger="services.dedup_service"):
             resp = await client.post("/api/dedup/file", files=self._upload(data))
         assert resp.status_code == 200
 

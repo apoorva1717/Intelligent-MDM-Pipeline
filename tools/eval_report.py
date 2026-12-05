@@ -17,7 +17,7 @@ None of the ten records the commit it was produced at. The catalogue has moved
 since: ``G1-NAME-001`` was withdrawn on 2026-09-07 and cannot be emitted at
 this commit (``enrichment/issue_detection.py:270-274``). So the headline
 figures here are produced by running the shipped detector over the shipped
-cells — the same ``_parse_xlsx`` / ``_audit_rows`` path ``POST /issues`` uses
+cells — the same ``parse_xlsx`` / ``audit_rows`` path ``POST /issues`` uses
 (``api/routes.py:227``, ``:762``) — and the shipped column is reported beside
 them as a divergence check, per code.
 
@@ -44,7 +44,8 @@ sys.path.insert(0, str(_ROOT))
 
 from api.models import EnrichmentRecord  # noqa: E402
 from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
-from api.routes import _audit_rows, _cell, _parse_xlsx  # noqa: E402
+from services.issues_service import audit_rows  # noqa: E402
+from services.workbook import cell_value, parse_xlsx  # noqa: E402
 from enrichment.issue_detection import (  # noqa: E402
     EMITTED_CODES,
     ISSUE_CATALOGUE,
@@ -149,8 +150,8 @@ class Audit:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self.headers, self.row_dicts = _parse_xlsx(path.read_bytes())
-        self.records, self.issues = _audit_rows(self.headers, self.row_dicts)
+        self.headers, self.row_dicts = parse_xlsx(path.read_bytes())
+        self.records, self.issues = audit_rows(self.headers, self.row_dicts)
         self.issue_columns = [i for i, h in enumerate(self.headers) if h == "Issues"]
         self.shipped = {i: self._shipped(i) for i in self.issue_columns}
 
@@ -158,7 +159,7 @@ class Audit:
         """One ``Issues`` column, by position, as per-row code sets.
 
         Read off the sheet by column index rather than through
-        ``row_dicts``: ``_parse_xlsx`` keys rows by header and keeps the last
+        ``row_dicts``: ``parse_xlsx`` keys rows by header and keeps the last
         NON-EMPTY cell for a repeated header (``api/routes.py:272-278``), so
         in a workbook carrying two ``Issues`` columns the dict view is a
         cell-by-cell blend of both. No detector reads the column, so the blend
@@ -394,7 +395,7 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     print("  A code whose column is absent from the pre file cannot fire there,")
     print("  so its pre count is 0 by construction, not by cleanliness.")
     print()
-    from api.routes import _present_fields
+    from services.enrichment_service import present_fields
 
     req = {
         "G2-VAL-001": "name_1",
@@ -407,8 +408,8 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     for code, field in req.items():
         row = [code, sap_label(field)]
         for s in STRATA:
-            pre_f = _present_fields(audits[s]["pre"].headers)
-            post_f = _present_fields(audits[s]["post"].headers)
+            pre_f = present_fields(audits[s]["pre"].headers)
+            post_f = present_fields(audits[s]["post"].headers)
             row.append(("y" if field in pre_f else "n") + "/" + ("y" if field in post_f else "n"))
         rows.append(row)
     table(["code", "column"] + [f"{s} pre/post" for s in STRATA], rows)
@@ -590,9 +591,9 @@ def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
 
 
 def _mapped_headers(a: Audit) -> set[str]:
-    from api.routes import _present_fields
+    from services.enrichment_service import present_fields
 
-    return _present_fields(a.headers)
+    return present_fields(a.headers)
 
 
 # ── section 6: improvement index ─────────────────────────────────────────
@@ -1057,9 +1058,9 @@ def _audit_run_json(path: Path) -> tuple[list, list[list[str]], list[dict]]:
     """Audit a scripts/run_batch.py --json artefact as if it were the workbook.
 
     The rows are rebuilt through the shipped output schema and the shipped
-    cell adapter — RESPONSE_COLUMNS (api/output_columns.py:22) and _cell
+    cell adapter — RESPONSE_COLUMNS (api/output_columns.py:22) and cell_value
     (api/routes.py:372-382) — so the dict handed to the detector is the one
-    _build_output_xlsx would have written to the sheet.
+    build_output_xlsx would have written to the sheet.
     """
     data = json.loads(path.read_text())
     headers = list(RESPONSE_COLUMNS.values())
@@ -1067,14 +1068,14 @@ def _audit_run_json(path: Path) -> tuple[list, list[list[str]], list[dict]]:
     for result in data["results"]:
         row: dict[str, str] = {}
         for field, header in RESPONSE_COLUMNS.items():
-            value = _cell(result.get(field))
+            value = cell_value(result.get(field))
             if value is None:
                 continue
             text = str(value).strip()
             if text:
                 row[header] = text
         row_dicts.append(row)
-    records, issues = _audit_rows(headers, row_dicts)
+    records, issues = audit_rows(headers, row_dicts)
     return records, issues, row_dicts
 
 

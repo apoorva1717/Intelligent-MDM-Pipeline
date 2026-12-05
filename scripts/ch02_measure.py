@@ -8,7 +8,7 @@ Three measurements, each over a named workbook:
 1. **Issue frequency** (§3) — runs the deterministic detector
    ``enrichment.issue_detection.detect_issues`` over every data row through the
    same record-construction path the ``POST /issues`` endpoint uses
-   (``_parse_xlsx`` -> ``_rows_to_records`` -> ``_present_fields`` ->
+   (``parse_xlsx`` -> ``rows_to_records`` -> ``present_fields`` ->
    ``detect_issues``, ``api/routes.py:603-606``). Reports totals, the
    per-record issue-count distribution, the ranked per-code frequency, and the
    mean number of distinct SAP columns implicated per record.
@@ -47,7 +47,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from api.models import EnrichmentRecord  # noqa: E402
-from api.routes import _parse_xlsx, _present_fields, _rows_to_records  # noqa: E402
+from services.enrichment_service import present_fields, rows_to_records  # noqa: E402
+from services.workbook import parse_xlsx  # noqa: E402
 from dedup.models import DedupRow  # noqa: E402
 from dedup.signatures import build_signatures, group_rows_by_block  # noqa: E402
 from enrichment.address_processing import (  # noqa: E402
@@ -375,9 +376,9 @@ def locate(record: EnrichmentRecord, present: set[str] | None) -> dict[str, set[
 
 
 def load(path: Path):
-    headers, row_dicts = _parse_xlsx(path.read_bytes())
-    records = _rows_to_records(row_dicts)
-    return headers, row_dicts, records, _present_fields(headers)
+    headers, row_dicts = parse_xlsx(path.read_bytes())
+    records = rows_to_records(row_dicts)
+    return headers, row_dicts, records, present_fields(headers)
 
 
 def measure_issues(path: Path) -> None:
@@ -519,12 +520,13 @@ def measure_field_population(path: Path) -> None:
     print(f"{'SAP column':<26} | {'model field':<24} | {'populated':>9} | {'%':>6}")
     print(f"{'-' * 26}-+-{'-' * 24}-+-{'-' * 9}-+-{'-' * 6}")
     a2f = {}
-    from api.routes import _input_alias_to_field, _norm_header
+    from services.enrichment_service import input_alias_to_field
+    from services.workbook import norm_header
 
-    a2f = _input_alias_to_field()
+    a2f = input_alias_to_field()
     seen: set[str] = set()
     for header in headers:
-        field = a2f.get(_norm_header(header))
+        field = a2f.get(norm_header(header))
         if field is None or field in seen:
             continue
         seen.add(field)
@@ -535,7 +537,7 @@ def measure_field_population(path: Path) -> None:
     print("    (accepted and silently discarded: no extra='forbid' is declared,")
     print("     api/models.py:40)")
     for header in headers:
-        if a2f.get(_norm_header(header)) is None:
+        if a2f.get(norm_header(header)) is None:
             print(f"    {header}")
     print()
 

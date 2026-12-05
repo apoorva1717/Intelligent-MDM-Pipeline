@@ -424,21 +424,21 @@ def load_fixture() -> dict[str, Any]:
 
 
 def fixture_row_dicts(fixture: dict[str, Any]) -> list[dict[str, str]]:
-    """The fixture's rows in sheet order — what ``_parse_xlsx`` would hand on."""
+    """The fixture's rows in sheet order — what ``parse_xlsx`` would hand on."""
     return [fixture["rows"][row_id] for row_id in fixture["order"]]
 
 
 def fixture_dedup_rows(fixture: dict[str, Any]) -> list[DedupRow]:
     """Bind the fixture through the real XLSX→DedupRow path.
 
-    Deliberately the production binder (``api.routes._rows_to_dedup_rows``) and
+    Deliberately the production binder (``services.dedup_service.rows_to_dedup_rows``) and
     not a hand-built ``DedupRow`` list: the alias table is itself part of what
     the change touches (C.4 binds six columns that are dropped today), so a
     test that bypassed it could pass while the file route still dropped them.
     """
-    from api.routes import _rows_to_dedup_rows
+    from services.dedup_service import rows_to_dedup_rows
 
-    return _rows_to_dedup_rows(fixture_row_dicts(fixture))
+    return rows_to_dedup_rows(fixture_row_dicts(fixture))
 
 
 # ---------------------------------------------------------------------------

@@ -98,13 +98,26 @@ both wrap the *same* `api/app.py` FastAPI instance — never duplicate route or
 pipeline logic between them. Because a single catch-all function fronts the app,
 all endpoints share one auth level; there is no per-route auth in app code.
 
-Routes (`api/routes.py`): `/health`, `/tiers`, `/enrich`, `/enrich/file`,
-`/issues`, `/issues/json`, `/issues/compare`,
-`/api/preprocess/consolidate/file`, `/api/dedup/cluster-block`,
-`/api/dedup/file`, `/api/dedup/score`, `/api/dedup/score/file`, `/diag/llm`,
-`/diag/dedup-llm`. VAT routes (`api/vat_routes.py`) are under
+Routes live in the `api/routes/` package, one module per area:
+`health.py` (`/health`, `/tiers`, `/diag/llm`, `/diag/dedup-llm`),
+`enrichment.py` (`/enrich`, `/enrich/file`), `issues.py` (`/issues`,
+`/issues/json`, `/issues/compare`), `preprocess.py`
+(`/api/preprocess/consolidate`, `/api/preprocess/consolidate/file`) and
+`dedup.py` (`/api/dedup/cluster-block`, `/api/dedup/file`, `/api/dedup/score`,
+`/api/dedup/score/file`). `_uploads.py` holds the upload check and the XLSX
+download response they share. VAT routes (`api/vat_routes.py`) are under
 `/api/validate/vat`, including the file jobs that a timer in `function_app.py`
 resumes every minute.
+
+A route reads the request, calls `services/` and shapes the response. The work
+is in `services/`: `workbook.py` (parse and write XLSX), `enrichment_service.py`
+(build the orchestrator, rows to records, result workbook), `issues_service.py`
+(the audit and its workbooks), `dedup_service.py` (dedup LLM, rows to
+`DedupRow`, clustering call, result workbook) and `mock_clients.py` (the only
+place that reaches into `tests/mocks`). The scripts in `scripts/` and `tools/`
+call the same service functions, so add shared logic there, not in a route.
+These helpers still raise `HTTPException` for a bad file; that is unchanged
+from before the split.
 
 ### Enrichment pipeline
 

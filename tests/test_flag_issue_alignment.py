@@ -43,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord, EnrichmentResult
 from api.output_columns import RESPONSE_COLUMNS
-from api.routes import _audit_rows
+from services.issues_service import audit_rows
 from enrichment import flags
 from enrichment.batch_consensus import apply_batch_consensus
 from enrichment.issue_detection import FLAG_CODE_ISSUES, UNMAPPED_FLAG_CODES
@@ -61,7 +61,7 @@ def _issues(record: Any) -> list[str]:
     """The Issue-Catalogue codes an audit of *record*'s output row produces.
 
     The record is projected onto ``RESPONSE_COLUMNS`` — the shipped schema,
-    the same one ``/enrich/file`` writes — and handed to ``_audit_rows``, the
+    the same one ``/enrich/file`` writes — and handed to ``audit_rows``, the
     single detection path behind ``/issues`` and ``/issues/json``. So this is
     the real journey a flag code makes to reach a reviewer: through a column
     header, out of the pipeline and back into the audit. Nothing is passed
@@ -79,7 +79,7 @@ def _issues(record: Any) -> list[str]:
         if value is None or value == "":
             continue
         row[header] = value
-    _, per_row = _audit_rows(headers, [row])
+    _, per_row = audit_rows(headers, [row])
     return per_row[0]
 
 

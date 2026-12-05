@@ -41,7 +41,8 @@ async def _main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
 
-    from api.routes import _parse_xlsx, _rows_to_records  # noqa: E402
+    from services.enrichment_service import rows_to_records  # noqa: E402
+    from services.workbook import parse_xlsx  # noqa: E402
     from config import Settings  # noqa: E402
     from enrichment.wikidata import WikidataClient, resolve  # noqa: E402
     from utils.cache import PageCache  # noqa: E402
@@ -54,8 +55,8 @@ async def _main() -> None:
     )
     client = WikidataClient(settings, cache=cache)
 
-    _, rows = _parse_xlsx(Path(args.input).read_bytes())
-    records = _rows_to_records(rows)
+    _, rows = parse_xlsx(Path(args.input).read_bytes())
+    records = rows_to_records(rows)
     if args.limit:
         records = records[: args.limit]
 

@@ -104,10 +104,11 @@ def _load(path: Path) -> tuple[dict, list[dict]]:
 def _input_names(path: Path) -> list[str]:
     """Input Name 1 per row, parsed by the SAME helpers the batch run uses, so
     the ordering and the row set cannot drift from the results being diffed."""
-    from api.routes import _parse_xlsx, _rows_to_records
+    from services.enrichment_service import rows_to_records
+    from services.workbook import parse_xlsx
 
-    _, rows = _parse_xlsx(path.read_bytes())
-    return [(r.name1 or "") for r in _rows_to_records(rows)]
+    _, rows = parse_xlsx(path.read_bytes())
+    return [(r.name1 or "") for r in rows_to_records(rows)]
 
 
 def _traces(path: Path) -> list[dict]:
