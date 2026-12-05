@@ -9,7 +9,7 @@ from collections import Counter
 from typing import Any
 
 from api.models import EnrichmentRecord
-from enrichment.issue_detection import (
+from issues.issue_detection import (
     ISSUE_CATALOGUE,
     detect_issues,
     flag_for_review_is_set,

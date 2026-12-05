@@ -786,7 +786,7 @@ class TestNamedBuildingDetector:
 
     def test_trailing_identifier_in_street_1_is_reported(self):
         from api.models import EnrichmentRecord
-        from enrichment.issue_detection import detect_issues
+        from issues.issue_detection import detect_issues
 
         record = EnrichmentRecord.model_validate(
             {

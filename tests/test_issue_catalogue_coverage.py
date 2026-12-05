@@ -22,7 +22,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
-from enrichment.issue_detection import EMITTED_CODES, ISSUE_CATALOGUE, detect_issues
+from issues.issue_detection import EMITTED_CODES, ISSUE_CATALOGUE, detect_issues
 
 _FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "issue_catalogue_coverage.json").read_text()

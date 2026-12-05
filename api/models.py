@@ -590,7 +590,7 @@ class EnrichmentResult(BaseModel):
     # time `detect_issues` reads a record, a continuation slot is an ordinary
     # populated Name column and the only thing that could tell it apart is a
     # width heuristic — which is exactly what `G1-NAME-001` was withdrawn for
-    # being. See `enrichment.issue_detection.detect_issues`.
+    # being. See `issues.issue_detection.detect_issues`.
     uc0_continuation_slots: List[str] = Field(
         default_factory=list,
         exclude=True,

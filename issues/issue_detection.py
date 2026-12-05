@@ -1918,7 +1918,7 @@ def _detect_missing(
     # not required for this record, or the field is populated and there is
     # simply no defect. A rule that never fires is only a defect in the first
     # case; the log is what tells the three apart without a bisect. Enable with
-    # ``logging.getLogger("enrichment.issue_detection").setLevel(logging.DEBUG)``.
+    # ``logging.getLogger("issues.issue_detection").setLevel(logging.DEBUG)``.
     for field_name, code, condition in _REQUIRED_FIELD_CODES:
         column_present = present_fields is None or field_name in present_fields
         # A rule keyed on a field that is in neither the file nor the model can

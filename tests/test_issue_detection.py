@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from api.models import EnrichmentRecord
 from enrichment.names.dept_block import classify
 from enrichment.names.text_utils import _ADMIN_UNIT_PHRASES, _ADMIN_UNIT_TERMS
-from enrichment.issue_detection import (
+from issues.issue_detection import (
     EMITTED_CODES,
     ISSUE_CATALOGUE,
     FLAG_CODE_ISSUES,
@@ -172,7 +172,7 @@ def test_the_group_constants_are_labels_not_metric_rules():
     ``PERSISTENT_GROUP``, which did key off the group, were deleted with the
     2026-09-06 rework and must not come back.
     """
-    import enrichment.issue_detection as module
+    import issues.issue_detection as module
 
     assert set(QUALITY_GROUPS) == {"G1", "G2", "G3", "G4", "G5"}
     assert set(VERIFICATION_GROUPS) == {"G6", "G7"}
@@ -246,8 +246,8 @@ def test_docstring_counts_match_the_catalogue():
     from collections import Counter
     from pathlib import Path
 
-    import enrichment.issue_detection as module
-    from enrichment.issue_detection import _REQUIRED_FIELD_CODES
+    import issues.issue_detection as module
+    from issues.issue_detection import _REQUIRED_FIELD_CODES
 
     source = Path(module.__file__).read_text()
 
@@ -579,7 +579,7 @@ def test_no_required_field_rule_carries_a_condition():
     """The per-code predicate is an extension point with no current user. A
     condition added here silently narrows a mandatory rule to nothing on some
     files, so it needs a catalogue source before it needs code."""
-    from enrichment.issue_detection import _REQUIRED_FIELD_CODES
+    from issues.issue_detection import _REQUIRED_FIELD_CODES
 
     conditional = [c for _f, c, cond in _REQUIRED_FIELD_CODES if cond is not None]
     assert conditional == []
@@ -891,7 +891,7 @@ def test_g3_addr_012_and_013_are_mutually_exclusive_on_a_folded_pair():
 def test_fold_house_number_leaves_a_line_that_has_its_own_number():
     """A line carrying a digit is complete; prepending would invent an address
     neither field states. Same condition ``_street_signature`` applies."""
-    from enrichment.issue_detection import _fold_house_number
+    from issues.issue_detection import _fold_house_number
 
     assert _fold_house_number("COMMONWEALTH AVE", "140") == "140 COMMONWEALTH AVE"
     assert _fold_house_number("500 Innovation Blvd", "500") == "500 Innovation Blvd"
@@ -955,7 +955,7 @@ def test_g3_addr_012_street_type_spellings_are_one_address():
     ],
 )
 def test_street_signature_folds_spelling_variants(a, b):
-    from enrichment.issue_detection import _street_signature
+    from issues.issue_detection import _street_signature
 
     assert _street_signature(a) == _street_signature(b), (a, b)
 
@@ -968,7 +968,7 @@ def test_street_signature_folds_spelling_variants(a, b):
     ],
 )
 def test_street_signature_keeps_opposite_directions_apart(a, b):
-    from enrichment.issue_detection import _street_signature
+    from issues.issue_detection import _street_signature
 
     assert _street_signature(a) != _street_signature(b), (a, b)
 
@@ -976,7 +976,7 @@ def test_street_signature_keeps_opposite_directions_apart(a, b):
 def test_street_signature_keeps_a_mixed_letter_digit_token_whole():
     """The tokeniser this replaced shredded "72B20" into "72", "b" and "20",
     putting two numbers into the digit set that the address does not contain."""
-    from enrichment.issue_detection import _street_signature
+    from issues.issue_detection import _street_signature
 
     nums, words = _street_signature("72B20 520 I St")
     assert nums == frozenset({"520"})
@@ -988,7 +988,7 @@ def test_house_number_fold_reads_digits_not_the_street_key(hn):
     """An alphanumeric House Number contributes its digits and no word — the
     fold never goes through ``_norm_street_key``, so -012 and -013 keep
     comparing the same signature."""
-    from enrichment.issue_detection import _street_signature
+    from issues.issue_detection import _street_signature
 
     nums, words = _street_signature("COMMONWEALTH AVE", hn)
     assert words == ("ave", "commonwealth")
@@ -1065,7 +1065,7 @@ def test_overflow_slots_still_scans_every_pair_and_raises_nothing():
     """``_overflow_slots`` survives the withdrawal because G5 reads it to
     know WHICH slots are halves. It still scans every adjacent pair, and no
     pair it finds raises G1-NAME-001 any more."""
-    from enrichment.issue_detection import _overflow_slots
+    from issues.issue_detection import _overflow_slots
 
     cases = [
         {"Name 1": "University of Florida"},
@@ -1107,7 +1107,7 @@ def test_overflow_slots_still_scans_every_pair_and_raises_nothing():
 
 
 def test_overflow_slots_returns_both_halves_of_the_pair():
-    from enrichment.issue_detection import _overflow_slots
+    from issues.issue_detection import _overflow_slots
 
     rec = _record(
         **{
@@ -1212,7 +1212,7 @@ def test_the_contact_exclusion_is_tail_arm_only():
 def test_g1_cross_003_and_the_tail_arm_ask_the_same_question():
     """Both read ``_is_contact_content``, so a value cannot be contact content
     for one rule and name content for the other."""
-    from enrichment.issue_detection import _is_contact_content
+    from issues.issue_detection import _is_contact_content
 
     for value in ("jane@acme.com", "c/o Jane Smith", "ATTN: AP", "www.acme.com"):
         rec = _record(**{"Name 1": "Coastal Marine Inc", "Name 2": value})
@@ -1441,7 +1441,7 @@ def test_g7_not_raised_when_the_enriched_record_is_not_flagged():
     ],
 )
 def test_flag_for_review_cell_spellings(cell, expected):
-    from enrichment.issue_detection import flag_for_review_is_set
+    from issues.issue_detection import flag_for_review_is_set
 
     assert flag_for_review_is_set(cell) is expected
 
@@ -1672,7 +1672,7 @@ def test_required_field_rules_all_have_a_reachable_column_mapping():
     declares with no input alias — is skipped on every record and every file
     and looks exactly like a clean run. The gate is silent by construction, so
     the mismatch is caught at import instead."""
-    from enrichment.issue_detection import _REQUIRED_FIELD_MAPPING_PROBLEMS
+    from issues.issue_detection import _REQUIRED_FIELD_MAPPING_PROBLEMS
 
     assert _REQUIRED_FIELD_MAPPING_PROBLEMS == []
 
@@ -1760,7 +1760,7 @@ def test_g5_name_001_does_not_fire_for_an_abbreviated_legal_suffix(name1):
     """
     # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
     # suffix exemption is pinned on the abbreviation arm it belongs to.
-    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
 
     assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
 
@@ -1800,7 +1800,7 @@ def test_g5_name_001_does_not_fire_on_an_expanded_name(name1):
 def test_st_is_not_a_dotted_acronym():
     """ "St." is two letters, not a dotted acronym. The full stop itself has
     raised G5-NAME-001 as punctuation since 2026-12-02."""
-    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
 
     assert not _is_non_canonical_name("St. Louis Biosciences", _NONCANON_TOKENS_ORG)
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": "St. Louis Biosciences"}))
@@ -1856,7 +1856,7 @@ def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
 def test_g5_name_001_does_not_fire_on_a_trailing_legal_suffix(name1):
     # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
     # suffix exemption is pinned on the abbreviation arm it belongs to.
-    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
 
     assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
 
@@ -1873,7 +1873,7 @@ def test_g5_name_001_does_not_fire_on_a_trailing_dotted_legal_suffix(name1):
     """The dotted arm carries the same exemption as the token arm — a
     punctuated legal form ("L.L.C.", "C.A.") is a legal form, not an
     acronym in the trade name."""
-    from enrichment.issue_detection import (
+    from issues.issue_detection import (
         _NONCANON_TOKENS_ORG,
         _is_non_canonical_name,
     )
@@ -1943,7 +1943,7 @@ def test_g5_name_002_carries_the_same_suffix_exemption():
     """The unit-slot arm has the same defect for the same reason, so it takes
     the same fix; ``HYDRAULICS INC`` is the attribution fixture's name and no
     longer raises on the suffix alone."""
-    from enrichment.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+    from issues.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
 
     assert not _is_non_canonical_name("HYDRAULICS INC", _NONCANON_TOKENS_UNIT)
     # Written properly it raises nothing; in ALL CAPS it has reported as
@@ -1969,7 +1969,7 @@ def test_g5_name_002_known_gap_care_of_payload_in_a_name_slot():
     the trailing "Inc.", so the suffix exemption clears -002 for it. The
     misplacement is G1-CROSS-* territory and is reported there — G5 was never
     the code that made this row visible."""
-    from enrichment.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+    from issues.issue_detection import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
 
     assert not _is_non_canonical_name("C/o Glover Systems, Inc.", _NONCANON_TOKENS_UNIT)
     # Since 2026-12-03 G5 does not judge a care-of line at all: it is contact
@@ -2009,7 +2009,7 @@ S2_POST_ONLY_ENRICHED_NAMES = [
 def test_g5_name_001_clears_the_s2_post_only_raisers(customer, name1):
     """The legal suffix clears. The registered forms still carry punctuation
     (",", ".", "&", "-"), which has raised G5-NAME-001 since 2026-12-02."""
-    from enrichment.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.issue_detection import _NONCANON_TOKENS_ORG, _is_non_canonical_name
 
     assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))

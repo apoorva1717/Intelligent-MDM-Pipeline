@@ -30,7 +30,7 @@ async def detect_file_issues(
     """Audit an XLSX upload against the Issue Catalogue and return it annotated.
 
     Each data row is checked against the deterministic issue-detection rules
-    (see ``enrichment.issue_detection``). The uploaded sheet is returned
+    (see ``issues.issue_detection``). The uploaded sheet is returned
     unchanged with a single appended ``Issues`` column listing every issue
     code found on that row (semicolon-separated, codes only). This is a pure
     audit: no enrichment, LLM, or external call is made.

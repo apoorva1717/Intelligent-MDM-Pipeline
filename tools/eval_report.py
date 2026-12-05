@@ -15,7 +15,7 @@ Each stratum workbook carries an ``Issues`` column that some earlier run of
 ``POST /issues`` wrote (``api/routes.py:445`` appends it as the LAST column).
 None of the ten records the commit it was produced at. The catalogue has moved
 since: ``G1-NAME-001`` was withdrawn on 2026-09-07 and cannot be emitted at
-this commit (``enrichment/issue_detection.py:270-274``). So the headline
+this commit (``issues/issue_detection.py:270-274``). So the headline
 figures here are produced by running the shipped detector over the shipped
 cells — the same ``parse_xlsx`` / ``audit_rows`` path ``POST /issues`` uses
 (``api/routes.py:227``, ``:762``) — and the shipped column is reported beside
@@ -46,7 +46,7 @@ from api.models import EnrichmentRecord  # noqa: E402
 from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
 from services.issues_service import audit_rows  # noqa: E402
 from services.workbook import cell_value, parse_xlsx  # noqa: E402
-from enrichment.issue_detection import (  # noqa: E402
+from issues.issue_detection import (  # noqa: E402
     EMITTED_CODES,
     ISSUE_CATALOGUE,
     QUALITY_GROUPS,
@@ -391,7 +391,7 @@ def section_issues(audits: dict[str, dict[str, Audit]]) -> None:
     print()
     print("--- column gating on the required-field rules " + "-" * 32)
     print("  The five G2-VAL-* rules fire only when the column EXISTS in the")
-    print("  file and is blank (enrichment/issue_detection.py:1189-1215).")
+    print("  file and is blank (issues/issue_detection.py:1189-1215).")
     print("  A code whose column is absent from the pre file cannot fire there,")
     print("  so its pre count is 0 by construction, not by cleanliness.")
     print()

@@ -13,7 +13,7 @@ dossier keeps them apart throughout:
 
 ```
 PATH A — the detector (pure, deterministic, no I/O)
-  record content ──► detect_issues (enrichment/issue_detection.py:1231)
+  record content ──► detect_issues (issues/issue_detection.py:1231)
                      ├─ _detect_wrong_field   (:681)   G1
                      ├─ _detect_missing       (:811)   G2 + G6 content codes
                      ├─ _detect_duplicate     (:902)   G3
@@ -40,7 +40,7 @@ PATH B — the flag authority (runs inside enrichment, once per record)
                                         └──► re-read by PATH A as `flag_codes=`
 ```
 
-`FLAG_CODE_ISSUES` (`enrichment/issue_detection.py:1099-1121`) is the only join between them.
+`FLAG_CODE_ISSUES` (`issues/issue_detection.py:1099-1121`) is the only join between them.
 
 ---
 
@@ -140,7 +140,7 @@ alias at all:
 
 ### 1.3 Which SAP columns the detector reads, and which it ignores
 
-Read by at least one detector (`enrichment/issue_detection.py`):
+Read by at least one detector (`issues/issue_detection.py`):
 
 | Field | Read at | For |
 |---|---|---|
@@ -179,15 +179,15 @@ Columns unknown to the model are carried through verbatim by `_build_issues_xlsx
 | JSON parse | same stringify-and-strip, empty values dropped — but an **all-empty record is kept** so the positional response stays aligned | api/routes.py:885-909 |
 | `_present_fields` | the *header* is what makes a column present, never the value | api/routes.py:168-182 |
 | Detectors | `is_blank(v)` = `v is None or v.strip() == ""` | enrichment/names/text_utils.py:23-25 |
-| Required-field rules | fire only when the column is **present in the file and blank**; a column absent from the file is skipped, silently, and DEBUG-logged | enrichment/issue_detection.py:825-851 |
+| Required-field rules | fire only when the column is **present in the file and blank**; a column absent from the file is skipped, silently, and DEBUG-logged | issues/issue_detection.py:825-851 |
 | `_flag_for_review` | `None` = "raw file, G7 cannot apply"; `False` = "enriched, not flagged". Both suppress G7-VERIFY-001, only `None` says the question was never asked | api/routes.py:185-197 |
 | `_flag_codes` | same `None` vs `[]` distinction for G6/G7-CONFIRM/G8 | api/routes.py:239-245 |
-| `detect_issues(present_fields=None)` | assumes **every** field present — the isolated-record default | enrichment/issue_detection.py:1244-1249 |
+| `detect_issues(present_fields=None)` | assumes **every** field present — the isolated-record default | issues/issue_detection.py:1244-1249 |
 
 ### 1.5 Order of execution relative to enrichment
 
 `detect_issues` runs each detector unconditionally, in this fixed order
-(enrichment/issue_detection.py:1276-1282):
+(issues/issue_detection.py:1276-1282):
 
 ```python
     found: set[str] = set()
@@ -233,13 +233,13 @@ The reviewer sees two token sets, and the dossier must not conflate them:
 
 * **`enrichment.output.flags.ALL_CODES`** (enrichment/output/flags.py:196-214) — 17 codes, the pipeline's
   own vocabulary, shipped in the `Flag Codes` column.
-* **`enrichment.issue_detection.ISSUE_CATALOGUE`** (enrichment/issue_detection.py:201-312) —
+* **`issues.issue_detection.ISSUE_CATALOGUE`** (issues/issue_detection.py:201-312) —
   41 declared Issue-Catalogue entries, shipped in the `Issues` column.
 
 ### 2.2 `Flag Codes` vocabulary — every code the pipeline can emit
 
 Group is the Issue-Catalogue group each maps into via `FLAG_CODE_ISSUES`
-(enrichment/issue_detection.py:1099-1121). "Blocks" is the DATAshaper effect of the mapped
+(issues/issue_detection.py:1099-1121). "Blocks" is the DATAshaper effect of the mapped
 issue code: every one of G6-RESOLVE-001, G7-CONFIRM-001 and G8-VERIFY-001 is declared
 `mandatory=False`, so **no flag code blocks the SAP load** — they all annotate.
 
@@ -283,7 +283,7 @@ An advisory code emits its token, its scope and its prose; what it does **not** 
 
 ### 2.3 `Issues` catalogue — every code the detector can emit
 
-`EMITTED_CODES` (enrichment/issue_detection.py:315-317) = every entry whose `status` is
+`EMITTED_CODES` (issues/issue_detection.py:315-317) = every entry whose `status` is
 `"live"` or `"unlisted"`. Group is `ISSUE_CATALOGUE[code].group` — **never the prefix**
 (:346-352: G6 holds four `G2-` codes). `mandatory=True` ⇒ DATAshaper *Error*, blocks the SAP
 load (:189-192, README.md:3495-3499).
@@ -360,7 +360,7 @@ reach the column. Confirmed by `tests/test_flags.py::TestFlagFieldsStayConsisten
 construction and by test: every member of `ALL_CODES` is either a key of `FLAG_CODE_ISSUES`
 or a member of `UNMAPPED_FLAG_CODES`, pinned by
 `tests/test_flag_issue_alignment.py::TestEveryFlagCodeIsAccountedFor::test_the_vocabulary_is_partitioned`
-(:367). The five deliberately-unmapped, verbatim (enrichment/issue_detection.py:1128-1134):
+(:367). The five deliberately-unmapped, verbatim (issues/issue_detection.py:1128-1134):
 
 ```python
 UNMAPPED_FLAG_CODES: frozenset[str] = frozenset({
@@ -372,7 +372,7 @@ UNMAPPED_FLAG_CODES: frozenset[str] = frozenset({
 })
 ```
 
-The reasons are stated at enrichment/issue_detection.py:1083-1098: `overflow` and
+The reasons are stated at issues/issue_detection.py:1083-1098: `overflow` and
 `name3-not-demoted` are already reported from record content as G4-NAME-015
 (double-counting); `registry-location-mismatch` is advisory and a queue entry would
 contradict that; `entity-superseded` and `source-conflict` ask a *business* question — which
@@ -387,7 +387,7 @@ carry is the code's own record of the divergence, which is the honest substitute
 
 | Situation | Code | Recorded at |
 |---|---|---|
-| In v2, no deterministic rule possible | `G1-ADDR-009` (`ndd`) | enrichment/issue_detection.py:217-227 |
+| In v2, no deterministic rule possible | `G1-ADDR-009` (`ndd`) | issues/issue_detection.py:217-227 |
 | In v2, struck through | `G2-CONTACT-008`, `G2-CONTACT-009` | :234-251 |
 | **Emitted here, absent from v2** | `G3-ADDR-012` | :256-265 — "Either it was withdrawn and this detector should stop emitting it, or v2 omits it and Notion needs the row added. Left emitting, unchanged, pending that decision" |
 | Name divergence from v2 | `G4-NAME-015` — v2 says "Name Overflow Beyond Name 4"; the block is five slots wide | :270-273 |
@@ -406,7 +406,7 @@ can raise the same code twice for one row** — the "fires more than once per ro
 is therefore `no` for every content detector, and the question only has force for the
 per-slot loops, which still add one code.
 
-### 3.1 `_detect_wrong_field` — enrichment/issue_detection.py:681-804
+### 3.1 `_detect_wrong_field` — issues/issue_detection.py:681-804
 
 Signature: `_detect_wrong_field(record: EnrichmentRecord, found: set[str]) -> None`.
 Inputs: `_names(record)` (:682), `_streets(record)` (:683), `record.house_number` (:726).
@@ -469,7 +469,7 @@ with two guards applied to the `MS` spelling only (`_has_mail_code`, :600-611): 
 value is a ZIP ("Jackson MS 39201"), and the value must be `_is_identifier_like` — which is
 what separates "MS K-12" from "Ms Johnson Way". A bare `MS` with no value never fires.
 
-### 3.2 `_detect_missing` — enrichment/issue_detection.py:811-895
+### 3.2 `_detect_missing` — issues/issue_detection.py:811-895
 
 Signature: `_detect_missing(record, found, present_fields: set[str] | None) -> None`.
 
@@ -519,7 +519,7 @@ Name 2 blank and Name 3 "Department of Chemistry"), which is precisely the recor
 most needs (:860-869). G1-NAME-004 and G2-NAME-012 fire together on such a row, and that is
 correct — they state two different things.
 
-### 3.3 `_detect_duplicate` — enrichment/issue_detection.py:902-960
+### 3.3 `_detect_duplicate` — issues/issue_detection.py:902-960
 
 | Code | Check (verbatim) | Blank input | Twice? |
 |---|---|---|---|
@@ -536,7 +536,7 @@ tuple(sorted(words)))` pair, which is what catches SAP's house-number split: Str
 "Innovation Blvd" + House Number "500" produces the same signature as Street 2 "500
 Innovation Blvd".
 
-### 3.4 `_detect_format` — enrichment/issue_detection.py:967-1011
+### 3.4 `_detect_format` — issues/issue_detection.py:967-1011
 
 | Code | Check | Blank input | Twice? |
 |---|---|---|---|
@@ -565,7 +565,7 @@ G4-ADDR-025 counts distinct `(kind, value)` pairs from the pipeline's own
 ("Bldg 4 Floor" matching both the building rule and the value-before-marker floor rule) cannot
 inflate the count (:994-1002).
 
-### 3.5 `_detect_naming` — enrichment/issue_detection.py:1018-1030
+### 3.5 `_detect_naming` — issues/issue_detection.py:1018-1030
 
 Field attribution is **by slot and nothing else**: an abbreviation in Name 1 is `-001`, one in
 Name 2..N is `-002`; a record carrying one only below Name 1 raises `-002` alone (:1020-1022).
@@ -599,7 +599,7 @@ The same applies to a name that is complete and correctly spelled but not the le
 Blank input: `_is_non_canonical_name(None)` returns `False` at :501-502. Cannot fire twice
 (`found` is a set; `-002` `break`s at :1030).
 
-### 3.6 `_detect_enrichment_flags` — enrichment/issue_detection.py:1190-1210
+### 3.6 `_detect_enrichment_flags` — issues/issue_detection.py:1190-1210
 
 ```python
     for code in flag_codes or ():
@@ -613,7 +613,7 @@ G7-CONFIRM-001 / G8-VERIFY-001 can fire. An unmapped token raises nothing.
 Cannot fire twice: three flags mapping to one issue raise it once — pinned by
 `tests/test_issue_detection.py::test_several_flags_mapping_to_one_issue_raise_it_once` (:658).
 
-### 3.7 `_detect_verification` — enrichment/issue_detection.py:1213-1224
+### 3.7 `_detect_verification` — issues/issue_detection.py:1213-1224
 
 ```python
     if flag_for_review:
@@ -989,7 +989,7 @@ site that built it, where the stack trace still names the lane" (:265-266); `val
 legal.
 
 **The audit's consumption is deliberately non-throwing.** `provenance_is_low`
-(enrichment/issue_detection.py:1181-1187) catches `ProvenanceGrammarError` and returns
+(issues/issue_detection.py:1181-1187) catches `ProvenanceGrammarError` and returns
 `False` — "a cell that is not provenance at all is not low — an audit reports what it can read
 and never guesses" (:1178-1179). It parses through the grammar rather than by string prefix
 because `web:acme.com:low` contains two colons and a naive split puts the domain in the
@@ -1010,7 +1010,7 @@ confidence slot (:1176-1178).
 The JSON twin returns the same list unjoined, as `IssueDetectionResult.issues`
 (api/models.py:926-929). There is **no** `Issue Count`, `Needs Review`, or severity column on
 either endpoint — the brief names them, and they do not exist in this tree. `IssueDefinition.severity`
-(enrichment/issue_detection.py:189-192) is derivable per code but is never projected into any
+(issues/issue_detection.py:189-192) is derivable per code but is never projected into any
 output. `/issues/compare` emits its own report workbook (`_build_comparison_xlsx`,
 api/routes.py:569) with Before/After/Delta per code; that is a report, not a record-grain column.
 
@@ -1033,7 +1033,7 @@ the audit's Path 2 reads (api/output_columns.py:95-121):
 
 | List | Rule | `file:line` |
 |---|---|---|
-| `Issues` | **catalogue order**, never insertion or alphabetical: `return [code for code in ISSUE_CATALOGUE if code in found]` | enrichment/issue_detection.py:1287 |
+| `Issues` | **catalogue order**, never insertion or alphabetical: `return [code for code in ISSUE_CATALOGUE if code in found]` | issues/issue_detection.py:1287 |
 | `Flag Codes` | **`_CODE_ORDER`**, "most structural first, so the leading clause of a multi-code reason is the one that most changes what a reviewer does" | enrichment/output/flags.py:254-282, applied at :872 |
 | `Flag Reason` | same `_CODE_ORDER`, built in the same loop — the prose and the tokens can never disagree about order | enrichment/output/flags.py:872-891 |
 | `Flagged Fields` | `_FIELD_ORDER` = `(*NAME_SLOTS, "domain", "contact", "email", "address")`, unknown names dropped | enrichment/output/flags.py:446-448, :497-499 |
@@ -1162,7 +1162,7 @@ moves; *which* issue is reported moves a great deal.
 ### 7.3 Date dependence
 
 **No flag reads the clock.** `grep -n "date.today\|datetime.now\|utcnow\|time.time()"` over
-`enrichment/output/flags.py`, `enrichment/issue_detection.py`, `enrichment/output/consistency.py`,
+`enrichment/output/flags.py`, `issues/issue_detection.py`, `enrichment/output/consistency.py`,
 `enrichment/web/liveness.py`, `enrichment/registries/wikidata.py` and `api/routes.py` returns nothing.
 
 Two near-misses worth naming so a reviewer does not go looking:
@@ -1186,7 +1186,7 @@ Determinism is measured, not assumed: `logs/runs/determinism_S1.json`, two runs 
 
 ### 8.1 TODO / ⚠ markers in the issue modules
 
-A literal `grep -n "TODO\|⚠\|FIXME\|XXX"` over `enrichment/issue_detection.py`,
+A literal `grep -n "TODO\|⚠\|FIXME\|XXX"` over `issues/issue_detection.py`,
 `enrichment/output/flags.py`, `enrichment/names/dept_block.py`, `enrichment/web/grounded_resolver.py`,
 `api/routes.py` and `enrichment/output/confidence.py` returns **nothing**. The modules carry no TODO
 markers. What they carry instead is `status`/`reason` fields on catalogue entries and long
@@ -1297,7 +1297,7 @@ rather than a count (eval/out/RUNS.md:379-397); none is in the four suites above
 
 ## 9. RECENT CHANGES
 
-`git log --oneline -30 -- enrichment/issue_detection.py enrichment/output/flags.py
+`git log --oneline -30 -- issues/issue_detection.py enrichment/output/flags.py
 enrichment/names/dept_block.py api/routes.py`, at `HEAD = 27768b7`:
 
 ```
@@ -1418,14 +1418,14 @@ own page, not read from a stated department — confirm the department is the ri
 this lab"*. It is not advisory, so `flag_for_review` is True.
 
 **The audit.** `_flag_codes` returns `["dept-via-lab"]`; `_detect_enrichment_flags` maps it to
-`G7-CONFIRM-001` (enrichment/issue_detection.py:1114). `_detect_verification` receives `True`
+`G7-CONFIRM-001` (issues/issue_detection.py:1114). `_detect_verification` receives `True`
 and raises `G7-VERIFY-001`, which `_ISSUES_SUPPRESSED_CODES` (api/routes.py:834-836) then
 withholds from the column — it says only *that* the record was flagged, which `Flag for Review`
 already carries. No content detector fires. **G-group: G7.**
 
 **What DATAshaper would do.** `Flag for Review = 1` and the reason prose reach the Legacy
 table and route the record to a steward through the Category dropdown
-(enrichment/issue_detection.py:297-299). Severity is Warning — `G7-CONFIRM-001` is
+(issues/issue_detection.py:297-299). Severity is Warning — `G7-CONFIRM-001` is
 `mandatory=False` (:306), so the record **loads**. The `dept-via-lab` token itself does not
 reach the database: `Flag Codes` is unbound (§6.3).
 
@@ -1456,7 +1456,7 @@ reach the database: `Flag Codes` is unbound (§6.3).
 | `_detect_missing` | G2-VAL-003/-006 fire (Tax Jurisdiction, Language Key blank) but are **suppressed** from the column (api/routes.py:834-836). G2-NAME-012 no — Name 2 populated. |
 | `_detect_duplicate` | nothing — one street, no PO box, no DBA, no duplicate slot. |
 | `_detect_format` | nothing — 71 chars combined, `75390` matches `^\d{5}(?:-\d{4})?$`, `US` is canonical ISO. |
-| `_detect_naming` | **G5-NAME-002** — `_ABBREV_TOKEN_RE` matches `Labs` in `Zale Receiving - Labs` (enrichment/issue_detection.py:485). Name 1 has no abbreviation token, so `-001` does not fire; attribution is by slot (:1020-1022). |
+| `_detect_naming` | **G5-NAME-002** — `_ABBREV_TOKEN_RE` matches `Labs` in `Zale Receiving - Labs` (issues/issue_detection.py:485). Name 1 has no abbreviation token, so `-001` does not fire; attribution is by slot (:1020-1022). |
 | `_detect_enrichment_flags` | `relocated-unverified` → **G7-CONFIRM-001** (:1116); `domain-unverified` → **G7-CONFIRM-001** (:1112) — same code, raised once. Then the **provenance fallback**: `Name 1 Provenance` is `llm:provisional`, not low, so the loop continues to `Name 2 Provenance` = `input:low`; `_name2_has_no_canonical_form` is False (`Zale Receiving - Labs` is a real unit, not an admin desk); `low-confidence-unchanged` is appended → **G8-VERIFY-001** (:1118). |
 | `_detect_verification` | `True` → G7-VERIFY-001, suppressed from the column. |
 
@@ -1469,7 +1469,7 @@ reach the database: `Flag Codes` is unbound (§6.3).
 by api/routes.py:288.
 
 **`Issues`:** `G5-NAME-002; G7-CONFIRM-001; G8-VERIFY-001` (catalogue order,
-enrichment/issue_detection.py:1287). **G-groups: G5, G7, G8.**
+issues/issue_detection.py:1287). **G-groups: G5, G7, G8.**
 
 **The G8 on this row is one of the §4.3 population.** The S4 raw input
 (`~/Downloads/demo_S4_hospital_health_100_v1 (1).xlsx`, per eval/out/RUNS.md:32) holds:

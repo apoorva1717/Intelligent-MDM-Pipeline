@@ -13,7 +13,7 @@ import pytest
 from api.models import EnrichmentRecord
 from api.output_columns import RESPONSE_COLUMNS
 from enrichment.output.flags import compute_flags
-from enrichment.issue_detection import detect_issues
+from issues.issue_detection import detect_issues
 from enrichment.names.preprocess import preprocess_record
 from enrichment.names.name_slots import (
     ADJACENT_NAME_PAIRS,

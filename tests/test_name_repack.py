@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.issue_detection import detect_issues
+from issues.issue_detection import detect_issues
 from enrichment.names.name_repack import (
     NAME_FIELD_WIDTH,
     chunk_name,
