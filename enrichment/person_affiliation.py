@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from config import Settings
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     PERSON_AFFILIATION_SYSTEM_PROMPT,
     PERSON_AFFILIATION_USER_PROMPT_TEMPLATE,
 )

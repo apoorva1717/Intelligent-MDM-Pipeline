@@ -39,7 +39,7 @@ from enrichment.page_corroborator import (
     operating_name_provenance,
 )
 from enrichment.provenance import GUARD_PAGE_IDENTITY, deterministic_evidence
-from llm.prompts import PAGE_READ_USER_PROMPT_TEMPLATE
+from enrichment.prompts import PAGE_READ_USER_PROMPT_TEMPLATE
 from search.page_fetcher import PageContent, PageFetcher, PageFetchResult
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient

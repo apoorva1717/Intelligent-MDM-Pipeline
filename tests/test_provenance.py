@@ -59,7 +59,7 @@ from enrichment.provenance import (
     log_from_dicts,
     registry_evidence,
 )
-from llm.prompts import TIER2A_PROMPT_VERSION, TIER3_PROMPT_VERSION
+from enrichment.prompts import TIER2A_PROMPT_VERSION, TIER3_PROMPT_VERSION
 from tests.conftest import seed, tier3_evidence
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient
@@ -252,7 +252,7 @@ class TestTheEventModel:
 
     def test_no_prompt_text_is_recorded_only_a_version(self):
         """Prompt VERSION identifiers only — never the prompt itself."""
-        from llm import prompts
+        from enrichment import prompts
 
         record = _record(name1="Acme")
         record.write(
@@ -272,7 +272,7 @@ class TestTheEventModel:
     def test_the_prompt_version_moves_when_the_prompt_does(self):
         """The declared major is for humans; the digest catches the edit
         nobody thought was semantic."""
-        from llm.prompts import prompt_version
+        from enrichment.prompts import prompt_version
 
         a = prompt_version("x", "v1", "system", "user")
         b = prompt_version("x", "v1", "system", "user ")

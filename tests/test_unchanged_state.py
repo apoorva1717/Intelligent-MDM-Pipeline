@@ -37,7 +37,7 @@ from enrichment.unchanged_state import (
     UNCHANGED_VERIFIED,
     resolve,
 )
-from llm.prompts import COMPANY_CANONICAL_PROMPT_VERSION
+from enrichment.prompts import COMPANY_CANONICAL_PROMPT_VERSION
 from tests.conftest import make_record
 
 #: The reason text a reviewer sees for the flagged state. Copied here as a

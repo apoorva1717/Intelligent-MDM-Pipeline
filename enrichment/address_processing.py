@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     ADDRESS_RESIDUAL_SYSTEM_PROMPT,
     ADDRESS_RESIDUAL_USER_PROMPT_TEMPLATE,
 )

@@ -54,7 +54,7 @@ from enrichment.locality import compare_locality
 from enrichment.registry_match import names_agree
 from enrichment.tier1_lei import _name_match_score
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     PAGE_READ_SYSTEM_PROMPT,
     PAGE_READ_USER_PROMPT_TEMPLATE,
 )

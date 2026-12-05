@@ -14,7 +14,7 @@ from rapidfuzz import fuzz
 
 from config import Settings
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE,
     TIER2A_SYSTEM_PROMPT,
     TIER2A_USER_PROMPT_TEMPLATE,

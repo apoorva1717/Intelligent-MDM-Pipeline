@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     WEBSITE_INFERENCE_SYSTEM_PROMPT,
     WEBSITE_INFERENCE_USER_PROMPT_TEMPLATE,
 )

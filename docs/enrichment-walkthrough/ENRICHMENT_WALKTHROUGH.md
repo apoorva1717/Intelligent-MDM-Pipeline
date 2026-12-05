@@ -561,7 +561,7 @@ College/Faculty/Institute of X". Best pick: confidence, then longer name, then a
 **Tier 2 canonical is not only for universities.** `can_canonical` is true for
 `routing_type in ("research_institution", "company")` (`orchestrator.py:9074`). But the prompt is
 academic — *"You normalise user-supplied academic department names…"*, answers like "Department of X",
-and it labels the institution "(verified)" even when nothing verified it (`llm/prompts.py:199-229`).
+and it labels the institution "(verified)" even when nothing verified it (`enrichment/prompts.py:199-229`).
 A company Name 2 ("Analytical Sciences" at Pfizer) goes through an academic-department prompt;
 the subject-preserved and no-downgrade guards stop outright swaps, but the framing does not fit
 companies — **a gap worth stating**. DBA-marked slots and admin desks skip the LLM.

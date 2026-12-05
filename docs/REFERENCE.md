@@ -1738,7 +1738,7 @@ One event per **write**, not per record:
 
 A `transform` is recorded but never becomes the attribution: output casing did not decide that Name 1 is "Massachusetts Institute of Technology", ROR did.
 
-**LLM writes record the deployment, the prompt version and the temperature.** A value produced by a model deployment is not reproducible without them, and deployments are not permanent. The prompt **text** is never logged — `llm/prompts.py` exposes a version identifier per prompt (`tier3_llm/v1:1043574c`), a declared major plus a digest of the prompt pair that shipped, so an edit nobody thought was semantic still moves the version.
+**LLM writes record the deployment, the prompt version and the temperature.** A value produced by a model deployment is not reproducible without them, and deployments are not permanent. The prompt **text** is never logged — `enrichment/prompts.py` exposes a version identifier per prompt (`tier3_llm/v1:1043574c`), a declared major plus a digest of the prompt pair that shipped, so an edit nobody thought was semantic still moves the version.
 
 ### Confidence is not one scale
 

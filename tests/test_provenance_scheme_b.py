@@ -60,7 +60,7 @@ from enrichment.provenance import (
     registry_evidence,
 )
 from enrichment.wikidata import WITNESS_PROVENANCE
-from llm.prompts import TIER3_PROMPT_VERSION
+from enrichment.prompts import TIER3_PROMPT_VERSION
 
 
 # ═════════════════════════════════════════════════════════════════════════════

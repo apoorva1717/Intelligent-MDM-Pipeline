@@ -64,7 +64,7 @@ from enrichment.search_terms import clean_name2_phrase
 # slot holding street content is one rule, and two copies of it would drift.
 from enrichment.tier3_llm import _is_address_like_name
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     GROUNDED_RESOLVER_SYSTEM_PROMPT,
     GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE,
 )

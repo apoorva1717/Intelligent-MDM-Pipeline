@@ -360,7 +360,7 @@ class TestPromptsCarryNothingNondeterministic:
     def test_no_prompt_template_carries_a_timestamp_or_run_id(self):
         """Structural. A template that interpolated the clock or a run id
         would make every call unique and every cache useless."""
-        import llm.prompts as prompts
+        import enrichment.prompts as prompts
 
         banned = ("{now", "{today", "{timestamp", "{run_id", "{record_id", "{uuid", "{date}")
         for attr in dir(prompts):

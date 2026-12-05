@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 from config import Settings
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     LAB_PARENT_SYSTEM_PROMPT,
     LAB_PARENT_USER_PROMPT_TEMPLATE,
 )

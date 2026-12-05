@@ -234,7 +234,7 @@ def tier3_evidence():
     is the point: the flag now follows from the record's write history rather
     than from a marker a tier remembered to set.
     """
-    from llm.prompts import TIER3_PROMPT_VERSION
+    from enrichment.prompts import TIER3_PROMPT_VERSION
     from enrichment.provenance import llm_evidence
 
     return llm_evidence(

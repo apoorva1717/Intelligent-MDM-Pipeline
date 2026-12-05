@@ -221,7 +221,7 @@ from llm.openai_client import (
     install_httpx_aclose_noise_filter,
     seed_supported,
 )
-from llm.prompts import (
+from enrichment.prompts import (
     COMPANY_CANONICAL_PROMPT_VERSION,
     GROUNDED_RESOLVER_PROMPT_VERSION,
     LAB_PARENT_PROMPT_VERSION,

@@ -1,7 +1,7 @@
-"""Prompts for the missing-VAT lookups. Versioned like ``llm/prompts.py``.
+"""Prompts for the missing-VAT lookups. Versioned like ``enrichment/prompts.py``.
 
 The grounded reader follows the constrained-reader pattern of
-``llm.prompts.PAGE_READ_SYSTEM_PROMPT``: the model reads ONE fetched page and
+``enrichment.prompts.PAGE_READ_SYSTEM_PROMPT``: the model reads ONE fetched page and
 reports what that page literally states. It is never shown the SAP record's
 name or address, so it cannot be steered towards an answer; whether the ID it
 reads belongs to the customer is decided afterwards by deterministic gates
@@ -10,7 +10,7 @@ reads belongs to the customer is decided afterwards by deterministic gates
 
 from __future__ import annotations
 
-from llm.prompts import prompt_version
+from enrichment.prompts import prompt_version
 
 IMPRESSUM_READ_SYSTEM_PROMPT = (
     "You read the text of one web page (usually a German Impressum / legal "

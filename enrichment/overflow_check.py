@@ -29,7 +29,7 @@ import re
 from dataclasses import dataclass, field
 
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     OVERFLOW_CHECK_SYSTEM_PROMPT,
     OVERFLOW_CHECK_USER_PROMPT_TEMPLATE,
 )

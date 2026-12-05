@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass
 
 from llm.openai_client import OpenAIClient
-from llm.prompts import (
+from enrichment.prompts import (
     TIER2_CANONICAL_SYSTEM_PROMPT,
     TIER2_CANONICAL_USER_PROMPT_TEMPLATE,
 )
