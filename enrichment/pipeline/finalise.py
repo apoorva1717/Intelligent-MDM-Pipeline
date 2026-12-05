@@ -567,6 +567,25 @@ def _is_droppable_tier3_guess(result: dict[str, Any], slot: str) -> bool:
     )
 
 
+def _field_changed(result: dict[str, Any], field: str) -> bool:
+    """Whether enrichment changed *field*'s content.
+
+    Rule 5 + Fix 5 option (b): a difference that is ONLY letter case is not a
+    modification. The flag answers "did enrichment change this field's
+    content", and output casing (Rule 7) is applied to every free-text field
+    on every record — counting it here would set the flag on nearly every row
+    and destroy the flag's meaning. `Mayo Clinic FLA` -> `Mayo Clinic in
+    Florida` is still True; `GAINESVILLE MEDICAL` -> `Gainesville Medical`
+    is not. Nothing else about the rule changes: the value must still be
+    non-None and still differ from the original.
+    """
+    enr = result.get(f"{field}_enriched")
+    orig = result.get(f"{field}_original")
+    if not enr or enr == orig:
+        return False
+    return str(enr).casefold() != str(orig or "").casefold()
+
+
 def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     """Apply empty-string guards and compute changed flags.
 
@@ -576,6 +595,43 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     FIX(Bug 8): changed flags are True only when enriched is not None
     AND enriched differs from original.
     """
+    _names_from_street = _normalise_output_names(result)
+
+    _canonicalise_dept_units(_names_from_street, result)
+
+    _pass_through_inputs(result)
+
+    _clear_addresses_from_names(result)
+
+    _restore_dba_names(result)
+
+    _drop_brackets_and_absorbed_slots(result)
+
+    _clear_noise_dept_slots(result)
+
+    _settle_dept_block(result)
+
+    _standardise_names(result)
+
+    _apply_identity_gates(result)
+
+    # THE flag decision, taken once, here. Every name, contact and domain
+    # field above has settled and the `*_changed` flags are computed, so the
+    # codes describe the state the record ended in rather than the tiers that
+    # ran to get there. Ordering against the rest of finalise: after the
+    # domain fallback (which is the last thing that can raise
+    # `_domain_unverified`) and before `_registry_name_fields` is stripped
+    # below, which is what tells compute_flags that a name is registry-owned
+    # and so not an unverified inference.
+    compute_flags(result)
+
+    _shape_output(result, start)
+    _drop_transient_keys(result)
+    return result
+
+
+def _normalise_output_names(result: dict[str, Any]):
+    """Name normalisation on the way out: street-sourced names, Name 1, UC 6, abbreviations, acronyms and the short legal form."""
     for field in ENRICHED_NAME_FIELDS:
         val = result.get(field)
         if val is not None and not str(val).strip():
@@ -750,7 +806,11 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                 collapse_legal_suffix(val),
                 rule_id="uc17:collapse-legal-suffix",
             )
+    return _names_from_street
 
+
+def _canonicalise_dept_units(_names_from_street, result: dict[str, Any]):
+    """Canonicalise academic unit names on the department slots."""
     # Canonicalise academic unit names on the department slots only. name1
     # (the institution) is never a "Department of X", so we leave
     # it alone. This collapses "Chemistry Department",
@@ -807,6 +867,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                     rule_id="uc5:canonicalise-unit-name",
                 )
 
+
+def _pass_through_inputs(result: dict[str, Any]):
+    """Pass through what no tier wrote: the building, department slots and the care-of, contact, email and street fields."""
     # A named building lifted out of a name field (see preprocess) fills the
     # Building output only when the address stage did not already extract one
     # from the street fields.
@@ -871,6 +934,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             if orig and str(orig).strip():
                 result[f"{base}_enriched"] = str(orig).strip()
 
+
+def _clear_addresses_from_names(result: dict[str, Any]):
+    """Address-in-name safety net: a street address still sitting in a name slot."""
     # Address-in-name safety net. By this point a street address can still
     # be sitting in a name field: a tier wrote one into a department slot AFTER
     # preprocessing's UC 9 ran, or the passthrough above restored an
@@ -933,6 +999,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                 ),
             )
 
+
+def _restore_dba_names(result: dict[str, Any]):
+    """UC 11 safety net: the DBA payload and the rewritten DBA variants."""
     # UC 11 safety net: if preprocessing rewrote a DBA variant in a name
     # field, the preprocessed value IS the canonical form. Restore it
     # over anything a downstream tier (company_canonical, tier2_canonical,
@@ -981,6 +1050,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                 ),
             )
 
+
+def _drop_brackets_and_absorbed_slots(result: dict[str, Any]):
+    """Bracketed spans out of every output name, and slots whose text the slot above absorbed."""
     # Bracketed spans dropped from every OUTPUT name field — the same rule
     # preprocessing (UC 12) applies to the input, backstopping every value a
     # tier introduced after that ran. This is where "3M (Detroit)" and
@@ -1070,23 +1142,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                 rule_id="dept-slot-continuation:absorbed",
             )
 
-    # Compute all changed flags.
-    #
-    # Rule 5 + Fix 5 option (b): a difference that is ONLY letter case is not a
-    # modification. The flag answers "did enrichment change this field's
-    # content", and output casing (Rule 7) is applied to every free-text field
-    # on every record — counting it here would set the flag on nearly every row
-    # and destroy the flag's meaning. `Mayo Clinic FLA` -> `Mayo Clinic in
-    # Florida` is still True; `GAINESVILLE MEDICAL` -> `Gainesville Medical`
-    # is not. Nothing else about the rule changes: the value must still be
-    # non-None and still differ from the original.
-    def _changed(field: str) -> bool:
-        enr = result.get(f"{field}_enriched")
-        orig = result.get(f"{field}_original")
-        if not enr or enr == orig:
-            return False
-        return str(enr).casefold() != str(orig or "").casefold()
 
+def _clear_noise_dept_slots(result: dict[str, Any]):
+    """Clear department slots that name no organisational thing (section 3)."""
     # A department slot that names no organisational thing is cleared (§3).
     # Placed here rather than in `_name_post_checks`: a slot the record KEPT
     # is populated by the passthrough above, so at the earlier point the
@@ -1153,6 +1211,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             rule_id="name-post-check:slot-names-nothing",
         )
 
+
+def _settle_dept_block(result: dict[str, Any]):
+    """Phase 3: the department block's single authority."""
     # ── Phase 3 — the department block's single authority ────────────────
     #
     # `dept_block.normalise` runs after the LAST pass that moves name content
@@ -1217,6 +1278,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             else:
                 _slot_origin_map.pop(_slot, None)
 
+
+def _standardise_names(result: dict[str, Any]):
+    """Standardise shipped name punctuation and record the facts the flag layer needs about a changed name."""
     # Standardisation: a shipped name carries no punctuation except "&" and
     # the apostrophe. Every name slot, whoever wrote it — a registry, the
     # model, or the record itself on a row left as it arrived. Placed after
@@ -1235,6 +1299,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                 rule_id="std:name-punctuation-removed",
             )
 
+    # Compute all changed flags (see `_field_changed`).
     for f in (
         *NAME_SLOTS,
         "care_of",
@@ -1246,7 +1311,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
         "street4",
         "street5",
     ):
-        result[f"{f}_changed"] = _changed(f)
+        result[f"{f}_changed"] = _field_changed(result, f)
 
     # §1f — the two facts the flag layer needs about a CHANGED name, recorded
     # where the change is settled rather than re-derived inside the flag rules.
@@ -1290,6 +1355,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     result["_ev_pure_repair"] = pure_repair
     result["_ev_name_was"] = name_was
 
+
+def _apply_identity_gates(result: dict[str, Any]):
+    """Domain fallback, Name 1's unchanged state, the cross-source and region gates, the department domain and the unverified domain."""
     # Domain fallback: if ROR didn't supply a domain but a successful
     # tier produced a source_url, offer its host as a candidate. Tier 2A's
     # URLs are on-domain by construction (the contact's faculty page);
@@ -1403,16 +1471,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # has to describe the name the record ships.
     _promote_completed_name(result)
 
-    # THE flag decision, taken once, here. Every name, contact and domain
-    # field above has settled and the `*_changed` flags are computed, so the
-    # codes describe the state the record ended in rather than the tiers that
-    # ran to get there. Ordering against the rest of finalise: after the
-    # domain fallback (which is the last thing that can raise
-    # `_domain_unverified`) and before `_registry_name_fields` is stripped
-    # below, which is what tells compute_flags that a name is registry-owned
-    # and so not an unverified inference.
-    compute_flags(result)
 
+def _shape_output(result: dict[str, Any], start: float):
+    """The suggested name, search terms, department URL, classification, repacking, casing, admissibility and the provenance projections."""
     # ── Suggested Name — steward-facing, never a written value ────────────
     #
     # One suggestion per record, elected from the proposals the pipeline
@@ -1523,6 +1584,10 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     validate_provenance_strings(result.get(column) for column in PROVENANCE_COLUMNS)
 
     result["duration_ms"] = int((time.monotonic() - start) * 1000)
+
+
+def _drop_transient_keys(result: dict[str, Any]):
+    """Strip transient non-schema keys before pydantic validation."""
     # Strip transient non-schema keys before pydantic validation.
     result.pop("_preprocess_cleared", None)
     result.pop("_preprocess_populated", None)
@@ -1568,4 +1633,3 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # time `finalise` runs, and neither is part of the response.
     result.pop("_gleif_entity_status", None)
     result.pop("_gleif_registration_status", None)
-    return result
