@@ -35,7 +35,7 @@ import sys
 from collections import Counter
 from copy import copy
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -257,7 +257,7 @@ def main() -> int:
     )
     engine = WebSearchLookup(settings, VIESClient(settings))
     before = costs.ledger_total()
-    started = datetime.now(UTC).astimezone()
+    started = datetime.now(timezone.utc).astimezone()
     print(f"Ledger before: {before:.4f} USD. Running {len(inputs)} rows, cap {args.budget} USD ...")
 
     async def run():

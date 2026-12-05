@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from pydantic import (
     AliasChoices,
@@ -74,163 +74,163 @@ class EnrichmentRecord(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     # ── Identity & administrative ────────────────────────────────────
-    customer: str | None = Field(
+    customer: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Customer", "customer", "record_id"),
         description="Customer number (primary key). Used as record_id.",
     )
-    ecc_customer_number: str | None = Field(
+    ecc_customer_number: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("ECC Customer Number", "ecc_customer_number"),
     )
-    central_deletion_flag: str | None = Field(
+    central_deletion_flag: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Central Deletion Flag", "central_deletion_flag"),
     )
-    comments: str | None = Field(
+    comments: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Comments", "comments"),
     )
-    account_group: str | None = Field(
+    account_group: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Account group", "account_group"),
     )
-    company_code: str | None = Field(
+    company_code: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Company Code", "company_code"),
     )
-    sales_organization: str | None = Field(
+    sales_organization: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Sales Organization", "sales_organization"),
     )
-    distribution_channel: str | None = Field(
+    distribution_channel: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Distribution Channel", "distribution_channel"),
     )
-    division: str | None = Field(
+    division: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Division", "division"),
     )
 
     # ── Name block ───────────────────────────────────────────────────
-    name_1: str | None = Field(
+    name_1: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Name 1", "name_1", "name1"),
     )
-    name_2: str | None = Field(
+    name_2: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Name 2", "name_2", "name2"),
     )
-    name_3: str | None = Field(
+    name_3: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Name 3", "name_3", "name3"),
     )
-    name_4: str | None = Field(
+    name_4: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Name 4", "name_4", "name4"),
     )
-    name_5: str | None = Field(
+    name_5: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Name 5", "name_5", "name5"),
     )
 
     # ── Address block ────────────────────────────────────────────────
-    street_1: str | None = Field(
+    street_1: Optional[str] = Field(
         default=None,
         # ``street`` was the legacy single-street key.
         validation_alias=AliasChoices("Street 1", "street_1", "street1", "street"),
     )
-    house_number: str | None = Field(
+    house_number: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("House Number", "house_number"),
     )
-    street_2: str | None = Field(
+    street_2: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Street 2", "street_2", "street2"),
     )
-    street_3: str | None = Field(
+    street_3: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Street 3", "street_3", "street3"),
     )
-    street_4: str | None = Field(
+    street_4: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Street 4", "street_4", "street4"),
     )
-    street_5: str | None = Field(
+    street_5: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Street 5", "street_5", "street5"),
     )
-    po_box: str | None = Field(
+    po_box: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("PO Box", "po_box"),
     )
-    country_region_key: str | None = Field(
+    country_region_key: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Country/Region Key", "country_region_key", "country"),
     )
-    postal_code: str | None = Field(
+    postal_code: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Postal Code", "postal_code", "zip"),
     )
-    city: str | None = Field(
+    city: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("City", "city"),
     )
-    region: str | None = Field(
+    region: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Region", "region", "state"),
     )
 
     # ── Other SAP master-data columns (carried through, not enriched) ─
-    language_key: str | None = Field(
+    language_key: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Language Key", "language_key"),
     )
-    reconciliation_acct: str | None = Field(
+    reconciliation_acct: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Reconciliation acct", "reconciliation_acct"),
     )
-    tax_jurisdiction: str | None = Field(
+    tax_jurisdiction: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Tax Jurisdiction", "tax_jurisdiction"),
     )
-    central_delivery_block: str | None = Field(
+    central_delivery_block: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Central delivery block", "central_delivery_block"),
     )
-    delivery_priority: str | None = Field(
+    delivery_priority: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Delivery Priority", "delivery_priority"),
     )
-    shipping_conditions: str | None = Field(
+    shipping_conditions: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Shipping Conditions", "shipping_conditions"),
     )
-    delivering_plant: str | None = Field(
+    delivering_plant: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Delivering Plant", "delivering_plant"),
     )
-    created_on: str | None = Field(
+    created_on: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Created On", "created_on"),
     )
-    created_by: str | None = Field(
+    created_by: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Created By", "created_by"),
     )
-    vat_registration_no: str | None = Field(
+    vat_registration_no: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("VAT Registration No.", "vat_registration_no"),
     )
-    search_term_1: str | None = Field(
+    search_term_1: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Search Term 1", "search_term_1"),
     )
-    search_term_2: str | None = Field(
+    search_term_2: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Search Term 2", "search_term_2"),
     )
-    terms_of_payment_contact: str | None = Field(
+    terms_of_payment_contact: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Terms of Payment Contact", "terms_of_payment_contact"),
     )
@@ -242,15 +242,15 @@ class EnrichmentRecord(BaseModel):
     # optional auxiliary inputs so that functionality keeps working;
     # when absent, the same signals are recovered from the Name fields
     # during preprocessing.
-    care_of: str | None = Field(
+    care_of: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("care_of", "Care Of", "c/o"),
     )
-    contact: str | None = Field(
+    contact: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("contact", "Contact"),
     )
-    email: str | None = Field(
+    email: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("email", "Email"),
     )
@@ -387,7 +387,7 @@ class EnrichmentOptions(BaseModel):
 
     max_concurrency: int = Field(default=5, ge=1, le=20)
     serp_provider: Literal["serpapi", "duckduckgo"] = "serpapi"
-    skip_tier: int | None = Field(default=None, description="Skip a specific tier (for testing)")
+    skip_tier: Optional[int] = Field(default=None, description="Skip a specific tier (for testing)")
 
 
 class EnrichmentRequest(BaseModel):
@@ -417,28 +417,28 @@ class EnrichmentResult(BaseModel):
 
     # ── Identity & administrative (carried through verbatim) ─────────
     record_id: str
-    ecc_customer_number: str | None = None
-    central_deletion_flag: str | None = None
-    comments: str | None = None
-    account_group: str | None = None
-    company_code: str | None = None
-    sales_organization: str | None = None
-    distribution_channel: str | None = None
-    division: str | None = None
+    ecc_customer_number: Optional[str] = None
+    central_deletion_flag: Optional[str] = None
+    comments: Optional[str] = None
+    account_group: Optional[str] = None
+    company_code: Optional[str] = None
+    sales_organization: Optional[str] = None
+    distribution_channel: Optional[str] = None
+    division: Optional[str] = None
 
     # ── Name block (enriched) + web enrichment ───────────────────────
-    name1_enriched: str | None = None
-    name2_enriched: str | None = None
-    name3_enriched: str | None = None
-    name4_enriched: str | None = None
-    name5_enriched: str | None = None
+    name1_enriched: Optional[str] = None
+    name2_enriched: Optional[str] = None
+    name3_enriched: Optional[str] = None
+    name4_enriched: Optional[str] = None
+    name5_enriched: Optional[str] = None
     # Fix 3 — the organisation name the candidate website states about itself,
     # read from the page by a constrained reader. NEVER written to
     # `name1_enriched`: a page is a witness, not an authority on what the
     # customer master should call this customer, and a brand-vs-legal-entity
     # difference is normal rather than an error to correct. Null unless a page
     # read returned an identity.
-    operating_name: str | None = None
+    operating_name: Optional[str] = None
     # `web:{domain}:provisional` — Provenance Scheme B, the same grammar the
     # scoped fields use (enrichment/output/confidence.py). Never `verified`: the page
     # and the domain that served it are one evidence system, so a site naming
@@ -446,7 +446,7 @@ class EnrichmentResult(BaseModel):
     # this string and is now on the cache entry and the
     # `operating_name_extracted` trace line — a decaying token in an exported
     # field is read as part of the claim.
-    operating_name_provenance: str | None = None
+    operating_name_provenance: Optional[str] = None
 
     # ── Suggested Name — steward-facing, never a value ────────────────
     # A name that survived an IDENTITY COMPARISON and was refused on
@@ -460,64 +460,64 @@ class EnrichmentResult(BaseModel):
     # pipeline's own judgement was that they are not written. `suggestion_source`
     # names the lane and the refusal reason instead. Nothing downstream reads
     # either field.
-    suggested_name: str | None = None
-    suggestion_source: str | None = None
+    suggested_name: Optional[str] = None
+    suggestion_source: Optional[str] = None
     # Serialised as the "Domain" column: the registrable domain ('mit.edu'),
     # written only through enrichment.web.domain_resolver.resolve_domain. Null when the
     # candidate could not be verified as belonging to this organisation (the
     # record is then flagged `domain-unverified`).
-    domain: str | None = None
+    domain: Optional[str] = None
     # Unit-scoped host with TLD (e.g. 'cs.mit.edu') when the source URL
     # points to a real subdomain of the institution domain. Null when
     # name2 is absent or the source URL is the bare institution domain.
-    department_domain: str | None = None
+    department_domain: Optional[str] = None
 
     # ── Contact block (enriched) ─────────────────────────────────────
     # c/o (extracted from prefixed Name 2 or passed through)
-    care_of_enriched: str | None = None
+    care_of_enriched: Optional[str] = None
     # Contact / email (extracted or passed through)
-    contact_enriched: str | None = None
-    email_enriched: str | None = None
+    contact_enriched: Optional[str] = None
+    email_enriched: Optional[str] = None
 
     # ── Address Stage 1 — cleaned streets + extracted sub-locations ──
-    street_cleaned: str | None = None
+    street_cleaned: Optional[str] = None
     # House number passed through verbatim from the input record.
-    house_number: str | None = None
-    street_2_cleaned: str | None = None
-    street_3_cleaned: str | None = None
-    street_4_cleaned: str | None = None
-    street_5_cleaned: str | None = None
-    po_box_extracted: str | None = None
-    suite: str | None = None
-    building: str | None = None
-    floor: str | None = None
-    room: str | None = None
-    unit: str | None = None
-    mail_stop: str | None = None
-    unloading_point: str | None = None
-    mail_code: str | None = None
+    house_number: Optional[str] = None
+    street_2_cleaned: Optional[str] = None
+    street_3_cleaned: Optional[str] = None
+    street_4_cleaned: Optional[str] = None
+    street_5_cleaned: Optional[str] = None
+    po_box_extracted: Optional[str] = None
+    suite: Optional[str] = None
+    building: Optional[str] = None
+    floor: Optional[str] = None
+    room: Optional[str] = None
+    unit: Optional[str] = None
+    mail_stop: Optional[str] = None
+    unloading_point: Optional[str] = None
+    mail_code: Optional[str] = None
 
     # ── Geography & remaining SAP master-data (carried through) ───────
-    country_region_key: str | None = None
-    postal_code: str | None = None
-    city: str | None = None
-    region: str | None = None
-    language_key: str | None = None
-    reconciliation_acct: str | None = None
-    tax_jurisdiction: str | None = None
-    central_delivery_block: str | None = None
-    delivery_priority: str | None = None
-    shipping_conditions: str | None = None
-    delivering_plant: str | None = None
-    created_on: str | None = None
-    created_by: str | None = None
-    vat_registration_no: str | None = None
+    country_region_key: Optional[str] = None
+    postal_code: Optional[str] = None
+    city: Optional[str] = None
+    region: Optional[str] = None
+    language_key: Optional[str] = None
+    reconciliation_acct: Optional[str] = None
+    tax_jurisdiction: Optional[str] = None
+    central_delivery_block: Optional[str] = None
+    delivery_priority: Optional[str] = None
+    shipping_conditions: Optional[str] = None
+    delivering_plant: Optional[str] = None
+    created_on: Optional[str] = None
+    created_by: Optional[str] = None
+    vat_registration_no: Optional[str] = None
     # Compact search handles for downstream re-querying.
     # search_term_1 mirrors name1 (acronym preferred, domain fallback);
     # search_term_2 mirrors name2 with the same shape — null when name2 is absent.
-    search_term_1: str | None = None
-    search_term_2: str | None = None
-    terms_of_payment: str | None = None
+    search_term_1: Optional[str] = None
+    search_term_2: Optional[str] = None
+    terms_of_payment: Optional[str] = None
 
     # ── Review metadata (enrichment output) ──────────────────────────
     # The three flag fields are always consistent, and are rebuilt together
@@ -541,7 +541,7 @@ class EnrichmentResult(BaseModel):
     flagged_fields: list[str] = Field(default_factory=list)
     # Human-readable prose rendering of `flag_codes`, field scope included so
     # the scope survives for a consumer that reads only this column.
-    flag_reason: str | None = None
+    flag_reason: Optional[str] = None
     # Which fields each code concerns, keyed by code — the scope map the three
     # columns above are rendered from. Internal: `flagged_fields` is the union
     # of these and is what ships. It exists because the batch consensus pass
@@ -585,7 +585,7 @@ class EnrichmentResult(BaseModel):
         default_factory=list,
         exclude=True,
     )
-    error: str | None = None
+    error: Optional[str] = None
     # True once enrichment has completed for this record — set by
     # enrich_batch, left False when `error` is set so a failed record is
     # picked up again. Echoed True for a record that arrived already enriched.
@@ -594,13 +594,13 @@ class EnrichmentResult(BaseModel):
     # needed (rules and registries settled it), "answered", or why it could
     # not be made ("failed", "budget", "frozen_miss"). A record whose call
     # could not be made is left `enriched = False`, so the next run asks again.
-    resolver_call: str | None = None
+    resolver_call: Optional[str] = None
     record_type: Literal["research_institution", "company", "unknown"] = "unknown"
     # Registry identifiers — both surface in the JSON (not excluded) so the
     # dedup phase can converge records on a shared identifier: ror_id for
     # institutions, lei_id for companies (e.g. "Pfizer AG" / "Pfizer").
-    ror_id: str | None = None
-    lei_id: str | None = None
+    ror_id: Optional[str] = None
+    lei_id: Optional[str] = None
     # The registry identifier of a Name 2 that turned out to be its OWN
     # registered entity — "Ames Research Center" under NASA, resolving to its
     # own ROR record rather than to NASA's. Written only by the grounded
@@ -613,7 +613,7 @@ class EnrichmentResult(BaseModel):
     # answers a different question and would converge the wrong rows. It is
     # kept because it is real evidence about how the match was made, and the
     # trace is where that belongs.
-    name2_registry_id: str | None = Field(default=None, exclude=True)
+    name2_registry_id: Optional[str] = Field(default=None, exclude=True)
 
     # The Name 1 the record ARRIVED with, carried past finalisation.
     #
@@ -629,7 +629,7 @@ class EnrichmentResult(BaseModel):
     #
     # Excluded from the response body: it is the input, and the input is
     # already the caller's.
-    name1_supplied: str | None = Field(default=None, exclude=True)
+    name1_supplied: Optional[str] = Field(default=None, exclude=True)
 
     # ── Per-field provenance (Fix 10) ────────────────────────────────
     # Six derived scalars, one per Phase 1 scoped field, in Provenance
@@ -639,12 +639,12 @@ class EnrichmentResult(BaseModel):
     # They are REGENERATED from `provenance` and never maintained separately,
     # so the column and the log cannot drift. Null when the field is null:
     # there is no value to attribute.
-    name1_provenance: str | None = None
-    name2_provenance: str | None = None
-    domain_provenance: str | None = None
-    record_type_provenance: str | None = None
-    ror_id_provenance: str | None = None
-    lei_id_provenance: str | None = None
+    name1_provenance: Optional[str] = None
+    name2_provenance: Optional[str] = None
+    domain_provenance: Optional[str] = None
+    record_type_provenance: Optional[str] = None
+    ror_id_provenance: Optional[str] = None
+    lei_id_provenance: Optional[str] = None
 
     # The events themselves — one per write, nested, unbounded length, and
     # NOT a file column (the XLSX writer emits `RESPONSE_COLUMNS` only, which
@@ -665,7 +665,7 @@ class EnrichmentResult(BaseModel):
     # used internally (tier logic, batch summary counts, tests) — they are
     # just omitted from the serialised API response to keep the output lean.
     tier_used: Literal[1, 2, 3] = Field(default=1, exclude=True)
-    tier2_mode: Literal["2A_population", "2A_verification", "2B"] | None = Field(
+    tier2_mode: Optional[Literal["2A_population", "2A_verification", "2B"]] = Field(
         default=None, exclude=True
     )
     # A COARSE PROJECTION, not a measurement (Fix 10, Step 3).
@@ -705,17 +705,17 @@ class EnrichmentResult(BaseModel):
         # figures used in evaluation.
         "batch_consensus",
     ] = Field(default="none", exclude=True)
-    source_url: str | None = Field(default=None, exclude=True)
+    source_url: Optional[str] = Field(default=None, exclude=True)
     # The organisation homepage, always ``https://<domain>`` — never a deep
     # path or a sub-site host. Derived from ``domain`` by
     # enrichment.web.domain_resolver, and excluded from the response body: the "Domain"
     # column carries the bare ``domain``, keeping the JSON response identical
     # to the file output schema.
-    website_url: str | None = Field(default=None, exclude=True)
+    website_url: Optional[str] = Field(default=None, exclude=True)
     # Which ownership condition accepted ``domain`` ("registry" | "email" |
     # "name" | "serp" | "unguarded"), and whether a candidate was rejected
     # outright. Batch-summary telemetry only.
-    domain_verified_by: str | None = Field(default=None, exclude=True)
+    domain_verified_by: Optional[str] = Field(default=None, exclude=True)
     domain_rejected: bool = Field(default=False, exclude=True)
     # Tier 1 re-lookup after canonicalisation (orchestrator.
     # _retry_tier1_after_canonicalisation). `tier1_retry_attempted` records
@@ -729,16 +729,16 @@ class EnrichmentResult(BaseModel):
     # once-per-record budget, so a spent canonical retry cannot starve it and
     # vice versa.
     tier1_page_retry_attempted: bool = Field(default=False, exclude=True)
-    tier1_retry_hit: str | None = Field(default=None, exclude=True)
+    tier1_retry_hit: Optional[str] = Field(default=None, exclude=True)
     # Fix 2 — which of the three unchanged-Name-1 states this record is in, or
     # None when a tier rewrote Name 1 and none of them apply. Excluded from the
     # response body: the state already ships, in `name1_provenance`
     # (`input:verified+web` / `input:provisional+llm` / `input:low`). This
     # field is the same fact in a form the batch summary and the evaluation
     # scripts can count without parsing a scalar.
-    unchanged_name1_state: (
-        Literal["unchanged-verified", "unchanged-confirmed", "unchanged-unresolved"] | None
-    ) = Field(default=None, exclude=True)
+    unchanged_name1_state: Optional[
+        Literal["unchanged-verified", "unchanged-confirmed", "unchanged-unresolved"]
+    ] = Field(default=None, exclude=True)
     # Which evidence source decided `record_type` (enrichment/names/classifier.py):
     # "ror" | "gleif" | "keyword" | "unresolved". A record_type of "unknown"
     # always reports "unresolved". Excluded from the response body — the

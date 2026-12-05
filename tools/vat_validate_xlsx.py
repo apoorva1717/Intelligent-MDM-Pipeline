@@ -46,7 +46,7 @@ import asyncio
 import logging
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -229,7 +229,7 @@ def main() -> int:
         from vat.lookup_agent import make_agent
 
         agent = make_agent(settings, client)
-    started = datetime.now(UTC).astimezone()
+    started = datetime.now(timezone.utc).astimezone()
     from vat.lookup import default_scope
 
     scope = args.scope or default_scope(settings)

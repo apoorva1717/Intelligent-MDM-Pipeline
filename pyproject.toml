@@ -1,6 +1,9 @@
 [tool.ruff]
-# The oldest Python the code is meant to run on; the baseline was recorded on 3.13.
-target-version = "py311"
+# The oldest Python the code must run on. The Azure Function App's Python may be
+# older than the local 3.13 the baseline was recorded on, and on 2026-12-05 a
+# py311 target let ruff introduce datetime.UTC (3.11+) and X | None in pydantic
+# models (3.10+), which stopped the deployed app from starting.
+target-version = "py39"
 line-length = 100
 extend-exclude = [
     "tests/fixtures",
@@ -26,6 +29,12 @@ select = ["E", "F", "W", "I", "B", "UP"]
 ignore = [
     "E501",  # line length is the formatter's job
 ]
+
+[tool.ruff.lint.pyupgrade]
+# Never rewrite Optional/Union/List into X | None or list[...] syntax:
+# pydantic models and FastAPI route signatures evaluate annotations at
+# runtime, and X | None does not evaluate on Python 3.9.
+keep-runtime-typing = true
 
 [tool.ruff.lint.per-file-ignores]
 # Tests and one-off tools set up sys.path and environment before importing.

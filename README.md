@@ -41,8 +41,9 @@ The full design, with every stage, guard, flag and setting and why it exists, is
 
 ## Getting started
 
-Requires Python 3.13 (the golden baseline was recorded on it) and, for live runs,
-Azure OpenAI credentials.
+Runs on Python 3.9 or later (the Azure Function App's runtime; keep the code
+compatible with it), and, for live runs, Azure OpenAI credentials. The golden
+baseline was recorded on Python 3.13; use that version to run the gate.
 
 ```bash
 python -m venv .venv
@@ -51,8 +52,11 @@ pip install -r requirements-dev.txt
 cp .env.example .env              # then fill in the keys
 ```
 
-`requirements.txt` is pinned to exact versions, `requirements.lock.txt` is the full
-`pip freeze`, and `requirements-dev.txt` adds the test and lint tools.
+`requirements.txt` lists minimum versions: it is what the Function App installs on
+its own Python version, so it must not carry pins that only install on a newer
+Python. `requirements.lock.txt` is the exact local Python 3.13 environment that
+recorded the golden baseline (for the gate only), and `requirements-dev.txt` adds
+the test and lint tools.
 
 ### Run locally
 

@@ -1,24 +1,27 @@
-# Pinned to the versions that recorded the golden baseline (tests/golden/).
-# An upgrade is a behaviour change: bump one, run scripts/gate.py, and
-# re-record the baseline if the results move. requirements.lock.txt lists the
-# transitive packages of the same environment.
-fastapi==0.136.3
-uvicorn==0.48.0
-azure-functions==2.1.0
-httpx==0.28.1
-requests==2.34.2
-pypdf==6.21.4
-PyYAML==6.0.3
-beautifulsoup4==4.14.3
-openai==2.40.0
-# Not installed in the baseline environment (the Anthropic provider is not
-# used by the gated runs), so there is no recorded version to pin to.
+# What the deployed app installs. These are minimum versions, not pins: the
+# Azure Function App installs this file on its own Python version, and exact
+# pins taken from a local Python 3.13 environment do not install on older
+# runtimes (azure-functions 2.x, for one, needs Python 3.13). Keep the code and
+# this file working on Python 3.9 and later.
+#
+# requirements.lock.txt is the exact local environment (Python 3.13) that
+# recorded the golden baseline in tests/golden/. Use it to reproduce the gate
+# locally, never for the deployment.
+fastapi>=0.110.0
+uvicorn>=0.27.0
+azure-functions>=1.18.0
+httpx>=0.27.0
+requests>=2.31.0
+pypdf>=5.0
+PyYAML>=6.0
+beautifulsoup4>=4.12.0
+openai>=1.30.0
 anthropic>=0.125.0,<1
-rapidfuzz==3.14.5
-pydantic==2.13.4
-python-dotenv==1.2.2
-google-search-results==2.4.2
-duckduckgo-search==8.1.1
-openpyxl==3.1.5
-python-multipart==0.0.32
-python-stdnum==2.2
+rapidfuzz>=3.6.0
+pydantic>=2.6.0
+python-dotenv>=1.0.0
+google-search-results>=2.4.2
+duckduckgo-search>=6.0.0
+openpyxl>=3.1.0
+python-multipart>=0.0.9
+python-stdnum>=2.2

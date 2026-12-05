@@ -5,7 +5,7 @@ the fixtures, or obviously fake."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from openpyxl import Workbook
@@ -148,7 +148,7 @@ class TestViesOutOfTheLookup:
 class TestQueue:
     """Item 1: the queue verifies PENDING rows in batches."""
 
-    T0 = datetime(2026, 11, 5, tzinfo=UTC)
+    T0 = datetime(2026, 11, 5, tzinfo=timezone.utc)
 
     def _row(self, decision=AUTO_ACCEPT, confidence=CONF_VERIFIED, issues="VIES_PENDING"):
         return {

@@ -25,7 +25,7 @@ import random
 import sys
 from collections import Counter
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -179,7 +179,7 @@ def main() -> int:
     )
     engine = EmailLook(settings, VIESClient(settings))
     before = costs.ledger_total()
-    started = datetime.now(UTC).astimezone()
+    started = datetime.now(timezone.utc).astimezone()
     print(f"Ledger before: {before:.4f} USD. Running {len(sample)} rows, cap {args.budget} USD ...")
 
     async def run():

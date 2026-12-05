@@ -26,7 +26,7 @@ import os
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Literal, Union
+from typing import Literal, Optional, Union
 
 from pydantic import (
     AliasChoices,
@@ -140,12 +140,12 @@ class ScoringRow(BaseModel):
         serialization_alias="Customer",
         description="SAP Customer / BP number, join key.",
     )
-    cluster_id: str | None = Field(
+    cluster_id: Optional[str] = Field(
         default=None,
         alias="Cluster ID",
         description="Stable cluster key from the adjudicator. None => no cluster.",
     )
-    confidence: float | None = Field(
+    confidence: Optional[float] = Field(
         default=None,
         alias="Confidence",
         description=(
@@ -155,7 +155,7 @@ class ScoringRow(BaseModel):
             "identical-collapse, or a unique row) never flags."
         ),
     )
-    routing: str | None = Field(
+    routing: Optional[str] = Field(
         default=None,
         alias="Routing",
         description=(
@@ -164,7 +164,7 @@ class ScoringRow(BaseModel):
             "groups on cluster_id alone and never changes its outcome on it."
         ),
     )
-    reasoning: str | None = Field(
+    reasoning: Optional[str] = Field(
         default=None,
         alias="Reasoning",
         description=(
@@ -199,20 +199,20 @@ class ScoringRow(BaseModel):
     )
     equipment_count: Scalar = Field(default=None, alias="Equipment_Total_Count")
     # expected "No" | "Yes" (both carry an explicit band in weights.json)
-    sleeping_band: str | None = Field(default=None, alias="SleepingCustomer")
+    sleeping_band: Optional[str] = Field(default=None, alias="SleepingCustomer")
     # expected "active" | "blocked"
-    customer_status: str | None = Field(default=None, alias="CustomerStatus")
+    customer_status: Optional[str] = Field(default=None, alias="CustomerStatus")
     # "Customer Account Group" is the click report's spelling.
-    account_group: str | None = Field(
+    account_group: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("Account group", "Customer Account Group", "account_group"),
         serialization_alias="Account group",
     )
-    company_code_consolidated: str | None = Field(
+    company_code_consolidated: Optional[str] = Field(
         default=None,
         alias="Company_Code_Consolidated",  # "," or ";"-delimited
     )
-    sales_org_consolidated: str | None = Field(
+    sales_org_consolidated: Optional[str] = Field(
         default=None,
         alias="Sales_Org_Consolidated",  # "," or ";"-delimited
     )
@@ -220,14 +220,14 @@ class ScoringRow(BaseModel):
     # Only non-empty ids count toward Salesforce_Instance_Count. Any
     # SF_HEADER_SPELLINGS key binds (see _unpack_salesforce_ids); the slots
     # always serialize as sf1..sf8.
-    sf1: str | None = Field(default=None, description="Salesforce id slot 1 (Biosystems).")
-    sf2: str | None = Field(default=None, description="Salesforce id slot 2 (AXS).")
-    sf3: str | None = None
-    sf4: str | None = None
-    sf5: str | None = None
-    sf6: str | None = None
-    sf7: str | None = None
-    sf8: str | None = None
+    sf1: Optional[str] = Field(default=None, description="Salesforce id slot 1 (Biosystems).")
+    sf2: Optional[str] = Field(default=None, description="Salesforce id slot 2 (AXS).")
+    sf3: Optional[str] = None
+    sf4: Optional[str] = None
+    sf5: Optional[str] = None
+    sf6: Optional[str] = None
+    sf7: Optional[str] = None
+    sf8: Optional[str] = None
 
     @model_validator(mode="before")
     @classmethod
@@ -311,7 +311,7 @@ class ScoringRequest(BaseModel):
     """
 
     rows: list[ScoringRow] = Field(default_factory=list)
-    weights: dict | None = Field(
+    weights: Optional[dict] = Field(
         default=None,
         description=(
             "Optional weights override (same structure as dedup/scoring/weights.json: "
@@ -341,7 +341,7 @@ class ScoringResultRow(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     row_id: str = Field(alias="Customer")
-    cluster_id: str | None = Field(default=None, alias="Cluster ID")
+    cluster_id: Optional[str] = Field(default=None, alias="Cluster ID")
     score: int = Field(alias="score_final")
     # Raw derived counts (from the consolidated fields / SF id slots), mirroring
     # the Company_Code_Count / Sales_Org_Count / Salesforce_Instance_Count
@@ -351,18 +351,18 @@ class ScoringResultRow(BaseModel):
     sales_org_count: int = Field(default=0, alias="Sales_Org_Count")
     salesforce_instance_count: int = Field(default=0, alias="Salesforce_Instance_Count")
     is_golden_record: bool
-    golden_record_id: str | None = None
+    golden_record_id: Optional[str] = None
     # "cluster" for a member of a cluster of >= 2 rows, "unique" otherwise.
     election_status: Literal["cluster", "unique"]
     # 12-hex fingerprint of the weights the row was scored with — detects score
     # drift between two runs when weights were retuned in between.
-    scored_with_weights_version: str | None = None
+    scored_with_weights_version: Optional[str] = None
     # The reference year the two *_last_used ladders were anchored to. The
     # ladders are relative (offset-banded), so the same weights table scores
     # differently either side of New Year; this stamps the anchor so two runs
     # can be checked for LADDER drift the same way
     # scored_with_weights_version checks for weights drift.
-    scored_with_reference_year: int | None = None
+    scored_with_reference_year: Optional[int] = None
     # Internal only: the per-criterion points. Flattened into the score_*
     # columns below for output (so excluded here); still read by the file
     # writeback and internal callers.
@@ -478,8 +478,8 @@ _CONTRADICTION_MARKERS = (
 class DedupIssue(BaseModel):
     """One 'potential inconsistency' for the reviewer feedback loop."""
 
-    row_id: str | None = None
-    cluster_id: str | None = None
+    row_id: Optional[str] = None
+    cluster_id: Optional[str] = None
     issue_type: str
     detail: str
 

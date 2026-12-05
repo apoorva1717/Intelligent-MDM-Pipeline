@@ -33,7 +33,7 @@ import json
 import logging
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +62,7 @@ EXPIRED = "EXPIRED"
 
 
 def _iso(t: datetime) -> str:
-    return t.astimezone(UTC).isoformat(timespec="seconds")
+    return t.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
 def _parse(text: str) -> datetime:
@@ -106,7 +106,7 @@ class ViesRetryQueue:
     def add(self, vat: str, now: datetime | None = None) -> bool:
         """Queue *vat* (normalised), due at once. True when it was not already
         pending."""
-        now = now or datetime.now(UTC)
+        now = now or datetime.now(timezone.utc)
         current = self.entries.get(vat)
         if current is not None and current.state == PENDING:
             return False
@@ -114,7 +114,7 @@ class ViesRetryQueue:
         return True
 
     def due(self, now: datetime | None = None) -> list[str]:
-        now = now or datetime.now(UTC)
+        now = now or datetime.now(timezone.utc)
         return sorted(
             v
             for v, e in self.entries.items()
@@ -126,7 +126,7 @@ class ViesRetryQueue:
     ) -> None:
         """VIES's answer for *vat*: VALID / INVALID end its schedule; anything
         else moves it to the next slot, or expires it."""
-        now = now or datetime.now(UTC)
+        now = now or datetime.now(timezone.utc)
         entry = self.entries[vat]
         entry.attempts += 1
         if status in (VALID, INVALID):
@@ -160,7 +160,7 @@ class ViesRetryQueue:
         """Ask VIES for every due number (every pending one with
         *everything*), in one batch. Returns ``vat → status`` for the numbers
         asked; nothing when VIES is switched off."""
-        now = now or datetime.now(UTC)
+        now = now or datetime.now(timezone.utc)
         vats = (
             sorted(v for v, e in self.entries.items() if e.state == PENDING)
             if everything

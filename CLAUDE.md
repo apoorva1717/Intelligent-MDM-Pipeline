@@ -31,7 +31,13 @@ section names now refer to `docs/REFERENCE.md`; comments that cite
 
 The venv is `.venv/` (Python 3.13). On Windows, `.venv\Scripts\python.exe` works
 without activating; use it rather than the system Python, which lacks `yaml`.
-`requirements.txt` is pinned to the versions that recorded the golden baseline.
+`requirements.txt` holds minimum versions, because the Function App installs it on
+its own (older) Python; `requirements.lock.txt` is the exact 3.13 environment that
+recorded the golden baseline. **Keep the code runnable on Python 3.9**: in pydantic
+models, FastAPI route signatures and runtime aliases use `Optional`/`Union`, not
+`X | None`; use `timezone.utc`, not `datetime.UTC`. ruff targets py39 with
+`keep-runtime-typing` so it does not rewrite these. On 2026-12-05 those two
+constructs (and 3.13-only pins) stopped the deployed app from starting.
 
 ```powershell
 pip install -r requirements-dev.txt      # includes requirements.txt

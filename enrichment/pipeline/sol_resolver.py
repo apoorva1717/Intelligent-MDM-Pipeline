@@ -44,7 +44,7 @@ import re
 import time
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -606,7 +606,7 @@ class SolOrgStore:
         if self.replay_only or not key.replace("|", "").strip():
             return
         if not org.asked_on:
-            org.asked_on = datetime.now(UTC).date().isoformat()
+            org.asked_on = datetime.now(timezone.utc).date().isoformat()
         payload = org.to_json()
         self._memory[key] = payload
         self.writes += 1

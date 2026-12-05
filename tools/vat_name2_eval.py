@@ -17,7 +17,7 @@ import asyncio
 import random
 import sys
 from collections import Counter, defaultdict
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -259,7 +259,7 @@ def main() -> int:
         return 0
     settings = get_settings()
     table = costs.PriceTable.load(settings.vat_prices_file or None)
-    started = datetime.now(UTC).astimezone()
+    started = datetime.now(timezone.utc).astimezone()
     rows, calls = asyncio.run(classify_all(recs, settings))
     out = write(rows, calls, table, Path(args.out))
     run = out["run"]

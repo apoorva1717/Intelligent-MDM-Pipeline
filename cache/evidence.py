@@ -90,9 +90,9 @@ import json
 import logging
 import re
 from contextvars import ContextVar
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from clients.search.base import SearchUnavailable
 from dedup.clustering.signatures import normalize_key
@@ -122,7 +122,7 @@ current_record_id: ContextVar[str | None] = ContextVar(
 # Key type shared by the ROR and LEI namespaces. Spelled with typing.Tuple
 # because this alias is evaluated at runtime (the `annotations` future import
 # only defers real annotations).
-CacheKey = tuple[str, str | None]
+CacheKey = tuple[str, Optional[str]]
 
 
 def _country_part(country_code: str | None) -> str | None:
@@ -232,7 +232,7 @@ def llm_disk_key(
 
 
 def _today() -> str:
-    return datetime.now(UTC).date().isoformat()
+    return datetime.now(timezone.utc).date().isoformat()
 
 
 class DiskCache:
