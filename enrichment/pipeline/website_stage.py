@@ -314,111 +314,10 @@ class WebsiteStageMixin:
         separates them is what Name 2 holds, which the gates below test —
         not what kind of organisation Name 1 is.
         """
-        if result.get("department_domain"):
-            return
-        base = (result.get("domain") or "").strip().lower()
-        if not base:
-            return
-        name2 = (
-            (result.get("name2_enriched") or "").strip()
-            # Not the supplied value when the Sol stage moved the line out of
-            # the name block: there is no department left to find a site for.
-            or (
-                ""
-                if "name2" in (result.get("_sol_cleared") or ())
-                else (result.get("name2_original") or "").strip()
-            )
+        stop, acronym, base, cleaned, core, name2, tokens = self._dept_probe_subject(
+            record_id, result
         )
-        if not name2:
-            return
-        # A unit Tier 3 invented for a blank input slot, which finalise will
-        # drop (item 6c): there is no unit to find a web home for. Company
-        # and unresolved records fall to Tier 3 far more often than
-        # universities do, so this matters more since the probe stopped being
-        # research-only.
-        if _is_droppable_tier3_guess(result, "name2"):
-            logger.info(
-                "[%s] dept domain probe: skipped (Tier 3 guess finalise drops, name2=%r)",
-                record_id,
-                name2,
-            )
-            return
-        # §5a: an administrative desk (accounts payable, finance, …) has no
-        # department web home and its search_term_2 is "ADMIN" regardless — skip
-        # BEFORE any page fetch or SERP call.
-        if is_admin_unit(name2):
-            logger.info(
-                "[%s] dept domain probe: skipped (admin unit name2=%r)",
-                record_id,
-                name2,
-            )
-            return
-        # A phrase whose every token is a facility function or a scope
-        # qualifier ("Central Warehouse", "Main Plant", "Corporate
-        # Headquarters") is not a department either — there is no
-        # warehouse.university.edu to find, and the SERP query would match
-        # every large employer in the country. Same test that empties
-        # search_term_2 for these rows; skipped BEFORE any fetch, as above.
-        if identifies_nothing(name2, result):
-            logger.info(
-                "[%s] dept domain probe: skipped (name2 identifies nothing %r)",
-                record_id,
-                name2,
-            )
-            return
-        # An address or pure location fragment that a tier dropped into name2
-        # ("104 Rhines Hall", "Annex D Pod 2") is NOT a department. The
-        # name→street cleanup (address stage / finalise) moves it out, but
-        # that runs after this probe — so guard here too. Skipping spends no
-        # SERP call and avoids resolving a wrong "department" for a building.
-        _name2_addrs, _name2_rem = extract_addresses(name2)
-        if (_name2_addrs and not _name2_rem.strip()) or location_fragment(name2):
-            logger.info(
-                "[%s] dept domain probe: skipped (name2 is an address/location fragment %r)",
-                record_id,
-                name2,
-            )
-            return
-        if is_granular_unit(name2):
-            logger.info(
-                "[%s] dept domain probe: skipped (granular unit name2=%r)",
-                record_id,
-                name2,
-            )
-            return
-        # A legal entity or a trading name ("Billerud Quinnesec LLC",
-        # "DBA Microsemi Lowell", "Solutions of Sandia LLC" — the rest of a
-        # Name 1 cut at the column) is a company, not a unit of this one.
-        # Probed, its own site on a subdomain would verify and ship as the
-        # organisation's department.
-        if _names_a_legal_entity(name2):
-            logger.info(
-                "[%s] dept domain probe: skipped (legal entity name2=%r)",
-                record_id,
-                name2,
-            )
-            return
-
-        # Strip donor-name prefix ("Russell H. Morgan Department of
-        # Radiology and Radiological Science" → "Radiology and
-        # Radiological Science"). Without this, donor names contribute
-        # noise tokens that match unrelated faculty pages.
-        core = extract_dept_core(name2) or name2
-        cleaned = clean_name2_phrase(core) or core
-        tokens = _significant_dept_tokens(cleaned)
-        acronym = derive_acronym(cleaned)
-        # §5i: what a host has to name to earn the column. Same tokens plus
-        # the acronym in both spellings — the stages that score a candidate
-        # test the host against `tokens`/`acronym` themselves; this is the
-        # set the unscored stages (2b, 3) and the emit point test against.
-        needles = _dept_needles(name2)
-        if not tokens and not acronym:
-            logger.info(
-                "[%s] dept domain probe: no significant tokens/acronym in %r (core=%r)",
-                record_id,
-                cleaned,
-                core,
-            )
+        if stop:
             return
 
         # §5e/§5f: resolve the base the probe keys off — follow the institution
@@ -444,6 +343,147 @@ class WebsiteStageMixin:
                 return None
             return host
 
+        if await self._probe_dept_subdomains(acronym, base, cleaned, record_id, result, tokens):
+            return
+
+        if await self._scan_homepage_for_dept(
+            _host_of, acronym, base, cleaned, record_id, result, tokens
+        ):
+            return
+
+        stop, serp_results = await self._serp_dept_on_domain(
+            _host_of, acronym, base, cache, cleaned, name2, record_id, result, tokens
+        )
+        if stop:
+            return
+
+        stop, needles = await self._serp_dept_path_page(
+            acronym, base, cleaned, name2, record_id, result, serp_results, tokens
+        )
+        if stop:
+            return
+
+        if await self._serp_dept_cross_domain(
+            _host_of, acronym, cache, cleaned, core, name2, needles, record_id, result, tokens
+        ):
+            return
+
+    def _dept_probe_subject(self, record_id: str, result: dict[str, Any]):
+        """Decide whether the department slot names a unit worth probing for, and derive its tokens, acronym and needles."""
+        if result.get("department_domain"):
+            return True, None, None, None, None, None, None
+        base = (result.get("domain") or "").strip().lower()
+        if not base:
+            return True, None, None, None, None, None, None
+        name2 = (
+            (result.get("name2_enriched") or "").strip()
+            # Not the supplied value when the Sol stage moved the line out of
+            # the name block: there is no department left to find a site for.
+            or (
+                ""
+                if "name2" in (result.get("_sol_cleared") or ())
+                else (result.get("name2_original") or "").strip()
+            )
+        )
+        if not name2:
+            return True, None, None, None, None, None, None
+        # A unit Tier 3 invented for a blank input slot, which finalise will
+        # drop (item 6c): there is no unit to find a web home for. Company
+        # and unresolved records fall to Tier 3 far more often than
+        # universities do, so this matters more since the probe stopped being
+        # research-only.
+        if _is_droppable_tier3_guess(result, "name2"):
+            logger.info(
+                "[%s] dept domain probe: skipped (Tier 3 guess finalise drops, name2=%r)",
+                record_id,
+                name2,
+            )
+            return True, None, None, None, None, None, None
+        # §5a: an administrative desk (accounts payable, finance, …) has no
+        # department web home and its search_term_2 is "ADMIN" regardless — skip
+        # BEFORE any page fetch or SERP call.
+        if is_admin_unit(name2):
+            logger.info(
+                "[%s] dept domain probe: skipped (admin unit name2=%r)",
+                record_id,
+                name2,
+            )
+            return True, None, None, None, None, None, None
+        # A phrase whose every token is a facility function or a scope
+        # qualifier ("Central Warehouse", "Main Plant", "Corporate
+        # Headquarters") is not a department either — there is no
+        # warehouse.university.edu to find, and the SERP query would match
+        # every large employer in the country. Same test that empties
+        # search_term_2 for these rows; skipped BEFORE any fetch, as above.
+        if identifies_nothing(name2, result):
+            logger.info(
+                "[%s] dept domain probe: skipped (name2 identifies nothing %r)",
+                record_id,
+                name2,
+            )
+            return True, None, None, None, None, None, None
+        # An address or pure location fragment that a tier dropped into name2
+        # ("104 Rhines Hall", "Annex D Pod 2") is NOT a department. The
+        # name→street cleanup (address stage / finalise) moves it out, but
+        # that runs after this probe — so guard here too. Skipping spends no
+        # SERP call and avoids resolving a wrong "department" for a building.
+        _name2_addrs, _name2_rem = extract_addresses(name2)
+        if (_name2_addrs and not _name2_rem.strip()) or location_fragment(name2):
+            logger.info(
+                "[%s] dept domain probe: skipped (name2 is an address/location fragment %r)",
+                record_id,
+                name2,
+            )
+            return True, None, None, None, None, None, None
+        if is_granular_unit(name2):
+            logger.info(
+                "[%s] dept domain probe: skipped (granular unit name2=%r)",
+                record_id,
+                name2,
+            )
+            return True, None, None, None, None, None, None
+        # A legal entity or a trading name ("Billerud Quinnesec LLC",
+        # "DBA Microsemi Lowell", "Solutions of Sandia LLC" — the rest of a
+        # Name 1 cut at the column) is a company, not a unit of this one.
+        # Probed, its own site on a subdomain would verify and ship as the
+        # organisation's department.
+        if _names_a_legal_entity(name2):
+            logger.info(
+                "[%s] dept domain probe: skipped (legal entity name2=%r)",
+                record_id,
+                name2,
+            )
+            return True, None, None, None, None, None, None
+
+        # Strip donor-name prefix ("Russell H. Morgan Department of
+        # Radiology and Radiological Science" → "Radiology and
+        # Radiological Science"). Without this, donor names contribute
+        # noise tokens that match unrelated faculty pages.
+        core = extract_dept_core(name2) or name2
+        cleaned = clean_name2_phrase(core) or core
+        tokens = _significant_dept_tokens(cleaned)
+        acronym = derive_acronym(cleaned)
+        # §5i: what a host has to name to earn the column. Same tokens plus
+        # the acronym in both spellings — the stages that score a candidate
+        # test the host against `tokens`/`acronym` themselves; this is the
+        # set the unscored stages (2b, 3) and the emit point test against.
+        # Not read: step 2b rebinds `needles` before anything reads it. Kept
+        # as it was; whether 2b and 3 should use this set is an open question.
+        needles = _dept_needles(name2)  # noqa: F841
+        if not tokens and not acronym:
+            logger.info(
+                "[%s] dept domain probe: no significant tokens/acronym in %r (core=%r)",
+                record_id,
+                cleaned,
+                core,
+            )
+            return True, None, None, None, None, None, None
+        return False, acronym, base, cleaned, core, name2, tokens
+
+    async def _probe_dept_subdomains(
+        self, acronym, base, cleaned, record_id: str, result: dict[str, Any], tokens
+    ):
+        """Step 0: GET-probe and verify candidate subdomains built from the acronym and tokens."""
         # ── 0) GET-probe + verify candidate subdomains ────────────────
         # Construct candidate subdomains from the acronym and the
         # longest tokens, fetch each, and verify the page actually
@@ -489,8 +529,13 @@ class WebsiteStageMixin:
                         record_id,
                         host,
                     )
-                    return
+                    return True
+        return False
 
+    async def _scan_homepage_for_dept(
+        self, _host_of, acronym, base, cleaned, record_id: str, result: dict[str, Any], tokens
+    ):
+        """Step 1: rank the institution homepage's links and verify the best hosts."""
         # ── 1) Homepage scrape ────────────────────────────────────────
         # Raw candidate first — the real institution host links to its
         # departments; the canonical https://<domain> may not.
@@ -555,8 +600,22 @@ class WebsiteStageMixin:
                     host,
                     score,
                 )
-                return
+                return True
+        return False
 
+    async def _serp_dept_on_domain(
+        self,
+        _host_of,
+        acronym,
+        base,
+        cache: BatchCache,
+        cleaned,
+        name2,
+        record_id: str,
+        result: dict[str, Any],
+        tokens,
+    ):
+        """Step 2: a site-restricted search for the unit on the institution's domain."""
         # ── 2) SERP fallback (site-restricted) ────────────────────────
         # Strict scoring picks dept subdomains of the institution
         # (e.g. ``eecs.mit.edu`` for CS via the ``cs`` acronym
@@ -618,8 +677,21 @@ class WebsiteStageMixin:
                     score,
                     name2,
                 )
-                return
+                return True, None
+        return False, serp_results
 
+    async def _serp_dept_path_page(
+        self,
+        acronym,
+        base,
+        cleaned,
+        name2,
+        record_id: str,
+        result: dict[str, Any],
+        serp_results,
+        tokens,
+    ):
+        """Step 2b: an on-domain path page from the same search results (no new call)."""
         # ── 2b) Path-based official page (no new SERP call) ───────────
         # Some institutions host the department at a PATH on the main or a
         # faculty domain ("clas.ufl.edu/chemistry") rather than a dedicated
@@ -690,8 +762,23 @@ class WebsiteStageMixin:
                     cand_url,
                     name2,
                 )
-                return
+                return True, None
+        return False, needles
 
+    async def _serp_dept_cross_domain(
+        self,
+        _host_of,
+        acronym,
+        cache: BatchCache,
+        cleaned,
+        core,
+        name2,
+        needles,
+        record_id: str,
+        result: dict[str, Any],
+        tokens,
+    ):
+        """Step 3: a search without site:, for departments on their own domain."""
         # ── 3) SERP fallback (no site:) — cross-domain departments ────
         # Some institutions host their dept on a brand domain
         # (hopkinsmedicine.org for JHU medical departments). The
@@ -707,7 +794,7 @@ class WebsiteStageMixin:
                 "stopping at one SERP call",
                 record_id,
             )
-            return
+            return True
         name1 = (result.get("name1_enriched") or result.get("name1_original") or "").strip()
         if name1:
             query2 = f"{cleaned} {name1}"
@@ -763,7 +850,7 @@ class WebsiteStageMixin:
                     host,
                     name2,
                 )
-                return
+                return True
 
         logger.info(
             "[%s] dept domain probe: no host matched for name2=%r core=%r tokens=%s acronym=%r",
@@ -773,6 +860,7 @@ class WebsiteStageMixin:
             sorted(tokens),
             acronym,
         )
+        return False
 
     async def _verify_candidate_host(
         self,
