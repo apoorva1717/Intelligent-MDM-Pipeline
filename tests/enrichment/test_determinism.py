@@ -51,7 +51,6 @@ from cache.evidence import (
     serp_key,
     set_active_evidence_cache,
 )
-from clients.llm import openai_client
 from clients.llm.openai_client import (
     LLM_SEED,
     LLM_TEMPERATURE,
@@ -468,7 +467,7 @@ class TestCacheKeysArePureFunctionsOfTheRequest:
         )
 
 
-class TestEntriesAreImmutableAndDated(object):
+class TestEntriesAreImmutableAndDated:
     def test_a_recorded_entry_is_never_rewritten(self, tmp_path):
         cache = DiskCache(tmp_path, prefix="page")
         cache.set("acme.com", {"text": "first"})

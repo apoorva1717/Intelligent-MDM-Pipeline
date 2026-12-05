@@ -21,7 +21,6 @@ from issues.catalogue import (
     QUALITY_GROUPS,
     VERIFICATION_GROUPS,
     issue_group,
-    issue_name,
 )
 from issues.flag_codes import FLAG_CODE_ISSUES, provenance_is_low, split_flag_codes
 from issues.issue_detection import detect_issues

@@ -44,7 +44,7 @@ import re
 import time
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -554,7 +554,7 @@ class SolOrgStore:
 
     def _path(self, key: str) -> Path:
         digest = hashlib.sha1(
-            f"{PROMPT_VERSION}|{key}".encode("utf-8"),
+            f"{PROMPT_VERSION}|{key}".encode(),
         ).hexdigest()[:16]
         safe = re.sub(r"[^a-z0-9]+", "_", key)[:60].strip("_")
         return self._dir / f"org_{safe}-{digest}.json"  # type: ignore[operator]
@@ -605,7 +605,7 @@ class SolOrgStore:
         if self.replay_only or not key.replace("|", "").strip():
             return
         if not org.asked_on:
-            org.asked_on = datetime.now(timezone.utc).date().isoformat()
+            org.asked_on = datetime.now(UTC).date().isoformat()
         payload = org.to_json()
         self._memory[key] = payload
         self.writes += 1

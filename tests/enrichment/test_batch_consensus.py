@@ -29,7 +29,6 @@ from api.models.enrichment import EnrichmentResult
 from enrichment.output.flags import (
     ADVISORY_CODES,
     DOMAIN_UNVERIFIED,
-    LOW_CONFIDENCE_UNCHANGED,
     NO_MATCH,
     UNVERIFIED_INFERENCE,
 )

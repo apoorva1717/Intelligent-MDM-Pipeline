@@ -41,7 +41,6 @@ from enrichment.output.provenance import (
     confidence_band,
     derived_scalar,
     deterministic_evidence,
-    inherited_evidence,
     llm_evidence,
     log_from_dicts,
     registry_evidence,

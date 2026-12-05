@@ -32,7 +32,7 @@ import os
 import sys
 from collections import Counter
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -490,7 +490,7 @@ def main() -> int:
         rows = [dict(rows[i], _stratum=stratum_of(rows[i], forms[i])) for i in idx]
         inputs = [inputs[i] for i in idx]
     before = costs.ledger_total()
-    started = datetime.now(timezone.utc).astimezone()
+    started = datetime.now(UTC).astimezone()
     print(f"Ledger before: {before:.4f} USD. Running {len(inputs)} rows, cap {args.budget} USD ...")
     engine, results = asyncio.run(run_second_look(settings, client, inputs))
     cols = outcomes(rows, inputs, results)

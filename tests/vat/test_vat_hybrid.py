@@ -53,7 +53,6 @@ from vat.prompts import (
 from vat.vies_client import VIESClient
 from vat.web_pages import (
     OWN,
-    PARENT,
     POINTER,
     VERIFY,
     follow_targets,

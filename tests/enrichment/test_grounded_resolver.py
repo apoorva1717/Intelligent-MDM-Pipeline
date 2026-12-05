@@ -268,8 +268,6 @@ class TestGroundedResolver:
         no trace downstream, which is the point of dropping it.
         """
         from cache.evidence import BatchCache
-        from tests.mocks.page_mock import MockPageFetcher
-        from tests.mocks.serp_mock import MockSearchClient
 
         llm = StubLLM(
             {
@@ -592,8 +590,6 @@ class TestConfirmationRatherThanRewrite:
         is the one case where writing over a retained name is an upgrade.
         """
         from cache.evidence import BatchCache
-        from tests.mocks.page_mock import MockPageFetcher
-        from tests.mocks.serp_mock import MockSearchClient
 
         llm = StubLLM(
             {

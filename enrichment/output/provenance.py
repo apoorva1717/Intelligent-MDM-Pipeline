@@ -43,7 +43,7 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dc_field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from enrichment.output.confidence import (
@@ -608,7 +608,7 @@ def inherited_evidence(
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 # ── The log ───────────────────────────────────────────────────────────────────

@@ -23,7 +23,6 @@ from vat.review_columns import (
     issue_flags,
     review_columns,
     town,
-    why,
 )
 from vat.validate import validate_rows
 from vat.vies_retry import apply_to_workbook

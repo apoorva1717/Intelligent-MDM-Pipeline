@@ -807,7 +807,7 @@ def _score_workbook(path: Path, gt_source: Path, gt_sheet: str, label: str) -> N
     print(f"  under-merge pairs (truth MERGE, not clustered): {br['under_merge_pairs']}")
     if br["under_merge_examples"]:
         print(f"    e.g. {', '.join(br['under_merge_examples'])}")
-    print(f"  over-merge pairs (clustered, truth not MERGE):")
+    print("  over-merge pairs (clustered, truth not MERGE):")
     if br["over_merge_pairs"]:
         for k, v in br["over_merge_pairs"].items():
             print(f"    {k}: {v}   e.g. {', '.join(br['over_merge_examples'][k])}")
@@ -863,7 +863,7 @@ def section_clustering(audits: dict[str, dict[str, Audit]]) -> None:
     post = audits["S5"]["post"]
     produced = [h for h in post.headers if h in ("Cluster ID", "Routing", "election_status")]
     ann = Counter(r.get("cluster_id") for r in post.row_dicts if r.get("cluster_id"))
-    print(f"  annotation columns present : cluster_id, cluster_role")
+    print("  annotation columns present : cluster_id, cluster_role")
     print(
         f"  annotated clusters         : {len(ann)} over "
         f"{sum(ann.values())} records, sizes "
@@ -1137,7 +1137,7 @@ def section_recorded(audits: dict[str, dict[str, Audit]]) -> None:
             if a or b:
                 rows_out.append([sap_label(f), a, b, b - a])
         print()
-        table([f"field", "filled, recorded run", f"filled, {s}_post.xlsx", "delta"], rows_out)
+        table(["field", "filled, recorded run", f"filled, {s}_post.xlsx", "delta"], rows_out)
 
 
 # ── main ─────────────────────────────────────────────────────────────────

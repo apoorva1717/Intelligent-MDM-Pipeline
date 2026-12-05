@@ -25,7 +25,6 @@ from config import Settings
 from enrichment.pipeline.orchestrator import Orchestrator
 from enrichment.registries import tier1_lei
 from enrichment.registries.tier1_lei import (
-    LEIClient,
     _best_verified_candidate,
     _name_match_score,
     call_lei,

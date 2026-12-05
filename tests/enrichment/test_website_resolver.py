@@ -1420,7 +1420,6 @@ class TestTheRetryAddsAttemptsNotAcceptances:
 
     def test_every_candidate_refused_leaves_no_domain(self, monkeypatch):
         import enrichment.pipeline.orchestrator as O
-        from enrichment.web.domain_resolver import DomainDecision
 
         seen = self._attempts(monkeypatch, [False, False, False])
         result: dict = {}
@@ -1460,7 +1459,6 @@ class TestARefusedRetryDoesNotRewriteWhichCandidateTheRecordIsAbout:
     """
 
     def test_the_first_refused_candidate_is_the_one_remembered(self):
-        from enrichment.web.domain_resolver import DomainDecision
 
         # What the loop leaves behind: three refusals, marker on the last.
         result: dict = {}

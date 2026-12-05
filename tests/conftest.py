@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-import pytest_asyncio
+import pytest_asyncio  # noqa: F401 - imported for its plugin registration side effect
 
 # Ensure the project root is on sys.path for imports
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -195,7 +195,7 @@ from enrichment.output.provenance import (  # noqa: E402
     SCOPED_FIELDS,
     EnrichedRecord,
     Evidence,
-    deterministic_evidence,
+    deterministic_evidence,  # noqa: F401 - kept importable from tests.conftest
 )
 
 

@@ -28,7 +28,7 @@ import random
 import sys
 from collections import Counter
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -139,7 +139,7 @@ def main() -> int:
         vat_web_extended_probes=args.extended_probes,
     )
     engine = WebSearchLookup(settings, VIESClient(settings))
-    started = datetime.now(timezone.utc).astimezone()
+    started = datetime.now(UTC).astimezone()
     print(
         f"Ledger before: {costs.ledger_total():.4f} USD. Running {len(inputs)} rows, cap {args.budget} USD ..."
     )

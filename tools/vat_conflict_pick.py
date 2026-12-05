@@ -27,7 +27,7 @@ import random
 import sys
 from collections import Counter
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -236,7 +236,7 @@ def main() -> int:
     engine = WebSearchLookup(settings, VIESClient(settings))
     mini_only(engine)
     sample = random.Random(args.seed).sample(unique, min(SAMPLE, len(unique)))
-    started = datetime.now(timezone.utc).astimezone()
+    started = datetime.now(UTC).astimezone()
     print(
         f"Ledger before: {costs.ledger_total():.4f} USD. Picking on {len(sample)} rows with "
         f"{engine.helper_model}, cap {args.budget} USD ..."

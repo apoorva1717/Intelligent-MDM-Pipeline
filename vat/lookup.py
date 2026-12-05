@@ -49,7 +49,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from vat.entity_match import (
@@ -829,7 +829,7 @@ def lookup_kpis(results: list[FoundResult | None]) -> dict[str, Any]:
 
 
 def today() -> str:
-    return datetime.now(timezone.utc).date().isoformat()
+    return datetime.now(UTC).date().isoformat()
 
 
 def entity_key(inp: LookupInput) -> str | None:

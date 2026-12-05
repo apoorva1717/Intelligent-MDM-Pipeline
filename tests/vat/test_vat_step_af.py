@@ -16,7 +16,6 @@ from tests.vat.test_vat_hybrid import (
     BOSCH,
     HELPER_USAGE,
     IMPRESSUM,
-    NO_SEARCH_2,
     NOTHING,
     QUOTE,
     USAGE,
@@ -34,7 +33,6 @@ from vat.lookup import (
     CONFLICT,
     LOOKUP_INCOMPLETE,
     NOT_FOUND,
-    LookupInput,
     run_lookups,
 )
 from vat.lookup_web import ALL_OWN_HOSTS_BLOCKED, DOMAIN_HINT

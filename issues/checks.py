@@ -6,7 +6,7 @@ import difflib
 import logging
 import re
 from collections.abc import Callable, Iterable
-from functools import lru_cache
+from functools import cache
 
 from pydantic import AliasChoices
 
@@ -471,7 +471,7 @@ _LEGAL_DOTTED_FORMS = frozenset(
 )
 
 
-@lru_cache(maxsize=None)
+@cache
 def _abbrev_token_re(tokens: frozenset[str]) -> re.Pattern[str]:
     """The abbreviation-token regex over *tokens*, built once per set."""
     alternation = "|".join(re.escape(t) for t in sorted(tokens))

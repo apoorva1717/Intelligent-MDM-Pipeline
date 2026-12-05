@@ -32,7 +32,7 @@ import re
 import sys
 from collections import Counter
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -418,7 +418,7 @@ def main() -> int:
     mini_only(engine)
     if args.mode == "full":
         before = costs.ledger_total()
-        started = datetime.now(timezone.utc).astimezone()
+        started = datetime.now(UTC).astimezone()
         print(
             f"Ledger before: {before:.4f} USD. Classifying {len(asked)} rows on {engine.helper_model}, "
             f"cap {args.budget} USD ..."
@@ -443,7 +443,7 @@ def main() -> int:
         return 0
     sample = pick(asked, args.seed)
     before = costs.ledger_total()
-    started = datetime.now(timezone.utc).astimezone()
+    started = datetime.now(UTC).astimezone()
     print(
         f"Ledger before: {before:.4f} USD. Classifying {len(sample)} rows, cap {args.budget} USD ..."
     )

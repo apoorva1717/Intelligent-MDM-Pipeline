@@ -24,7 +24,7 @@ import logging
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -166,7 +166,7 @@ def main() -> int:
         first = next(iter(targets.values()))
         print(engine.agent_prompt(first, prepare(first.names))[-1800:])
         return 0
-    started = datetime.now(timezone.utc).astimezone()
+    started = datetime.now(UTC).astimezone()
 
     async def run_all():
         out = {}

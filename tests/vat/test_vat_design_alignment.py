@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -53,7 +53,6 @@ from vat.entity_match import (
 from vat.llm_cache import VatLLM
 from vat.lookup import (
     AUTO_ACCEPT,
-    CONF_HIGH,
     CONF_LOW,
     CONF_MEDIUM,
     CONF_NOT_FOUND,
@@ -822,13 +821,13 @@ class TestDecision:
 
 class TestViesRetry:
     def test_schedule_hourly_then_daily_then_over(self):
-        t0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        t0 = datetime(2026, 11, 1, tzinfo=UTC)
         assert next_attempt(t0, t0 + timedelta(hours=3)) == t0 + timedelta(hours=4)
         assert next_attempt(t0, t0 + timedelta(hours=25)) == t0 + timedelta(hours=49)
         assert next_attempt(t0, t0 + timedelta(days=7, hours=23)) is None
 
     def test_queue_persists_and_expires(self, tmp_path):
-        t0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        t0 = datetime(2026, 11, 1, tzinfo=UTC)
         queue = ViesRetryQueue(tmp_path / "q.json")
         queue.add(M_VAT, t0)
         queue.save()
@@ -855,7 +854,7 @@ class TestViesRetry:
         r = await _mueller(tmp_path / "a", vies_reply=vies_mock.error("MS_UNAVAILABLE"))
         row = r.columns()
         assert row["VAT_Found_Issues"] == "VIES_UNAVAILABLE"
-        t0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        t0 = datetime(2026, 11, 1, tzinfo=UTC)
         queue = ViesRetryQueue(None)
         enqueue(queue, [r], t0)
         asked = await queue.process(

@@ -61,7 +61,6 @@ def test_unrelated_subdomain_scores_zero():
 from enrichment.pipeline.orchestrator import (  # noqa: E402
     _path_canonicality_penalty,
     _path_is_generic,
-    _score_dept_candidate,
 )
 
 

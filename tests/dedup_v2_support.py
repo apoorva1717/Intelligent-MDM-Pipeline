@@ -44,7 +44,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from dedup.clustering.llm import DedupLLMResult
 from dedup.clustering.models import DedupRow

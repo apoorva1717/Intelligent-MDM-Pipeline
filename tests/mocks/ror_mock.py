@@ -12,7 +12,7 @@ from typing import Any
 from rapidfuzz import fuzz
 
 from config import Settings
-from enrichment.registries.tier1_ror import ROR_RESEARCH_TYPES, RORClient
+from enrichment.registries.tier1_ror import RORClient
 
 logger = logging.getLogger(__name__)
 

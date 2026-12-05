@@ -13,7 +13,7 @@ Shared by ``tools/vat_validate_xlsx.py`` (a file on disk) and
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -296,7 +296,7 @@ async def validate_workbook(
         [
             ("Input", source),
             ("Sheet", ws.title),
-            ("Run at (UTC)", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+            ("Run at (UTC)", datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")),
             (
                 "Source",
                 "VIES (European Commission)" if client.enabled else "none — VIES not called",

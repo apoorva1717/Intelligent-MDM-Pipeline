@@ -6,7 +6,6 @@ and asserts every metric exactly. No network, no LLM.
 
 from __future__ import annotations
 
-import io
 import sys
 from pathlib import Path
 
