@@ -89,16 +89,16 @@ function_app.py     Azure Functions entry point (wraps api/app.py; timer resumes
 main.py             Local entry point (uvicorn)
 config.py           All settings, read from the environment
 host.json           Functions host settings (no /api route prefix)
-api/                HTTP layer: app, routes/ (one module per area), models, middleware, VAT routes
+api/                HTTP layer: app, routes/ and models/ (one module per area), middleware, VAT routes
 services/           What the routes do, apart from HTTP; the scripts call the same functions
 enrichment/         The enrichment pipeline, plus prompts.py:
   pipeline/           orchestrator, Sol resolver, batch consensus, line locks
   registries/         ROR, GLEIF/LEI, Wikidata, registry selection rules
   web/                contact lookup, website and domain resolution, grounded reads, page checks, liveness
-  names/              preprocessing, name rules and canonicalisation, shared text helpers
-  address/            address processing and locality comparison
+  names/              preprocessing (rules/ has one module per use case), casing, units, canonicalisation
+  address/            address processing: one module per step, plus locality comparison
   output/             flags, provenance, confidence, consistency, unchanged-state, overflow check
-issues/             Issue Catalogue audit
+issues/             Issue Catalogue audit: catalogue, shared checks, detectors/ (one per group G1-G5)
 dedup/              clustering/ (LLM adjudicator), scoring/ (election, weights.json), consolidate/
 vat/                VAT validation
 clients/            Model clients (llm/) and web-search and page-fetch clients (search/)

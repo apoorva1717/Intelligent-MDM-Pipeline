@@ -131,7 +131,19 @@ Package layout: `clients/` (model and search clients), `cache/evidence.py`
 (the evidence cache), `enrichment/` split into `pipeline/`, `registries/`,
 `web/`, `names/`, `address/`, `output/` (plus `enrichment/prompts.py`),
 `issues/issue_detection.py`, `dedup/` split into `clustering/`, `scoring/`,
-`consolidate/`. Tests mirror it under `tests/<package>/`. Loggers use
+`consolidate/`. Tests mirror it under `tests/<package>/`.
+
+The former large modules are split by section, contents unedited:
+`api/models/` (enrichment, health, issues); `enrichment/names/preprocess.py`
+keeps `preprocess_record` and the use-case rules are in
+`enrichment/names/rules/` (shared patterns in `rules/common.py`,
+`PreprocessResult` in `names/preprocess_result.py`); `names/text_utils.py`
+keeps the general helpers, with `cleanup`, `title_case`, `casing`, `units` and
+`canonical_checks` beside it; `enrichment/address/address_processing.py`
+keeps `process_address`, with one module per step; `issues/issue_detection.py`
+keeps `detect_issues`, with `catalogue`, `checks`, `detectors/g1..g5` and
+`flag_codes`. Many helpers keep their leading underscore although other
+modules now import them; renaming them is a separate change. Loggers use
 `__name__`, so a log filter must use the full new module path (for example
 `enrichment.registries.tier1_ror`); the `enrichment.trace.*` loggers have fixed
 names. `config/vat_prices.yaml` stays where it is because `VAT_PRICES_FILE`
