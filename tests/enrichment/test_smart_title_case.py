@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.text_utils import smart_title_case as f
+from enrichment.names.title_case import smart_title_case as f
 
 
 class TestCasingFixes:

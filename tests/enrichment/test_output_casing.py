@@ -44,7 +44,7 @@ from enrichment.pipeline.orchestrator import (
 )
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
-from enrichment.names.text_utils import normalise_case
+from enrichment.names.casing import normalise_case
 
 
 # ---------------------------------------------------------------------------
@@ -529,7 +529,7 @@ class TestOneAcronymRule:
         # rather than whole strings: `smart_title_case` and `normalise_case`
         # differ on other things (an "&"-joined token, a <=3-letter token in
         # name mode), and those divergences are deliberate and separate.
-        from enrichment.names.text_utils import _case_segment
+        from enrichment.names.title_case import _case_segment
 
         assert _case_segment(token) == normalise_case(token, mode="name")
         assert (_case_segment(token) == token) is keeps_supplied_case
@@ -603,7 +603,7 @@ class TestASlashJoinsTwoIndependentlyCasedSegments:
         ],
     )
     def test_smart_title_case_cases_each_segment(self, value, expected):
-        from enrichment.names.text_utils import smart_title_case
+        from enrichment.names.title_case import smart_title_case
 
         assert smart_title_case(value) == expected
 
@@ -617,13 +617,14 @@ class TestASlashJoinsTwoIndependentlyCasedSegments:
         ],
     )
     def test_the_output_pass_agrees_with_it(self, value, expected):
-        from enrichment.names.text_utils import _case_core
+        from enrichment.names.casing import _case_core
 
         assert _case_core(value, mode="name", first=True) == expected
 
     def test_a_mixed_case_value_is_left_alone(self):
         """Harbor/UCLA arrives already cased — neither path may touch it."""
-        from enrichment.names.text_utils import _case_core, smart_title_case
+        from enrichment.names.casing import _case_core
+        from enrichment.names.title_case import smart_title_case
 
         assert smart_title_case("Harbor/UCLA") == "Harbor/UCLA"
         assert _case_core("Harbor/UCLA", mode="name", first=True) == "Harbor/UCLA"
@@ -631,7 +632,7 @@ class TestASlashJoinsTwoIndependentlyCasedSegments:
     def test_casing_still_changes_nothing_but_letter_case(self):
         """The module's standing rule, restated for the new separator: the
         split must rejoin on the character it split at."""
-        from enrichment.names.text_utils import smart_title_case
+        from enrichment.names.title_case import smart_title_case
 
         for value in ("CALM/UCSD", "A/B", "LABORATORY/STE 150", "X//Y"):
             out = smart_title_case(value)

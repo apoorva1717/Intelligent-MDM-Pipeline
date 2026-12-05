@@ -336,7 +336,7 @@ def is_exact_tier(tier: str | None) -> bool:
 #: "of", "group", "holdings"). Composed rather than re-listed so a form added
 #: to either list is honoured here without a second edit.
 def _noise_tokens() -> frozenset[str]:
-    from enrichment.names.text_utils import _GENERIC_COMPANY_WORDS
+    from enrichment.names.canonical_checks import _GENERIC_COMPANY_WORDS
 
     return _legal_form_tokens() | frozenset(_GENERIC_COMPANY_WORDS)
 

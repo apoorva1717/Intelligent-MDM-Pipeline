@@ -19,10 +19,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.registries.tier1_ror import _strip_ror_country_suffix
-from enrichment.names.text_utils import (
-    canonical_preserves_identity,
-    strip_address_fragments,
-)
+from enrichment.names.canonical_checks import canonical_preserves_identity
+from enrichment.names.cleanup import strip_address_fragments
 
 
 def _name1_decision(original, street, city, state, zipc, official):

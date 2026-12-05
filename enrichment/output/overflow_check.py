@@ -165,7 +165,7 @@ def rule_verdict(upper: str | None, lower: str | None) -> str:
     from enrichment.names.rules.opaque_codes import _is_opaque_code
     from enrichment.names.rules.care_of import _strip_co_attn_prefix
     from enrichment.names.rules.dba import dba_payload
-    from enrichment.names.text_utils import is_admin_unit
+    from enrichment.names.units import is_admin_unit
 
     up = (upper or "").strip()
     low = (lower or "").strip()

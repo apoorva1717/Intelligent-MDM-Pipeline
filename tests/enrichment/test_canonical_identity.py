@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from enrichment.names.text_utils import canonical_preserves_identity
+from enrichment.names.canonical_checks import canonical_preserves_identity
 
 
 @pytest.mark.parametrize(
@@ -77,7 +77,7 @@ def test_preserves_identity_rejects_different_company(original, canonical):
     ],
 )
 def test_collapse_legal_suffix(raw, expected):
-    from enrichment.names.text_utils import collapse_legal_suffix
+    from enrichment.names.canonical_checks import collapse_legal_suffix
 
     assert collapse_legal_suffix(raw) == expected
 
@@ -120,7 +120,7 @@ def test_company_canonical_rejects_different_entity():
     # The proposal is surfaced (proposed_name), but the orchestrator's
     # spelling-variant gate — not run_company_canonical — is what blocks an
     # entity swap from ever being re-verified/accepted.
-    from enrichment.names.text_utils import canonical_is_spelling_variant
+    from enrichment.names.canonical_checks import canonical_is_spelling_variant
 
     assert canonical_is_spelling_variant("Iso Group Inc", res.proposed_name) is False
 
@@ -135,7 +135,7 @@ def test_company_canonical_rejects_different_entity():
     ],
 )
 def test_spelling_variant_accepts_typos(original, canonical):
-    from enrichment.names.text_utils import canonical_is_spelling_variant
+    from enrichment.names.canonical_checks import canonical_is_spelling_variant
 
     assert canonical_is_spelling_variant(original, canonical) is True
 
@@ -151,7 +151,7 @@ def test_spelling_variant_accepts_typos(original, canonical):
     ],
 )
 def test_spelling_variant_rejects_non_typos(original, canonical):
-    from enrichment.names.text_utils import canonical_is_spelling_variant
+    from enrichment.names.canonical_checks import canonical_is_spelling_variant
 
     assert canonical_is_spelling_variant(original, canonical) is False
 
@@ -175,7 +175,7 @@ def test_company_canonical_surfaces_typo_proposal_for_reverify():
             return {"official_name": "Bayer AG", "confidence": "high"}
 
     from enrichment.names.company_canonical import run_company_canonical
-    from enrichment.names.text_utils import canonical_is_spelling_variant
+    from enrichment.names.canonical_checks import canonical_is_spelling_variant
 
     res = asyncio.run(
         run_company_canonical(

@@ -23,7 +23,8 @@ from enrichment.names.name_slots import DEPT_SLOTS, slot_label
 from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageFetcher
 from cache.evidence import BatchCache, cached_serp
-from enrichment.names.text_utils import is_blank, is_granular_unit, score_search_result
+from enrichment.names.text_utils import is_blank, score_search_result
+from enrichment.names.units import is_granular_unit
 
 logger = logging.getLogger(__name__)
 

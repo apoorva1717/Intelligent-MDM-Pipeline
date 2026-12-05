@@ -168,10 +168,9 @@ from enrichment.names.dept_block import classify
 # against. Both pure; locality imports nothing from here.
 from enrichment.address.locality import _REGION_SPELLINGS, split_site_suffix
 from enrichment.names.name_slots import ADJACENT_RECORD_NAME_PAIRS, RECORD_NAME_FIELDS
-from enrichment.names.text_utils import (
-    country_to_iso_code,
-    smart_title_case,
-    is_blank,
+from enrichment.names.text_utils import country_to_iso_code, is_blank
+from enrichment.names.title_case import smart_title_case
+from enrichment.names.units import (
     is_granular_unit,
     is_specific_unit_construction,
     is_unit_construction,

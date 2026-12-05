@@ -46,7 +46,7 @@ async def _main() -> None:
     from config import Settings  # noqa: E402
     from enrichment.registries.wikidata import WikidataClient, resolve  # noqa: E402
     from cache.evidence import PageCache  # noqa: E402
-    from enrichment.names.text_utils import strip_address_fragments  # noqa: E402
+    from enrichment.names.cleanup import strip_address_fragments  # noqa: E402
 
     settings = Settings()
     cache = PageCache(

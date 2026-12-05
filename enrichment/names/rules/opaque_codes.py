@@ -7,7 +7,7 @@ import re
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.preprocess_result import PreprocessResult
 from enrichment.names.rules.common import _STREET_SUFFIXES
-from enrichment.names.text_utils import PARENT_ORG_ACRONYMS
+from enrichment.names.title_case import PARENT_ORG_ACRONYMS
 
 # Matches values that are clearly internal codes, not names:
 # - Pure digits (5+): "800000070"

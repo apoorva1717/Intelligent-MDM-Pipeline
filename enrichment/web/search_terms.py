@@ -50,13 +50,8 @@ from urllib.parse import urlparse
 from enrichment.output.confidence import LOW
 from enrichment.address.locality import US_REGION_CODES
 from enrichment.output.provenance import derived_scalar, log_from_dicts
-from enrichment.names.text_utils import (
-    acronym_matches_name,
-    is_admin_unit,
-    is_granular_unit,
-    looks_like_research_institution,
-    seg_matches_needle,
-)
+from enrichment.names.title_case import acronym_matches_name, seg_matches_needle
+from enrichment.names.units import is_admin_unit, is_granular_unit, looks_like_research_institution
 
 
 # Stopwords excluded from acronym derivation (search_term_1 only).
@@ -835,7 +830,7 @@ def has_no_canonical_form(
 
     The union of the two shapes, and the one predicate every consumer asks:
 
-    * :func:`~enrichment.names.text_utils.is_admin_unit` — a back-office desk. "Accounts
+    * :func:`~enrichment.names.units.is_admin_unit` — a back-office desk. "Accounts
       Payable" is not a draft of a canonical form, it IS the canonical form;
       "Office of Purchasing" is not a misspelling of "Procurement Services";
     * :func:`identifies_nothing` — a phrase built entirely of facility

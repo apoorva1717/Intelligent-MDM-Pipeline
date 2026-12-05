@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.web.search_terms import derive_acronym, derive_search_terms
 from enrichment.registries.tier1_ror import _extract_org_fields
-from enrichment.names.text_utils import acronym_matches_name, is_admin_unit, name_initials
+from enrichment.names.title_case import acronym_matches_name, name_initials
+from enrichment.names.units import is_admin_unit
 
 
 def _st(**overrides):

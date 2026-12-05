@@ -95,7 +95,7 @@ from enrichment.registries.tier1_ror import _score_org, _strip_ror_country_suffi
 from clients.llm.openai_client import resolve_tls_verify
 from cache.evidence import RegistryUnavailableFrozen, cached_registry_get
 from enrichment.web.domain_resolver import canonicalise_domain
-from enrichment.names.text_utils import strip_parentheticals
+from enrichment.names.cleanup import strip_parentheticals
 
 logger = logging.getLogger(__name__)
 

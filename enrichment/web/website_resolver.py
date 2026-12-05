@@ -33,7 +33,8 @@ from enrichment.prompts import (
 from clients.search.base import SearchClient, SearchResult
 from cache.evidence import BatchCache, cached_serp
 from enrichment.web.domain_resolver import country_conflict
-from enrichment.names.text_utils import acronym_matches_name, extract_domain, name_initials
+from enrichment.names.title_case import acronym_matches_name, name_initials
+from enrichment.names.text_utils import extract_domain
 
 logger = logging.getLogger(__name__)
 

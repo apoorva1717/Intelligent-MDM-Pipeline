@@ -351,13 +351,13 @@ def test_unit_lines_follow_the_same_three_rules():
     ],
 )
 def test_strip_name_punctuation(before, after):
-    from enrichment.names.text_utils import strip_name_punctuation
+    from enrichment.names.cleanup import strip_name_punctuation
 
     assert strip_name_punctuation(before) == after
 
 
 def test_a_stripped_name_raises_no_punctuation_issue():
-    from enrichment.names.text_utils import strip_name_punctuation
+    from enrichment.names.cleanup import strip_name_punctuation
 
     for name in ("Merck & Co., Inc.", "McKesson Medical-Surgical Inc.", "Veracyte, Inc."):
         assert "G5-NAME-001" not in issues(**{"Name 1": strip_name_punctuation(name)})

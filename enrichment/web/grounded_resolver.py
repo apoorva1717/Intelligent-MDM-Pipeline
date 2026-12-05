@@ -72,10 +72,8 @@ from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageContent, PageFetcher
 from cache.evidence import BatchCache, cached_serp
 from enrichment.names.name_identity import DIFFERENT, classify_name_change
-from enrichment.names.text_utils import (
-    expand_abbreviations,
-    looks_like_research_institution,
-)
+from enrichment.names.text_utils import expand_abbreviations
+from enrichment.names.units import looks_like_research_institution
 
 logger = logging.getLogger(__name__)
 

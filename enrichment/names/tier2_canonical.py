@@ -23,7 +23,8 @@ from enrichment.prompts import (
     TIER2_CANONICAL_SYSTEM_PROMPT,
     TIER2_CANONICAL_USER_PROMPT_TEMPLATE,
 )
-from enrichment.names.text_utils import _token_covers, expand_abbreviations
+from enrichment.names.canonical_checks import _token_covers
+from enrichment.names.text_utils import expand_abbreviations
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +144,7 @@ def subject_preserved(original: str | None, suggestion: str | None) -> bool:
     """True when *suggestion* still names the unit *original* named.
 
     The department-slot counterpart of
-    :func:`enrichment.names.text_utils.canonical_preserves_identity`, which is tuned for
+    :func:`enrichment.names.canonical_checks.canonical_preserves_identity`, which is tuned for
     COMPANY names and rejects every legitimate department rewrite (its
     addable vocabulary carries "University" and "Institute", not "Department"
     or "Division", so even "Engineering" → "Department of Engineering" fails

@@ -67,7 +67,7 @@ from enrichment.web.person_affiliation import (
     PersonAffiliation,
     run_person_affiliation,
 )
-from enrichment.names.text_utils import complete_unit_construction  # noqa: E402
+from enrichment.names.units import complete_unit_construction  # noqa: E402
 from enrichment.web.search_terms import (
     clean_name2_phrase,
     derive_acronym,
@@ -254,28 +254,29 @@ from enrichment.web.domain_resolver import (
     write_domain,
     canonicalise_domain,
 )
-from enrichment.names.text_utils import (
-    PARENT_ORG_ACRONYMS,
-    acronym_matches_name,
-    canonical_is_spelling_variant,
+from enrichment.names.title_case import PARENT_ORG_ACRONYMS, acronym_matches_name, smart_title_case
+from enrichment.names.canonical_checks import canonical_is_spelling_variant, collapse_legal_suffix
+from enrichment.names.units import (
     canonicalise_unit_name,
-    clean_passthrough_org_name,
-    collapse_legal_suffix,
-    country_to_iso_code,
-    expand_abbreviations,
-    strip_name_punctuation,
-    extract_domain,
     is_admin_unit,
-    is_blank,
     is_granular_unit,
     is_lab_unit,
     looks_like_research_institution,
     looks_like_university_or_research_institute,
-    normalise_case,
-    smart_title_case,
+)
+from enrichment.names.cleanup import (
+    clean_passthrough_org_name,
+    strip_name_punctuation,
     strip_address_fragments,
     strip_parentheticals,
 )
+from enrichment.names.text_utils import (
+    country_to_iso_code,
+    expand_abbreviations,
+    extract_domain,
+    is_blank,
+)
+from enrichment.names.casing import normalise_case
 
 logger = logging.getLogger(__name__)
 
@@ -2484,7 +2485,7 @@ def normalise_output_fields(result: dict[str, Any]) -> dict[str, Any]:
 
     Casing only. No flag, reason, tier decision or field routing is touched,
     and no character is added or removed — see
-    :func:`enrichment.names.text_utils.normalise_case`.
+    :func:`enrichment.names.casing.normalise_case`.
 
     A registry-owned name is skipped, exactly as the abbreviation-expansion
     pass above skips it: ROR and GLEIF are the authority on their own spelling,
@@ -8011,7 +8012,7 @@ class Orchestrator:
           entry and no institutional spelling, and spending a SERP call on one
           is the cost this filter exists to avoid.
         """
-        from enrichment.names.text_utils import is_admin_unit
+        from enrichment.names.units import is_admin_unit
 
         registry_named = result.get("_registry_name_fields") or set()
         dispositioned = result.get("_ev_name_verdict") or {}

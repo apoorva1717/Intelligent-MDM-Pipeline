@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from enrichment.pipeline.orchestrator import Orchestrator
-from enrichment.names.text_utils import is_granular_unit, is_lab_unit
+from enrichment.names.units import is_granular_unit, is_lab_unit
 
 
 class TestIsGranularUnit:

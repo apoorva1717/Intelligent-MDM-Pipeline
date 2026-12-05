@@ -91,7 +91,7 @@ class TestSubjectPreserved:
         "Department" or "Division". Pointing it at a department slot would
         block the legitimate Tier 3 rewrite along with the invention.
         """
-        from enrichment.names.text_utils import canonical_preserves_identity
+        from enrichment.names.canonical_checks import canonical_preserves_identity
 
         assert (
             canonical_preserves_identity(

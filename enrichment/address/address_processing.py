@@ -47,7 +47,8 @@ from enrichment.names.rules.opaque_codes import _PHONE_RE, _URL_RE, _street_pers
 from enrichment.names.rules.care_of import _site_fragment
 from enrichment.output.provenance import deterministic_evidence
 from enrichment.names.name_slots import DEPT_SLOTS
-from enrichment.names.text_utils import is_logistics_location, smart_title_case
+from enrichment.names.canonical_checks import is_logistics_location
+from enrichment.names.title_case import smart_title_case
 
 from enrichment.names.dept_block import ORIGIN_STREET
 

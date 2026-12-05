@@ -29,7 +29,7 @@ Evidence ranking — first source that yields an answer wins:
 2. **GLEIF entity metadata** — ``entity.category`` and ``entity.legalForm.id``
    from the ``lei-records`` response the pipeline already fetches. See
    :mod:`enrichment.registries.elf_codes`.
-3. **Keyword heuristic** — :func:`enrichment.names.text_utils.looks_like_research_institution`.
+3. **Keyword heuristic** — :func:`enrichment.names.units.looks_like_research_institution`.
    It can only ever yield ``research_institution``: the name not looking like an
    institution is not evidence of a company.
 4. **``unknown``** — no source produced an answer.
@@ -48,7 +48,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
-from enrichment.names.text_utils import looks_like_research_institution
+from enrichment.names.units import looks_like_research_institution
 
 RESEARCH = "research_institution"
 COMPANY = "company"

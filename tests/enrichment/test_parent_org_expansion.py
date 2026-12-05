@@ -42,7 +42,7 @@ from enrichment.names.rules.opaque_codes import (
     _syllabic_dash_abbrev,
 )
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.text_utils import PARENT_ORG_ACRONYMS, smart_title_case
+from enrichment.names.title_case import PARENT_ORG_ACRONYMS, smart_title_case
 
 
 def _pp(name1, **kw):
@@ -261,7 +261,7 @@ class TestAcronymCasingSurvivesAnAllCapsField:
         ],
     )
     def test_token_level_casing_agrees(self, value, mode, expected):
-        from enrichment.names.text_utils import normalise_case
+        from enrichment.names.casing import normalise_case
 
         assert normalise_case(value, mode=mode) == expected
 

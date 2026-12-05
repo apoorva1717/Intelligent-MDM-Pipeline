@@ -98,11 +98,8 @@ from enrichment.names.rules.street_lines import (
     _split_semicolon_street,
     _street_is_department,
 )
-from enrichment.names.text_utils import (
-    canonicalise_unit_name,
-    is_unit_construction,
-    strip_parentheticals,
-)
+from enrichment.names.units import canonicalise_unit_name, is_unit_construction
+from enrichment.names.cleanup import strip_parentheticals
 from enrichment.web.domain_resolver import split_emails
 
 

@@ -3,7 +3,7 @@
 The acceptance path's question is not "is this answer certain?" but "has
 anything DISPROVED it?". :func:`classify_name_change` answers that with three
 verdicts instead of the boolean
-:func:`enrichment.names.text_utils.canonical_preserves_identity` returns:
+:func:`enrichment.names.canonical_checks.canonical_preserves_identity` returns:
 
 ``SAME``
     Every distinctive token the input supplies maps onto the proposal, and the
@@ -34,7 +34,7 @@ commonest legitimate expansions in the corpus.
 
 The comparison here runs in NORMALISED space on both sides
 (:func:`~enrichment.names.text_utils.expand_abbreviations`, the misspelling patterns it
-carries, and :func:`~enrichment.names.text_utils.collapse_legal_suffix`), takes prefix and
+carries, and :func:`~enrichment.names.canonical_checks.collapse_legal_suffix`), takes prefix and
 truncation cover at any length, accepts a per-token spelling variant at
 ``_SPELLING_VARIANT_TOKEN_RATIO``, and resolves acronyms against the tokens
 they expand to, so ``US``→``United States`` and ``UTSW``→``UT Southwestern``
@@ -52,13 +52,13 @@ from typing import Iterable
 
 from rapidfuzz import fuzz
 
-from enrichment.names.text_utils import (
+from enrichment.names.canonical_checks import (
     _GENERIC_COMPANY_WORDS,
     _SPELLING_VARIANT_TOKEN_RATIO,
-    PARENT_ORG_ACRONYMS,
     collapse_legal_suffix,
-    expand_abbreviations,
 )
+from enrichment.names.title_case import PARENT_ORG_ACRONYMS
+from enrichment.names.text_utils import expand_abbreviations
 
 # The three verdicts. Plain strings so they survive a trip through a result
 # dict, a log line and a flag detail without a custom encoder.

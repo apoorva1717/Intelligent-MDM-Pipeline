@@ -144,7 +144,7 @@ class TestDashAcronymDedupe:
         assert not any("acronym-ambiguous" in fl for fl in r.flags)
 
     def test_all_caps_fda_and_casing(self):
-        from enrichment.names.text_utils import smart_title_case
+        from enrichment.names.title_case import smart_title_case
 
         stripped = _strip_redundant_acronym("FDA - FOOD & DRUG ADMINISTRATION")
         # "&" → "AND" (upper) so the ALL-CAPS full form still title-cases cleanly.

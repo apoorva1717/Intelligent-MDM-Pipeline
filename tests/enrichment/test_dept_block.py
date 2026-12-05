@@ -861,7 +861,7 @@ class TestADBAInAStreetSlotReachesTheDBAMachinery:
         """ "DBA" is uppercase by definition — it is a marker, not a word. The
         address casing path treats a <=3-letter token as a word ("WAY",
         "OAK"), which shipped "Dba Waco Family Medicine"."""
-        from enrichment.names.text_utils import smart_title_case
+        from enrichment.names.title_case import smart_title_case
 
         r = self._pp()
         slot = next(iter(r.dba_fields))

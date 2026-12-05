@@ -38,13 +38,10 @@ from cache.evidence import (
     legacy_lookup_key,
     lookup_key,
 )
-from enrichment.names.text_utils import (
-    _fuzzy_token_covers,
-    acronym_matches_name,
-    expand_abbreviations,
-    extract_domain,
-    strip_parentheticals,
-)
+from enrichment.names.canonical_checks import _fuzzy_token_covers
+from enrichment.names.title_case import acronym_matches_name
+from enrichment.names.text_utils import expand_abbreviations, extract_domain
+from enrichment.names.cleanup import strip_parentheticals
 
 logger = logging.getLogger(__name__)
 

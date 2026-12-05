@@ -56,7 +56,8 @@ from enrichment.registries.tier1_ror import (  # noqa: E402
     _normalise_for_tokens,
     _org_country_code,
 )
-from enrichment.names.text_utils import _fuzzy_token_covers, expand_abbreviations  # noqa: E402
+from enrichment.names.canonical_checks import _fuzzy_token_covers  # noqa: E402
+from enrichment.names.text_utils import expand_abbreviations  # noqa: E402
 
 FIXTURE_DIR = PROJECT_ROOT / "tests" / "fixtures" / "ror_repro"
 ROR_BASE = "https://api.ror.org/v2/organizations"

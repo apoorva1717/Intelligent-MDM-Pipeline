@@ -38,7 +38,7 @@ from tests.conftest import seed
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
 from enrichment.names.name_slots import ENRICHED_NAME_FIELDS
-from enrichment.names.text_utils import strip_parentheticals
+from enrichment.names.cleanup import strip_parentheticals
 
 
 # ---------------------------------------------------------------------------

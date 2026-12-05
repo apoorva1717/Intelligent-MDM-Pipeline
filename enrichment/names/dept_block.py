@@ -63,7 +63,7 @@ from typing import Any
 from rapidfuzz import fuzz
 
 from enrichment.web.search_terms import has_no_canonical_form, identifies_nothing
-from enrichment.names.text_utils import (
+from enrichment.names.units import (
     UNIT_SLOT_RANK,
     canonicalise_unit_name,
     is_admin_unit,

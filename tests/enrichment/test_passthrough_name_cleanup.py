@@ -15,11 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from enrichment.names.text_utils import (
-    clean_passthrough_org_name,
-    expand_abbreviations,
-    smart_title_case,
-)
+from enrichment.names.cleanup import clean_passthrough_org_name
+from enrichment.names.text_utils import expand_abbreviations
+from enrichment.names.title_case import smart_title_case
 
 
 # ---------------------------------------------------------------------------

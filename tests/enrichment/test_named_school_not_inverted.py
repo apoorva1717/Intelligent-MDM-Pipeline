@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from api.models.enrichment import EnrichmentRecord
 from enrichment.pipeline.orchestrator import _init_result, finalise
 from tests.conftest import seed
-from enrichment.names.text_utils import canonicalise_unit_name
+from enrichment.names.units import canonicalise_unit_name
 
 
 # ── Named schools keep their name ────────────────────────────────────────────
