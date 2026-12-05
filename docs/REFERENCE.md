@@ -333,7 +333,7 @@ Lookups are cached in the module-level `_ror_cache` (cleared per batch), keyed b
 
 #### Re-lookup after canonicalisation
 
-ROR runs before the pipeline knows the organisation's real name. When ROR misses on the input spelling and a later tier works the name out — `company_canonical`, Tier 3, Tier 2A or Tier 2B writing a new `name1_enriched` — `orchestrator._retry_tier1_after_canonicalisation` looks **that** name up, once. Without it a record ended with the correct official name sitting in `name1_enriched` and no registry id attached, even though the corrected string resolves in ROR on the first try. (`person_affiliation` already re-entered Tier 1 this way; the company-canonicalisation and Tier 3 paths were terminal.) Full description in [Stage 5: Tier 1 re-lookup after canonicalisation](#stage-5-tier-1-re-lookup-after-canonicalisation).
+ROR runs before the pipeline knows the organisation's real name. When ROR misses on the input spelling and a later tier works the name out — `company_canonical`, Tier 3, Tier 2A or Tier 2B writing a new `name1_enriched` — `Orchestrator._retry_tier1_after_canonicalisation` (`enrichment/pipeline/retry_stage.py`) looks **that** name up, once. Without it a record ended with the correct official name sitting in `name1_enriched` and no registry id attached, even though the corrected string resolves in ROR on the first try. (`person_affiliation` already re-entered Tier 1 this way; the company-canonicalisation and Tier 3 paths were terminal.) Full description in [Stage 5: Tier 1 re-lookup after canonicalisation](#stage-5-tier-1-re-lookup-after-canonicalisation).
 
 #### Country Guard
 
@@ -746,7 +746,7 @@ Where Tier 3 **leaves** a value unchanged there is no new claim, and the record 
 
 ### Finalization
 
-**Function:** `finalise()` in `enrichment/pipeline/orchestrator.py`
+**Function:** `finalise()` in `enrichment/pipeline/finalise.py`
 
 After all tiers have run, the finalization step applies a set of deterministic rules:
 
@@ -781,7 +781,7 @@ After all tiers have run, the finalization step applies a set of deterministic r
 
 #### Rule 7 — Output casing normalisation
 
-**Function:** `normalise_output_fields()` in `enrichment/pipeline/orchestrator.py`, over `normalise_case()` in `enrichment/names/text_utils.py`.
+**Function:** `normalise_output_fields()` in `enrichment/pipeline/finalise.py`, over `normalise_case()` in `enrichment/names/text_utils.py`.
 
 Before this rule, casing was applied by whatever happened to touch a field. `smart_title_case()` ran on Name 1 and nowhere else, and it is a **whole-string** rule — it refuses any value that is not entirely upper-case. Everything else was cased by accident or not at all. On a 500-record run, **342 output values shipped fully upper-case**: 230 cities ("GAINESVILLE"), 107 streets ("MAIN ST"), a PO box. Values the street-suffix map had *partly* corrected shipped half-cased — `STREET_TYPE_ABBREVIATIONS` rewrote "DR" to "Dr" and left the rest, giving "500 TECH Dr MS-4". The same run after the rule leaves **4**, and two of those are deliberate acronyms (`ABX-CRO`, `UCSF`).
 
@@ -900,7 +900,7 @@ The doubt an unchanged Name 1 carries is not one thing, so one outcome cannot ex
 
 ### Stage 5: Tier 1 re-lookup after canonicalisation
 
-**File:** `enrichment/pipeline/orchestrator.py` · **Entry point:** `Orchestrator._retry_tier1_after_canonicalisation`
+**File:** `enrichment/pipeline/retry_stage.py` · **Entry point:** `Orchestrator._retry_tier1_after_canonicalisation`
 
 Tier 1 runs before the pipeline knows the organisation's real name, so it is queried with whatever the record happened to say. When it misses and a later tier then works the name out, the corrected name used to go nowhere: the record ended with the right official name in `name1_enriched` and no `ror_id` / `lei_id`, even though the corrected string resolves on the first try. `person_affiliation` already re-entered Tier 1 with its discovered institution; the `company_canonical`, Tier 3, Tier 2A and Tier 2B paths were terminal.
 
@@ -1352,7 +1352,7 @@ Four related output columns are produced during finalisation. They are distinct 
 |---|---|---|---|
 | **Domain** | `domain` | The registrable domain (`mit.edu`, `example.co.uk`) — also feeds search terms and the dept probe | `domain_resolver.resolve_domain()` |
 | *(internal, excluded from response)* | `website_url` | The org homepage, always `https://<domain>` | `domain_resolver.resolve_domain()` |
-| **Department Domain** | `department_domain` | The department's subdomain (`chem.ufl.edu`) | `orchestrator._probe_department_url` |
+| **Department Domain** | `department_domain` | The department's subdomain (`chem.ufl.edu`) | `Orchestrator._probe_department_url` (`website_stage.py`) |
 | **Search Term 1 / 2** | `search_term_1` / `search_term_2` | Compact search handles for the institution / department | `search_terms.derive_search_terms` |
 
 > ⚠️ The public **"Domain"** column carries the bare registrable `domain` — never a URL. `website_url` is derived from it (`https://mit.edu`) and is internal-only (`api/models/enrichment.py`); the candidate URL a tier actually found is kept only for the duration of the record, as `_website_raw`, because the department probe needs the real host. `department_domain` is a separate column, emitted as a full `https://…` URL.
@@ -1361,7 +1361,7 @@ Four related output columns are produced during finalisation. They are distinct 
 
 ### 1 · Institution website — Path A / B / C
 
-Resolution follows a strict precedence; the first source that fills the domain wins (it is only ever written while empty). All of Paths B/C live in `enrichment/web/website_resolver.py`, driven by `orchestrator._maybe_resolve_website_bc` (which returns early if a website is already set — so ROR always wins — or if Name 1 is blank).
+Resolution follows a strict precedence; the first source that fills the domain wins (it is only ever written while empty). All of Paths B/C live in `enrichment/web/website_resolver.py`, driven by `Orchestrator._maybe_resolve_website_bc` (`enrichment/pipeline/website_stage.py`) (which returns early if a website is already set — so ROR always wins — or if Name 1 is blank).
 
 Every path produces a **candidate URL**, never a field value: the candidate goes to `resolve_domain()` (§2), which canonicalises it and decides whether it may be attributed to this organisation at all. A path that finds a candidate the guard rejects writes nothing.
 
@@ -1389,7 +1389,7 @@ Every path produces a **candidate URL**, never a field value: the candidate goes
 
 **File:** `enrichment/web/domain_resolver.py` · **Entry point:** `resolve_domain(candidate_url, evidence)`
 
-Every value `domain` and `website_url` ever take is produced here. Callers pass the candidate URL they found plus the evidence the record carries; they never assign the fields themselves. `orchestrator._apply_domain` is the thin wrapper that hands a candidate over and writes the outcome.
+Every value `domain` and `website_url` ever take is produced here. Callers pass the candidate URL they found plus the evidence the record carries; they never assign the fields themselves. `_apply_domain` (`enrichment/pipeline/domain_writes.py`) is the thin wrapper that hands a candidate over and writes the outcome.
 
 Candidate order is unchanged, first-non-empty-wins: **ROR** (Path A, during Tier 1) → **website-derived** (Paths B/C) → **`source_url`-derived** (a Tier 2A faculty page or the lab resolver, in `finalise`). A later candidate never overwrites an accepted domain. Companies resolved via LEI carry `domain = null` unless a web tier supplies a website.
 
@@ -1433,7 +1433,7 @@ Two records both reading "Cardinal Instruments" (Tampa and Boston) fail name sim
 
 The guard answers one question — *did anything independently tie this site to this organisation* — and a candidate that satisfies none of the six conditions used to be discarded, leaving an empty `Domain` and a flag naming the site in prose. Checked against the batch, **most of those candidates are the right site**. The guard's failure is usually an absence of corroboration rather than evidence of a wrong answer: `fishersci.com` really is Fisher Scientific's site, and "fishersci" is simply a contraction `token_sort_ratio` cannot reach. Blanking the column made a reviewer go and find a value the pipeline had already found.
 
-So the candidate ships, and the column says what it is worth. `enrichment/pipeline/orchestrator.py::_ship_unverified_domain` runs at the end of `finalise`, immediately before the flag decision, and writes it with `UNVERIFIED_DOMAIN_RULE` — which `situation_for` maps to a contradicted situation, so the provenance reads **`web:{domain}:low`** and never `provisional`. `domain-unverified` still fires. Nothing is claimed that was not claimed before; the same doubt is recorded in the same two places. What changed is that a reviewer **confirms** a value instead of going and finding one, and the reason prose changed with it — from *"a candidate website (x) was found… confirm x before using it"* to *"the domain shown (x) was found on the web but nothing independently tied it to this organisation — confirm it"*.
+So the candidate ships, and the column says what it is worth. `enrichment/pipeline/domain_writes.py::_ship_unverified_domain` runs at the end of `finalise`, immediately before the flag decision, and writes it with `UNVERIFIED_DOMAIN_RULE` — which `situation_for` maps to a contradicted situation, so the provenance reads **`web:{domain}:low`** and never `provisional`. `domain-unverified` still fires. Nothing is claimed that was not claimed before; the same doubt is recorded in the same two places. What changed is that a reviewer **confirms** a value instead of going and finding one, and the reason prose changed with it — from *"a candidate website (x) was found… confirm x before using it"* to *"the domain shown (x) was found on the web but nothing independently tied it to this organisation — confirm it"*.
 
 Three conditions stop it, all narrowing:
 
@@ -1468,7 +1468,7 @@ The claims must survive to *finalisation*, because that is when a candidate doma
 
 ### 3 · `department_domain` — the department probe
 
-Resolved by `orchestrator._probe_department_url` (writes `result["department_domain"]` directly; never touches `website_url`). Runs on every return path.
+Resolved by `Orchestrator._probe_department_url` (`enrichment/pipeline/website_stage.py`) (writes `result["department_domain"]` directly; never touches `website_url`). Runs on every return path.
 
 **Preconditions (all must hold, else `None`):** any organisation type; `department_domain` not already set; Name 2 is not a Tier 3 guess that finalise will drop (`_is_droppable_tier3_guess`); Name 2 does not name a legal entity (`_names_a_legal_entity` — a trailing LLC / Inc / Co / Corp / Ltd / GmbH… or a DBA marker); the institution **`domain`** (base) is present; a usable Name 2 that is **not** an admin desk (`is_admin_unit` — §5a, skipped before any fetch/SERP), **not** an address/location fragment, and **not** a granular unit (lab/group/core/facility); and at least one significant token or acronym derives from the cleaned Name 2.
 

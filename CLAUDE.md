@@ -157,8 +157,15 @@ points at it by relative path in deployed settings.
 
 ### Enrichment pipeline
 
-`enrichment/pipeline/orchestrator.py` (~11,000 lines) is the controller. Records in a
-batch run concurrently under an `asyncio.Semaphore`.
+`enrichment/pipeline/orchestrator.py` is the controller: `enrich_batch` and the per-record
+waterfall (`_enrich_single_pass`, one method per stage). Records in a batch run
+concurrently under an `asyncio.Semaphore`. The stages it calls live beside it, as mixins
+`Orchestrator` inherits (`website_stage.py`, `grounded_stage.py`, `retry_stage.py`,
+`wikidata_stage.py`, `domain_stage.py`, `liveness_stage.py`, `sol_stage.py`,
+`batch_counters.py`), and the record-level helpers are module functions (`record.py`
+holds the result record and the single field write `_write`; `registry_writes.py`,
+`domain_writes.py`, `tier_results.py`, `suggestions.py`, `dept_url.py`, `finalise.py`).
+A test that patches a name a stage calls patches the stage's module, not `orchestrator`.
 
 **Two resolvers, chosen by `ENRICHMENT_RESOLVER`.** `sol` is the default and what
 production runs: rules and registries first, then **one** GPT-6-Sol record call
@@ -237,7 +244,7 @@ writer; extend the authority.
   header and the JSON serialization alias, so `/enrich` and `/enrich/file` can
   never drift. Rename a column here and nowhere else.
 
-`finalise()` in `orchestrator.py` is where all of this converges: cross-source
+`finalise()` in `enrichment/pipeline/finalise.py` is where all of this converges: cross-source
 gate → `record_type` classification → `compute_flags` → search-term derivation →
 provenance validation. Behaviour that must see the record's *settled* state
 belongs there, not in a tier.
