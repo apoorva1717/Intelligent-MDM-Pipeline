@@ -1208,6 +1208,96 @@ def compute_flags(result: dict[str, Any]) -> None:
         for field in fields:
             scopes.setdefault(code, set()).add(field)
 
+    opaque_fields = _flag_structural_problems(details, evidence, raise_flag, result)
+
+    marker_low = _flag_field_uncertainty(details, evidence, raise_flag, result)
+
+    _flag_uc13(evidence, raise_flag)
+
+    _flag_contact_and_domain(details, evidence, notes, raise_flag, result)
+
+    # ── Total miss ────────────────────────────────────────────────────────
+    # Only when there is nothing more specific to say. `no-match` means "the
+    # pipeline has nothing to offer"; if any other code fired, that code is
+    # the actionable one and this would only add noise.
+    #
+    # The derived low counts as something more specific, and has to. Before
+    # the provenance migration this was guarded by `low-confidence-unchanged`
+    # being IN `codes`; retiring that code without moving the guard with it
+    # silently promoted eleven rows of the chemspeed batch from "confirm this
+    # value is correct" to "no source could identify this organisation" —
+    # measured, not hypothesised. The two statements are not interchangeable:
+    # the pipeline established that the record's own value stands, and
+    # `no-match` denies that anything was established at all.
+    # §1f — "left exactly as supplied" can never sit on a value the pipeline
+    # rewrote. The derived half already refuses that (see
+    # `low_confidence_core_fields`); `marker_low` is the OTHER half, raised by
+    # a tier leaving `_ev_low_conf_unchanged` behind, and it never knew what
+    # finalisation went on to do with the field. Measured on the reference
+    # batch, 15 of 21 Name 2 flags sat on a value that had changed — one of
+    # them on a slot that arrived EMPTY and shipped "Lot 20 Princeton
+    # Neuroscience", reported as left exactly as supplied. The filter is
+    # applied to the union so both halves answer to the same fact.
+    pure_repair = evidence.get("_ev_pure_repair") or ()
+    confirmed = evidence.get("_ev_input_confirmed") or ()
+
+    def _still_as_supplied(field: str) -> bool:
+        """True when the sentence is a true description of this field.
+
+        Two ways it stops being true. The field was REWRITTEN — a lane put
+        something else there, so the record does not ship what was supplied
+        (one slot in the reference batch arrived empty and shipped "Lot 20
+        Princeton Neuroscience" under this sentence). Or the value was
+        CONFIRMED — a model, shown web evidence and never told what the record
+        said, produced the record's own value back, which establishes the
+        canonical form rather than failing to.
+
+        An abbreviation the pipeline expanded is neither. "Oncology Lab" ->
+        "Oncology Laboratory" is a deterministic spelling rule, not an
+        institution's canonical wording, so the doubt it carries is unchanged
+        and the flag stands.
+        """
+        if field in confirmed:
+            return False
+        changed = result.get(f"{field}_changed") if hasattr(result, "get") else None
+        if not changed:
+            return True
+        return field in pure_repair
+
+    low_confidence = _sorted_fields(
+        {
+            f
+            for f in (set(low_confidence_core_fields(result)) | marker_low)
+            if _still_as_supplied(f) and f not in opaque_fields
+        },
+    )
+    if not codes and not low_confidence and _nothing_was_enriched(result):
+        raise_flag(NO_MATCH, "name1")
+
+    result.update(
+        render(
+            {c: scopes.get(c, set()) for c in codes},
+            details,
+            notes,
+            low_confidence,
+        ),
+    )
+    ordered = result["flag_codes"]
+
+    if ordered or low_confidence:
+        logger.info(
+            {
+                "record_id": result.get("record_id"),
+                "step": "flags_computed",
+                "flag_codes": ordered,
+                "flagged_fields": result["flagged_fields"],
+                "low_confidence_fields": low_confidence,
+            }
+        )
+
+
+def _flag_structural_problems(details, evidence, raise_flag, result: dict[str, Any]):
+    """Structural input problems: overflow, opaque codes, unresolved persons, superseded entities, cross-source and location conflicts."""
     # ── Structural input problems ─────────────────────────────────────────
     # UC 0 (one Name overflowing into the Name below it, at any slot
     # boundary) and preprocessing's slots-full signals are the same defect
@@ -1286,7 +1376,11 @@ def compute_flags(result: dict[str, Any]) -> None:
     if site_conflict:
         raise_flag(NAME_STATES_ANOTHER_SITE, "address")
         details[NAME_STATES_ANOTHER_SITE] = str(site_conflict)
+    return opaque_fields
 
+
+def _flag_field_uncertainty(details, evidence, raise_flag, result: dict[str, Any]):
+    """Field-level uncertainty: name verdicts, relocated and inferred fields, and low-confidence unchanged markers."""
     # ── Field-level uncertainty ───────────────────────────────────────────
     # A value Tier 3 wrote rests on the LLM's training data and nothing else.
     # Flagged regardless of the model's confidence: a confident unverifiable
@@ -1438,7 +1532,11 @@ def compute_flags(result: dict[str, Any]) -> None:
             # An empty input field that stayed empty. Nothing to review.
             continue
         marker_low.add(field)
+    return marker_low
 
+
+def _flag_uc13(evidence, raise_flag):
+    """UC 13: departments reached through a lab or a person, and Name 3 not demoted."""
     # ── UC 13 ─────────────────────────────────────────────────────────────
     # The lab name normally lands in Name 3, but a full Name 3 sends it
     # further down the block — scope the flag to wherever it actually went.
@@ -1458,6 +1556,9 @@ def compute_flags(result: dict[str, Any]) -> None:
     if evidence.get("_ev_name3_not_demoted"):
         raise_flag(NAME3_NOT_DEMOTED, *DEPT_SLOTS)
 
+
+def _flag_contact_and_domain(details, evidence, notes, raise_flag, result: dict[str, Any]):
+    """Contact, email and domain flags."""
     # ── Contact / email / domain ──────────────────────────────────────────
     # Multiple people in one Contact field is only a problem because it stops
     # Tier 2A resolving the department against a named person's page. When
@@ -1487,82 +1588,3 @@ def compute_flags(result: dict[str, Any]) -> None:
         page_note = evidence.get("_domain_page_note")
         if page_note:
             notes[DOMAIN_UNVERIFIED] = str(page_note)
-
-    # ── Total miss ────────────────────────────────────────────────────────
-    # Only when there is nothing more specific to say. `no-match` means "the
-    # pipeline has nothing to offer"; if any other code fired, that code is
-    # the actionable one and this would only add noise.
-    #
-    # The derived low counts as something more specific, and has to. Before
-    # the provenance migration this was guarded by `low-confidence-unchanged`
-    # being IN `codes`; retiring that code without moving the guard with it
-    # silently promoted eleven rows of the chemspeed batch from "confirm this
-    # value is correct" to "no source could identify this organisation" —
-    # measured, not hypothesised. The two statements are not interchangeable:
-    # the pipeline established that the record's own value stands, and
-    # `no-match` denies that anything was established at all.
-    # §1f — "left exactly as supplied" can never sit on a value the pipeline
-    # rewrote. The derived half already refuses that (see
-    # `low_confidence_core_fields`); `marker_low` is the OTHER half, raised by
-    # a tier leaving `_ev_low_conf_unchanged` behind, and it never knew what
-    # finalisation went on to do with the field. Measured on the reference
-    # batch, 15 of 21 Name 2 flags sat on a value that had changed — one of
-    # them on a slot that arrived EMPTY and shipped "Lot 20 Princeton
-    # Neuroscience", reported as left exactly as supplied. The filter is
-    # applied to the union so both halves answer to the same fact.
-    pure_repair = evidence.get("_ev_pure_repair") or ()
-    confirmed = evidence.get("_ev_input_confirmed") or ()
-
-    def _still_as_supplied(field: str) -> bool:
-        """True when the sentence is a true description of this field.
-
-        Two ways it stops being true. The field was REWRITTEN — a lane put
-        something else there, so the record does not ship what was supplied
-        (one slot in the reference batch arrived empty and shipped "Lot 20
-        Princeton Neuroscience" under this sentence). Or the value was
-        CONFIRMED — a model, shown web evidence and never told what the record
-        said, produced the record's own value back, which establishes the
-        canonical form rather than failing to.
-
-        An abbreviation the pipeline expanded is neither. "Oncology Lab" ->
-        "Oncology Laboratory" is a deterministic spelling rule, not an
-        institution's canonical wording, so the doubt it carries is unchanged
-        and the flag stands.
-        """
-        if field in confirmed:
-            return False
-        changed = result.get(f"{field}_changed") if hasattr(result, "get") else None
-        if not changed:
-            return True
-        return field in pure_repair
-
-    low_confidence = _sorted_fields(
-        {
-            f
-            for f in (set(low_confidence_core_fields(result)) | marker_low)
-            if _still_as_supplied(f) and f not in opaque_fields
-        },
-    )
-    if not codes and not low_confidence and _nothing_was_enriched(result):
-        raise_flag(NO_MATCH, "name1")
-
-    result.update(
-        render(
-            {c: scopes.get(c, set()) for c in codes},
-            details,
-            notes,
-            low_confidence,
-        ),
-    )
-    ordered = result["flag_codes"]
-
-    if ordered or low_confidence:
-        logger.info(
-            {
-                "record_id": result.get("record_id"),
-                "step": "flags_computed",
-                "flag_codes": ordered,
-                "flagged_fields": result["flagged_fields"],
-                "low_confidence_fields": low_confidence,
-            }
-        )
