@@ -43,7 +43,7 @@ from enrichment.names.name_identity import (
 )
 from enrichment.names.rules.dba import dba_payload
 from enrichment.names.tier2_canonical import subject_preserved
-from enrichment.names.tier3_llm import _is_address_like_name
+from enrichment.names.tier3_llm import is_address_like_name
 
 logger = logging.getLogger(__name__)
 
@@ -210,7 +210,7 @@ def evaluate(
     if result.get("_ev_entity_superseded") and field == "name1":
         return GateDecision(False, SAME, REASON_SUPERSEDED, value)
 
-    if _is_address_like_name(value, street):
+    if is_address_like_name(value, street):
         return GateDecision(False, SAME, REASON_ADDRESS_LIKE, value)
 
     if from_registry:

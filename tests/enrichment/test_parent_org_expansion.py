@@ -38,9 +38,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.preprocess import preprocess_record
 from enrichment.names.rules.opaque_codes import (
-    _parent_org_split,
-    _strip_redundant_acronym,
-    _syllabic_dash_abbrev,
+    parent_org_split,
+    strip_redundant_acronym,
+    syllabic_dash_abbrev,
 )
 from enrichment.names.title_case import PARENT_ORG_ACRONYMS, smart_title_case
 
@@ -100,7 +100,7 @@ class TestParentSplit:
         ],
     )
     def test_parent_and_unit_are_separated(self, value, parent, unit):
-        assert _parent_org_split(value) == (parent, unit)
+        assert parent_org_split(value) == (parent, unit)
 
     @pytest.mark.parametrize(
         "value",
@@ -116,7 +116,7 @@ class TestParentSplit:
         ],
     )
     def test_leaves_everything_else_alone(self, value):
-        assert _parent_org_split(value) is None
+        assert parent_org_split(value) is None
 
     @pytest.mark.parametrize(
         "value",
@@ -131,7 +131,7 @@ class TestParentSplit:
         ],
     )
     def test_same_entity_written_twice_is_not_a_parent_split(self, value):
-        assert _parent_org_split(value) is None
+        assert parent_org_split(value) is None
 
 
 class TestPreprocessRoutesParentAndUnit:
@@ -194,16 +194,16 @@ class TestDedupeStillResolvesOneEntityWrittenTwice:
         ],
     )
     def test_full_form_still_wins(self, value, expected):
-        assert _strip_redundant_acronym(value).lower() == expected.lower()
+        assert strip_redundant_acronym(value).lower() == expected.lower()
 
     def test_syllabic_abbreviation_still_flags(self):
         # Not a known parent, not a verified initialism: unchanged behaviour.
         value = "Tuhh - Hamburg University of Technology"
-        assert _strip_redundant_acronym(value) == "Hamburg University of Technology"
-        assert _syllabic_dash_abbrev(value) is not None
+        assert strip_redundant_acronym(value) == "Hamburg University of Technology"
+        assert syllabic_dash_abbrev(value) is not None
 
     def test_parent_split_is_not_flagged_as_a_syllabic_abbreviation(self):
-        assert _syllabic_dash_abbrev("USDA - Kerrville MLRA Office") is None
+        assert syllabic_dash_abbrev("USDA - Kerrville MLRA Office") is None
 
 
 class TestAcronymCasingSurvivesAnAllCapsField:

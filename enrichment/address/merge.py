@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from enrichment.address.address_result import AddressResult
-from enrichment.address.extractors import _trim_fragment
-from enrichment.address.residual_llm import _residual_may_relocate
+from enrichment.address.extractors import trim_fragment
+from enrichment.address.residual_llm import residual_may_relocate
 from enrichment.names.dept_block import ORIGIN_STREET
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.output.provenance import deterministic_evidence
@@ -84,7 +84,7 @@ def merge_into_result(
     # slot above, leaving the cleaned remainder (or None) here. Mark a now-
     # empty slot as cleared so finalise() does not restore the original.
     for name_field, new_val in addr.name_overrides.items():
-        new_val = _trim_fragment(new_val)
+        new_val = trim_fragment(new_val)
         _write_name(
             result_dict,
             f"{name_field}_enriched",
@@ -105,8 +105,8 @@ def merge_into_result(
     # here, so the digit test is repeated on the way in — the DEPARTMENT
     # branch is not the only writer, and a rule that holds at one of two
     # writers is not an invariant.
-    _addendum = _trim_fragment(addr.department_addendum)
-    if _addendum and _residual_may_relocate(_addendum):
+    _addendum = trim_fragment(addr.department_addendum)
+    if _addendum and residual_may_relocate(_addendum):
         for target in DEPT_SLOTS:
             enr = result_dict.get(f"{target}_enriched")
             orig = result_dict.get(f"{target}_original")

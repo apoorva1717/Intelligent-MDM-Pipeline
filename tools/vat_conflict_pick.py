@@ -80,7 +80,7 @@ def conflict_rows() -> list[dict[str, Any]]:
 
 async def pick_one(engine: Any, row: dict[str, Any], lim: Any) -> dict[str, Any]:
     """One row: the page again, its numbers, the model's pick, the checks, VIES."""
-    from enrichment.web.page_corroborator import _readable_text
+    from enrichment.web.page_corroborator import readable_text
     from vat import conflict_picker as cp
     from vat.lookup import FoundResult
     from vat.name_prep import prepare
@@ -105,7 +105,7 @@ async def pick_one(engine: Any, row: dict[str, Any], lim: Any) -> dict[str, Any]
             "Outcome": cp.UNSURE,
             "Outcome_Why": f"page not readable ({','.join(sorted(flags)) or 'none'})",
         }
-    text = _readable_text(page.content)
+    text = readable_text(page.content)
     numbers = cp.numbers_on_page(text)
     got["Numbers_On_Page"] = "; ".join(v for v, _ in numbers)
     if len(numbers) < 2 or len(numbers) > cp.MAX_NUMBERS:

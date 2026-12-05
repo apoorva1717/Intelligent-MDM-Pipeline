@@ -238,19 +238,19 @@ def apply_answers(rows: list[dict[str, Any]], answers: dict[str, tuple[str, str 
 def apply_to_workbook(wb: Any, answers: dict[str, tuple[str, str | None]]) -> int:
     """:func:`apply_answers` on the data sheet of a lookup output workbook,
     in place (only the cells that change). Returns how many rows changed."""
-    from vat.xlsx import _data_sheet
+    from vat.xlsx import data_sheet
 
-    ws = _data_sheet(wb)
+    ws = data_sheet(wb)
     rows = list(ws.iter_rows())
     if not rows:
         return 0
     headers = ["" if c.value is None else str(c.value).strip() for c in rows[0]]
     changed = 0
     from vat.review_columns import apply_vies
-    from vat.validate import _LOOKUP_ROLE_FIELDS, resolve_columns
+    from vat.validate import LOOKUP_ROLE_FIELDS, resolve_columns
 
     present = dict.fromkeys(h for h in headers if h)
-    cols, lcols = resolve_columns(present), resolve_columns(present, _LOOKUP_ROLE_FIELDS)
+    cols, lcols = resolve_columns(present), resolve_columns(present, LOOKUP_ROLE_FIELDS)
     for cells in rows[1:]:
         row = {h: c.value for h, c in zip(headers, cells) if h}
         before = dict(row)

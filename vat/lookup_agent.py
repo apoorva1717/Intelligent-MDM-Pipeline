@@ -66,7 +66,7 @@ from vat.lookup_web import (
     NOT_ON_SOURCE_PAGE,
     SEARCH_VISITED,
     WebSearchLookup,
-    _clean,
+    clean,
     company_domain,
     was_visited,
 )
@@ -316,9 +316,9 @@ class AgentLookup(WebSearchLookup):
             agent_confidence=answer.get("confidence"),
             agent_relation=answer.get("relation"),
             agent_pages_opened=list(answer.get("pages_opened") or []),
-            agent_notes=_clean(answer.get("notes")),
-            agent_value=_clean(answer.get("vat_id")),
-            agent_source=_clean(answer.get("source_url")),
+            agent_notes=clean(answer.get("notes")),
+            agent_value=clean(answer.get("vat_id")),
+            agent_source=clean(answer.get("source_url")),
             agent_visited=list(visited),
         )
         base = (LLM_WEB_SEARCH, f"{SEARCH_VISITED}:{len(visited)}", AGENT, f"{ENGINE}:agent")
@@ -335,14 +335,14 @@ class AgentLookup(WebSearchLookup):
         usage: dict[str, Any],
         base: tuple[str, ...],
     ) -> FoundResult:
-        vat_id, source = _clean(answer.get("vat_id")), _clean(answer.get("source_url"))
+        vat_id, source = clean(answer.get("vat_id")), clean(answer.get("source_url"))
         if not vat_id:
             return FoundResult(LLM_WEB, NOT_FOUND, flags=(*base, AGENT_NO_ANSWER))
         reading = Reading(
             vat_id=vat_id,
-            attributed_to=_clean(answer.get("attributed_to")),
-            evidence_quote=_clean(answer.get("evidence_quote")),
-            published_address=_clean(answer.get("published_address")),
+            attributed_to=clean(answer.get("attributed_to")),
+            evidence_quote=clean(answer.get("evidence_quote")),
+            published_address=clean(answer.get("published_address")),
         )
         if not source:
             return self._unverified(inp, reading, None, (*base, AGENT_SOURCE_UNREADABLE))

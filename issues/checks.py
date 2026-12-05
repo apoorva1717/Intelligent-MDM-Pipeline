@@ -11,22 +11,22 @@ from functools import cache
 from pydantic import AliasChoices
 
 from api.models.enrichment import EnrichmentRecord
-from enrichment.address.cross_field import _looks_like_street
-from enrichment.address.extractors import _PO_BOX_RE, _SUITE_PATTERNS, _is_identifier_like
-from enrichment.address.locality import _REGION_SPELLINGS, split_site_suffix
-from enrichment.address.street_patterns import _STREET_TYPE_WORD_RE, _has_street_type
+from enrichment.address.cross_field import looks_like_street
+from enrichment.address.extractors import PO_BOX_RE, SUITE_PATTERNS, is_identifier_like
+from enrichment.address.locality import REGION_SPELLINGS, split_site_suffix
+from enrichment.address.street_patterns import STREET_TYPE_WORD_RE, has_street_type
 from enrichment.names.name_slots import ADJACENT_RECORD_NAME_PAIRS, RECORD_NAME_FIELDS
-from enrichment.names.rules.address_in_name import _norm_street_key
-from enrichment.names.rules.care_of import _has_legal_suffix
-from enrichment.names.rules.common import _CO_ATTN_MARKER, _STATE_ZIP_RE, _extract_addresses
-from enrichment.names.rules.emails import _EMAIL_RE
-from enrichment.names.rules.opaque_codes import _PHONE_RE, _URL_RE
+from enrichment.names.rules.address_in_name import norm_street_key
+from enrichment.names.rules.care_of import has_legal_suffix
+from enrichment.names.rules.common import CO_ATTN_MARKER, STATE_ZIP_RE, extract_addresses
+from enrichment.names.rules.emails import EMAIL_RE
+from enrichment.names.rules.opaque_codes import PHONE_RE, URL_RE
 from enrichment.names.text_utils import is_blank
 
 logger = logging.getLogger(__name__)
 
 # SAP name-field length limit (the whole name block combined).
-_SAP_NAME_LIMIT = 140
+SAP_NAME_LIMIT = 140
 
 
 # Required-field rules (G2-VAL family): EnrichmentRecord field -> issue code.
@@ -58,7 +58,7 @@ _SAP_NAME_LIMIT = 140
 # from a rule with nothing to report. If Region really is optional outside the
 # US, that belongs in the catalogue first and comes back here as a documented
 # condition with a source.
-_REQUIRED_FIELD_CODES: list[tuple[str, str, Callable[[EnrichmentRecord], bool] | None]] = [
+REQUIRED_FIELD_CODES: list[tuple[str, str, Callable[[EnrichmentRecord], bool] | None]] = [
     ("name_1", "G2-VAL-001", None),
     ("postal_code", "G2-VAL-002", None),
     ("region", "G2-VAL-004", None),
@@ -103,7 +103,7 @@ def _validate_required_field_mapping() -> list[str]:
     so a test can assert the table is intact.
     """
     problems: list[str] = []
-    for field_name, code, _condition in _REQUIRED_FIELD_CODES:
+    for field_name, code, _condition in REQUIRED_FIELD_CODES:
         if field_name not in EnrichmentRecord.model_fields:
             problems.append(
                 f"{code}: '{field_name}' is not a field on EnrichmentRecord — "
@@ -124,7 +124,7 @@ _REQUIRED_FIELD_MAPPING_PROBLEMS = _validate_required_field_mapping()
 
 # Continuation connectors that suggest one name has been split across two
 # adjacent slots. One list, read by both arms of
-# ``_overflow_slots`` — a connector that opens a tail is the same connector
+# ``overflow_slots`` — a connector that opens a tail is the same connector
 # that dangles off a head, and two lists would drift.
 #
 # Word connectors keep their ``\b`` so "Andover" is not read as "and". The
@@ -186,7 +186,7 @@ def _ends_on_connector(value: str) -> bool:
 # ``locality._SITE_SUFFIX_RE`` covers the spaced-dash form only, and widening it
 # would change what preprocessing STRIPS off a name — a pipeline change. This is
 # detection-only, so the shape lives here; the region vocabulary does not, and
-# is locality's own ``_REGION_SPELLINGS``.
+# is locality's own ``REGION_SPELLINGS``.
 #
 # TWO commas are required, which is what makes the extra evidence
 # ``split_site_suffix`` demands unnecessary here. Its one-separator form has to
@@ -201,10 +201,10 @@ _SITE_SUFFIX_COMMA_RE = re.compile(
 )
 
 
-def _has_site_qualifier(value: str | None) -> bool:
+def has_site_qualifier(value: str | None) -> bool:
     """True when *value* ends in a place the address block should be carrying.
 
-    Three shapes, none of which ``_extract_addresses`` recognises because none
+    Three shapes, none of which ``extract_addresses`` recognises because none
     is a street: the dash form the pipeline already strips ("- La Jolla, CA"),
     its comma form ("Bruker BioSpin, Billerica, MA"), and a bare state+zip tail
     ("San Jose CA 95134").
@@ -218,9 +218,9 @@ def _has_site_qualifier(value: str | None) -> bool:
     if split_site_suffix(text):
         return True
     m = _SITE_SUFFIX_COMMA_RE.match(text)
-    if m and m.group("region").strip(" .").lower() in _REGION_SPELLINGS:
+    if m and m.group("region").strip(" .").lower() in REGION_SPELLINGS:
         return True
-    return bool(_STATE_ZIP_RE.search(text))
+    return bool(STATE_ZIP_RE.search(text))
 
 
 # The c/o | ATTN marker ANYWHERE in the field, not only at its start.
@@ -235,10 +235,10 @@ def _has_site_qualifier(value: str | None) -> bool:
 # no second vocabulary. Its ``\b`` on both sides is load-bearing and is why
 # this can be unanchored at all: unbounded, ``att?n+`` matches the "ATN" inside
 # "BOATNER RD" and the "ATTN" inside "CATTNER Blvd".
-_CO_ATTN_ANYWHERE_RE = re.compile(_CO_ATTN_MARKER, re.IGNORECASE)
+_CO_ATTN_ANYWHERE_RE = re.compile(CO_ATTN_MARKER, re.IGNORECASE)
 
 
-def _is_contact_content(value: str | None) -> bool:
+def is_contact_content(value: str | None) -> bool:
     """True when *value* is contact information rather than name content.
 
     Exactly the predicate G1-CROSS-003 reports on, factored out so the two
@@ -249,9 +249,9 @@ def _is_contact_content(value: str | None) -> bool:
     if not value:
         return False
     return bool(
-        _EMAIL_RE.search(value)
-        or _PHONE_RE.search(value)
-        or _URL_RE.search(value)
+        EMAIL_RE.search(value)
+        or PHONE_RE.search(value)
+        or URL_RE.search(value)
         or _CO_ATTN_ANYWHERE_RE.search(value)
     )
 
@@ -276,7 +276,7 @@ def _continuation_slots(slots: Iterable[str] | None) -> frozenset[str]:
     return frozenset(out)
 
 
-def _overflow_slots(record: EnrichmentRecord) -> set[str]:
+def overflow_slots(record: EnrichmentRecord) -> set[str]:
     """Record-field names of every name slot that is one half of a split value.
 
     Both slots must be populated, and then EITHER end of the seam can betray
@@ -316,8 +316,8 @@ def _overflow_slots(record: EnrichmentRecord) -> set[str]:
         # unaffected: if the upper slot trails off on a connector, the pair is
         # a split value regardless of what landed in the slot below.
         tail_arm = (
-            not _has_legal_suffix(upper_val or "")
-            and not _is_contact_content(lower_val)
+            not has_legal_suffix(upper_val or "")
+            and not is_contact_content(lower_val)
             and _NAME_CONTINUATION_RE.search(lower_val or "")
         )
         head_arm = _ends_on_connector(upper_val or "")
@@ -350,7 +350,7 @@ def _overflow_slots(record: EnrichmentRecord) -> set[str]:
 #
 # The split named here as pending is therefore taken, and taken as a guard on
 # the MATCH rather than a removal from the set: see ``_LEGAL_SUFFIX_TOKENS``
-# and the trailing-run walk in ``_is_non_canonical_name``. A trailing suffix
+# and the trailing-run walk in ``is_non_canonical_name``. A trailing suffix
 # is exempt; the same letters mid-name are not, because there the word is not
 # the entity's legal form. Nothing else in the lexicon changed, and no new
 # code was introduced — a row whose only defect was the suffix simply stops
@@ -364,8 +364,8 @@ def _overflow_slots(record: EnrichmentRecord) -> set[str]:
 # read quite the same one: ``Dept``, ``Div`` and ``Inst`` are accepted SAP forms
 # for a *unit* name, so "Dept of Chemistry" in Name 2 is already official and
 # must not raise G5-NAME-002, while Name 1 accepts only ``Inst``. The set below
-# is the union neither slot uses directly — see ``_NONCANON_TOKENS_ORG`` and
-# ``_NONCANON_TOKENS_UNIT``. One tokeniser serves both: the regex is derived
+# is the union neither slot uses directly — see ``NONCANON_TOKENS_ORG`` and
+# ``NONCANON_TOKENS_UNIT``. One tokeniser serves both: the regex is derived
 # from whichever set is passed, so case-insensitivity and the optional trailing
 # period ("Dept", "dept", "Dept.") are defined in exactly one place.
 _NONCANON_TOKENS = frozenset(
@@ -431,10 +431,10 @@ _UNIT_EXEMPT_TOKENS = frozenset({"dept", "div", "inst"})
 _ORG_EXEMPT_TOKENS = frozenset({"inst"})
 
 
-_NONCANON_TOKENS_UNIT = _NONCANON_TOKENS - _UNIT_EXEMPT_TOKENS
+NONCANON_TOKENS_UNIT = _NONCANON_TOKENS - _UNIT_EXEMPT_TOKENS
 
 
-_NONCANON_TOKENS_ORG = _NONCANON_TOKENS - _ORG_EXEMPT_TOKENS
+NONCANON_TOKENS_ORG = _NONCANON_TOKENS - _ORG_EXEMPT_TOKENS
 
 
 # The legal-entity suffixes among the tokens above. Exempt when they TRAIL the
@@ -479,10 +479,10 @@ def _abbrev_token_re(tokens: frozenset[str]) -> re.Pattern[str]:
 
 
 # The full-set regex. No slot is matched against it any more — Name 1 reads
-# ``_NONCANON_TOKENS_ORG`` and Name 2-5 ``_NONCANON_TOKENS_UNIT`` — but it is
+# ``NONCANON_TOKENS_ORG`` and Name 2-5 ``NONCANON_TOKENS_UNIT`` — but it is
 # kept named because the rule bodies in ``docs/15_ISSUES_DOSSIER.md`` refer to
 # it and it is the union the two slot sets are derived from. Callers go through
-# ``_is_non_canonical_name``, which picks the set for the slot.
+# ``is_non_canonical_name``, which picks the set for the slot.
 _ABBREV_TOKEN_RE = _abbrev_token_re(_NONCANON_TOKENS)
 
 
@@ -527,7 +527,7 @@ def _abbrev_spans(
     return sorted(spans)
 
 
-def _is_non_canonical_name(
+def is_non_canonical_name(
     value: str | None,
     tokens: frozenset[str] = _NONCANON_TOKENS,
 ) -> bool:
@@ -567,7 +567,7 @@ def _is_non_canonical_name(
 # Company/organisation words that, when sitting in a Street field with no
 # street-type word, signal an org name in the address (heuristic for
 # G1-CROSS-002, broader than the pipeline's narrow _ORG_KEYWORD_RE).
-_ORG_IN_STREET_RE = re.compile(
+ORG_IN_STREET_RE = re.compile(
     r"\b(?:University|Universit[äa]t|Institute|Institut|College|Faculty|"
     r"School|Hospital|Clinic|Corp(?:oration)?|Inc|Incorporated|LLC|Ltd|"
     r"Limited|Company|GmbH|Technolog(?:y|ies)|Systems|Solutions|"
@@ -577,14 +577,14 @@ _ORG_IN_STREET_RE = re.compile(
 )
 
 
-# Site-access sub-locations that ``_SUITE_PATTERNS`` does not carry, because the
+# Site-access sub-locations that ``SUITE_PATTERNS`` does not carry, because the
 # pipeline routes them by a different mechanism: a trailing "GATE C" is moved to
 # the next street slot by ``_split_location_qualifier`` and a leading "Gate C" is
 # pulled into ``unloading_point`` by ``_extract_logistics``, so neither needs an
 # entry in the suite/building/floor/room/unit extraction table. For G1-ADDR-003
 # ("Sub-location Embedded in Street") the routing is beside the point — the
 # marker is sitting in a Street field either way, which is exactly what the code
-# reports. Detection-only, therefore: extending ``_SUITE_PATTERNS`` itself would
+# reports. Detection-only, therefore: extending ``SUITE_PATTERNS`` itself would
 # change what the enrichment pipeline extracts and into which SAP column.
 #
 # The vocabulary is the set with a witness in the corpus, not a generic list:
@@ -598,7 +598,7 @@ _ORG_IN_STREET_RE = re.compile(
 # ``_MAIL_STOP_RE`` already matches all three of its occurrences (40000007,
 # 40000015, 41000007).
 #
-# The value must be identifier-like (``_is_identifier_like``: a digit, or one
+# The value must be identifier-like (``is_identifier_like``: a digit, or one
 # to two characters) for the same reason the extractor demands it — it is what
 # keeps a street *name* containing the word ("Golden Gate Ave") from reading as
 # a sub-location.
@@ -608,11 +608,11 @@ _DETECTION_ONLY_SUBLOCATION_RE = re.compile(
 )
 
 
-def _has_detection_only_sublocation(value: str) -> bool:
+def has_detection_only_sublocation(value: str) -> bool:
     """True when *value* carries a site-access sub-location marker with an
     identifier-like value attached."""
     return any(
-        _is_identifier_like(m.group(1).strip())
+        is_identifier_like(m.group(1).strip())
         for m in _DETECTION_ONLY_SUBLOCATION_RE.finditer(value)
     )
 
@@ -647,7 +647,7 @@ def _has_detection_only_sublocation(value: str) -> bool:
 #
 #   * a five-digit value is a ZIP, so "Jackson MS 39201" is a state and a
 #     postal code, not a mail stop;
-#   * the value must be identifier-like (``_is_identifier_like`` — a digit, or
+#   * the value must be identifier-like (``is_identifier_like`` — a digit, or
 #     one to two characters), which is what separates the mail stop in
 #     "MS K-12" from the honorific in "Ms Johnson Way".
 #
@@ -660,28 +660,28 @@ _MAIL_CODE_MARKER_RE = re.compile(
 )
 
 
-def _sublocation_values(value: str) -> set[str]:
+def sublocation_values(value: str) -> set[str]:
     """Upper-cased values that a sub-location marker in *value* claims.
 
-    "Rm. EC2614" -> ``{"EC2614"}``. Reuses ``_SUITE_PATTERNS`` — the pipeline's
+    "Rm. EC2614" -> ``{"EC2614"}``. Reuses ``SUITE_PATTERNS`` — the pipeline's
     own marker table, already imported here for G1-ADDR-003 — so a marker
     recognised there is recognised here, with no second vocabulary to drift.
     """
     claimed: set[str] = set()
-    for pattern, _target in _SUITE_PATTERNS:
+    for pattern, _target in SUITE_PATTERNS:
         for m in pattern.finditer(value):
             if m.lastindex:
                 claimed.add(m.group(1).strip().upper())
     return claimed
 
 
-def _has_mail_code(value: str) -> bool:
+def has_mail_code(value: str) -> bool:
     """True when *value* carries a mail-stop / mail-code marker **with a value
     attached**."""
     for m in _MAIL_CODE_MARKER_RE.finditer(value):
         marker = re.sub(r"[^a-z]", "", m.group("marker").lower())
         value = m.group("value")
-        if marker == "ms" and (re.fullmatch(r"\d{5}", value) or not _is_identifier_like(value)):
+        if marker == "ms" and (re.fullmatch(r"\d{5}", value) or not is_identifier_like(value)):
             continue
         return True
     return False
@@ -696,7 +696,7 @@ def _has_mail_code(value: str) -> bool:
 # G4-ADDR-026 count as "no defect found in three countries", never as "the
 # postal codes are good". Adding a country here is what converts its rows from
 # unchecked to checked.
-_POSTAL_FORMATS: dict[str, re.Pattern[str]] = {
+POSTAL_FORMATS: dict[str, re.Pattern[str]] = {
     "US": re.compile(r"^\d{5}(?:-\d{4})?$"),
     "CA": re.compile(r"^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$"),
     # Exactly five digits — no separator, no country prefix. The "D-70174"
@@ -730,7 +730,7 @@ def _fold_house_number(street: str | None, house_number: str | None) -> str | No
 
     SAP splits "140 Commonwealth Ave" into House Number "140" and Street 1
     "COMMONWEALTH AVE". Any rule that asks "is this a street?" has to see the
-    number, because ``_looks_like_street`` requires one — so read from this,
+    number, because ``looks_like_street`` requires one — so read from this,
     not from the raw slot.
 
     The condition is ``_street_signature``'s: fold only when the line carries
@@ -760,7 +760,7 @@ def _street_signature(
     """
     if not value or not value.strip():
         return None
-    # ``_norm_street_key`` is the pipeline's own comparison key (UC 9's dedupe
+    # ``norm_street_key`` is the pipeline's own comparison key (UC 9's dedupe
     # reads the same one): lowercased, punctuation dropped, street-type and
     # directional words canonicalised. Reusing it is what makes "S Main St" and
     # "South Main St" one address here as well.
@@ -769,7 +769,7 @@ def _street_signature(
     # replaced shredded "72B20" into "72", "b" and "20" and put two invented
     # numbers into the digit set; a unit code is one token and is now compared
     # as one.
-    tokens = _norm_street_key(value).split()
+    tokens = norm_street_key(value).split()
     if not tokens:
         return None
     nums = {t for t in tokens if t.isdigit()}
@@ -781,7 +781,7 @@ def _street_signature(
     return (frozenset(nums), words)
 
 
-# Street-type spellings ``_norm_street_key`` leaves apart. Detection-only: the
+# Street-type spellings ``norm_street_key`` leaves apart. Detection-only: the
 # key is the pipeline's own and is not changed here. Without this, House Number
 # "301" + "S MAIN STR" beside "301 SOUTH MAIN STREET" read as two addresses.
 _STREET_TYPE_ALIASES = {"str": "st", "av": "ave", "blv": "blvd", "pky": "pkwy"}
@@ -791,34 +791,32 @@ def _has_inner_street_type(value: str) -> bool:
     """A street-type word that is not the line's first word. "Dr. Rosenstein
     lab #5532" and "St. Joseph Hospital" open on a title / a saint, not on a
     street type."""
-    return any(m.start() > 0 for m in _STREET_TYPE_WORD_RE.finditer(value)) or (
-        _has_street_type(value) and not _STREET_TYPE_WORD_RE.search(value)
+    return any(m.start() > 0 for m in STREET_TYPE_WORD_RE.finditer(value)) or (
+        has_street_type(value) and not STREET_TYPE_WORD_RE.search(value)
     )
 
 
-def _is_street_line(st: str | None, house_number: str | None, idx: int) -> bool:
+def is_street_line(st: str | None, house_number: str | None, idx: int) -> bool:
     """True when street slot *idx* holds a real street line.
 
     Street 1 is read the way SAP stores it: the number is usually in the House
     Number field, so "S BAYSHORE BLVD" (a type word, no number) and "LETELLIER
     SW" beside House Number "601" (a number, no type word) are both streets.
-    ``_looks_like_street`` alone needs number AND type inside the one cell,
+    ``looks_like_street`` alone needs number AND type inside the one cell,
     which is why a PO Box beside such a line reported nothing. Streets 2-5
     have no house-number field and keep the stricter test.
     """
-    if not st or not st.strip() or _PO_BOX_RE.search(st):
+    if not st or not st.strip() or PO_BOX_RE.search(st):
         return False
-    if _is_contact_content(st):
+    if is_contact_content(st):
         return False
     if idx == 0:
-        if _looks_like_street(_fold_house_number(st, house_number)) and (
-            _has_inner_street_type(st)
-        ):
+        if looks_like_street(_fold_house_number(st, house_number)) and (_has_inner_street_type(st)):
             return True
         if _has_inner_street_type(st):
             return True
         return bool((house_number or "").strip() and re.search(r"[A-Za-z]", st))
-    return bool((_looks_like_street(st) and _has_inner_street_type(st)) or _is_bare_street_name(st))
+    return bool((looks_like_street(st) and _has_inner_street_type(st)) or _is_bare_street_name(st))
 
 
 # A street written without its number in Street 2-5 ("Crystalline Dr",
@@ -857,7 +855,7 @@ def _is_bare_street_name(st: str | None) -> bool:
     return bool(st and _BARE_STREET_RE.match(st) and not _NOT_A_BARE_STREET_RE.search(st))
 
 
-def _near_same_street(a: str | None, b: str | None) -> bool:
+def near_same_street(a: str | None, b: str | None) -> bool:
     """Two street lines that differ only by a typo ("VIA DEL CAMP COURT" /
     "VIA DEL CAMPO COURT"): one address written twice, not two addresses."""
     norm = lambda s: " ".join(re.sub(r"[^a-z0-9 ]", " ", (s or "").lower()).split())  # noqa: E731
@@ -865,7 +863,7 @@ def _near_same_street(a: str | None, b: str | None) -> bool:
     return bool(x and y and difflib.SequenceMatcher(None, x, y).ratio() >= 0.9)
 
 
-def _address_key(
+def address_key(
     value: str | None,
     house_number: str | None = None,
 ) -> tuple[frozenset[str], tuple[str, ...]] | None:
@@ -877,7 +875,7 @@ def _address_key(
     return nums, tuple(sorted(_STREET_TYPE_ALIASES.get(w, w) for w in words))
 
 
-def _same_address(a, b, *, either_is_street: bool) -> bool:
+def same_address(a, b, *, either_is_street: bool) -> bool:
     """Two street slots state one address: the same words and the same
     numbers, or — when one of them is a real street line — the same words with
     the number stated on one side only ("6860 N Dallas Pkwy" / "N DALLAS
@@ -893,41 +891,41 @@ def _box_id(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", value.lower()).lstrip("0") or "0"
 
 
-def _po_box_ids(record: EnrichmentRecord, streets: list[str | None]) -> set[str]:
+def po_box_ids(record: EnrichmentRecord, streets: list[str | None]) -> set[str]:
     """The distinct PO Box identifiers the record states, across the street
     slots and the PO Box field. "PO BOX 4500" in Street 1 beside PO Box "4500"
     is one box written twice, not two boxes."""
     ids: set[str] = set()
     for st in streets:
-        for m in _PO_BOX_RE.finditer(st or ""):
+        for m in PO_BOX_RE.finditer(st or ""):
             ids.add(_box_id(m.group(1)))
     if not is_blank(record.po_box):
         raw = (record.po_box or "").strip()
-        m = _PO_BOX_RE.search(raw)
+        m = PO_BOX_RE.search(raw)
         ids.add(_box_id(m.group(1) if m else raw))
     return ids
 
 
 # "Division St" is a street, not a division.
-_DIVISION_STREET_RE = re.compile(
+DIVISION_STREET_RE = re.compile(
     r"\bDivision\s+(?:St|Str|Street|Ave|Av|Avenue|Rd|Road|Blvd|Boulevard|Dr|"
     r"Drive|Hwy|Highway|Ln|Lane|Way|Pkwy|Parkway|Ct|Court|Pl|Place)\b\.?",
     re.IGNORECASE,
 )
 
 
-# G1-CROSS-002 guards. A street type ``_STREET_TYPE_WORD_RE`` does not carry
+# G1-CROSS-002 guards. A street type ``STREET_TYPE_WORD_RE`` does not carry
 # ("Technology Sq"), and a building / sub-location word: "College Hall" and
 # "Biomedical Sciences Building, Room BMSB" are places on a campus, not
 # organisations.
-_STREET_TYPE_EXTRA_RE = re.compile(
+STREET_TYPE_EXTRA_RE = re.compile(
     r"\b(?:Av|Str|Sq|Square|Plaza|Plz|Pike|Tpk|Tpke|Turnpike|Cir|Circle|Trl|Trail|"
     r"Row|Loop|Expy|Expwy|Fwy)\b\.?",
     re.IGNORECASE,
 )
 
 
-_BUILDING_WORD_RE = re.compile(
+BUILDING_WORD_RE = re.compile(
     r"\b(?:Building|Bldg|Hall|Tower|Pavilion|Room|Rm|Floor|Flr|Wing|Annex|"
     r"Suite|Ste)\b\.?",
     re.IGNORECASE,
@@ -937,23 +935,23 @@ _BUILDING_WORD_RE = re.compile(
 # The org words that also name a campus building or a lab ("Hoffman
 # Laboratory", "Chemical Sciences Lab"). On their own they report only for a
 # non-academic Name 1 and a line with no number.
-_ORG_IN_STREET_WEAK_RE = re.compile(
+ORG_IN_STREET_WEAK_RE = re.compile(
     r"\b(?:Laborator(?:y|ies)|Labs|Sciences)\b",
     re.IGNORECASE,
 )
 
 
-_LAB_OR_GROUP_RE = re.compile(
+LAB_OR_GROUP_RE = re.compile(
     r"\b(?:Lab|Labs|Laboratory|Laboratories|Group|Grp)\b",
     re.IGNORECASE,
 )
 
 
-_CENTRE_RE = re.compile(r"\b(?:Center|Centre|Ctr)\b", re.IGNORECASE)
+CENTRE_RE = re.compile(r"\b(?:Center|Centre|Ctr)\b", re.IGNORECASE)
 
 
 # G2-NAME-009: an institution-level name is not a research group.
-_INSTITUTION_LEVEL_RE = re.compile(
+INSTITUTION_LEVEL_RE = re.compile(
     r"\b(?:Hospital|Clinic|College|School|Institute|University|"
     r"(?:Medical|Cancer|Health\s+Science)\s+(?:Center|Centre|Ctr))\b",
     re.IGNORECASE,
@@ -976,7 +974,7 @@ _NOT_A_PERSON_RE = re.compile(
 )
 
 
-def _is_titled_person(value: str | None) -> bool:
+def is_titled_person(value: str | None) -> bool:
     return bool(
         value
         and not re.search(r"\d", value)
@@ -993,14 +991,14 @@ _BUILDING_TRADE_RE = re.compile(
 )
 
 
-def _after_marker(building: str, marker: str) -> str:
+def after_marker(building: str, marker: str) -> str:
     """The part of *building* after its last building word ("WATER TOWER DR"
     with marker "TOWER" -> "DR"); empty when the building word ends it."""
     idx = building.lower().rfind(marker.lower())
     return building[idx + len(marker) :].strip() if idx >= 0 else ""
 
 
-def _building_word_names_a_street(rest: str | None) -> bool:
+def building_word_names_a_street(rest: str | None) -> bool:
     """True when the text after a building word starts with a street type, so
     the building word is part of a street name ("Tower Dr", "House Drive")."""
     first = re.split(r"[\s,;/]+", (rest or "").strip(), maxsplit=1)[0]
@@ -1008,11 +1006,11 @@ def _building_word_names_a_street(rest: str | None) -> bool:
         return False
     first = first.rstrip(".")
     first = _STREET_TYPE_ALIASES.get(first.lower(), first)
-    return bool(_has_street_type(first) or _STREET_TYPE_EXTRA_RE.fullmatch(first))
+    return bool(has_street_type(first) or STREET_TYPE_EXTRA_RE.fullmatch(first))
 
 
-def _name_holds_address(value: str, slot_index: int) -> bool:
-    parts = _extract_addresses(value)[0]
+def name_holds_address(value: str, slot_index: int) -> bool:
+    parts = extract_addresses(value)[0]
     if slot_index == 0:
         parts = [p for p in parts if not _BUILDING_TRADE_RE.match(p.strip())]
     return bool(parts)

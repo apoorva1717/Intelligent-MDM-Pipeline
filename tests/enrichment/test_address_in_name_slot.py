@@ -30,7 +30,7 @@ from enrichment.address.locality import split_site_suffix
 from enrichment.names import name_gate
 from enrichment.names.name_identity import DIFFERENT, SAME
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.address_in_name import _split_street_access_qualifier
+from enrichment.names.rules.address_in_name import split_street_access_qualifier
 from enrichment.output.flags import NAME_STATES_ANOTHER_SITE, compute_flags
 
 # ── The street + delivery-instruction split ──────────────────────────────────
@@ -48,7 +48,7 @@ from enrichment.output.flags import NAME_STATES_ANOTHER_SITE, compute_flags
     ],
 )
 def test_street_with_a_delivery_instruction_splits(value, street, qualifier):
-    assert _split_street_access_qualifier(value) == (street, qualifier)
+    assert split_street_access_qualifier(value) == (street, qualifier)
 
 
 @pytest.mark.parametrize(
@@ -63,7 +63,7 @@ def test_street_with_a_delivery_instruction_splits(value, street, qualifier):
     ],
 )
 def test_values_that_are_not_a_street_plus_instruction(value):
-    assert _split_street_access_qualifier(value) is None
+    assert split_street_access_qualifier(value) is None
 
 
 class TestStreetAndInstructionRouting:

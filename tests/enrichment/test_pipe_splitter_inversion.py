@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.street_lines import _split_pipe_street
+from enrichment.names.rules.street_lines import split_pipe_street
 
 
 def _pp(street1, name1="Acme Corp"):
@@ -48,7 +48,7 @@ class TestPipeSegmentClassification:
         assert not (r.name3 and r.name3.strip())
 
     def test_care_of_segment_not_routed_to_name(self):
-        out = _split_pipe_street("C/O RCUK SSC Ltd | North Star Avenue")
+        out = split_pipe_street("C/O RCUK SSC Ltd | North Star Avenue")
         # No org segment → nothing to route → None (left for the address stage).
         assert out is None
 
@@ -67,7 +67,7 @@ class TestPipeSegmentClassification:
         assert "Division of Bioanalytical Chemistry" in names
 
     def test_building_segment_stays_in_street(self):
-        out = _split_pipe_street("Chemistry Bldg | 6100 Main St | Some Institute")
+        out = split_pipe_street("Chemistry Bldg | 6100 Main St | Some Institute")
         assert out is not None
         remainder, org_parts = out
         assert org_parts == ["Some Institute"]

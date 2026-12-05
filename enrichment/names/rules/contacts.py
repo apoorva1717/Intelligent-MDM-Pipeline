@@ -7,14 +7,14 @@ import re
 
 logger = logging.getLogger(__name__)
 
-_ATTN_RE = re.compile(
+ATTN_RE = re.compile(
     r"\b(?:attn|att|attention)\b\s*[:\-]?\s*(.+)",
     re.IGNORECASE,
 )
 
 
 # Titles that unambiguously indicate a person.
-_TITLE_PREFIX_RE = re.compile(
+TITLE_PREFIX_RE = re.compile(
     r"^\s*(?:Dr\.?|Prof\.?|Professor|Mr\.?|Mrs\.?|Ms\.?|Mx\.?|Sir|"
     r"Ir\.?|Engr\.?|Rev\.?|Hon\.?)\s+[A-Z][\w\-']+(?:\s+[A-Z][\w\-']+){0,3}\s*$",
     re.IGNORECASE,
@@ -22,7 +22,7 @@ _TITLE_PREFIX_RE = re.compile(
 
 
 # Signals that the token is an organisation/department, not a person.
-_ORG_SIGNAL_RE = re.compile(
+ORG_SIGNAL_RE = re.compile(
     r"\b(?:Inc|Corp|Corporation|Ltd|LLC|LLP|GmbH|AG|SA|Co|Company|"
     r"University|College|Institute|School|Hospital|Centre|Center|"
     r"Department|Dept|Division|Div|Laboratory|Laboratories|Lab|Labs|"
@@ -43,15 +43,15 @@ _NAME_WORD = r"[A-Z][a-z]+(?:[-'][A-Za-z][a-z]*)*"
 
 
 # IGNORECASE so an ALL-CAPS SAP export ("ALBERT KAKKIS") is detected as well as
-# mixed case; the candidate is title-cased by ``_titlecase_person`` before it
+# mixed case; the candidate is title-cased by ``titlecase_person`` before it
 # reaches the classifier / Contact field.
-_PLAIN_NAME_RE = re.compile(
+PLAIN_NAME_RE = re.compile(
     rf"^\s*{_NAME_WORD}\s+(?:[A-Z]\.?\s+)?{_NAME_WORD}(?:\s+{_NAME_WORD})?\s*$",
     re.IGNORECASE,
 )
 
 
-def _titlecase_person(text: str) -> str:
+def titlecase_person(text: str) -> str:
     """Title-case a person name token-wise for the Contact field.
 
     Only ALL-CAPS or all-lower tokens are re-cased ("ALBERT" → "Albert",
@@ -85,7 +85,7 @@ _CREDENTIALS_RE = re.compile(
 )
 
 
-def _person_candidate(text: str | None) -> str | None:
+def person_candidate(text: str | None) -> str | None:
     """Normalise a field value to a bare person-name candidate for the LLM
     person/org classifier, or None.
 
@@ -100,14 +100,14 @@ def _person_candidate(text: str | None) -> str | None:
     s = _CREDENTIALS_RE.sub("", text.strip()).strip(" ,;")
     if s.count(",") == 1:
         last, first = (p.strip() for p in s.split(","))
-        if last and first and " " not in last and not _ORG_SIGNAL_RE.search(s):
+        if last and first and " " not in last and not ORG_SIGNAL_RE.search(s):
             s = f"{first} {last}"
     s = re.sub(r"\s+", " ", s).strip()
-    if not s or _ORG_SIGNAL_RE.search(s):
+    if not s or ORG_SIGNAL_RE.search(s):
         return None
-    if not _PLAIN_NAME_RE.match(s):
+    if not PLAIN_NAME_RE.match(s):
         return None
-    return _titlecase_person(s)
+    return titlecase_person(s)
 
 
 _MULTI_CONTACT_SEPARATOR_RE = re.compile(
@@ -139,7 +139,7 @@ def has_multiple_contacts(contact: str | None) -> bool:
     return False
 
 
-def _strip_contact_trailing_junk(name: str) -> str:
+def strip_contact_trailing_junk(name: str) -> str:
     """Remove phone numbers or trailing organisation tails from an
     extracted contact name."""
     # Strip anything after a slash/pipe/semicolon
@@ -149,7 +149,7 @@ def _strip_contact_trailing_junk(name: str) -> str:
     return name.strip(" ,.;:-")
 
 
-def _extract_contact_from_field(
+def extract_contact_from_field(
     text: str, allow_llm: bool = False, llm_client=None
 ) -> tuple[str | None, str, str | None]:
     """Attempt to extract a contact person from *text*.
@@ -175,7 +175,7 @@ def _extract_contact_from_field(
     # Pattern B1: title prefix + capitalised name. Strip trailing credentials
     # first so "Dr. Jane Smith, PhD" still matches → contact "Dr. Jane Smith".
     core = _CREDENTIALS_RE.sub("", stripped).strip(" ,;")
-    if _TITLE_PREFIX_RE.match(core):
+    if TITLE_PREFIX_RE.match(core):
         return core, "", "title-prefix"
 
     # Pattern B2: plain name without title. Only if:
@@ -185,8 +185,8 @@ def _extract_contact_from_field(
     if (
         allow_llm
         and llm_client is not None
-        and not _ORG_SIGNAL_RE.search(stripped)
-        and _PLAIN_NAME_RE.match(stripped)
+        and not ORG_SIGNAL_RE.search(stripped)
+        and PLAIN_NAME_RE.match(stripped)
     ):
         try:
             verdict = _llm_classify_person_or_org(llm_client, stripped)

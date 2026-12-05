@@ -36,7 +36,7 @@ The comparison here runs in NORMALISED space on both sides
 (:func:`~enrichment.names.text_utils.expand_abbreviations`, the misspelling patterns it
 carries, and :func:`~enrichment.names.canonical_checks.collapse_legal_suffix`), takes prefix and
 truncation cover at any length, accepts a per-token spelling variant at
-``_SPELLING_VARIANT_TOKEN_RATIO``, and resolves acronyms against the tokens
+``SPELLING_VARIANT_TOKEN_RATIO``, and resolves acronyms against the tokens
 they expand to, so ``US``→``United States`` and ``UTSW``→``UT Southwestern``
 are read as the expansions they are rather than as new words.
 
@@ -53,8 +53,8 @@ from collections.abc import Iterable
 from rapidfuzz import fuzz
 
 from enrichment.names.canonical_checks import (
-    _GENERIC_COMPANY_WORDS,
-    _SPELLING_VARIANT_TOKEN_RATIO,
+    GENERIC_COMPANY_WORDS,
+    SPELLING_VARIANT_TOKEN_RATIO,
     collapse_legal_suffix,
 )
 from enrichment.names.text_utils import expand_abbreviations
@@ -295,7 +295,7 @@ _ROLE_NOISE_WORDS = {
     "care",
 }
 
-#: Generic organisational descriptors `_GENERIC_COMPANY_WORDS` does not carry.
+#: Generic organisational descriptors `GENERIC_COMPANY_WORDS` does not carry.
 #: "3M Corporate" and "3M Company" are one entity described two ways.
 _GENERIC_EXTRA = {
     "corporate",
@@ -364,7 +364,7 @@ def _tokens(text: str | None) -> list[str]:
         t.lower()
         for t in _TOKEN_RE.findall(_normalise(text))
         if t.lower() not in _CONNECTORS
-        and t.lower() not in _GENERIC_COMPANY_WORDS
+        and t.lower() not in GENERIC_COMPANY_WORDS
         and t.lower() not in _GENERIC_EXTRA
     ]
 
@@ -399,10 +399,10 @@ def _covers(a: str, b: str) -> bool:
         ends = {a[stem:], b[stem:]}
         if ends in _INFLECTIONS:
             return True
-    return min(len(a), len(b)) >= 4 and fuzz.ratio(a, b) >= _SPELLING_VARIANT_TOKEN_RATIO
+    return min(len(a), len(b)) >= 4 and fuzz.ratio(a, b) >= SPELLING_VARIANT_TOKEN_RATIO
 
 
-def _acronym_expansion(acronym: str, proposal: list[str], start: int) -> int:
+def acronym_expansion(acronym: str, proposal: list[str], start: int) -> int:
     """How many *proposal* tokens from *start* spell out *acronym*, or 0.
 
     An acronym is expanded by consecutive tokens whose letters it walks in
@@ -541,7 +541,7 @@ def classify_name_change(
         #    an invented word.
         spelled = False
         for start in range(len(prop)):
-            used = _acronym_expansion(token, prop, start)
+            used = acronym_expansion(token, prop, start)
             if used >= 2:
                 derived.update(range(start, start + used))
                 spelled = True
@@ -623,7 +623,7 @@ def is_pure_repair(original: str | None, proposal: str | None) -> bool:
     for token in o:
         spelled = False
         for start in range(len(p)):
-            used = _acronym_expansion(token, p, start)
+            used = acronym_expansion(token, p, start)
             if used >= 2:
                 derived.update(range(start, start + used))
                 spelled = True
@@ -725,7 +725,7 @@ def is_additive_completion(
     for token in o:
         spelled = False
         for start in range(len(p)):
-            used = _acronym_expansion(token, p, start)
+            used = acronym_expansion(token, p, start)
             if used >= 2:
                 derived.update(range(start, start + used))
                 spelled = True
@@ -791,7 +791,7 @@ def introduces_nothing_new(original: str | None, proposal: str | None) -> bool:
     derived: set[int] = set()
     for token in o:
         for start in range(len(p)):
-            used = _acronym_expansion(token, p, start)
+            used = acronym_expansion(token, p, start)
             if used >= 2:
                 derived.update(range(start, start + used))
                 break

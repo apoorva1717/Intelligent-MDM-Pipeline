@@ -7,19 +7,19 @@ from typing import NamedTuple
 
 from enrichment.address.address_result import AddressResult
 from enrichment.address.extractors import (
-    _BARE_MARKER_RE,
-    _MAIL_CODE_COMPLEX_RE,
-    _MAIL_CODE_EXPLICIT_RE,
-    _PO_BOX_RE,
-    _looks_like_department,
+    BARE_MARKER_RE,
+    MAIL_CODE_COMPLEX_RE,
+    MAIL_CODE_EXPLICIT_RE,
+    PO_BOX_RE,
+    looks_like_department,
 )
 from enrichment.address.street_patterns import (
-    _STREET_TYPE_WORD_RE,
-    _STREET_TYPES_ALT,
-    _has_street_type,
+    STREET_TYPE_WORD_RE,
+    STREET_TYPES_ALT,
+    has_street_type,
 )
 from enrichment.names.canonical_checks import is_logistics_location
-from enrichment.names.rules.opaque_codes import _street_person_name
+from enrichment.names.rules.opaque_codes import street_person_name
 
 _HOUSE_NUMBER_RE = re.compile(r"\b\d+\b")
 
@@ -36,7 +36,7 @@ _ORG_KEYWORD_RE = re.compile(
 # legitimately belongs in a Street field — not an org name in the address. Strip
 # these phrases before applying the org-keyword checks so they don't trigger
 # G1-CROSS-002.
-_UNIVERSITY_CENTRE_RE = re.compile(
+UNIVERSITY_CENTRE_RE = re.compile(
     r"\bUniversit(?:y|[äa]t)\s+(?:Centre|Center|Ctr|Ctre|Cntr|Cent)\b\.?",
     re.IGNORECASE,
 )
@@ -55,13 +55,13 @@ _LOC_QUALIFIER_LEAD = (
 
 
 _STREET_QUALIFIER_SPLIT_RE = re.compile(
-    rf"^(?P<street>.*?\b(?:{_STREET_TYPES_ALT})\b\.?)\s+"
+    rf"^(?P<street>.*?\b(?:{STREET_TYPES_ALT})\b\.?)\s+"
     rf"(?P<qual>(?:{_LOC_QUALIFIER_LEAD})\b.*)$",
     re.IGNORECASE,
 )
 
 
-def _split_location_qualifier(value: str | None) -> tuple[str, str] | None:
+def split_location_qualifier(value: str | None) -> tuple[str, str] | None:
     """Split "<street address> <location qualifier>" into (street, qualifier)
     or return None when the value is not that shape."""
     if not value or not value.strip():
@@ -79,21 +79,21 @@ def _split_location_qualifier(value: str | None) -> tuple[str, str] | None:
 # A line that PARSES as an address: a leading house number (the same anchor
 # `_street_is_department` opens with — a value starting with a digit is an
 # address, not a department) plus a street-type word. Stricter than
-# `_looks_like_street`, which accepts a house number anywhere in the value and
+# `looks_like_street`, which accepts a house number anywhere in the value and
 # so matches "Laboratory/Ste 150".
 _LEADING_HOUSE_NUMBER_RE = re.compile(r"^\s*\d")
 
 
-def _is_address_shaped(value: str | None) -> bool:
+def is_address_shaped(value: str | None) -> bool:
     if not value or not value.strip():
         return False
-    return bool(_LEADING_HOUSE_NUMBER_RE.match(value) and _has_street_type(value))
+    return bool(_LEADING_HOUSE_NUMBER_RE.match(value) and has_street_type(value))
 
 
-def _looks_like_street(value: str | None) -> bool:
+def looks_like_street(value: str | None) -> bool:
     if not value:
         return False
-    return bool(_HOUSE_NUMBER_RE.search(value) and _has_street_type(value))
+    return bool(_HOUSE_NUMBER_RE.search(value) and has_street_type(value))
 
 
 # A UK postcode ("BT7 1NH", "SW1A 1AA") — used to recognise a location-only
@@ -253,7 +253,7 @@ _NAMED_BUILDING_CONTACT_RE = re.compile(
 # Building words that are common ordinary words too. A move on one of these is
 # reported (G1-ADDR-003) so the steward stays in the loop; "Bldg"/"Building"/
 # "Tower"/"Pavilion" and the room-code shape are unambiguous and are not.
-_NAMED_BUILDING_AMBIGUOUS_MARKERS = {
+NAMED_BUILDING_AMBIGUOUS_MARKERS = {
     "hall",
     "center",
     "centre",
@@ -291,12 +291,12 @@ def _named_building_prefix_ok(prefix: str, name_1: str | None) -> bool:
     if any(not t[:1].isalpha() for t in toks):
         return False
     # A street, a street-type word, or a department is not a building name.
-    if _looks_like_street(p) or _looks_like_department(p):
+    if looks_like_street(p) or looks_like_department(p):
         return False
-    if any(_STREET_TYPE_WORD_RE.fullmatch(t) for t in toks):
+    if any(STREET_TYPE_WORD_RE.fullmatch(t) for t in toks):
         return False
     # A person or a contact instruction ("Attn: Dr Hall") is not a building.
-    if _street_person_name(p) or _NAMED_BUILDING_CONTACT_RE.match(p):
+    if street_person_name(p) or _NAMED_BUILDING_CONTACT_RE.match(p):
         return False
     low = _named_building_tokens(p)
     if is_logistics_location(p) or any(t in _NAMED_BUILDING_LOGISTICS_TOKENS for t in low):
@@ -380,22 +380,22 @@ def _split_building_remainder(seg: str) -> tuple[str, str, str, str] | None:
     identifier = m3.group("identifier")
     # A bare marker word is not an identifier ("Heroy Bldg Rm"): it is noise
     # the residue trim already removes.
-    if _BARE_MARKER_RE.match(identifier):
+    if BARE_MARKER_RE.match(identifier):
         return None
     # A value another extractor owns outright is never part of a building.
     # The same three guards the room-code shape below applies, for the same
     # reason: those extractors run AFTER this function, so it declines the
     # shape itself rather than relying on precedence.
     if (
-        _PO_BOX_RE.search(seg)
-        or _MAIL_CODE_EXPLICIT_RE.search(seg)
-        or _MAIL_CODE_COMPLEX_RE.search(seg)
+        PO_BOX_RE.search(seg)
+        or MAIL_CODE_EXPLICIT_RE.search(seg)
+        or MAIL_CODE_COMPLEX_RE.search(seg)
     ):
         return None
     return seg.strip(), "", m3.group("marker"), m3.group("prefix")
 
 
-def _named_building_value(
+def named_building_value(
     seg: str | None,
     name_1: str | None = None,
     *,
@@ -414,9 +414,9 @@ def _named_building_value(
     s = seg.strip()
     if re.match(r"^\d+\s", s):
         return None
-    if _looks_like_street(s):
+    if looks_like_street(s):
         return None
-    if _looks_like_department(s):
+    if looks_like_department(s):
         return None
 
     hit = _building_from_segment(s, name_1)
@@ -438,24 +438,24 @@ def _named_building_value(
         # marker-first form ("Bldg 12", "Ste 400"), which the existing
         # `_SUITE_PATTERNS` entries own. Building there is the id, not "Bldg".
         if (
-            not _BARE_MARKER_RE.search(prefix)
+            not BARE_MARKER_RE.search(prefix)
             and not _NAMED_BUILDING_ACRONYM_RE.match(prefix)
             # A value another extractor owns outright is never a building.
-            and not _PO_BOX_RE.search(s)
-            and not _MAIL_CODE_EXPLICIT_RE.search(s)
-            and not _MAIL_CODE_COMPLEX_RE.search(s)
+            and not PO_BOX_RE.search(s)
+            and not MAIL_CODE_EXPLICIT_RE.search(s)
+            and not MAIL_CODE_COMPLEX_RE.search(s)
             and _named_building_prefix_ok(prefix, name_1)
         ):
             return NamedBuilding(prefix, m.group("room"), "")
     return None
 
 
-def _is_campus_fragment(seg: str | None) -> bool:
+def is_campus_fragment(seg: str | None) -> bool:
     """True for a campus / science-park / site fragment (its own street slot)."""
-    return bool(seg and _CAMPUS_FRAGMENT_RE.search(seg) and not _looks_like_street(seg))
+    return bool(seg and _CAMPUS_FRAGMENT_RE.search(seg) and not looks_like_street(seg))
 
 
-def _segment_is_location_only(
+def segment_is_location_only(
     seg: str,
     city: str | None,
     state: str | None,
@@ -464,7 +464,7 @@ def _segment_is_location_only(
     """True when a segment is only a city / region / postcode already carried in
     its own field ("Belfast BT7 1NH", "San Francisco") — dropped from the street.
     """
-    if not seg or not seg.strip() or _looks_like_street(seg):
+    if not seg or not seg.strip() or looks_like_street(seg):
         return False
     s = seg.strip()
     low = s.lower()
@@ -482,7 +482,7 @@ def _segment_is_location_only(
     return has_postcode and tmp == ""
 
 
-def _cross_field_checks(
+def cross_field_checks(
     res: AddressResult,
     street_cleaned: str | None,
     street_2_cleaned: str | None,
@@ -499,7 +499,7 @@ def _cross_field_checks(
         res.issue("G3-ADDR-012")  # duplicate street/street_2
 
     # Both Street and Street_2 look like real addresses.
-    if _looks_like_street(street_cleaned) and _looks_like_street(street_2_cleaned):
+    if looks_like_street(street_cleaned) and looks_like_street(street_2_cleaned):
         res.issue("G3-ADDR-013")
 
     # PO Box + Street populated (informational).
@@ -515,8 +515,8 @@ def _cross_field_checks(
     # Street has org keyword without any street-type word. "University Centre"
     # (and acronyms) is a building name, not an org — strip it before checking.
     if street_cleaned:
-        without_centre = _UNIVERSITY_CENTRE_RE.sub(" ", street_cleaned)
-        if _ORG_KEYWORD_RE.search(without_centre) and not _STREET_TYPE_WORD_RE.search(
+        without_centre = UNIVERSITY_CENTRE_RE.sub(" ", street_cleaned)
+        if _ORG_KEYWORD_RE.search(without_centre) and not STREET_TYPE_WORD_RE.search(
             street_cleaned
         ):
             res.issue("G1-CROSS-002")

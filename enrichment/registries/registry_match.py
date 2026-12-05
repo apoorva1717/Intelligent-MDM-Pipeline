@@ -69,9 +69,9 @@ REGISTRY_AMBIGUITY_MARGIN: float = 2.0
 #: import nothing from it (``tier1_lei`` uses these rules), so the set is
 #: derived from that one at import time.
 def _legal_form_tokens() -> frozenset[str]:
-    from enrichment.registries.tier1_lei import _LEGAL_FORM_TOKENS
+    from enrichment.registries.tier1_lei import LEGAL_FORM_TOKENS
 
-    return frozenset(_LEGAL_FORM_TOKENS)
+    return frozenset(LEGAL_FORM_TOKENS)
 
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9&]+")
@@ -258,7 +258,7 @@ def names_match_verbatim(a: str | None, b: str | None) -> bool:
       says "AdvanSix Inc."; those are the same string typed twice;
     * **a legal form one side omits** — "Arkema" against "ARKEMA INC.". The
       legal form is the register's suffix, not a distinguishing token, which is
-      the same licence :func:`name_core` and ``_name_match_score`` already
+      the same licence :func:`name_core` and ``name_match_score`` already
       operate under;
     * **a legal form one side abbreviates** — "Huntsman Corp" against
       "HUNTSMAN CORPORATION". Forgiving the omission of a suffix while
@@ -336,9 +336,9 @@ def is_exact_tier(tier: str | None) -> bool:
 #: "of", "group", "holdings"). Composed rather than re-listed so a form added
 #: to either list is honoured here without a second edit.
 def _noise_tokens() -> frozenset[str]:
-    from enrichment.names.canonical_checks import _GENERIC_COMPANY_WORDS
+    from enrichment.names.canonical_checks import GENERIC_COMPANY_WORDS
 
-    return _legal_form_tokens() | frozenset(_GENERIC_COMPANY_WORDS)
+    return _legal_form_tokens() | frozenset(GENERIC_COMPANY_WORDS)
 
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
@@ -376,18 +376,18 @@ def distinctive_tokens(name: str | None) -> list[str]:
     """*name* as an ordered, de-duplicated list of identity-bearing tokens.
 
     The normalisation is the pipeline's existing one
-    (:func:`enrichment.registries.tier1_ror._normalise_for_tokens`: casefold, dashes and
+    (:func:`enrichment.registries.tier1_ror.normalise_for_tokens`: casefold, dashes and
     punctuation to spaces, legal suffixes canonicalised to their abbreviation),
     with :func:`_noise_tokens` then removed. ORDER is preserved because the
     containment rule below needs to know which token the name LEADS with, and
     duplicates are dropped so "Johnson & Johnson" is one distinctive token
     rather than two.
     """
-    from enrichment.registries.tier1_ror import _normalise_for_tokens
+    from enrichment.registries.tier1_ror import normalise_for_tokens
 
     noise = _noise_tokens()
     seen: list[str] = []
-    for token in _WORD_RE.findall(_normalise_for_tokens(name or "")):
+    for token in _WORD_RE.findall(normalise_for_tokens(name or "")):
         if token in noise or token in seen:
             continue
         seen.append(token)
@@ -437,7 +437,7 @@ def names_agree(a: str | None, b: str | None, threshold: float) -> bool:
 
     Two ways to agree, and no third:
 
-    * the existing ratio (:func:`enrichment.registries.tier1_lei._name_match_score` —
+    * the existing ratio (:func:`enrichment.registries.tier1_lei.name_match_score` —
       ``token_sort_ratio``, max of the raw score and the legal-form-stripped
       score) reaches *threshold*. Unchanged, and still the primary test;
     * :func:`names_agree_by_containment`.
@@ -445,11 +445,11 @@ def names_agree(a: str | None, b: str | None, threshold: float) -> bool:
     Nothing here loosens the ratio: a pair that fails both tests is exactly
     the pair that failed the ratio before.
     """
-    from enrichment.registries.tier1_lei import _name_match_score
+    from enrichment.registries.tier1_lei import name_match_score
 
     if not (a or "").strip() or not (b or "").strip():
         return False
-    if _name_match_score(a or "", b or "") >= threshold:
+    if name_match_score(a or "", b or "") >= threshold:
         return True
     return names_agree_by_containment(a, b)
 

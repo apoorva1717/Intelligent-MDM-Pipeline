@@ -47,7 +47,7 @@ from enrichment.output.provenance import (
     REGISTRY_EXACT,
     Evidence,
 )
-from enrichment.registries.tier1_ror import _normalise_for_tokens
+from enrichment.registries.tier1_ror import normalise_for_tokens
 
 # Flag code raised when a candidate domain fails every ownership condition.
 DOMAIN_UNVERIFIED_CODE = "domain-unverified"
@@ -486,7 +486,7 @@ def name_similarity(name1: str | None, domain: str | None) -> float:
     """RapidFuzz ``token_sort_ratio`` between Name 1 and the domain label.
 
     Name 1 is normalised with the existing
-    :func:`enrichment.registries.tier1_ror._normalise_for_tokens` (dashes and punctuation
+    :func:`enrichment.registries.tier1_ror.normalise_for_tokens` (dashes and punctuation
     to spaces, legal suffixes canonicalised). The domain label is split on
     hyphens only — concatenated words are deliberately **not** segmented, since
     guessing word boundaries inside ``aumbiotech`` produces false confidence.
@@ -494,7 +494,7 @@ def name_similarity(name1: str | None, domain: str | None) -> float:
     label = domain_label(domain)
     if not name1 or not name1.strip() or not label:
         return 0.0
-    name_side = _normalise_for_tokens(name1)
+    name_side = normalise_for_tokens(name1)
     if not name_side:
         return 0.0
     return float(fuzz.token_sort_ratio(name_side, label.replace("-", " ")))
@@ -504,7 +504,7 @@ def _significant_tokens(name1: str | None) -> set[str]:
     if not name1:
         return set()
     return {
-        tok for tok in _normalise_for_tokens(name1).split() if len(tok) >= _SIGNIFICANT_TOKEN_LEN
+        tok for tok in normalise_for_tokens(name1).split() if len(tok) >= _SIGNIFICANT_TOKEN_LEN
     }
 
 

@@ -156,10 +156,10 @@ def _input_rows(contents: bytes) -> list[dict[str, Any]]:
     from openpyxl import load_workbook
 
     from vat.validate import ALL_RESULT_COLUMNS
-    from vat.xlsx import _data_sheet, _read
+    from vat.xlsx import _read, data_sheet
 
     wb = load_workbook(io.BytesIO(contents))
-    ws = _data_sheet(wb)
+    ws = data_sheet(wb)
     _, _, rows = _read(ws, ALL_RESULT_COLUMNS)
     if not rows:
         raise ValueError(f"Sheet {ws.title!r} has no data rows.")

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.address.address_processing import process_address
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.care_of import _site_fragment
+from enrichment.names.rules.care_of import site_fragment
 
 
 @pytest.mark.parametrize(
@@ -33,7 +33,7 @@ from enrichment.names.rules.care_of import _site_fragment
     ],
 )
 def test_site_labels_are_detected(value):
-    assert _site_fragment(value) == value
+    assert site_fragment(value) == value
 
 
 @pytest.mark.parametrize(
@@ -52,7 +52,7 @@ def test_site_labels_are_detected(value):
     ],
 )
 def test_non_site_values_stay_in_the_name_block(value):
-    assert _site_fragment(value) is None
+    assert site_fragment(value) is None
 
 
 class TestPreprocessRouting:

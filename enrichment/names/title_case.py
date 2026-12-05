@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 # Connectors kept lowercase when title-casing an ALL-CAPS org name.
-_TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
+TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
 
 
 # A 3-letter token is ambiguous: "MRI"/"IBM"/"LLC" are acronyms (keep upper)
@@ -14,7 +14,7 @@ _TITLE_CASE_CONNECTORS = {"of", "and", "for", "the", "in", "at", "&"}
 #
 # Short tokens (≤3 letters) that should be title-cased despite the default:
 # common short words and legal forms that read better capitalised.
-_FORCE_TITLE_SHORT = {
+FORCE_TITLE_SHORT = {
     "INC",
     "LTD",
     "CO",
@@ -35,7 +35,7 @@ _FORCE_TITLE_SHORT = {
     "TOP",
     "BOX",
     # "SOUTHWEST GAS" shipped one word title-cased and one shouting. This is
-    # the <=3-token escape hatch — a different set from `_SHORT_ORG_WORDS`,
+    # the <=3-token escape hatch — a different set from `SHORT_ORG_WORDS`,
     # which already holds "gas" and which `_case_core` does not consult for a
     # token this short. That the two paths keep two allowlists for one
     # question is the remaining divergence; it is on the post-thesis list.
@@ -93,7 +93,7 @@ PARENT_ORG_ACRONYMS: dict[str, str] = {
 
 
 # Longer tokens (≥4 letters, vowel-bearing) that should stay uppercase.
-_KEEP_UPPER_ACRONYMS = {
+KEEP_UPPER_ACRONYMS = {
     "NASA",
     "NOAA",
     "NIH",
@@ -109,7 +109,7 @@ _KEEP_UPPER_ACRONYMS = {
     "DBA",
     # Vowel-bearing institution acronyms that the length/vowel heuristics would
     # otherwise title-case ("NREL" → "Nrel"). Extend as they come up. The ones
-    # that are universities live in `_UNIVERSITY_ACRONYMS` below.
+    # that are universities live in `UNIVERSITY_ACRONYMS` below.
     "NIST",
     "NREL",
     "SLAC",
@@ -130,7 +130,7 @@ _KEEP_UPPER_ACRONYMS = {
 # initialisms — UCB is UCB Pharma. `PARENT_ORG_ACRONYMS` is left out too:
 # NASA, NIH and USDA are agencies whose centres are units in their own right,
 # not labs short of a department.
-_UNIVERSITY_ACRONYMS: frozenset[str] = frozenset(
+UNIVERSITY_ACRONYMS: frozenset[str] = frozenset(
     {
         "UCSF",
         "UCSD",
@@ -149,16 +149,16 @@ _UNIVERSITY_ACRONYMS: frozenset[str] = frozenset(
 )
 
 
-_KEEP_UPPER_ACRONYMS |= _UNIVERSITY_ACRONYMS
+KEEP_UPPER_ACRONYMS |= UNIVERSITY_ACRONYMS
 
 
 # Every parent-org acronym is by definition an acronym, so it keeps its casing
 # too. Folded in rather than duplicated: one edit to PARENT_ORG_ACRONYMS is
 # enough, and the two lists can never disagree about whether "USDA" is a word.
-_KEEP_UPPER_ACRONYMS |= set(PARENT_ORG_ACRONYMS)
+KEEP_UPPER_ACRONYMS |= set(PARENT_ORG_ACRONYMS)
 
 
-_VOWELS = set("AEIOU")
+VOWELS = set("AEIOU")
 
 
 # Short English words that occur in organisation names. The casing rule below
@@ -172,7 +172,7 @@ _VOWELS = set("AEIOU")
 # an English word" but "does this word appear in organisation names", and a
 # full dictionary answers the first at the cost of the second — "ipso", "avid"
 # and "iota" are dictionary words and are also company names.
-_SHORT_ORG_WORDS = {
+SHORT_ORG_WORDS = {
     # Materials, utilities, industry
     "gas",
     "oil",
@@ -312,7 +312,7 @@ _SHORT_ORG_WORDS = {
     "gate",
     "key",
     # Four-letter words whose final pair carries no vowel. The shape rule in
-    # `_shape_says_acronym` reads those as acronyms — which is right for
+    # `shape_says_acronym` reads those as acronyms — which is right for
     # "VAMC" and "UTSW" and wrong for these, and the wordlist is where that
     # is settled. Surfaced by "ICB&DD MASS SPECTROMETRY" and "Building C
     # WING"; `smart_title_case` was already mangling both before the two
@@ -397,7 +397,7 @@ _SHORT_ORG_WORDS = {
 
 # The forced-title short tokens are words by the same test, so one list can
 # answer for both rather than two that may disagree.
-_SHORT_ORG_WORDS |= {w.lower() for w in _FORCE_TITLE_SHORT}
+SHORT_ORG_WORDS |= {w.lower() for w in FORCE_TITLE_SHORT}
 
 
 # Consonant clusters that can BEGIN an English syllable. Used by the
@@ -474,7 +474,7 @@ _VALID_ONSETS = {
 _NAME_ONSET_PREFIXES = ("SCH", "MAC", "MC")
 
 
-def _unpronounceable(letters: str) -> bool:
+def unpronounceable(letters: str) -> bool:
     """True when *letters* (upper-case) cannot open an English syllable, and so
     cannot be a word however many vowels it carries.
 
@@ -499,7 +499,7 @@ def _unpronounceable(letters: str) -> bool:
 
     Not a claim about pronounceable acronyms: "NASA" and "MESA" are
     indistinguishable by this test and both read as words, which is exactly
-    what `_KEEP_UPPER_ACRONYMS` is still for.
+    what `KEEP_UPPER_ACRONYMS` is still for.
     """
     if not (3 <= len(letters) <= 5):
         return False
@@ -507,7 +507,7 @@ def _unpronounceable(letters: str) -> bool:
         return False
     run = ""
     for ch in letters:
-        if ch in _VOWELS or ch == "Y":
+        if ch in VOWELS or ch == "Y":
             break
         run += ch
     return len(run) >= 3 and run not in _VALID_ONSETS
@@ -516,7 +516,7 @@ def _unpronounceable(letters: str) -> bool:
 # Whole-token known mixed forms — checked case-insensitively before the
 # heuristics so a hyphenated proper noun whose segments would misfire is emitted
 # exactly. Extend as they come up.
-_CASE_EXCEPTIONS = {
+CASE_EXCEPTIONS = {
     "bio-rad": "Bio-Rad",
     "abx-cro": "ABX-CRO",
     "dana-farber": "Dana-Farber",
@@ -524,7 +524,7 @@ _CASE_EXCEPTIONS = {
 }
 
 
-def _mc_name(word: str) -> str:
+def mc_name(word: str) -> str:
     """Restore the internal capital in an "Mc" surname ("Mcintyre" → "McIntyre").
     ``word`` is already Capitalized. "Mac" is intentionally left alone — blindly
     capitalising after it mangles ordinary words ("Macron", "Macmillan")."""
@@ -532,7 +532,7 @@ def _mc_name(word: str) -> str:
     return f"{m.group(1)}{m.group(2).upper()}{m.group(3)}" if m else word
 
 
-def _shape_says_acronym(letters: str) -> bool:
+def shape_says_acronym(letters: str) -> bool:
     """The SHAPE half of "is this ALL-CAPS token an acronym or a word?".
 
     One rule, consulted by both casing paths. `smart_title_case` reaches a name
@@ -552,13 +552,13 @@ def _shape_says_acronym(letters: str) -> bool:
     # "RECG". A four-letter WORD carries a vowel in its final pair — "Ames",
     # "Sven", "Labs" — which is what separates the two without asking length
     # to decide something length cannot see.
-    if len(letters) == 4 and not (set(upper[-2:]) & _VOWELS):
+    if len(letters) == 4 and not (set(upper[-2:]) & VOWELS):
         return True
     # Vowel-less and short: IBM, MRI, PLLC.
-    if len(letters) <= 5 and not (set(upper) & _VOWELS):
+    if len(letters) <= 5 and not (set(upper) & VOWELS):
         return True
     # Vowel-bearing but unsayable: "MLRA", "NRLF".
-    return _unpronounceable(upper)
+    return unpronounceable(upper)
 
 
 # Characters that JOIN two independently-cased segments rather than sitting
@@ -568,14 +568,14 @@ def _shape_says_acronym(letters: str) -> bool:
 # the same relationship written with a different character.
 #
 # One definition, consulted by both casing paths, for the same reason
-# `_shape_says_acronym` is: `smart_title_case` reaches a name through
+# `shape_says_acronym` is: `smart_title_case` reaches a name through
 # `_case_segment` and `normalise_output_fields` reaches it through
 # `_case_core`, and a separator handled in only one of them is a token the
 # second pass re-cases wrong on the way out.
-_SEGMENT_JOINERS = "-/"
+SEGMENT_JOINERS = "-/"
 
 
-def _split_on_joiners(token: str, joiners: str) -> list[str]:
+def split_on_joiners(token: str, joiners: str) -> list[str]:
     """Split *token* into segments AND the joiners between them, in order.
 
     The interleaved form `re.split` with a capturing group returns, so a caller
@@ -590,28 +590,28 @@ def _case_segment(seg: str) -> str:
     upper = letters.upper()
     if not letters:
         return seg
-    if seg.lower() in _TITLE_CASE_CONNECTORS:
+    if seg.lower() in TITLE_CASE_CONNECTORS:
         return seg.lower()
-    if upper in _FORCE_TITLE_SHORT:
-        return _mc_name(seg.capitalize())
-    if upper in _KEEP_UPPER_ACRONYMS:
+    if upper in FORCE_TITLE_SHORT:
+        return mc_name(seg.capitalize())
+    if upper in KEEP_UPPER_ACRONYMS:
         return seg
     # §3 — a KNOWN word is cased as a word, whatever its length. This is the
     # half of the rule that shape cannot supply: "GAS" is three characters, so
     # every length heuristic reads it as an acronym and "SOUTHWEST GAS" ships
     # with one word title-cased and one shouting. Consulted before the length
     # rules below precisely so that length no longer decides it.
-    if letters.lower() in _SHORT_ORG_WORDS:
-        return _mc_name(seg.capitalize())
+    if letters.lower() in SHORT_ORG_WORDS:
+        return mc_name(seg.capitalize())
     # Unknown and short: keep the case the record supplied. Guessing a shape
     # for a token this function does not know is what turns "UTSW" into
     # "Utsw"; an acronym that survives unchanged costs a reviewer nothing,
     # and a mangled one costs the record its identity.
     if len(letters) <= 3:
         return seg  # short → assume acronym: IBM, MRI, LLC, USA, HCA
-    if _shape_says_acronym(letters):
+    if shape_says_acronym(letters):
         return seg
-    return _mc_name(seg.capitalize())
+    return mc_name(seg.capitalize())
 
 
 def smart_title_case(value: str | None) -> str | None:
@@ -633,13 +633,13 @@ def smart_title_case(value: str | None) -> str | None:
     out = []
     for w in value.split():
         key = w.lower()
-        if key in _CASE_EXCEPTIONS:
-            out.append(_CASE_EXCEPTIONS[key])
-        elif any(ch in w for ch in _SEGMENT_JOINERS):
+        if key in CASE_EXCEPTIONS:
+            out.append(CASE_EXCEPTIONS[key])
+        elif any(ch in w for ch in SEGMENT_JOINERS):
             out.append(
                 "".join(
-                    seg if (seg in _SEGMENT_JOINERS or not seg) else _case_segment(seg)
-                    for seg in _split_on_joiners(w, _SEGMENT_JOINERS)
+                    seg if (seg in SEGMENT_JOINERS or not seg) else _case_segment(seg)
+                    for seg in split_on_joiners(w, SEGMENT_JOINERS)
                 )
             )
         else:

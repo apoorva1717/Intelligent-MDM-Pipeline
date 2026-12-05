@@ -30,8 +30,8 @@ about whether the cell was blank.
 The Phase 1 detectors are imported, never re-implemented: ``has_no_canonical_form``
 (enrichment/web/search_terms.py:678) already owns "is this a back-office desk or a
 phrase that names nothing", the DBA regexes own trading names
-(enrichment/names/preprocess.py:613), ``_CO_ATTN_PREFIX_RE`` owns c/o and ATTN, and
-``_person_candidate`` owns person shapes. Two answers to any of those questions
+(enrichment/names/preprocess.py:613), ``CO_ATTN_PREFIX_RE`` owns c/o and ATTN, and
+``person_candidate`` owns person shapes. Two answers to any of those questions
 is one answer too many.
 """
 
@@ -48,9 +48,9 @@ from dedup.clustering.candidates import strip_legal_suffix
 
 # Phase 1 authorities. Imported, with thin adapters below where the signature
 # does not fit — never copied.
-from enrichment.names.rules.common import _CO_ATTN_PREFIX_RE
-from enrichment.names.rules.contacts import _person_candidate
-from enrichment.names.rules.dba import _normalise_dba
+from enrichment.names.rules.common import CO_ATTN_PREFIX_RE
+from enrichment.names.rules.contacts import person_candidate
+from enrichment.names.rules.dba import normalise_dba
 from enrichment.web.search_terms import has_no_canonical_form
 
 SlotKind = Literal[
@@ -192,7 +192,7 @@ def _is_dba(value: str) -> bool:
     ``changed`` flag precisely when one of its patterns fired — so this is the
     adapter, not a seventh DBA regex.
     """
-    _text, changed = _normalise_dba(value)
+    _text, changed = normalise_dba(value)
     return changed
 
 
@@ -204,7 +204,7 @@ def _is_contact(name1: str, value: str) -> str | None:
     - LCA Core".
 
     A bare two-word value is deliberately NOT read as a person, even though
-    ``_person_candidate`` accepts one. "Fairchild Science" has the shape of a
+    ``person_candidate`` accepts one. "Fairchild Science" has the shape of a
     first and last name and is a Stanford building's department; reading it as
     a contact would empty the department and merge that record into the bare
     "Stanford University" rows — the exact trap this batch is built around.
@@ -212,10 +212,10 @@ def _is_contact(name1: str, value: str) -> str | None:
     real distinction, while mistaking a person for a department only fails to
     merge. So the separator is required as evidence.
     """
-    if _CO_ATTN_PREFIX_RE.match(value):
+    if CO_ATTN_PREFIX_RE.match(value):
         return value.strip()
     head = re.split(r"\s*[-–—,/|]\s*", value, maxsplit=1)[0].strip()
-    if head == value.strip() or len(head.split()) != 2 or not _person_candidate(head):
+    if head == value.strip() or len(head.split()) != 2 or not person_candidate(head):
         return None
     # A unit of the record's own institution repeats a word of its name:
     # "United States Army" / "Army Contracting Command - Detroit Arsenal" has

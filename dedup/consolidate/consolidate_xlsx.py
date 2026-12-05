@@ -3,7 +3,7 @@
 The uploaded workbook is edited IN PLACE with openpyxl — every other sheet
 and every original column survive untouched (it never round-trips through
 pandas.to_excel, which drops other sheets). The two consolidated columns are
-located or appended BY HEADER NAME via the same ``_ensure_column`` the
+located or appended BY HEADER NAME via the same ``ensure_column`` the
 scoring writeback uses, so a re-run overwrites in place instead of appending
 a second copy.
 
@@ -31,7 +31,7 @@ from dedup.consolidate.consolidate import (
 
 # Reused verbatim from the scoring writeback rather than re-implemented: the
 # column this stage appends is the column that stage looks for.
-from dedup.scoring.scoring_xlsx import _ensure_column, _header_columns, _is_blank, _norm
+from dedup.scoring.scoring_xlsx import _norm, ensure_column, header_columns, is_blank
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,7 @@ def consolidate_workbook(
         raise ConsolidateFileError(f"Could not read uploaded file as XLSX: {exc}") from exc
 
     ws = _select_sheet(wb, sheet)
-    columns: dict[str, int] = _header_columns(ws)
+    columns: dict[str, int] = header_columns(ws)
 
     customer_col = columns.get(_norm(CUSTOMER_HEADER))
     if customer_col is None:
@@ -88,7 +88,7 @@ def consolidate_workbook(
     state = Consolidation()
     row_keys: list[tuple[int, str]] = []
     for ws_row, values in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-        if all(_is_blank(v) for v in values):
+        if all(is_blank(v) for v in values):
             continue  # fully blank (or formula-only) trailing row
         cell = lambda col: values[col - 1] if col and col <= len(values) else None
         row_keys.append(
@@ -96,8 +96,8 @@ def consolidate_workbook(
         )
 
     # Pass 2 — write both strings onto every row of every group.
-    cc_out = _ensure_column(ws, columns, COMPANY_CODE_CONSOLIDATED_HEADER)
-    so_out = _ensure_column(ws, columns, SALES_ORG_CONSOLIDATED_HEADER)
+    cc_out = ensure_column(ws, columns, COMPANY_CODE_CONSOLIDATED_HEADER)
+    so_out = ensure_column(ws, columns, SALES_ORG_CONSOLIDATED_HEADER)
     # An empty group writes "" — which is what XLSX calls a blank cell, and
     # what openpyxl therefore reads back as None. That is the format's own
     # normalisation, not a different value: ``split_consolidated`` counts a

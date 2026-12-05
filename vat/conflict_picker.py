@@ -25,7 +25,7 @@ from typing import Any
 from vat.entity_match import vat_candidates
 from vat.llm_cache import SearchLimits
 from vat.prompts import CONFLICT_SCHEMA, CONFLICT_SYSTEM_PROMPT, CONFLICT_USER_PROMPT_TEMPLATE
-from vat.web_pages import _number_re, name_on_page
+from vat.web_pages import name_on_page, number_re
 
 PICKED = "PICKED"
 NONE = "NONE"
@@ -51,7 +51,7 @@ def numbers_on_page(text: str) -> list[tuple[str, str]]:
     """``(number, the text around it)`` for every DE number on the page, in page order."""
     out = []
     for vat in vat_candidates(text):
-        hit = _number_re(vat).search(text)
+        hit = number_re(vat).search(text)
         if hit:
             out.append((vat, _squash(text[max(0, hit.start() - BEFORE) : hit.end() + AFTER])))
     return out
@@ -59,11 +59,11 @@ def numbers_on_page(text: str) -> list[tuple[str, str]]:
 
 def block_before(text: str, vat: str) -> str:
     """The page text before *vat* since the previous number (at most :data:`BLOCK` characters)."""
-    hit = _number_re(vat).search(text)
+    hit = number_re(vat).search(text)
     if not hit:
         return ""
     region = text[max(0, hit.start() - BLOCK) : hit.start()]
-    ends = [m.end() for v in vat_candidates(region) for m in _number_re(v).finditer(region)]
+    ends = [m.end() for v in vat_candidates(region) for m in number_re(v).finditer(region)]
     return region[max(ends) :] if ends else region
 
 
@@ -143,7 +143,7 @@ def outcome(
     quote = verdict["quote"] or ""
     if not quote or not quote_on_page(quote, text):
         return UNSURE, "quote not on the page"
-    if not _number_re(verdict["number"]).search(quote):
+    if not number_re(verdict["number"]).search(quote):
         return UNSURE, "quote does not hold the number"
     # strict: every distinctive word, as block_numbers on group pages; a
     # sister or parent shares the first word ("Musterwerk Holding AG").

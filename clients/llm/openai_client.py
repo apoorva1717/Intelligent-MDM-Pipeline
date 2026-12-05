@@ -81,7 +81,7 @@ def install_httpx_aclose_noise_filter(
     setattr(loop, _FILTER_INSTALLED_FLAG, True)
 
 
-_FENCE_RE = re.compile(r"```(?:json)?\s*\n?(.*?)\n?\s*```", re.DOTALL)
+FENCE_RE = re.compile(r"```(?:json)?\s*\n?(.*?)\n?\s*```", re.DOTALL)
 
 
 # Default Azure OpenAI REST API version for the Phase 1 enrichment tiers.
@@ -134,7 +134,7 @@ def reset_seed_support() -> None:
     _SEED_SUPPORTED = True
 
 
-def _is_unsupported_param(exc: Exception, *names: str) -> bool:
+def is_unsupported_param(exc: Exception, *names: str) -> bool:
     """True when an error looks like the deployment/API rejecting one of
     ``names`` (a 400 about an unknown/unsupported/out-of-range arg).
 
@@ -168,7 +168,7 @@ def _is_unsupported_param(exc: Exception, *names: str) -> bool:
 
 def _is_unsupported_seed(exc: Exception) -> bool:
     """True when an error reads as the deployment/API rejecting ``seed``."""
-    return _is_unsupported_param(exc, "seed")
+    return is_unsupported_param(exc, "seed")
 
 
 # CA-bundle env vars consulted (in order) for TLS verification, before
@@ -533,7 +533,7 @@ class OpenAIClient:
             if raw is None:
                 raw = ""
 
-            fence_match = _FENCE_RE.search(raw)
+            fence_match = FENCE_RE.search(raw)
             if fence_match:
                 raw = fence_match.group(1)
 

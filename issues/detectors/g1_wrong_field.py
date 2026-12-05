@@ -6,46 +6,46 @@ import re
 
 from api.models.enrichment import EnrichmentRecord
 from enrichment.address.cross_field import (
-    _UNIVERSITY_CENTRE_RE,
-    _looks_like_street,
-    _named_building_value,
+    UNIVERSITY_CENTRE_RE,
+    looks_like_street,
+    named_building_value,
 )
 from enrichment.address.extractors import (
-    _PO_BOX_RE,
-    _SUITE_PATTERNS,
-    _extract_mail_code,
-    _looks_like_department,
+    PO_BOX_RE,
+    SUITE_PATTERNS,
+    extract_mail_code,
+    looks_like_department,
 )
-from enrichment.address.street_patterns import _STREET_TYPE_WORD_RE
+from enrichment.address.street_patterns import STREET_TYPE_WORD_RE
 from enrichment.names.name_slots import RECORD_NAME_FIELDS
 from enrichment.names.rules.opaque_codes import (
-    _is_opaque_code,
-    _street_person_name,
-    _strip_leading_opaque_code,
+    is_opaque_code,
+    street_person_name,
+    strip_leading_opaque_code,
 )
 from enrichment.names.text_utils import country_to_iso_code, is_blank
 from enrichment.names.units import looks_like_university_or_research_institute
 from issues.checks import (
-    _BUILDING_WORD_RE,
-    _DIVISION_STREET_RE,
-    _ORG_IN_STREET_RE,
-    _ORG_IN_STREET_WEAK_RE,
-    _STREET_TYPE_EXTRA_RE,
-    _after_marker,
-    _building_word_names_a_street,
-    _has_detection_only_sublocation,
-    _has_mail_code,
-    _has_site_qualifier,
-    _is_contact_content,
-    _is_titled_person,
-    _name_holds_address,
+    BUILDING_WORD_RE,
+    DIVISION_STREET_RE,
+    ORG_IN_STREET_RE,
+    ORG_IN_STREET_WEAK_RE,
+    STREET_TYPE_EXTRA_RE,
     _names,
     _streets,
-    _sublocation_values,
+    after_marker,
+    building_word_names_a_street,
+    has_detection_only_sublocation,
+    has_mail_code,
+    has_site_qualifier,
+    is_contact_content,
+    is_titled_person,
+    name_holds_address,
+    sublocation_values,
 )
 
 
-def _detect_wrong_field(
+def detect_wrong_field(
     record: EnrichmentRecord,
     found: set[str],
     continuations: frozenset[str] = frozenset(),
@@ -73,7 +73,7 @@ def _detect_wrong_field(
     for slot_index, nm in enumerate(judged):
         if not nm:
             continue
-        if _name_holds_address(nm, slot_index) or _has_site_qualifier(nm):
+        if name_holds_address(nm, slot_index) or has_site_qualifier(nm):
             found.add("G1-CROSS-001")
             break
         # A whole line below Name 1 that is a country ("United States").
@@ -87,15 +87,15 @@ def _detect_wrong_field(
     for st in streets:
         if not st:
             continue
-        without_centre = _UNIVERSITY_CENTRE_RE.sub(" ", st)
+        without_centre = UNIVERSITY_CENTRE_RE.sub(" ", st)
         if (
-            not _ORG_IN_STREET_RE.search(without_centre)
-            or _STREET_TYPE_WORD_RE.search(st)
-            or _STREET_TYPE_EXTRA_RE.search(st)
-            or _BUILDING_WORD_RE.search(st)
+            not ORG_IN_STREET_RE.search(without_centre)
+            or STREET_TYPE_WORD_RE.search(st)
+            or STREET_TYPE_EXTRA_RE.search(st)
+            or BUILDING_WORD_RE.search(st)
         ):
             continue
-        strong = _ORG_IN_STREET_RE.search(_ORG_IN_STREET_WEAK_RE.sub(" ", without_centre))
+        strong = ORG_IN_STREET_RE.search(ORG_IN_STREET_WEAK_RE.sub(" ", without_centre))
         if not strong and (
             re.search(r"\d", st) or looks_like_university_or_research_institute(record.name_1)
         ):
@@ -106,15 +106,15 @@ def _detect_wrong_field(
     # G1-CROSS-003 — contact info (email / phone / URL / c-o-ATTN / person) in a
     # Name or Street field.
     for field in judged + streets:
-        if _is_contact_content(field):
+        if is_contact_content(field):
             found.add("G1-CROSS-003")
             break
     else:
         # A titled person filling a line below Name 1, or a street line.
-        if any(_is_titled_person(v) for v in judged[1:] + streets):
+        if any(is_titled_person(v) for v in judged[1:] + streets):
             found.add("G1-CROSS-003")
         for st in streets:
-            if st and _street_person_name(st):
+            if st and street_person_name(st):
                 found.add("G1-CROSS-003")
                 break
 
@@ -122,14 +122,14 @@ def _detect_wrong_field(
     # Number field is empty.
     if is_blank(record.house_number):
         for st in streets:
-            if _looks_like_street(st):
+            if looks_like_street(st):
                 found.add("G1-ADDR-001")
                 break
 
     # G1-ADDR-003 — sub-location (Suite / Floor / Bldg / Room …) inside Street.
     for st in streets:
         if st and (
-            any(pat.search(st) for pat, _ in _SUITE_PATTERNS) or _has_detection_only_sublocation(st)
+            any(pat.search(st) for pat, _ in SUITE_PATTERNS) or has_detection_only_sublocation(st)
         ):
             found.add("G1-ADDR-003")
             break
@@ -152,12 +152,12 @@ def _detect_wrong_field(
         for st in streets:
             if not st:
                 continue
-            nb = _named_building_value(st, name_1, allow_rest=True)
+            nb = named_building_value(st, name_1, allow_rest=True)
             if (
                 nb
                 and nb.marker
-                and not _building_word_names_a_street(
-                    _after_marker(nb.building, nb.marker) or nb.rest
+                and not building_word_names_a_street(
+                    after_marker(nb.building, nb.marker) or nb.rest
                 )
             ):
                 found.add("G1-ADDR-003")
@@ -165,7 +165,7 @@ def _detect_wrong_field(
 
     # G1-ADDR-004 — PO Box pattern inside a Street field.
     for st in streets:
-        if st and _PO_BOX_RE.search(st):
+        if st and PO_BOX_RE.search(st):
             found.add("G1-ADDR-004")
             break
 
@@ -188,19 +188,19 @@ def _detect_wrong_field(
     for idx, st in enumerate(streets):
         if not st:
             continue
-        if _extract_mail_code(st, allow_bare=False)[1] or _has_mail_code(st):
+        if extract_mail_code(st, allow_bare=False)[1] or has_mail_code(st):
             found.add("G1-ADDR-006")
             break
         if idx == 0:  # Street 1: bare form not extracted
             continue
-        bare = _extract_mail_code(st, allow_bare=True)[1]
-        if bare and bare.strip().upper() not in _sublocation_values(st):
+        bare = extract_mail_code(st, allow_bare=True)[1]
+        if bare and bare.strip().upper() not in sublocation_values(st):
             found.add("G1-ADDR-006")
             break
 
     # G1-ADDR-011 — department label inside a Street field.
     for st in streets:
-        if st and _looks_like_department(_DIVISION_STREET_RE.sub(" ", st)):
+        if st and looks_like_department(DIVISION_STREET_RE.sub(" ", st)):
             found.add("G1-ADDR-011")
             break
 
@@ -221,7 +221,7 @@ def _detect_wrong_field(
     for slot_index, nm in enumerate(judged):
         if not nm:
             continue
-        if _is_opaque_code(nm):
+        if is_opaque_code(nm):
             found.add("G1-NAME-013")
             break
         # A code in front of other content below Name 1 ("Lb169 - Manesh
@@ -232,7 +232,7 @@ def _detect_wrong_field(
         lead = nm.split(None, 1)[0].strip(",;:|/-").lower()
         if (
             slot_index > 0
-            and (_strip_leading_opaque_code(nm) or "") != nm.strip()
+            and (strip_leading_opaque_code(nm) or "") != nm.strip()
             and lead not in (judged[0] or "").lower().split()
         ):
             found.add("G1-NAME-013")

@@ -86,7 +86,7 @@ def _norm(name: object) -> str:
     return "".join(ch for ch in str(name).lower() if ch.isalnum())
 
 
-def _is_blank(value: object) -> bool:
+def is_blank(value: object) -> bool:
     return value is None or not str(value).strip()
 
 
@@ -108,7 +108,7 @@ def _parse_weights_sheet(ws, expected: dict) -> tuple[dict | None, str | None]:
         criterion = raw[0] if len(raw) > 0 else None
         band = raw[1] if len(raw) > 1 else None
         points = raw[2] if len(raw) > 2 else None
-        if _is_blank(criterion) and _is_blank(band):
+        if is_blank(criterion) and is_blank(band):
             continue
         nested.setdefault(str(criterion).strip(), {})[str(band).strip()] = points
 
@@ -131,7 +131,7 @@ def _find_data_sheet(wb):
     raise ScoringFileError("No sheet with a 'Customer' header column found.")
 
 
-def _header_columns(ws) -> dict[str, int]:
+def header_columns(ws) -> dict[str, int]:
     """Normalised header -> 1-based column index (first occurrence wins)."""
     columns: dict[str, int] = {}
     header_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
@@ -144,7 +144,7 @@ def _header_columns(ws) -> dict[str, int]:
     return columns
 
 
-def _ensure_column(ws, columns: dict[str, int], header: str) -> int:
+def ensure_column(ws, columns: dict[str, int], header: str) -> int:
     """Column index for ``header``, appending a new header cell if absent."""
     key = _norm(header)
     if key in columns:
@@ -181,7 +181,7 @@ def _cluster_id_from_cells(routing: object, cluster: object) -> str | None:
     routing_text = str(routing).strip().casefold() if routing is not None else ""
     if routing_text not in ("cluster", "manual_review"):
         return None
-    if _is_blank(cluster):
+    if is_blank(cluster):
         return None
     if isinstance(cluster, float) and cluster.is_integer():
         cluster = int(cluster)
@@ -205,7 +205,7 @@ def score_workbook(contents: bytes) -> tuple[bytes, ScoringSummary]:
         raise ScoringFileError(f"Could not read uploaded file as XLSX: {exc}") from exc
 
     ws = _find_data_sheet(wb)
-    columns = _header_columns(ws)
+    columns = header_columns(ws)
 
     # Weights: a parseable Weights sheet overrides weights.json wholesale;
     # a broken one is ignored wholesale with a warning in the summary.
@@ -250,10 +250,10 @@ def score_workbook(contents: bytes) -> tuple[bytes, ScoringSummary]:
     errors = 0
     for ws_row in range(2, ws.max_row + 1):
         cell = lambda col: ws.cell(row=ws_row, column=col).value if col else None
-        if all(_is_blank(cell(c)) for c in read_cols):
+        if all(is_blank(cell(c)) for c in read_cols):
             continue  # fully blank (or formula-only) trailing row
         customer = cell(input_cols["row_id"])
-        if _is_blank(customer):
+        if is_blank(customer):
             errors += 1
             logger.warning("scoring file: row %d has a blank Customer — skipped", ws_row)
             continue
@@ -277,18 +277,18 @@ def score_workbook(contents: bytes) -> tuple[bytes, ScoringSummary]:
 
     # Writeback — locate/append every output column by header name.
     breakdown_cols = {
-        key: _ensure_column(ws, columns, header) for key, header in BREAKDOWN_COLUMNS.items()
+        key: ensure_column(ws, columns, header) for key, header in BREAKDOWN_COLUMNS.items()
     }
-    final_col = _ensure_column(ws, columns, "score_final")
-    cc_col, so_col, sf_count_col = (_ensure_column(ws, columns, h) for h in DERIVED_COLUMNS)
+    final_col = ensure_column(ws, columns, "score_final")
+    cc_col, so_col, sf_count_col = (ensure_column(ws, columns, h) for h in DERIVED_COLUMNS)
     golden_col, golden_id_col, status_col = (
-        _ensure_column(ws, columns, h) for h in ELECTION_COLUMNS
+        ensure_column(ws, columns, h) for h in ELECTION_COLUMNS
     )
-    weights_ver_col = _ensure_column(ws, columns, "scored_with_weights_version")
+    weights_ver_col = ensure_column(ws, columns, "scored_with_weights_version")
     # Additive, appended last: the anchor the relative *_last_used ladders were
     # scored against, so two runs can be checked for ladder drift the same
     # way the weights fingerprint checks weights drift.
-    ref_year_col = _ensure_column(ws, columns, "scored_with_reference_year")
+    ref_year_col = ensure_column(ws, columns, "scored_with_reference_year")
 
     for ws_row, row, result in zip(row_indices, rows, results):
         for key, col in breakdown_cols.items():

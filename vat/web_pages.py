@@ -757,12 +757,12 @@ def impressum_probes(
 def is_empty_legal_page(url: str, text: str) -> bool:
     """A legal-notice page that came back without its content (rendered by
     script): no address and no VAT / register mention (TIB Chemicals)."""
-    from vat.lookup_grounded import _VAT_KEYWORD_RE
+    from vat.lookup_grounded import VAT_KEYWORD_RE
 
     return (
         bool(_NOTICE_PATH_RE.search(urlparse(url).path))
         and not has_address(text)
-        and not _VAT_KEYWORD_RE.search(text or "")
+        and not VAT_KEYWORD_RE.search(text or "")
         and not re.search(r"\bHR[AB]\b", text or "")
     )
 
@@ -898,7 +898,7 @@ _HOLDER_NOISE = frozenset(
 )
 
 
-def _number_re(vat: str) -> re.Pattern:
+def number_re(vat: str) -> re.Pattern:
     digits = vat[2:]
     return re.compile(r"DE[ ]?" + "".join(d + r"[ .]?" for d in digits[:-1]) + digits[-1])
 
@@ -911,7 +911,7 @@ def number_snippet(text: str | None, vat_id: str | None) -> str | None:
     """The page text around *vat_id* as fetched here (whitespace folded):
     where the number stands, whoever picked it. None when it is not on the page."""
     vat = re.sub(r"[\s.]", "", (vat_id or "")).upper()
-    hit = _number_re(vat).search(text or "") if len(vat) > 3 else None
+    hit = number_re(vat).search(text or "") if len(vat) > 3 else None
     if hit is None:
         return None
     start, end = max(0, hit.start() - SNIPPET_BEFORE), hit.end() + SNIPPET_AFTER
@@ -929,11 +929,11 @@ def number_holder(text: str | None, vat_id: str | None, names=()) -> str | None:
     So the matcher sees "Refratechnik Holding GmbH" for Refratechnik Ceramics
     GmbH. None when the page writes no such name."""
     vat = re.sub(r"[\s.]", "", (vat_id or "")).upper()
-    hit = _number_re(vat).search(text or "") if len(vat) > 3 else None
+    hit = number_re(vat).search(text or "") if len(vat) > 3 else None
     if hit is None:
         return None
     region = text[max(0, hit.start() - 1500) : hit.start()]
-    ends = [m.end() for v in vat_candidates(region) for m in _number_re(v).finditer(region)]
+    ends = [m.end() for v in vat_candidates(region) for m in number_re(v).finditer(region)]
     if ends:
         region = region[max(ends) :]
     for anchor in reversed(list(_HOLDER_ANCHOR_RE.finditer(region))):
@@ -1039,7 +1039,7 @@ def operator_link(text: str | None, links, page_url: str) -> tuple[str, str] | N
 
 
 #: Rule AH-4: the page says the entity no longer trades as itself.
-_DEFUNCT_RE = re.compile(
+DEFUNCT_RE = re.compile(
     r"\b(?:in\s+Insolvenz|Insolvenzverfahren|insolvent|aufgelöst|gelöscht|erloschen|in\s+Liquidation|i\.\s?L\.|"
     r"in\s+Abwicklung|verschmolzen|umfirmiert|merged\s+(?:into|with)|dissolved|liquidated|ceased\s+(?:trading|operations))",
     re.I,
@@ -1057,7 +1057,7 @@ def defunct_statement(text: str | None, names) -> str | None:
             tokens |= set(distinctive_tokens(n))
     if not tokens:
         return None
-    for m in _DEFUNCT_RE.finditer(text):
+    for m in DEFUNCT_RE.finditer(text):
         lo, hi = max(0, m.start() - 200), min(len(text), m.end() + 200)
         if any(t in fold(text[lo:hi]) for t in tokens):
             return " ".join(text[max(0, m.start() - 100) : m.end() + 100].split())

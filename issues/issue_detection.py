@@ -117,12 +117,12 @@ from collections.abc import Iterable
 from api.models.enrichment import EnrichmentRecord
 from issues.catalogue import ISSUE_CATALOGUE
 from issues.checks import _continuation_slots
-from issues.detectors.g1_wrong_field import _detect_wrong_field
-from issues.detectors.g2_missing import _detect_missing
-from issues.detectors.g3_duplicate import _detect_duplicate
-from issues.detectors.g4_format import _detect_format
-from issues.detectors.g5_naming import _detect_naming
-from issues.flag_codes import _detect_enrichment_flags
+from issues.detectors.g1_wrong_field import detect_wrong_field
+from issues.detectors.g2_missing import detect_missing
+from issues.detectors.g3_duplicate import detect_duplicate
+from issues.detectors.g4_format import detect_format
+from issues.detectors.g5_naming import detect_naming
+from issues.flag_codes import detect_enrichment_flags
 
 
 def detect_issues(
@@ -154,7 +154,7 @@ def detect_issues(
 
     *flag_codes* carries the enriched record's ``Flag Codes`` and drives six
     codes through :data:`FLAG_CODE_ISSUES` (see
-    :func:`_detect_enrichment_flags`). Leave it ``None`` (the default) when
+    :func:`detect_enrichment_flags`). Leave it ``None`` (the default) when
     auditing raw input: a raw file carries no such column, and the three that
     have no content detector cannot be raised any other way. The caller supplies
     ``low-confidence-unchanged`` itself, from the provenance columns — the
@@ -191,12 +191,12 @@ def detect_issues(
     """
     found: set[str] = set()
     continuations = _continuation_slots(continuation_slots)
-    _detect_wrong_field(record, found, continuations)
-    _detect_missing(record, found, present_fields, continuations)
-    _detect_duplicate(record, found, continuations)
-    _detect_format(record, found)
-    _detect_naming(record, found, continuations)
-    _detect_enrichment_flags(found, flag_codes)
+    detect_wrong_field(record, found, continuations)
+    detect_missing(record, found, present_fields, continuations)
+    detect_duplicate(record, found, continuations)
+    detect_format(record, found)
+    detect_naming(record, found, continuations)
+    detect_enrichment_flags(found, flag_codes)
 
     if origins is not None:
         allowed = set(origins)

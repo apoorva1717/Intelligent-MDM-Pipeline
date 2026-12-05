@@ -1049,11 +1049,11 @@ class TestAProposalMustAppearInTheEvidence:
     @staticmethod
     def _in(value, haystack):
         from enrichment.web.grounded_resolver import (
-            _appears_in,
-            _flatten_for_containment,
+            appears_in,
+            flatten_for_containment,
         )
 
-        return _appears_in(value, _flatten_for_containment(haystack))
+        return appears_in(value, flatten_for_containment(haystack))
 
     def test_a_composed_name_is_not_in_the_evidence(self):
         assert (

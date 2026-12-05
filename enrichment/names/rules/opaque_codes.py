@@ -6,7 +6,7 @@ import re
 
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.preprocess_result import PreprocessResult
-from enrichment.names.rules.common import _STREET_SUFFIXES
+from enrichment.names.rules.common import STREET_SUFFIXES
 from enrichment.names.title_case import PARENT_ORG_ACRONYMS
 
 # Matches values that are clearly internal codes, not names:
@@ -28,7 +28,7 @@ _CODE_LABEL_RE = re.compile(
 )
 
 
-def _is_opaque_code(text: str) -> bool:
+def is_opaque_code(text: str) -> bool:
     if not text:
         return False
     stripped = text.strip()
@@ -48,7 +48,7 @@ def _is_opaque_code(text: str) -> bool:
 _LEADING_ACCOUNT_CODE_RE = re.compile(r"^[A-Za-z]{1,4}-?\d{2,}$")
 
 
-def _collapse_repeated_phrase(value: str | None) -> str | None:
+def collapse_repeated_phrase(value: str | None) -> str | None:
     """Collapse a value that is the same phrase repeated back-to-back.
 
     "Department of Central Receiving Department of Central Receiving"
@@ -165,14 +165,14 @@ def _dash_acronym_full(value: str) -> tuple[str, str, bool] | None:
     return acro, full, _acronym_matches_phrase(acro, full)
 
 
-def _syllabic_dash_abbrev(value: str | None) -> str | None:
+def syllabic_dash_abbrev(value: str | None) -> str | None:
     """Flag reason when a dash-delimited value pairs a full org name with a
     SYLLABIC abbreviation that is not a verified initialism ("CALIBR -
     California Institute for Biomedical Research", "Tuhh - Hamburg University of
     Technology") — so it is not silently kept as-is. Else None."""
     if not value or not value.strip():
         return None
-    if _parent_org_split(value):
+    if parent_org_split(value):
         return None  # a parent + unit, not an abbreviation of anything
     dash = _dash_acronym_full(re.sub(r"\s+", " ", value.strip()))
     if dash and not dash[2]:
@@ -195,7 +195,7 @@ def _parent_org_acronym(token: str) -> str | None:
     return PARENT_ORG_ACRONYMS.get(letters) if letters else None
 
 
-def _parent_org_split(value: str | None) -> tuple[str, str] | None:
+def parent_org_split(value: str | None) -> tuple[str, str] | None:
     """Split "<parent acronym> <unit>" into (expanded parent, unit), else None.
 
     "USDA - Kerrville MLRA Office"   → ("United States Department of Agriculture",
@@ -210,7 +210,7 @@ def _parent_org_split(value: str | None) -> tuple[str, str] | None:
 
     Returns None when the two sides are the SAME entity written twice ("FDA -
     Food and Drug Administration"). That is a redundant restatement, not
-    ownership, and :func:`_strip_redundant_acronym` resolves it to the full
+    ownership, and :func:`strip_redundant_acronym` resolves it to the full
     form. The check is deliberately both ways round — against the acronym's
     own expansion and against the initials of the tail — so neither "USDA -
     United States Department of Agriculture" nor "FDA - Food & Drug
@@ -240,7 +240,7 @@ def _parent_org_split(value: str | None) -> tuple[str, str] | None:
     return full, tail
 
 
-def _insert_dept_value(res: PreprocessResult, value: str) -> list[str]:
+def insert_dept_value(res: PreprocessResult, value: str) -> list[str]:
     """Insert *value* at the head of the department block, shifting the values
     already there down one slot. Returns whatever was pushed off the end.
 
@@ -256,7 +256,7 @@ def _insert_dept_value(res: PreprocessResult, value: str) -> list[str]:
     return packed[len(DEPT_SLOTS) :]
 
 
-def _strip_redundant_acronym(value: str | None) -> str | None:
+def strip_redundant_acronym(value: str | None) -> str | None:
     """When a name carries BOTH an acronym and its full form for the same
     entity, keep only the full form.
 
@@ -277,7 +277,7 @@ def _strip_redundant_acronym(value: str | None) -> str | None:
     # twice — nothing here is redundant, and the acronym must survive. Handled
     # by the parent split in `preprocess_record`; this guard also covers the
     # second caller (the pipe splitter), which has no such step.
-    if _parent_org_split(v):
+    if parent_org_split(v):
         return value
 
     # Dash form: "ACRO - Full" / "Full - ACRO". Always resolve to the full form
@@ -321,7 +321,7 @@ def _strip_redundant_acronym(value: str | None) -> str | None:
     return value
 
 
-def _strip_leading_opaque_code(value: str | None) -> str | None:
+def strip_leading_opaque_code(value: str | None) -> str | None:
     """Strip a leading account/opaque-code token from a name value when
     real content follows it.
 
@@ -349,7 +349,7 @@ def _strip_leading_opaque_code(value: str | None) -> str | None:
 # structured extractors (email / address / contact) have run: web URLs,
 # phone / fax numbers, and standalone opaque codes. Stripped so the
 # tertiary name value is not polluted.
-_URL_RE = re.compile(
+URL_RE = re.compile(
     r"\b(?:https?://|www\.)\S+"
     # Bare domain ("acme.com"); the (?<!@) guard avoids matching the
     # domain part of an email address (e.g. the "x.com" in "foo@x.com").
@@ -361,7 +361,7 @@ _URL_RE = re.compile(
 
 # Phone / fax: optional label, then 3+ digit groups separated by space,
 # dot or dash (so a lone number or short code is not mistaken for one).
-_PHONE_RE = re.compile(
+PHONE_RE = re.compile(
     r"(?:\b(?:tel|telephone|phone|fax|ph|cell|mobile|mob)\b\.?[:\s#]*)?"
     r"\+?\(?\d{2,4}\)?(?:[\s.\-]\d{2,4}){2,4}"
     r"(?:\s*(?:ext|x|extension)\.?\s*\d+)?",
@@ -374,7 +374,7 @@ _PHONE_RE = re.compile(
 _OPAQUE_CODE_TOKEN_RE = re.compile(r"^(?:\d{4,}|[A-Za-z]{1,4}-?\d{2,})$")
 
 
-def _strip_dept_slot_junk(value: str) -> str | None:
+def strip_dept_slot_junk(value: str) -> str | None:
     """Strip URLs, phone/fax numbers and standalone opaque codes from a
     department-slot value, returning the tidied remainder (or None).
 
@@ -384,22 +384,22 @@ def _strip_dept_slot_junk(value: str) -> str | None:
     excluded: an opaque code there is the organisation name the record
     supplied, and UC 10 flags it for a reviewer rather than deleting it.
     """
-    out = _URL_RE.sub(" ", value)
-    out = _PHONE_RE.sub(" ", out)
+    out = URL_RE.sub(" ", value)
+    out = PHONE_RE.sub(" ", out)
     kept = [tok for tok in out.split() if not _OPAQUE_CODE_TOKEN_RE.match(tok.strip(",;:|/"))]
     out = re.sub(r"\s+", " ", " ".join(kept)).strip(" ,;/|-")
     return out or None
 
 
-def _strip_street_junk(value: str) -> str | None:
+def strip_street_junk(value: str) -> str | None:
     """Strip URLs and phone/fax numbers from a street value.
 
     Unlike the name slots, opaque numeric codes are NOT stripped — a street number
     is itself numeric, so removing bare-digit tokens would destroy the
     address.
     """
-    out = _URL_RE.sub(" ", value)
-    out = _PHONE_RE.sub(" ", out)
+    out = URL_RE.sub(" ", value)
+    out = PHONE_RE.sub(" ", out)
     out = re.sub(r"\s+", " ", out).strip(" ,;/|-")
     return out or None
 
@@ -423,13 +423,13 @@ _STREET_PERSON_RE = re.compile(
 # "...King Jr Blvd", "...Johnson Ave". Anchoring to the end avoids
 # matching the leading title "Dr" (which doubles as the "Drive" suffix).
 _STREET_SUFFIX_GUARD_RE = re.compile(
-    rf"\b(?:{_STREET_SUFFIXES})\b\.?"
+    rf"\b(?:{STREET_SUFFIXES})\b\.?"
     r"(?:\s+(?:N|S|E|W|NE|NW|SE|SW|North|South|East|West))?\s*$",
     re.IGNORECASE,
 )
 
 
-def _street_person_name(value: str) -> str | None:
+def street_person_name(value: str) -> str | None:
     """Return the person name if *value* is entirely a title-prefixed
     person reference and is NOT street-like, else None."""
     if _STREET_SUFFIX_GUARD_RE.search(value):
@@ -440,7 +440,7 @@ def _street_person_name(value: str) -> str | None:
 
 # UC 16 — institution + embedded department split.
 # A trailing "Department of X" / "Division of X" phrase in Name 1.
-_DEPT_PHRASE_RE = re.compile(
+DEPT_PHRASE_RE = re.compile(
     r"\s+((?:Department|Dept\.?|Division|Div\.?)\s+(?:of|for)\s+.+)$",
     re.IGNORECASE,
 )
@@ -451,7 +451,7 @@ _DEPT_PHRASE_RE = re.compile(
 # Jurisdictions like "United States" / "Florida" / "Wisconsin" do NOT, so
 # government agencies such as "United States Department of Agriculture" or
 # "Florida Department of Health" are left intact in Name 1.
-_INSTITUTION_PREFIX_RE = re.compile(
+INSTITUTION_PREFIX_RE = re.compile(
     r"\b(?:University|College|Institute|Polytechnic|Hospital|Clinic|"
     r"School|Center|Centre|Foundation|"
     r"Laborator(?:y|ies)|Labs?|"

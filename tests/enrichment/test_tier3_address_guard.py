@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.tier3_llm import _is_address_like_name, run_tier3
+from enrichment.names.tier3_llm import is_address_like_name, run_tier3
 from enrichment.pipeline.orchestrator import finalise
 from tests.conftest import make_record
 
@@ -38,7 +38,7 @@ class TestAddressLikeNameDetector:
         ],
     )
     def test_address_like_rejected(self, value, street):
-        assert _is_address_like_name(value, street) is True
+        assert is_address_like_name(value, street) is True
 
     @pytest.mark.parametrize(
         "value",
@@ -49,7 +49,7 @@ class TestAddressLikeNameDetector:
         ],
     )
     def test_real_names_pass(self, value):
-        assert _is_address_like_name(value, None) is False
+        assert is_address_like_name(value, None) is False
 
 
 class TestRunTier3RejectsAddress:

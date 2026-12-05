@@ -64,12 +64,12 @@ def read_rows(path: Path, sheet: str | None = None) -> list[dict[str, Any]]:
 def lookup_inputs(rows: list[dict[str, Any]]) -> list[Any]:
     """Each row as the lookup reads it (vat/validate.py's own mapping)."""
     from vat.normalize import assess_format
-    from vat.validate import _LOOKUP_ROLE_FIELDS, _cell, _lookup_input, resolve_columns
+    from vat.validate import LOOKUP_ROLE_FIELDS, _cell, _lookup_input, resolve_columns
 
     headers: dict[str, None] = {}
     for r in rows:
         headers.update(dict.fromkeys(k for k in r if k))
-    cols, lcols = resolve_columns(headers), resolve_columns(headers, _LOOKUP_ROLE_FIELDS)
+    cols, lcols = resolve_columns(headers), resolve_columns(headers, LOOKUP_ROLE_FIELDS)
     out = []
     for r in rows:
         fmt = assess_format(_cell(r, cols["vat"]), _cell(r, cols["country"]))
@@ -192,10 +192,10 @@ async def run_agent_test(
         text = None
         if a.value and a.source_url:
             page = await agent._pages._fetch(a.source_url, set())
-            from enrichment.web.page_corroborator import _readable_text
+            from enrichment.web.page_corroborator import readable_text
 
             text = (
-                _readable_text(page.content)
+                readable_text(page.content)
                 if page is not None and page.ok and page.content
                 else None
             )

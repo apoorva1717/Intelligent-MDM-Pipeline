@@ -113,7 +113,7 @@ from clients.llm.openai_client import LLMUnavailableFrozen
 from clients.search.page_fetcher import REMOVE_TAGS, PageContent, PageFetcher, PageFetchResult
 from clients.search.serpapi_client import SerpAPIClient
 from config import llm_model
-from enrichment.web.page_corroborator import _readable_text
+from enrichment.web.page_corroborator import readable_text
 from vat.entity_match import (
     AGGREGATOR_LABELS,
     BRANCH,
@@ -251,7 +251,7 @@ _IMPRESSUM_RE = re.compile(
     r"impressum|imprint|legal[\s_-]*notice|anbieterkennzeichnung|rechtliche[\s_-]*hinweise",
     re.IGNORECASE,
 )
-_VAT_KEYWORD_RE = re.compile(
+VAT_KEYWORD_RE = re.compile(
     r"\bust\b|ust-?id|umsatzsteuer|steuer-?nummer|\bvat\b|\buid\b",
     re.IGNORECASE,
 )
@@ -388,7 +388,7 @@ def reader_text(text: str, limit: int = READER_TEXT_LIMIT) -> str:
     if len(text) <= limit:
         return text
     spans = [(0, READER_HEAD_CHARS)]
-    for m in _VAT_KEYWORD_RE.finditer(text):
+    for m in VAT_KEYWORD_RE.finditer(text):
         spans.append((max(0, m.start() - READER_WINDOW), m.end() + READER_WINDOW))
     merged: list[list[int]] = []
     for start, end in sorted(spans):
@@ -422,7 +422,7 @@ def section_first_text(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     spans: list[tuple[int, int]] = []
-    for rx in (_VAT_KEYWORD_RE, _SECTION_RE):
+    for rx in (VAT_KEYWORD_RE, _SECTION_RE):
         spans += [
             (max(0, m.start() - READER_WINDOW), m.end() + READER_WINDOW) for m in rx.finditer(text)
         ]
@@ -467,7 +467,7 @@ def deterministic_reading(text: str, names: tuple[str | None, ...]) -> Reading |
     )
 
 
-def _ws(text: str) -> str:
+def ws(text: str) -> str:
     # clean_text: a zero-width space or soft hyphen in the page or the quote is
     # not a difference (Ulm's "Umsatzsteuer-ID", 2026-11-08).
     return re.sub(r"\s+", " ", clean_text(text).replace(" ", " ")).strip()
@@ -587,7 +587,7 @@ def run_gates(reading: Reading, page_text: str, page_url: str, inp: LookupInput)
     *extra_flags*."""
     extra: list[str] = []
     vat_id = reading.vat_id or ""
-    if not reading.evidence_quote or _ws(reading.evidence_quote) not in _ws(page_text):
+    if not reading.evidence_quote or ws(reading.evidence_quote) not in ws(page_text):
         return QUOTE_NOT_IN_PAGE, None, extra
     if not id_on_page(vat_id, page_text):
         return ID_NOT_IN_PAGE, None, extra
@@ -973,7 +973,7 @@ class GroundedLookup:
                 continue
             hosts_done.add(host)
             impressum_seen = True
-            text = _readable_text(page.content)
+            text = readable_text(page.content)
             try:
                 reading = await self._read(page, text)
             except LLMUnavailableFrozen:
@@ -1041,7 +1041,7 @@ class GroundedLookup:
         if not (page.ok and page.content):
             flags.add(f"{PAGE_UNAVAILABLE}:{page.status}")
             return None
-        text = _readable_text(page.content)
+        text = readable_text(page.content)
         if max_chars:
             text = section_first_text(text, max_chars)
         return await self._judge(page, text, reading, inp), id_on_page(reading.vat_id, text)

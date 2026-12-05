@@ -7,18 +7,18 @@ import re
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.preprocess_result import PreprocessResult
 from enrichment.names.rules.common import (
-    _CO_ATTN_PREFIX_RE,
-    _DEPT_KEYWORDS_RE,
-    _DEPT_LEAD_RE,
-    _LEGAL_SUFFIX_RE,
-    _is_ap_reference,
-    _is_recg_reference,
-    _looks_like_name_content,
-    _named_building,
-    _segment_is_address,
+    CO_ATTN_PREFIX_RE,
+    DEPT_KEYWORDS_RE,
+    DEPT_LEAD_RE,
+    LEGAL_SUFFIX_RE,
+    is_ap_reference,
+    is_recg_reference,
+    looks_like_name_content,
+    named_building,
+    segment_is_address,
 )
-from enrichment.names.rules.contacts import _ORG_SIGNAL_RE, _PLAIN_NAME_RE, _TITLE_PREFIX_RE
-from enrichment.names.rules.emails import _EMAIL_RE
+from enrichment.names.rules.contacts import ORG_SIGNAL_RE, PLAIN_NAME_RE, TITLE_PREFIX_RE
+from enrichment.names.rules.emails import EMAIL_RE
 
 # Parenthetical noise (e.g. "(guest)", "(visitor)") stripped from the
 # payload after prefix removal but before classification.
@@ -47,7 +47,7 @@ _LOCATION_FRAGMENT_RE = re.compile(
 )
 
 
-def _location_fragment(text: str | None) -> str | None:
+def location_fragment(text: str | None) -> str | None:
     """Return the trimmed value when *text* is purely location sub-locations
     (e.g. "Wing C", "Annex D Pod 2"), else None."""
     if not text or not text.strip():
@@ -74,7 +74,7 @@ _SITE_FRAGMENT_RE = re.compile(
 )
 
 
-def _site_fragment(text: str | None) -> str | None:
+def site_fragment(text: str | None) -> str | None:
     """Return the trimmed value when *text* is a bare campus / science-park
     site label ("Sarasota Campus"), else None.
 
@@ -90,9 +90,9 @@ def _site_fragment(text: str | None) -> str | None:
         return None
     if re.match(r"^\d", stripped):
         return None
-    if _DEPT_KEYWORDS_RE.search(stripped) or _DEPT_LEAD_RE.match(stripped):
+    if DEPT_KEYWORDS_RE.search(stripped) or DEPT_LEAD_RE.match(stripped):
         return None
-    if _segment_is_address(stripped) or _named_building(stripped):
+    if segment_is_address(stripped) or named_building(stripped):
         return None
     return stripped if _SITE_FRAGMENT_RE.match(stripped) else None
 
@@ -121,17 +121,17 @@ _TITLE_STRIP_RE = re.compile(
 )
 
 
-def _strip_co_attn_prefix(text: str) -> tuple[str, bool]:
+def strip_co_attn_prefix(text: str) -> tuple[str, bool]:
     """Return (payload, had_prefix). Prefix is stripped at most once."""
     if not text:
         return text, False
-    m = _CO_ATTN_PREFIX_RE.match(text)
+    m = CO_ATTN_PREFIX_RE.match(text)
     if not m:
         return text.strip(), False
     return text[m.end() :].strip(), True
 
 
-def _strip_parenthetical_noise(text: str) -> str:
+def strip_parenthetical_noise(text: str) -> str:
     # Strips parenthetical noise like "(guest)" and tidies surrounding
     # whitespace. Does NOT strip trailing periods — they're load-bearing
     # for legal suffixes like "Inc." that Case B relies on.
@@ -144,7 +144,7 @@ def _strip_parenthetical_noise(text: str) -> str:
 _LEADING_BRACKET_RE = re.compile(r"^\s*[(\[{]([^(){}\[\]]*)[)\]}]\s*(.+)$", re.DOTALL)
 
 
-def _leading_bracketed_name(value: str | None) -> tuple[str, str] | None:
+def leading_bracketed_name(value: str | None) -> tuple[str, str] | None:
     """Split "(Org) rest" into ``(org, rest)`` when the org is in the brackets.
 
     UC 12 drops a bracketed span because a TRAILING one is a disambiguator
@@ -166,7 +166,7 @@ def _leading_bracketed_name(value: str | None) -> tuple[str, str] | None:
     rest = re.sub(r"\s+", " ", m.group(2)).strip(" ,;:-/|")
     if not inner or not rest:
         return None
-    if not _looks_like_name_content(inner):
+    if not looks_like_name_content(inner):
         return None
     return inner, rest
 
@@ -174,19 +174,19 @@ def _leading_bracketed_name(value: str | None) -> tuple[str, str] | None:
 def _is_department_payload(text: str) -> bool:
     if not text:
         return False
-    if _DEPT_KEYWORDS_RE.search(text):
+    if DEPT_KEYWORDS_RE.search(text):
         return True
-    if _is_ap_reference(text):
+    if is_ap_reference(text):
         return True
-    if _is_recg_reference(text):
+    if is_recg_reference(text):
         return True
     if _TRAILING_SERVICES_RE.search(text):
         return True
     return False
 
 
-def _has_legal_suffix(text: str) -> bool:
-    return bool(text and _LEGAL_SUFFIX_RE.search(text))
+def has_legal_suffix(text: str) -> bool:
+    return bool(text and LEGAL_SUFFIX_RE.search(text))
 
 
 # Long-form legal-entity suffixes → canonical abbreviation. These long
@@ -208,7 +208,7 @@ _LEGAL_LONGFORM_SUBS = [
 ]
 
 
-def _normalise_legal_suffix(text: str | None) -> tuple[str, bool]:
+def normalise_legal_suffix(text: str | None) -> tuple[str, bool]:
     """Collapse long-form legal suffixes to their canonical abbreviation.
 
     Returns ``(normalised_text, changed)``. Bare ambiguous words
@@ -252,8 +252,8 @@ def _extract_co_attn_from_slot(
     if not val or not val.strip():
         return False
 
-    payload, had_prefix = _strip_co_attn_prefix(val)
-    payload = _strip_parenthetical_noise(payload)
+    payload, had_prefix = strip_co_attn_prefix(val)
+    payload = strip_parenthetical_noise(payload)
     if not payload:
         # Prefix-only value ("Attn:") — nothing to route, just clear it.
         if had_prefix:
@@ -263,7 +263,7 @@ def _extract_co_attn_from_slot(
         return False
 
     # ── Case D: Email ────────────────────────────────────────────────
-    email_match = _EMAIL_RE.search(payload)
+    email_match = EMAIL_RE.search(payload)
     if email_match:
         email = email_match.group(0)
         payload_is_just_email = re.sub(r"\s+", " ", payload).strip() == email
@@ -301,7 +301,7 @@ def _extract_co_attn_from_slot(
         return True
 
     # ── Case B: Company ──────────────────────────────────────────────
-    if _has_legal_suffix(payload):
+    if has_legal_suffix(payload):
         _set_care_of(res, slot, payload)
         setattr(res, slot, None)
         res.note(15, f"Case B: company routed to care_of ({payload!r})")
@@ -318,7 +318,7 @@ def _extract_co_attn_from_slot(
             candidate = before
             flagged_slash = True
 
-    has_title = bool(_TITLE_PREFIX_RE.match(candidate))
+    has_title = bool(TITLE_PREFIX_RE.match(candidate))
     verdict_person = (
         candidate.lower() in llm_person_verdicts
         and llm_person_verdicts[candidate.lower()] == "person"
@@ -328,8 +328,8 @@ def _extract_co_attn_from_slot(
     # strong enough evidence on its own (the LLM verdict path remains
     # for borderline values like single-token surnames).
     is_plain_name = (
-        bool(_PLAIN_NAME_RE.match(candidate))
-        and not _ORG_SIGNAL_RE.search(candidate)
+        bool(PLAIN_NAME_RE.match(candidate))
+        and not ORG_SIGNAL_RE.search(candidate)
         and not _is_job_title(candidate)
     )
 
@@ -387,7 +387,7 @@ def _set_care_of(res: PreprocessResult, slot: str, value: str) -> None:
     res.care_of = value
 
 
-def _extract_co_attn_from_names(
+def extract_co_attn_from_names(
     res: PreprocessResult,
     llm_person_verdicts: dict[str, str],
 ) -> set[str]:

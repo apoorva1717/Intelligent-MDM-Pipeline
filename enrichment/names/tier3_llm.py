@@ -30,7 +30,7 @@ def _tokens(text: str) -> set[str]:
     return {t for t in re.findall(r"[A-Za-z]{3,}", text.lower())}
 
 
-def _is_address_like_name(value: str | None, street: str | None) -> bool:
+def is_address_like_name(value: str | None, street: str | None) -> bool:
     """True when a Tier 3 NAME suggestion is actually address content — a
     postal code, a house-number + street-type pattern, or a high token overlap
     with the record's own street field (i.e. copied wholesale from the street).
@@ -154,7 +154,7 @@ async def run_tier3(
         rejected = []
         for attr in SUGGESTION_ATTRS:
             val = getattr(result, attr)
-            if val and _is_address_like_name(val, street):
+            if val and is_address_like_name(val, street):
                 setattr(result, attr, None)
                 rejected.append(attr)
         if rejected:

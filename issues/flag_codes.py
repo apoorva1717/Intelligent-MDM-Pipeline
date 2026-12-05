@@ -182,7 +182,7 @@ def provenance_is_low(value: object) -> bool:
         return False
 
 
-def _detect_enrichment_flags(
+def detect_enrichment_flags(
     found: set[str],
     flag_codes: Iterable[str] | None,
 ) -> None:

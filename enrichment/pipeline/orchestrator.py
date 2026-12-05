@@ -55,10 +55,10 @@ from config import Settings
 from dedup.clustering.candidates import LEGAL_SUFFIXES, strip_legal_suffix
 from dedup.clustering.signatures import normalize_key
 from enrichment.address.address_processing import process_address
-from enrichment.address.extractors import _trim_fragment
+from enrichment.address.extractors import trim_fragment
 from enrichment.address.merge import merge_into_result as merge_address_into_result
-from enrichment.address.normalise import _normalise_street_value
-from enrichment.address.residual_llm import _residual_may_relocate, residual_memo_key
+from enrichment.address.normalise import normalise_street_value
+from enrichment.address.residual_llm import residual_may_relocate, residual_memo_key
 from enrichment.names import dept_block, name_gate
 from enrichment.names.canonical_checks import canonical_is_spelling_variant, collapse_legal_suffix
 from enrichment.names.casing import normalise_case
@@ -103,11 +103,11 @@ from enrichment.names.name_slots import (
     RECORD_NAME_FIELDS,
 )
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.care_of import _location_fragment
-from enrichment.names.rules.common import _extract_addresses, _is_ap_reference
+from enrichment.names.rules.care_of import location_fragment
+from enrichment.names.rules.common import extract_addresses, is_ap_reference
 from enrichment.names.rules.contacts import has_multiple_contacts
 from enrichment.names.rules.dba import dba_payload
-from enrichment.names.rules.desk_lines import _split_ap_suffix, _trailing_ap_phrase
+from enrichment.names.rules.desk_lines import split_ap_suffix, trailing_ap_phrase
 from enrichment.names.rules.person_screen import (
     find_suspicious_plain_names,
     llm_classify_plain_names_async,
@@ -216,9 +216,9 @@ from enrichment.registries.registry_match import (
 )
 from enrichment.registries.tier1_lei import (
     LEIClient,
-    _name_match_score,
     clear_lei_cache,
     lei_normalised_hits,
+    name_match_score,
 )
 from enrichment.registries.tier1_ror import RORClient, clear_ror_cache, ror_normalised_hits
 from enrichment.registries.wikidata import (
@@ -265,10 +265,10 @@ from enrichment.web.grounded_resolver import (
     run_grounded_resolver,
 )
 from enrichment.web.grounded_resolver import (
-    _appears_in as _grounded_appears_in,
+    appears_in as _grounded_appears_in,
 )
 from enrichment.web.grounded_resolver import (
-    _flatten_for_containment as _grounded_flatten,
+    flatten_for_containment as _grounded_flatten,
 )
 from enrichment.web.liveness import (
     gleif_verdict as liveness_gleif_verdict,
@@ -1162,7 +1162,7 @@ def _variant_is_acronym(variant: str, display: str) -> bool:
     variant is merely not preferred, and the display name ships, which is the
     Fix 4 default.
     """
-    from enrichment.names.name_identity import _acronym_expansion, _tokens
+    from enrichment.names.name_identity import _tokens, acronym_expansion
 
     if variant.strip().lower() == display.strip().lower():
         return False
@@ -1178,7 +1178,7 @@ def _variant_is_acronym(variant: str, display: str) -> bool:
         if not letters:
             continue
         if acronym_matches_name(letters, display) or any(
-            _acronym_expansion(letters.lower(), target, i) >= 2 for i in range(len(target))
+            acronym_expansion(letters.lower(), target, i) >= 2 for i in range(len(target))
         ):
             return True
     return False
@@ -1327,7 +1327,7 @@ def _registry_unit_acronym(
     same acronym resolver the identity verdict uses, asked here for a
     different purpose.
     """
-    from enrichment.names.name_identity import _acronym_expansion, _tokens
+    from enrichment.names.name_identity import _tokens, acronym_expansion
 
     if not official_name or not variants:
         return None
@@ -1342,7 +1342,7 @@ def _registry_unit_acronym(
         token = head[0].strip(".,")
         if not (token.isupper() and 2 <= len(token) <= 6 and token.isalpha()):
             continue
-        if not any(_acronym_expansion(token.lower(), target, i) >= 2 for i in range(len(target))):
+        if not any(acronym_expansion(token.lower(), target, i) >= 2 for i in range(len(target))):
             continue
         if best is None or len(token) < len(best):
             best = token
@@ -2299,7 +2299,7 @@ def _name_disagreement_stands(
     name1, stated = (name1 or "").strip(), (stated or "").strip()
     if not name1 or not stated:
         return False
-    if _name_match_score(name1, stated) >= _LEI_NAME_THRESHOLD:
+    if name_match_score(name1, stated) >= _LEI_NAME_THRESHOLD:
         return False
     record_tokens = distinctive_tokens(name1)
     stated_tokens = distinctive_tokens(stated)
@@ -3121,9 +3121,9 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # leave the record with no name to enrich.
     for field in DEPT_ENRICHED_FIELDS:
         val = result.get(field)
-        if not val or _is_ap_canonical(val) or not _is_ap_reference(val):
+        if not val or _is_ap_canonical(val) or not is_ap_reference(val):
             continue
-        if _split_ap_suffix(val) or _trailing_ap_phrase(val):
+        if split_ap_suffix(val) or trailing_ap_phrase(val):
             continue
         result.transform(
             field,
@@ -3341,13 +3341,13 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             continue
         # A value that is purely address sub-locations ("Wing C", "Annex D
         # Pod 2", "Floor 3 Room 12") is moved verbatim as one unit — these
-        # are not street addresses, so _extract_addresses misses them. Mirror
+        # are not street addresses, so extract_addresses misses them. Mirror
         # preprocessing: location fragment first, then embedded addresses.
-        _frag = _location_fragment(str(_nval))
+        _frag = location_fragment(str(_nval))
         if _frag:
             _slot = next((s for s in _street_out if not result.get(s)), None)
             if _slot is not None:
-                result[_slot] = _normalise_street_value(_frag) or _frag
+                result[_slot] = normalise_street_value(_frag) or _frag
                 _write(
                     result,
                     _nf,
@@ -3359,7 +3359,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
                     ),
                 )
             continue
-        _addrs, _cleaned = _extract_addresses(str(_nval))
+        _addrs, _cleaned = extract_addresses(str(_nval))
         if not _addrs:
             continue
         _placed_all = True
@@ -3368,7 +3368,7 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
             if _slot is None:
                 _placed_all = False
                 break
-            result[_slot] = _normalise_street_value(_addr) or _addr
+            result[_slot] = normalise_street_value(_addr) or _addr
         if _placed_all:
             _write(
                 result,
@@ -5744,8 +5744,8 @@ class Orchestrator:
         # name→street cleanup (address stage / finalise) moves it out, but
         # that runs after this probe — so guard here too. Skipping spends no
         # SERP call and avoids resolving a wrong "department" for a building.
-        _name2_addrs, _name2_rem = _extract_addresses(name2)
-        if (_name2_addrs and not _name2_rem.strip()) or _location_fragment(name2):
+        _name2_addrs, _name2_rem = extract_addresses(name2)
+        if (_name2_addrs and not _name2_rem.strip()) or location_fragment(name2):
             logger.info(
                 "[%s] dept domain probe: skipped (name2 is an address/location fragment %r)",
                 record_id,
@@ -7997,7 +7997,7 @@ class Orchestrator:
             # (record 13084068 shipped "Accounts Payable Department", the
             # restored "Dept" expanded downstream), while the ten AP rows whose
             # input carried no unit word never reached this branch at all.
-            if _is_ap_reference(supplied) and _is_ap_canonical(enriched):
+            if is_ap_reference(supplied) and _is_ap_canonical(enriched):
                 continue
             lost = _dropped_unit_word(supplied, enriched)
             if not lost:
@@ -8556,8 +8556,8 @@ class Orchestrator:
                 exc,
             )
             return
-        department = _trim_fragment(addr.department_addendum)
-        if not department or not _residual_may_relocate(department):
+        department = trim_fragment(addr.department_addendum)
+        if not department or not residual_may_relocate(department):
             return
         # Already stated in the name block: nothing to add.
         folded = residual_memo_key(department)

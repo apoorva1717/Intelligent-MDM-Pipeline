@@ -15,17 +15,17 @@ from enrichment.names.units import (
     looks_like_university_or_research_institute,
 )
 from issues.checks import (
-    _CENTRE_RE,
-    _INSTITUTION_LEVEL_RE,
-    _LAB_OR_GROUP_RE,
-    _REQUIRED_FIELD_CODES,
+    CENTRE_RE,
+    INSTITUTION_LEVEL_RE,
+    LAB_OR_GROUP_RE,
+    REQUIRED_FIELD_CODES,
     _names,
 )
 
 logger = logging.getLogger(__name__)
 
 
-def _detect_missing(
+def detect_missing(
     record: EnrichmentRecord,
     found: set[str],
     present_fields: set[str] | None,
@@ -40,7 +40,7 @@ def _detect_missing(
     # simply no defect. A rule that never fires is only a defect in the first
     # case; the log is what tells the three apart without a bisect. Enable with
     # ``logging.getLogger("issues.issue_detection").setLevel(logging.DEBUG)``.
-    for field_name, code, condition in _REQUIRED_FIELD_CODES:
+    for field_name, code, condition in REQUIRED_FIELD_CODES:
         column_present = present_fields is None or field_name in present_fields
         # A rule keyed on a field that is in neither the file nor the model can
         # never fire on any record, and a silent skip makes that look identical
@@ -136,12 +136,12 @@ def _detect_missing(
             continue
         # "MD Anderson Cancer Center" under "University of Texas" is an
         # institution, not a research group short of a department.
-        if _INSTITUTION_LEVEL_RE.search(value or ""):
+        if INSTITUTION_LEVEL_RE.search(value or ""):
             continue
         # A centre ("Engineering Center", "Albert Sherman Center") is as often
         # a building as a research unit, and is not reported as a lab short
         # of a department unless the line also names a lab or group.
-        if _CENTRE_RE.search(value or "") and not _LAB_OR_GROUP_RE.search(value or ""):
+        if CENTRE_RE.search(value or "") and not LAB_OR_GROUP_RE.search(value or ""):
             continue
         others = [v for j, v in enumerate(dept_values) if j != i]
         if not any(is_specific_unit_construction(x) or is_unit_construction(x) for x in others):

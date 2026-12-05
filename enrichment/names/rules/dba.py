@@ -25,7 +25,7 @@ _DBA_PATTERNS = [
 ]
 
 
-def _normalise_dba(text: str) -> tuple[str, bool]:
+def normalise_dba(text: str) -> tuple[str, bool]:
     """Replace any DBA variant in *text* with the canonical "DBA".
 
     Returns ``(normalised_text, changed)``. Surrounding text is preserved;
@@ -46,7 +46,7 @@ def _normalise_dba(text: str) -> tuple[str, bool]:
     return result, changed
 
 
-#: The canonical marker `_normalise_dba` leaves behind, at the head of a value
+#: The canonical marker `normalise_dba` leaves behind, at the head of a value
 #: or after a separator. Stripped only to build a COMPARISON key — never from
 #: the shipped value, which UC 11 restores intact because the marker is user
 #: intent (legal name vs. trading name).
@@ -67,7 +67,7 @@ def dba_payload(text: str | None) -> str | None:
     """
     if not text or not str(text).strip():
         return None
-    normalised, _changed = _normalise_dba(str(text))
+    normalised, _changed = normalise_dba(str(text))
     stripped = _DBA_MARKER_RE.sub("", normalised).strip(" ,;:/|-")
     if not stripped or stripped == normalised.strip():
         return None

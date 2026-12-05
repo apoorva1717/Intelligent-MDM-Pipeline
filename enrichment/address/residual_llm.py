@@ -7,7 +7,7 @@ import re
 
 from clients.llm.openai_client import OpenAIClient
 from enrichment.address.address_result import AddressResult
-from enrichment.address.cross_field import _looks_like_street
+from enrichment.address.cross_field import looks_like_street
 from enrichment.prompts import ADDRESS_RESIDUAL_SYSTEM_PROMPT, ADDRESS_RESIDUAL_USER_PROMPT_TEMPLATE
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,7 @@ def _looks_unambiguous(value: str | None) -> bool:
     """A residual is unambiguous (no LLM needed) when it already looks
     like a street address: contains a house number AND a street-type
     word."""
-    return _looks_like_street(value)
+    return looks_like_street(value)
 
 
 def residual_memo_key(value: str | None) -> str:
@@ -64,7 +64,7 @@ def residual_memo_key(value: str | None) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip()).lower()
 
 
-def _residual_may_relocate(value: str | None) -> bool:
+def residual_may_relocate(value: str | None) -> bool:
     """False when a residual must NOT be moved out of a street slot into a
     name slot.
 
@@ -136,7 +136,7 @@ def _residual_may_relocate(value: str | None) -> bool:
     return not any(char.isdigit() for char in str(value))
 
 
-async def _apply_residual_llm(
+async def apply_residual_llm(
     res: AddressResult,
     secondary: dict[str, str | None],
     name1: str | None,
@@ -202,7 +202,7 @@ async def _apply_residual_llm(
             # `_reduce_primary_street` and `_extract_care_of` reach the
             # addendum by their own deterministic routes; the fallback in
             # `merge_into_result` is where those are caught.
-            if not _residual_may_relocate(current):
+            if not residual_may_relocate(current):
                 continue
             res.issue("G1-ADDR-011")
             if res.department_addendum is None:

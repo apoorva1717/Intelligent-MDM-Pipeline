@@ -80,7 +80,7 @@ _GLEIF_ACCEPT = "application/vnd.api+json"
 # official name that carries it ("NOVARTIS AG"). Deliberately ONLY true legal
 # forms — never descriptive words like "products" / "holdings" / "group",
 # which distinguish a subsidiary from its parent and must NOT be collapsed.
-_LEGAL_FORM_TOKENS = {
+LEGAL_FORM_TOKENS = {
     "ag",
     "inc",
     "incorporated",
@@ -153,10 +153,10 @@ def _one_word_agrees(name: str, registry_name: str) -> bool:
     return joined == query or joined.rstrip("s") == query.rstrip("s") or other[0] == query
 
 
-def _normalise_legal_name(s: str) -> str:
+def normalise_legal_name(s: str) -> str:
     """Lowercase, tokenise, and drop legal-form suffix tokens."""
     return " ".join(
-        t for t in _TOKEN_SPLIT_RE.findall((s or "").lower()) if t not in _LEGAL_FORM_TOKENS
+        t for t in _TOKEN_SPLIT_RE.findall((s or "").lower()) if t not in LEGAL_FORM_TOKENS
     )
 
 
@@ -167,7 +167,7 @@ def _normalise_legal_name(s: str) -> str:
 # what it gained is the punctuation/accent collapse, so "Lockheed Martin Corp."
 # and "Lockheed Martin Corp" cost one GLEIF call, not two.
 #
-# Cache key only: `name` reaches GLEIF unnormalised, and _name_match_score()
+# Cache key only: `name` reaches GLEIF unnormalised, and name_match_score()
 # — the name-verification guard — never sees the key.
 _lei_cache: dict[CacheKey, dict[str, Any]] = {}
 _lei_legacy_seen: set[CacheKey] = set()
@@ -187,7 +187,7 @@ def lei_normalised_hits() -> int:
     return _lei_normalised_hits
 
 
-def _name_match_score(query: str, legal_name: str) -> float:
+def name_match_score(query: str, legal_name: str) -> float:
     """Name-verification score (0-100) between the input and a candidate.
 
     The metric is rapidfuzz ``token_sort_ratio`` (per the design), taken as
@@ -207,7 +207,7 @@ def _name_match_score(query: str, legal_name: str) -> float:
     if not q or not n:
         return 0.0
     raw = fuzz.token_sort_ratio(q, n)
-    nq, nn = _normalise_legal_name(query), _normalise_legal_name(legal_name)
+    nq, nn = normalise_legal_name(query), normalise_legal_name(legal_name)
     stripped = fuzz.token_sort_ratio(nq, nn) if (nq and nn) else 0.0
     return float(max(raw, stripped))
 
@@ -435,7 +435,7 @@ def _best_verified_candidate(
                         }
                     )
                 continue
-        score = _name_match_score(name, fields["legal_name"])
+        score = name_match_score(name, fields["legal_name"])
         best_score = max(best_score, score)
         near_misses.append(
             (

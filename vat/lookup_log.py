@@ -194,7 +194,7 @@ def entity_status(
     upload's other records of the same entity; *names* the record's Name 1–4."""
     if result is None:
         return None
-    from vat.web_pages import _DEFUNCT_RE
+    from vat.web_pages import DEFUNCT_RE
 
     usage = result.usage or {}
     hybrid = _hybrid(usage)
@@ -202,7 +202,7 @@ def entity_status(
     out: list[str] = []
 
     for name in names:
-        m = _DEFUNCT_RE.search(name or "")
+        m = DEFUNCT_RE.search(name or "")
         if m:
             out.append(f'{_defunct_kind(m.group(0))}: the SAP name says so ("{name}")')
             break

@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.common import _street_is_org_name
-from enrichment.names.rules.street_lines import _street_is_department
+from enrichment.names.rules.common import street_is_org_name
+from enrichment.names.rules.street_lines import street_is_department
 
 
 def _run(**kw):
@@ -41,7 +41,7 @@ def _run(**kw):
     ],
 )
 def test_detector(value, expected):
-    assert _street_is_org_name(value) is expected
+    assert street_is_org_name(value) is expected
 
 
 def test_becomes_name1_when_name1_blank_and_dept_present():
@@ -85,7 +85,7 @@ def test_real_street_left_alone():
     ],
 )
 def test_department_detector(value, expected):
-    assert _street_is_department(value) is expected
+    assert street_is_department(value) is expected
 
 
 def test_street_department_removed_when_one_already_present():
@@ -127,8 +127,8 @@ def test_street_department_moved_when_none_present():
 )
 def test_distribution_centre_not_treated_as_department(value):
     # It reads as a "...Center" unit but is a logistics/unloading location.
-    assert _street_is_department(value) is False
-    assert _street_is_org_name(value) is False
+    assert street_is_department(value) is False
+    assert street_is_org_name(value) is False
     r = _run(name1="Acme Corp", street1=value)
     assert r.name2 is None  # NOT moved to a name slot
     assert r.street1 == value  # stays in the address

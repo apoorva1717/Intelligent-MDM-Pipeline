@@ -40,14 +40,14 @@ from typing import Any
 from cache.evidence import DiskCache, llm_disk_key
 from clients.llm import openai_client
 from clients.llm.openai_client import (
-    _FENCE_RE,
+    FENCE_RE,
     LLM_SEED,
     LLM_TEMPERATURE,
     LLM_TOP_P,
     LLMUnavailableFrozen,
-    _is_unsupported_param,
     call_openai,
     get_openai_client,
+    is_unsupported_param,
     llm_cache_api_version,
 )
 from config import ANTHROPIC, llm_model, llm_provider
@@ -345,7 +345,7 @@ class VatLLM:
             # Judged on what THIS call sent, not the flag: rows run
             # concurrently, so several calls can be in flight at temperature 0
             # when the first rejection flips it — each must still retry.
-            if sent is None or not _is_unsupported_param(cause, "temperature"):
+            if sent is None or not is_unsupported_param(cause, "temperature"):
                 raise
             if _TEMPERATURE_SUPPORTED:
                 _TEMPERATURE_SUPPORTED = False
@@ -411,7 +411,7 @@ class VatLLM:
         for attempt in range(2):
             self.network_calls += 1
             raw = await complete(system, user, max_tokens) or ""
-            fence = _FENCE_RE.search(raw)
+            fence = FENCE_RE.search(raw)
             if fence:
                 raw = fence.group(1)
             try:
@@ -651,7 +651,7 @@ class VatLLM:
         usage["http_retries"] = attempt
         if queued or slept:
             usage["rate_limit_wait_s"] = round(queued + slept, 2)
-        fence = _FENCE_RE.search(raw)
+        fence = FENCE_RE.search(raw)
         if fence:
             raw = fence.group(1)
         try:

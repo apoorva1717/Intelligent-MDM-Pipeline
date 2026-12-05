@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass
 
 from clients.llm.openai_client import OpenAIClient
-from enrichment.names.canonical_checks import _token_covers
+from enrichment.names.canonical_checks import token_covers
 from enrichment.names.text_utils import expand_abbreviations
 from enrichment.prompts import (
     TIER2_CANONICAL_SYSTEM_PROMPT,
@@ -176,7 +176,7 @@ def subject_preserved(original: str | None, suggestion: str | None) -> bool:
     sugg = _subject_tokens((suggestion or "").strip())
     if not sugg:
         return False
-    return all(any(_token_covers(o, s) for s in sugg) for o in orig)
+    return all(any(token_covers(o, s) for s in sugg) for o in orig)
 
 
 @dataclass

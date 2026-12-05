@@ -30,7 +30,7 @@ DATA_SHEET = "Data"
 SUMMARY_SHEET = "Summary"
 
 
-def _data_sheet(wb):
+def data_sheet(wb):
     if DATA_SHEET in wb.sheetnames:
         return wb[DATA_SHEET]
     ws = wb.active
@@ -272,7 +272,7 @@ async def validate_workbook(
     Raises ``ValueError`` for a sheet with no header row, no data rows, or no
     VAT Registration No. column.
     """
-    ws = _data_sheet(wb)
+    ws = data_sheet(wb)
     # Earlier result columns are never read back as input, lookup ones included.
     header_idx, headers, rows = _read(ws, ALL_RESULT_COLUMNS)
     if not rows:

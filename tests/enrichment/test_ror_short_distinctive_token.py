@@ -167,7 +167,7 @@ def test_generic_four_letter_tokens_are_not_distinctive() -> None:
 
 
 def test_prefix_abbreviations_need_no_exclusion() -> None:
-    """`_fuzzy_token_covers` already bridges these, so they must NOT be listed
+    """`fuzzy_token_covers` already bridges these, so they must NOT be listed
     as generic — "tech" in "Acme Tech" still identifies the org."""
     for word in ("univ", "inst", "hosp", "dept", "tech"):
         assert word not in _COMMON_DOMAIN_WORDS
@@ -234,7 +234,7 @@ def test_transliterated_connector_does_not_cap() -> None:
     SAP stores names in ASCII, so the record arrives as "Hochschule fuer
     Technik Stuttgart" while ROR holds "Hochschule für Technik Stuttgart".
     The pair fuzzes to 0.95 and ROR's own affiliation scorer returns it at
-    0.97, but `_fuzzy_token_covers` will not bridge "fuer" ↔ "für" — it
+    0.97, but `fuzzy_token_covers` will not bridge "fuer" ↔ "für" — it
     requires both tokens at ≥4 characters and "für" is three. `fuer` is a
     connector, so `_CONNECTOR_WORDS` keeps it out of the distinctive set.
     """
@@ -260,7 +260,7 @@ def test_connectors_are_excluded_at_any_length() -> None:
 def test_umlaut_transliteration_is_mostly_not_covered() -> None:
     """Pins the current, PRE-EXISTING limit — not something this fix changed.
 
-    `_fuzzy_token_covers` bridges a transliterated umlaut only when the token
+    `fuzzy_token_covers` bridges a transliterated umlaut only when the token
     is long enough for the two spellings to fuzz above 85. That is the
     exception, not the rule: only "universitaet" ↔ "universität" (86.96)
     clears it. "koeln" ↔ "köln" (66.67), "muenchen" ↔ "münchen" (80.00) and
@@ -272,15 +272,15 @@ def test_umlaut_transliteration_is_mostly_not_covered() -> None:
     change would move every German match at once.
 
     "fuer" ↔ "für" is the same class but three characters, below the
-    `_fuzzy_token_covers` floor entirely — hence `_CONNECTOR_WORDS`.
+    `fuzzy_token_covers` floor entirely — hence `_CONNECTOR_WORDS`.
     """
-    from enrichment.registries.tier1_ror import _fuzzy_token_covers
+    from enrichment.names.canonical_checks import fuzzy_token_covers
 
-    assert _fuzzy_token_covers("universitaet", "universität")
-    assert not _fuzzy_token_covers("koeln", "köln")
-    assert not _fuzzy_token_covers("muenchen", "münchen")
-    assert not _fuzzy_token_covers("strasse", "straße")
-    assert not _fuzzy_token_covers("fuer", "für")
+    assert fuzzy_token_covers("universitaet", "universität")
+    assert not fuzzy_token_covers("koeln", "köln")
+    assert not fuzzy_token_covers("muenchen", "münchen")
+    assert not fuzzy_token_covers("strasse", "straße")
+    assert not fuzzy_token_covers("fuer", "für")
 
 
 @pytest.mark.asyncio

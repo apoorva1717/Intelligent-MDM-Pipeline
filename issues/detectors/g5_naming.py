@@ -6,20 +6,20 @@ import re
 
 from api.models.enrichment import EnrichmentRecord
 from enrichment.names.name_slots import RECORD_NAME_FIELDS
-from enrichment.names.rules.opaque_codes import _is_opaque_code, _strip_leading_opaque_code
+from enrichment.names.rules.opaque_codes import is_opaque_code, strip_leading_opaque_code
 from enrichment.names.text_utils import country_to_iso_code
 from enrichment.names.title_case import smart_title_case
 from enrichment.names.units import is_granular_unit
 from issues.checks import (
-    _LAB_OR_GROUP_RE,
-    _NONCANON_TOKENS_ORG,
-    _NONCANON_TOKENS_UNIT,
-    _is_contact_content,
-    _is_non_canonical_name,
-    _is_titled_person,
-    _name_holds_address,
+    LAB_OR_GROUP_RE,
+    NONCANON_TOKENS_ORG,
+    NONCANON_TOKENS_UNIT,
     _names,
-    _overflow_slots,
+    is_contact_content,
+    is_non_canonical_name,
+    is_titled_person,
+    name_holds_address,
+    overflow_slots,
 )
 
 # "W A FOOTE MEM HOSPITAL": the enrichment expands "Mem" only between two other
@@ -60,12 +60,12 @@ def _is_misplaced_line(value: str | None, slot_index: int) -> bool:
     that has no answer for an address, so G5 does not judge the line."""
     if not value or not value.strip():
         return False
-    if _name_holds_address(value, slot_index) or _is_contact_content(value):
+    if name_holds_address(value, slot_index) or is_contact_content(value):
         return True
     # A line that is only an internal code ("Ref# E004120188") is G1-NAME-013.
-    if _is_opaque_code(value):
+    if is_opaque_code(value):
         return True
-    if slot_index > 0 and _is_titled_person(value):
+    if slot_index > 0 and is_titled_person(value):
         return True
     return bool(slot_index > 0 and len(value.strip()) >= 4 and country_to_iso_code(value.strip()))
 
@@ -76,7 +76,7 @@ def _without_leading_code(value: str | None, name_1: str | None) -> str | None:
     ("A123 Us Operations" under "A123 Systems Inc" keeps its first word)."""
     if not value:
         return value
-    stripped = (_strip_leading_opaque_code(value) or "").lstrip(" -–—:,;").strip()
+    stripped = (strip_leading_opaque_code(value) or "").lstrip(" -–—:,;").strip()
     if not stripped or stripped == value.strip():
         return value
     lead = value.split()[0].lower()
@@ -85,7 +85,7 @@ def _without_leading_code(value: str | None, name_1: str | None) -> str | None:
     return stripped
 
 
-def _detect_naming(
+def detect_naming(
     record: EnrichmentRecord,
     found: set[str],
     continuations: frozenset[str] = frozenset(),
@@ -98,7 +98,7 @@ def _detect_naming(
     # ("Inst of Technology") — but "Dept" and "Div" are not: in Name 1 they are
     # still abbreviations of a word the official form spells out.
     #
-    # A slot that ``_overflow_slots`` has identified as one half of a split
+    # A slot that ``overflow_slots`` has identified as one half of a split
     # value is not judged at all. "Sch of Chemical Engineering &" is not a
     # name in a non-official form; it is half of a name, and the question
     # G5 asks — is this the official spelling of the thing? — has no answer
@@ -114,16 +114,16 @@ def _detect_naming(
     # above gives for a split half: "Sch of Chemical Engineering &" is not a
     # name in a non-official form, it is half of a name, and G5's question —
     # is this the official spelling of the thing? — has no answer for a
-    # fragment. `_overflow_slots` finds the fragments a RAW file arrived with;
+    # fragment. `overflow_slots` finds the fragments a RAW file arrived with;
     # `continuations` names the ones this pipeline's own field-width rewrite
     # produced. Same shape, same silence.
-    overflow = _overflow_slots(record) | continuations
+    overflow = overflow_slots(record) | continuations
 
     if (
         "name_1" not in overflow
         and not _is_misplaced_line(record.name_1, 0)
         and (
-            _is_non_canonical_name(record.name_1, _NONCANON_TOKENS_ORG)
+            is_non_canonical_name(record.name_1, NONCANON_TOKENS_ORG)
             or _is_unstandardised_form(record.name_1)
         )
     ):
@@ -146,8 +146,8 @@ def _detect_naming(
         # A lab or group line is excluded from G5 by the catalogue, under a
         # university and under a company alike ("Park St. Lab" under
         # ExxonMobil): "Lab" in a lab's own name is not a naming defect.
-        if is_granular_unit(nm) and _LAB_OR_GROUP_RE.search(nm or ""):
+        if is_granular_unit(nm) and LAB_OR_GROUP_RE.search(nm or ""):
             continue
-        if _is_non_canonical_name(nm, _NONCANON_TOKENS_UNIT) or (_is_unstandardised_form(nm)):
+        if is_non_canonical_name(nm, NONCANON_TOKENS_UNIT) or (_is_unstandardised_form(nm)):
             found.add("G5-NAME-002")
             break

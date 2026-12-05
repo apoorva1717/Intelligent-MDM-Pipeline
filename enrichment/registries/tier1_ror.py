@@ -30,7 +30,7 @@ from cache.evidence import (
 )
 from clients.llm.openai_client import resolve_tls_verify
 from enrichment.address.locality import US_REGION_CODES, compare_registry_addresses
-from enrichment.names.canonical_checks import _fuzzy_token_covers
+from enrichment.names.canonical_checks import fuzzy_token_covers
 from enrichment.names.cleanup import strip_parentheticals
 from enrichment.names.text_utils import expand_abbreviations, extract_domain
 from enrichment.names.title_case import acronym_matches_name
@@ -337,13 +337,13 @@ def _extract_location_tokens(*parts: str | None) -> set[str]:
     for part in parts:
         if not part:
             continue
-        for tok in _normalise_for_tokens(part).split():
+        for tok in normalise_for_tokens(part).split():
             if len(tok) >= 4:
                 tokens.add(tok)
     return tokens
 
 
-def _normalise_for_tokens(text: str) -> str:
+def normalise_for_tokens(text: str) -> str:
     """Normalise text for tokenisation.
 
     Replaces hyphens / en-dashes / em-dashes with spaces so that
@@ -386,7 +386,7 @@ def _ror_name_variants(org: dict[str, Any]) -> list[str]:
     seen: set[str] = set()
     for name_entry in org.get("names") or []:
         value = strip_parentheticals(
-            _strip_ror_country_suffix(name_entry.get("value") or ""),
+            strip_ror_country_suffix(name_entry.get("value") or ""),
         ).strip()
         if not value or value.lower() in seen:
             continue
@@ -420,7 +420,7 @@ def _compute_name_score(
     Hyphens and en/em dashes are normalised to spaces so
     'University of Wisconsin–Madison' tokenises correctly.
     """
-    query_lower = _normalise_for_tokens(query.strip())
+    query_lower = normalise_for_tokens(query.strip())
     if not query_lower:
         return 0.0
 
@@ -431,7 +431,7 @@ def _compute_name_score(
         val = n.get("value")
         if not val:
             continue
-        norm = _normalise_for_tokens(val)
+        norm = normalise_for_tokens(val)
         all_values.append(norm)
         types = set(n.get("types") or [])
         if types & _CANONICAL_NAME_TYPES:
@@ -537,7 +537,7 @@ def _compute_name_score(
             and t not in location_tokens
         }
         if q_distinctive and not all(
-            any(_fuzzy_token_covers(t, u) for u in v_tokens) for t in q_distinctive
+            any(fuzzy_token_covers(t, u) for u in v_tokens) for t in q_distinctive
         ):
             # A distinctive token of the query is not covered by the candidate —
             # cap at 0.7 so it cannot cross the 0.8 match threshold.
@@ -551,7 +551,7 @@ def _compute_name_score(
             # identifier-token guard below: "EMSL"/"ASL" are caught there
             # because they are short and capitalised, "Coastal" is not.
             #
-            # Coverage is `_fuzzy_token_covers`, not set membership, so the
+            # Coverage is `fuzzy_token_covers`, not set membership, so the
             # guard does not undo what fuzzy matching is for: a prefix
             # ("univ"↔"university") and a typo ("insitute"↔"institute",
             # "lüneborg"↔"lüneburg") still count as covered. Only a token with
@@ -634,7 +634,7 @@ _COMMON_DOMAIN_WORDS = {
 #
 # Dropping the floor pulls generic four-letter tokens into scope, so the
 # non-distinguishing ones are named in `_COMMON_DOMAIN_WORDS` above: legal
-# forms ("gmbh", "kgaa", "sarl") and the abbreviations `_fuzzy_token_covers`
+# forms ("gmbh", "kgaa", "sarl") and the abbreviations `fuzzy_token_covers`
 # cannot bridge because they are not prefixes of their expansion ("labs" ↛
 # "laboratories", "intl" ↛ "international"). Abbreviations that ARE prefixes
 # ("univ", "inst", "hosp", "dept", "tech") need no entry — coverage already
@@ -651,18 +651,18 @@ _DISTINCTIVE_TOKEN_MIN_LEN = 4
 # ASCII, so row 9 arrives as "Hochschule fuer Technik Stuttgart" while ROR
 # holds "Hochschule für Technik Stuttgart" (ror.org/039gdg280). The pair
 # fuzzes to 0.95 and ROR's own affiliation scorer returns it at 0.97, but
-# "fuer" ↔ "für" is not a coverable pair — `_fuzzy_token_covers` needs both
+# "fuer" ↔ "für" is not a coverable pair — `fuzzy_token_covers` needs both
 # tokens at ≥4 characters before it will accept a spelling difference, and
 # "für" is three.
 #
 # This list is the narrow fix for the connectors, NOT for transliteration in
-# general. `_fuzzy_token_covers` bridges a transliterated umlaut only when the
+# general. `fuzzy_token_covers` bridges a transliterated umlaut only when the
 # two spellings fuzz above 85, which is the exception: "universitaet" ↔
 # "universität" clears it at 86.96, but "koeln" ↔ "köln" (66.67), "muenchen" ↔
 # "münchen" (80.00) and "strasse" ↔ "straße" (76.92) do not. Those are all ≥5
 # characters, so they were already capping matches under the old floor — a
 # pre-existing gap this change neither caused nor closes. Folding ü→ue / ö→oe
-# / ä→ae / ß→ss in `_normalise_for_tokens` would close the whole class; it is
+# / ä→ae / ß→ss in `normalise_for_tokens` would close the whole class; it is
 # left alone deliberately, because no record in the demo batch exercises it
 # and the change would move every German match at once.
 _CONNECTOR_WORDS = {
@@ -737,7 +737,7 @@ def _initialism_score(query: str, canonical_values: list[str]) -> float:
     acronyms = {a for a in _extract_identifier_tokens(query) if len(a) >= 3}
     if not acronyms:
         return 0.0
-    q_tokens = set(_normalise_for_tokens(query).split())
+    q_tokens = set(normalise_for_tokens(query).split())
     q_type_words = q_tokens & _COMMON_DOMAIN_WORDS
     for val in canonical_values:
         words = [w for w in val.split() if w]
@@ -758,7 +758,7 @@ def _initialism_score(query: str, canonical_values: list[str]) -> float:
     return 0.0
 
 
-def _score_org(
+def score_org(
     query: str,
     org: dict[str, Any],
     location_tokens: set[str] | None = None,
@@ -793,7 +793,7 @@ _ROR_ADDRESS_SUFFIX_RE = re.compile(
 )
 
 
-def _strip_ror_country_suffix(name: str | None) -> str | None:
+def strip_ror_country_suffix(name: str | None) -> str | None:
     if not name:
         return name
     cleaned = _ROR_COUNTRY_SUFFIX_RE.sub("", name)
@@ -858,9 +858,9 @@ def _extract_org_fields(org: dict[str, Any]) -> dict[str, Any]:
     # of one company ("3M (Detroit)", "3M Corporate (Saint Paul)"). The
     # qualifier belongs to ROR's keyspace, not to the organisation, so the
     # whole span goes before the name reaches matching or the output.
-    # `_strip_ror_country_suffix` still runs for the un-bracketed form it
+    # `strip_ror_country_suffix` still runs for the un-bracketed form it
     # also handles (a trailing ", City, ST, Country" address tail).
-    display_name = strip_parentheticals(_strip_ror_country_suffix(display_name))
+    display_name = strip_parentheticals(strip_ror_country_suffix(display_name))
 
     # ROR may carry SEVERAL acronym entries, including historical ones ("NBS"
     # for NIST, "PHS" for Mass General Brigham). Take the one whose letters are
@@ -1195,8 +1195,8 @@ async def call_ror(
 
             def _item_score(item: dict) -> float:
                 return max(
-                    _score_org(expanded_query, item, location_tokens),
-                    _score_org(name, item, location_tokens),
+                    score_org(expanded_query, item, location_tokens),
+                    score_org(name, item, location_tokens),
                 )
 
             #: Separators the SAP field and the registry spell differently for
@@ -1412,7 +1412,7 @@ async def call_ror(
                 # dominates). The local check applies the identifier-token
                 # guard that ROR's scorer lacks.
                 caps: set[str] = set()
-                local_score = max(_score_org(n, org, location_tokens, caps) for n in rescore_names)
+                local_score = max(score_org(n, org, location_tokens, caps) for n in rescore_names)
                 if local_score < threshold:
                     logger.info(
                         "ROR affiliation chosen '%s' rejected by local rescore (%.2f < %.2f)",
@@ -1676,8 +1676,8 @@ async def call_ror(
                     fields["official_name"] or "?",
                 )
                 _caps: set[str] = set()
-                _score_org(expanded_query, best_org, location_tokens, _caps)
-                _score_org(name, best_org, location_tokens, _caps)
+                score_org(expanded_query, best_org, location_tokens, _caps)
+                score_org(name, best_org, location_tokens, _caps)
                 for _guard in sorted(_caps):
                     _note_rejection(
                         _guard,

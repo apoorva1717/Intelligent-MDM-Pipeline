@@ -19,7 +19,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.care_of import _normalise_legal_suffix
+from enrichment.names.rules.care_of import normalise_legal_suffix
 
 
 def _run(name1):
@@ -50,7 +50,7 @@ class TestNormaliseHelper:
         ],
     )
     def test_longform_collapses(self, raw, expected):
-        out, changed = _normalise_legal_suffix(raw)
+        out, changed = normalise_legal_suffix(raw)
         assert out == expected
         assert changed is True
 
@@ -65,13 +65,13 @@ class TestNormaliseHelper:
         ],
     )
     def test_unambiguous_and_short_forms_unchanged(self, raw):
-        out, changed = _normalise_legal_suffix(raw)
+        out, changed = normalise_legal_suffix(raw)
         assert out == raw
         assert changed is False
 
     def test_none_and_empty(self):
-        assert _normalise_legal_suffix(None) == ("", False)
-        assert _normalise_legal_suffix("") == ("", False)
+        assert normalise_legal_suffix(None) == ("", False)
+        assert normalise_legal_suffix("") == ("", False)
 
 
 class TestPreprocessIntegration:

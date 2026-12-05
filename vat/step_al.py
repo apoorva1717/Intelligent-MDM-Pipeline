@@ -48,7 +48,7 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from enrichment.web.page_corroborator import _readable_text
+from enrichment.web.page_corroborator import readable_text
 from vat.entity_match import (
     ADDRESS_EXACT,
     CLASS_C,
@@ -391,7 +391,7 @@ class SecondLook(WebSearchLookup):
             return None
         page = await self._pages._fetch(url, set())
         return (
-            _readable_text(page.content) if page is not None and page.ok and page.content else None
+            readable_text(page.content) if page is not None and page.ok and page.content else None
         )
 
     @staticmethod

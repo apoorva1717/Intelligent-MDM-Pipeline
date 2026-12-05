@@ -11,7 +11,7 @@ from enrichment.names.units import (
     looks_like_research_institution,
 )
 
-_AP_PATTERNS = [
+AP_PATTERNS = [
     re.compile(r"\baccounts?\s+payable\b", re.IGNORECASE),
     re.compile(r"\baccts?\.?\s+payable\b", re.IGNORECASE),
     re.compile(r"\bacct\.?\s+payable\b", re.IGNORECASE),
@@ -24,10 +24,10 @@ _AP_PATTERNS = [
 ]
 
 
-def _is_ap_reference(text: str) -> bool:
+def is_ap_reference(text: str) -> bool:
     if not text:
         return False
-    return any(p.search(text) for p in _AP_PATTERNS)
+    return any(p.search(text) for p in AP_PATTERNS)
 
 
 #: The one spelling of the receiving desk. Deliberately carries no designator
@@ -44,14 +44,14 @@ RECG_CANONICAL = "Receiving"
 RECG_CODE = "recg"
 
 
-def _is_recg_reference(value: str) -> bool:
+def is_recg_reference(value: str) -> bool:
     """True when *value* is the receiving desk and nothing else — the SAP code
     "RECG" or the word "Receiving", whole field, any case."""
     return bool(value) and value.strip().lower() in (RECG_CODE, RECG_CANONICAL.lower())
 
 
 # Street-type suffixes as whole words.
-_STREET_SUFFIXES = (
+STREET_SUFFIXES = (
     r"St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ln|Lane|"
     r"Way|Hwy|Highway|Pl|Place|Pkwy|Parkway|Ct|Court|Ter|Terrace|"
     r"Cir|Circle|Sq|Square"
@@ -77,12 +77,12 @@ _STREET_TOKEN = r"(?:[A-Z][\w\-]*|\d+(?:st|nd|rd|th))"
 _DIRECTION = r"(?:N\.?W\.?|N\.?E\.?|S\.?W\.?|S\.?E\.?|N\.?|S\.?|E\.?|W\.?)"
 
 
-_ADDRESS_PATTERNS = [
+ADDRESS_PATTERNS = [
     # "123 Main St", "600 N Wolfe St", "77 Massachusetts Ave",
     # "235 E 42nd St", "10 5th Ave", "1500 NW 12th Blvd",
     # "129000 N.W. 38th Avenue"
     re.compile(
-        rf"\b\d+\s+(?:{_DIRECTION}\s+)?{_STREET_TOKEN}(?:\s+{_STREET_TOKEN})*\s+(?:{_STREET_SUFFIXES})(?:\s+{_DIRECTION})?\b\.?",
+        rf"\b\d+\s+(?:{_DIRECTION}\s+)?{_STREET_TOKEN}(?:\s+{_STREET_TOKEN})*\s+(?:{STREET_SUFFIXES})(?:\s+{_DIRECTION})?\b\.?",
         re.IGNORECASE,
     ),
     # House number + named building/hall: "100 Rhines Hall", "20 Smith
@@ -102,7 +102,7 @@ _ADDRESS_PATTERNS = [
     # Bare street names without house number:
     # "NW 2nd Ave", "S Main St", "E 42nd Street", "North Wolfe Road"
     re.compile(
-        rf"^\s*(?:{_DIRECTION}\s+)?{_STREET_TOKEN}(?:\s+{_STREET_TOKEN})*\s+(?:{_STREET_SUFFIXES})(?:\s+{_DIRECTION})?\s*$",
+        rf"^\s*(?:{_DIRECTION}\s+)?{_STREET_TOKEN}(?:\s+{_STREET_TOKEN})*\s+(?:{STREET_SUFFIXES})(?:\s+{_DIRECTION})?\s*$",
         re.IGNORECASE,
     ),
     # "Suite 400", "Ste 400", "Unit 12", "Floor 3", "Bldg 4", "Room 12".
@@ -127,13 +127,13 @@ _ADDRESS_PATTERNS = [
 ]
 
 
-def _extract_addresses(text: str) -> tuple[list[str], str]:
+def extract_addresses(text: str) -> tuple[list[str], str]:
     """Return (list of address fragments found, text with them removed)."""
     if not text:
         return [], text
     found: list[str] = []
     result = text
-    for pat in _ADDRESS_PATTERNS:
+    for pat in ADDRESS_PATTERNS:
         while True:
             m = pat.search(result)
             if not m:
@@ -159,18 +159,18 @@ def _extract_addresses(text: str) -> tuple[list[str], str]:
 #: "ATTNER Blvd", where the marker opens the word but does not end it.
 #:
 #: ``att?n+`` also catches the common misspelling "Atnn:" (and "attnn").
-_CO_ATTN_MARKER = r"\b(?:c\s*/\s*o|att?n+(?:ention|tion)?|att)\b"
+CO_ATTN_MARKER = r"\b(?:c\s*/\s*o|att?n+(?:ention|tion)?|att)\b"
 
 
 # Anchored to the start so "c/o" inside a phrase doesn't accidentally match.
-_CO_ATTN_PREFIX_RE = re.compile(
-    r"^\s*" + _CO_ATTN_MARKER + r"\s*[:\-]?\s*",
+CO_ATTN_PREFIX_RE = re.compile(
+    r"^\s*" + CO_ATTN_MARKER + r"\s*[:\-]?\s*",
     re.IGNORECASE,
 )
 
 
 # Department / functional-unit signals. Match anywhere in the payload.
-_DEPT_KEYWORDS_RE = re.compile(
+DEPT_KEYWORDS_RE = re.compile(
     r"\b("
     r"Department\s+of|Dept\.?\s+of|Division\s+of|"
     r"School\s+of|College\s+of|Faculty\s+of|"
@@ -195,7 +195,7 @@ _NAMED_BUILDING_RE = re.compile(r"\S.*\s(?:Building|Bldg)\.?\s*$", re.IGNORECASE
 _BUILDING_IDENTIFIER_RE = re.compile(r"^(?:Building|Bldg)\.?\s+\w[\w\-]*\s*$", re.IGNORECASE)
 
 
-def _named_building(text: str | None) -> str | None:
+def named_building(text: str | None) -> str | None:
     """Return the trimmed value when *text* is a named building, else None."""
     if not text or not text.strip():
         return None
@@ -211,7 +211,7 @@ def _named_building(text: str | None) -> str | None:
         return None
     if _BUILDING_IDENTIFIER_RE.match(stripped):
         return None
-    if _DEPT_KEYWORDS_RE.search(stripped):
+    if DEPT_KEYWORDS_RE.search(stripped):
         return None
     if _NAMED_BUILDING_RE.match(stripped):
         return stripped
@@ -219,7 +219,7 @@ def _named_building(text: str | None) -> str | None:
 
 
 # Legal-entity suffixes that mark a payload as a company.
-_LEGAL_SUFFIX_RE = re.compile(
+LEGAL_SUFFIX_RE = re.compile(
     r"\b("
     r"L\.?L\.?C\.?|"
     r"Inc\.?|Incorporated|"
@@ -236,7 +236,7 @@ _LEGAL_SUFFIX_RE = re.compile(
 )
 
 
-def _street_is_org_name(value: str | None) -> bool:
+def street_is_org_name(value: str | None) -> bool:
     """True when a STREET value is actually an organisation/institution name
     ("University of Miami Hospital"), not an address.
 
@@ -249,11 +249,11 @@ def _street_is_org_name(value: str | None) -> bool:
     v = value.strip()
     if re.match(r"^\s*\d", v):  # leading house number → address
         return False
-    if _CO_ATTN_PREFIX_RE.match(v):  # c/o line → care-of content, not an org
+    if CO_ATTN_PREFIX_RE.match(v):  # c/o line → care-of content, not an org
         return False
     if is_logistics_location(v):  # distribution centre etc. → not an org
         return False
-    addrs, _ = _extract_addresses(v)  # matches a street pattern → address
+    addrs, _ = extract_addresses(v)  # matches a street pattern → address
     if addrs:
         return False
     if _UK_POSTCODE_RE.search(v):  # a UK postcode → address, not an org
@@ -261,7 +261,7 @@ def _street_is_org_name(value: str | None) -> bool:
     # "University Road" / "College Street" is a street name, not an institution —
     # mask those before testing for research-institution wording.
     masked = _mask_street_institution_words(v)
-    return looks_like_research_institution(masked) or bool(_LEGAL_SUFFIX_RE.search(v))
+    return looks_like_research_institution(masked) or bool(LEGAL_SUFFIX_RE.search(v))
 
 
 # A German-style street ("Scharnhorststraße 1", "Hauptstr. 5", "Lindenallee 12").
@@ -272,7 +272,7 @@ _GERMAN_STREET_RE = re.compile(
 
 
 # A US "ST 12345" state+zip tail.
-_STATE_ZIP_RE = re.compile(r"\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b")
+STATE_ZIP_RE = re.compile(r"\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b")
 
 
 # A sub-location segment ("7th Floor", "Room F107", "Suite 400", "Unit 3").
@@ -305,17 +305,17 @@ def _mask_street_institution_words(value: str) -> str:
     return _INSTITUTION_STREET_RE.sub(" ", value)
 
 
-def _segment_is_address(seg: str) -> bool:
+def segment_is_address(seg: str) -> bool:
     """True when a comma-segment looks like address content (US or German
     street, US state+zip or UK postcode tail, or a numbered sub-location)."""
     if not seg or not seg.strip():
         return False
-    addrs, _ = _extract_addresses(seg)
+    addrs, _ = extract_addresses(seg)
     if addrs:
         return True
     if _GERMAN_STREET_RE.search(seg):
         return True
-    if _STATE_ZIP_RE.search(seg):
+    if STATE_ZIP_RE.search(seg):
         return True
     if _UK_POSTCODE_RE.search(seg):
         return True
@@ -325,7 +325,7 @@ def _segment_is_address(seg: str) -> bool:
 
 
 # A sub-unit / department (either led by a unit word + of/for, or trailing one).
-_DEPT_LEAD_RE = re.compile(
+DEPT_LEAD_RE = re.compile(
     r"^(?:the\s+)?(?:Division|Office|Department|Dept|Center|Centre|Faculty|Branch|"
     r"School|Section|Unit|Group|Laborator(?:y|ies)|Lab|Program|Programme|Bureau|"
     r"Directorate)\b",
@@ -352,51 +352,51 @@ _INSTITUTION_RE = re.compile(
 )
 
 
-def _looks_like_institution(seg: str) -> bool:
+def looks_like_institution(seg: str) -> bool:
     """True when a segment names a top-level institution (→ Name 1), not a
     department/sub-unit. "U.S. Food and Drug Administration" and "Institute of
     X" are institutions; "Division of X", "Center for Y", "... Branch" are not.
     """
     if not seg or not seg.strip():
         return False
-    if _DEPT_LEAD_RE.match(seg) or _DEPT_TRAILING_RE.search(seg):
+    if DEPT_LEAD_RE.match(seg) or _DEPT_TRAILING_RE.search(seg):
         return False
     masked = _mask_street_institution_words(seg)
     return bool(_INSTITUTION_RE.search(masked) or looks_like_research_institution(masked))
 
 
-def _looks_like_name_content(seg: str) -> bool:
+def looks_like_name_content(seg: str) -> bool:
     """True when a segment is org/department/institution content that belongs in
     a Name slot (as opposed to an address or a bare location fragment)."""
     if not seg or not seg.strip():
         return False
     # A c/o line, a named building, or a "Lab 576" room code is address-stage
     # content, never a Name.
-    if _CO_ATTN_PREFIX_RE.match(seg) or _named_building(seg) or _LAB_ROOM_RE.match(seg.strip()):
+    if CO_ATTN_PREFIX_RE.match(seg) or named_building(seg) or _LAB_ROOM_RE.match(seg.strip()):
         return False
     return (
-        _segment_is_org(seg)
-        or _looks_like_institution(seg)
-        or bool(_DEPT_LEAD_RE.match(seg))
+        segment_is_org(seg)
+        or looks_like_institution(seg)
+        or bool(DEPT_LEAD_RE.match(seg))
         or bool(_DEPT_TRAILING_RE.search(seg))
     )
 
 
-def _segment_is_org(seg: str) -> bool:
+def segment_is_org(seg: str) -> bool:
     """True when a comma-segment is a recognised organisation / department /
     accounting desk — the trigger signal for splitting a mixed street value."""
     if not seg or not seg.strip():
         return False
     # A c/o line ("C/O RCUK SSC Ltd") carries a legal suffix but is a care-of
     # address, not an organisation — leave it for the address stage.
-    if _CO_ATTN_PREFIX_RE.match(seg):
+    if CO_ATTN_PREFIX_RE.match(seg):
         return False
     masked = _mask_street_institution_words(seg)
     return (
         looks_like_research_institution(masked)
         or is_unit_construction(seg)
         or is_granular_unit(seg)
-        or bool(_LEGAL_SUFFIX_RE.search(seg))
-        or _is_ap_reference(seg)
-        or _is_recg_reference(seg)
+        or bool(LEGAL_SUFFIX_RE.search(seg))
+        or is_ap_reference(seg)
+        or is_recg_reference(seg)
     )

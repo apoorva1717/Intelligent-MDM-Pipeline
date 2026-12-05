@@ -17,8 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.common import _segment_is_address, _segment_is_org, _street_is_org_name
-from enrichment.names.rules.street_lines import _split_semicolon_street
+from enrichment.names.rules.common import segment_is_address, segment_is_org, street_is_org_name
+from enrichment.names.rules.street_lines import split_semicolon_street
 
 
 def _pp(name1, street1, verdicts=None):
@@ -67,25 +67,25 @@ class TestPureAddressStaysInStreet:
         assert r.street1 == addr  # untouched, stays in street
 
     def test_university_road_is_not_org(self):
-        assert _street_is_org_name("ASTER HOUSE, 2A UNIVERSITY ROAD, BELFAST BT7 1NH") is False
-        assert _segment_is_org("2A UNIVERSITY ROAD") is False
+        assert street_is_org_name("ASTER HOUSE, 2A UNIVERSITY ROAD, BELFAST BT7 1NH") is False
+        assert segment_is_org("2A UNIVERSITY ROAD") is False
 
     def test_uk_postcode_is_address(self):
-        assert _segment_is_address("BELFAST BT7 1NH") is True
+        assert segment_is_address("BELFAST BT7 1NH") is True
 
     def test_real_institution_in_street_still_routes(self):
         # Guard against over-masking: a genuine institution in a street field
         # (no street-type suffix after "University") is still an org.
-        assert _street_is_org_name("University of Miami Hospital") is True
+        assert street_is_org_name("University of Miami Hospital") is True
 
 
 class TestSemicolonSplit:
     def test_two_address_lines_not_split(self):
         # A semicolon between two address lines must NOT route anything to names.
-        assert _split_semicolon_street("600 16th Ave; San Francisco, CA 94118") is None
+        assert split_semicolon_street("600 16th Ave; San Francisco, CA 94118") is None
 
     def test_org_before_address_splits(self):
-        out = _split_semicolon_street("UCSF; 600 16th Avenue")
+        out = split_semicolon_street("UCSF; 600 16th Avenue")
         assert out is not None
         address, name_parts, _ = out
         assert name_parts == ["UCSF"]

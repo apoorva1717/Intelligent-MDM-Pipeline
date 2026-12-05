@@ -5,16 +5,16 @@ from __future__ import annotations
 import logging
 
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOTS
-from enrichment.names.rules.care_of import _strip_co_attn_prefix, _strip_parenthetical_noise
+from enrichment.names.rules.care_of import strip_co_attn_prefix, strip_parenthetical_noise
 from enrichment.names.rules.contacts import (
-    _ATTN_RE,
-    _ORG_SIGNAL_RE,
-    _PLAIN_NAME_RE,
-    _TITLE_PREFIX_RE,
-    _person_candidate,
-    _titlecase_person,
+    ATTN_RE,
+    ORG_SIGNAL_RE,
+    PLAIN_NAME_RE,
+    TITLE_PREFIX_RE,
+    person_candidate,
+    titlecase_person,
 )
-from enrichment.names.rules.opaque_codes import _strip_leading_opaque_code
+from enrichment.names.rules.opaque_codes import strip_leading_opaque_code
 
 logger = logging.getLogger(__name__)
 
@@ -46,15 +46,15 @@ def find_suspicious_plain_names(*names: str | None) -> list[str]:
         candidate = candidate.strip().rstrip(",").strip()
         if not candidate:
             return
-        if _TITLE_PREFIX_RE.match(candidate):
+        if TITLE_PREFIX_RE.match(candidate):
             return
-        if _ORG_SIGNAL_RE.search(candidate):
+        if ORG_SIGNAL_RE.search(candidate):
             return
-        if not _PLAIN_NAME_RE.match(candidate):
+        if not PLAIN_NAME_RE.match(candidate):
             return
         # Title-case ALL-CAPS / all-lower candidates before the LLM sees them
         # and before they key the verdict map (so the Contact write is clean).
-        normalised = _titlecase_person(candidate)
+        normalised = titlecase_person(candidate)
         key = normalised.lower()
         if key in seen:
             return
@@ -75,11 +75,11 @@ def find_suspicious_plain_names(*names: str | None) -> list[str]:
             # code and the separator behind it are removed there ("Lb169 -
             # Manesh Gopinadhan" → "Manesh Gopinadhan", 13210802). Checked
             # raw, the name was never a candidate and stayed in the name block.
-            decoded = (_strip_leading_opaque_code(stripped) or "").lstrip(" -–—:,;").strip()
+            decoded = (strip_leading_opaque_code(stripped) or "").lstrip(" -–—:,;").strip()
             if decoded and decoded != stripped:
                 stripped = decoded
-            payload, _had_prefix = _strip_co_attn_prefix(stripped)
-            payload = _strip_parenthetical_noise(payload)
+            payload, _had_prefix = strip_co_attn_prefix(stripped)
+            payload = strip_parenthetical_noise(payload)
             # Drop a slash-separated tail so "John Smith/Some Lab" still
             # surfaces "John Smith" for classification.
             if "/" in payload:
@@ -88,18 +88,18 @@ def find_suspicious_plain_names(*names: str | None) -> list[str]:
             # Also surface the normalised form ("Smith, John" → "John Smith")
             # so a reversed or credentialed person name behind a c/o prefix
             # reaches the classifier too — the same courtesy Name 1 gets.
-            cand = _person_candidate(payload)
+            cand = person_candidate(payload)
             if cand:
                 _maybe_add(cand)
             continue
         # name1 — legacy behaviour: skip if attn-prefixed.
-        if _ATTN_RE.search(stripped):
+        if ATTN_RE.search(stripped):
             continue
         _maybe_add(stripped)
         # Also surface a normalised candidate ("Smith, John" → "John Smith",
         # "John Anderson, PhD" → "John Anderson") so credentialed / reversed
         # person names reach the classifier.
-        cand = _person_candidate(stripped)
+        cand = person_candidate(stripped)
         if cand:
             _maybe_add(cand)
     return out

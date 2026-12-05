@@ -26,11 +26,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from clients.llm.openai_client import (
-    _FENCE_RE,
+    FENCE_RE,
     LLM_SEED,
     LLM_TOP_P,
-    _is_unsupported_param,
     get_openai_client,
+    is_unsupported_param,
 )
 from config import ANTHROPIC, llm_model, llm_provider
 
@@ -47,7 +47,7 @@ except Exception:  # noqa: BLE001
 def _is_unsupported_reasoning_effort(exc: Exception) -> bool:
     """True when an error looks like the deployment/API rejecting the
     ``reasoning_effort`` parameter (a 400 about an unknown/unsupported arg)."""
-    return _is_unsupported_param(exc, "reasoning_effort", "reasoning effort")
+    return is_unsupported_param(exc, "reasoning_effort", "reasoning effort")
 
 
 def _is_unsupported_temperature(exc: Exception) -> bool:
@@ -59,12 +59,12 @@ def _is_unsupported_temperature(exc: Exception) -> bool:
     return "does not support 0.0 ... only the default (1) is supported".
     Both are handled the same way — drop it and retry.
     """
-    return _is_unsupported_param(exc, "temperature")
+    return is_unsupported_param(exc, "temperature")
 
 
 def _is_unsupported_seed(exc: Exception) -> bool:
     """True when an error looks like the deployment/API rejecting ``seed``."""
-    return _is_unsupported_param(exc, "seed")
+    return is_unsupported_param(exc, "seed")
 
 
 def _is_retryable(exc: Exception) -> bool:
@@ -103,7 +103,7 @@ def parse_json_object(raw: str) -> dict[str, Any] | None:
     if not raw:
         return None
     text = raw.strip()
-    fence = _FENCE_RE.search(text)
+    fence = FENCE_RE.search(text)
     if fence:
         text = fence.group(1).strip()
     try:

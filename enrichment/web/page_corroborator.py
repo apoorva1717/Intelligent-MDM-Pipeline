@@ -30,7 +30,7 @@ be scored as either outcome.
 
 **No new similarity machinery.** Name comparison reuses
 :func:`enrichment.registries.registry_match.names_agree`, which is
-:func:`enrichment.registries.tier1_lei._name_match_score` — ``token_sort_ratio``, taken as
+:func:`enrichment.registries.tier1_lei.name_match_score` — ``token_sort_ratio``, taken as
 the max of the raw score and the score with legal-form suffixes stripped — at
 the threshold that guard already uses, OR normalised token-set containment.
 See :data:`PAGE_NAME_MATCH_THRESHOLD` in ``config.py`` for the derivation of
@@ -59,7 +59,7 @@ from enrichment.prompts import (
     PAGE_READ_USER_PROMPT_TEMPLATE,
 )
 from enrichment.registries.registry_match import names_agree
-from enrichment.registries.tier1_lei import _name_match_score
+from enrichment.registries.tier1_lei import name_match_score
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +143,7 @@ _MIN_CONTENT_CHARS = 120
 _WS_RE = re.compile(r"\s+")
 
 
-def _readable_text(content: Any) -> str:
+def readable_text(content: Any) -> str:
     """One page's body text with its footer put back on the end.
 
     `PageFetcher` strips `<footer>` out of `body_text` and holds it separately
@@ -273,7 +273,7 @@ async def fetch_pages(
     a footer copyright line and an address stated only on ``/contact`` are both
     available to the reader in a single call.
 
-    The footer half of that sentence was not true until :func:`_readable_text`
+    The footer half of that sentence was not true until :func:`readable_text`
     existed. ``REMOVE_TAGS`` deletes ``<footer>`` before ``body_text`` is
     taken, so the copyright line this docstring promised the reader had been
     stripped out of every page it was ever shown, and the reader was left
@@ -332,7 +332,7 @@ async def fetch_pages(
         {
             "title": content.page_title,
             "h1": content.h1,
-            "text": _readable_text(content),
+            "text": readable_text(content),
             "paths": ["/"],
         }
     )
@@ -351,7 +351,7 @@ async def fetch_pages(
             " ",
             f"{payload['text']}\n\n[{path}] "
             f"{sub.content.page_title} {sub.content.h1} "
-            f"{_readable_text(sub.content)}",
+            f"{readable_text(sub.content)}",
         ).strip()
         break
 
@@ -478,7 +478,7 @@ def compare(
     Scientific, Inc.") than a wrong site.
     """
     stated = statement.stated_org_name or ""
-    score = _name_match_score(name1 or "", stated)
+    score = name_match_score(name1 or "", stated)
     location, detail, scope = compare_location(
         statement,
         city=city,

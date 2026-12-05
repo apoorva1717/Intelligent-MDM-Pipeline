@@ -438,13 +438,13 @@ class TestContainmentComparator:
     def test_containment_is_what_carries_the_gate_pairs(self):
         """And these are pairs the ratio alone REFUSES — the fix is the
         containment rule, not a lowered threshold."""
-        from enrichment.registries.tier1_lei import _name_match_score
+        from enrichment.registries.tier1_lei import name_match_score
 
         for record, other in (
             ("Stryker Orthopaedics Corp", "Stryker"),
             ("CORTEVA AGRISCIENCE LLC", "Corteva"),
         ):
-            assert _name_match_score(record, other) < _THRESHOLD
+            assert name_match_score(record, other) < _THRESHOLD
             assert names_agree(record, other, _THRESHOLD) is True
 
     def test_containment_never_makes_a_match_exact_tier(self):

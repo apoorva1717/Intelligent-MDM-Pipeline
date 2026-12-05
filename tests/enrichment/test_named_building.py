@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.care_of import _location_fragment
-from enrichment.names.rules.common import _named_building
+from enrichment.names.rules.care_of import location_fragment
+from enrichment.names.rules.common import named_building
 
 
 def _run(name2, name3=None, name4=None):
@@ -33,19 +33,19 @@ def _run(name2, name3=None, name4=None):
 
 def test_detects_named_building():
     assert (
-        _named_building("Neil Armstrong Operations and Checkout Building")
+        named_building("Neil Armstrong Operations and Checkout Building")
         == "Neil Armstrong Operations and Checkout Building"
     )
-    assert _named_building("Engineering Building") == "Engineering Building"
-    assert _named_building("Research I Bldg") == "Research I Bldg"
+    assert named_building("Engineering Building") == "Engineering Building"
+    assert named_building("Research I Bldg") == "Research I Bldg"
 
 
 def test_rejects_non_buildings():
-    assert _named_building("Department of Chemistry") is None
-    assert _named_building("Building 5") is None  # identifier form
-    assert _named_building("Bldg") is None  # bare marker
-    assert _named_building("") is None
-    assert _named_building(None) is None
+    assert named_building("Department of Chemistry") is None
+    assert named_building("Building 5") is None  # identifier form
+    assert named_building("Bldg") is None  # bare marker
+    assert named_building("") is None
+    assert named_building(None) is None
 
 
 # ── Routing through preprocess ───────────────────────────────────────────────
@@ -218,7 +218,7 @@ def _run_name3(name3, street1=None, street2=None, street3=None):
     ],
 )
 def test_location_fragment_detected(value):
-    assert _location_fragment(value) == value
+    assert location_fragment(value) == value
 
 
 @pytest.mark.parametrize(
@@ -231,7 +231,7 @@ def test_location_fragment_detected(value):
     ],
 )
 def test_non_location_fragment_ignored(value):
-    assert _location_fragment(value) is None
+    assert location_fragment(value) is None
 
 
 def test_location_fragment_moved_to_first_empty_street():

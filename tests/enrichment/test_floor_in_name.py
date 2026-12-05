@@ -18,7 +18,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.common import _extract_addresses
+from enrichment.names.rules.common import extract_addresses
 
 
 def test_ucla_row_leaves_no_floor_in_name2():
@@ -52,12 +52,12 @@ def test_ucla_row_leaves_no_floor_in_name2():
     ],
 )
 def test_floor_forms_are_extracted(value):
-    found, rest = _extract_addresses(value)
+    found, rest = extract_addresses(value)
     assert found and rest == ""
 
 
 def test_floor_after_department_is_split_off():
-    found, rest = _extract_addresses("Dept of Surgery 5th Floor")
+    found, rest = extract_addresses("Dept of Surgery 5th Floor")
     assert found == ["5th Floor"]
     assert rest == "Dept of Surgery"
 
@@ -74,6 +74,6 @@ def test_floor_after_department_is_split_off():
     ],
 )
 def test_florida_and_digit_names_are_not_floors(value):
-    found, rest = _extract_addresses(value)
+    found, rest = extract_addresses(value)
     assert found == []
     assert rest == value

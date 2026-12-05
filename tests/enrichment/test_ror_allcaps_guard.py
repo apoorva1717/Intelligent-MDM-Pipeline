@@ -39,9 +39,9 @@ from enrichment.registries.tier1_ror import (  # noqa: E402
     _compute_name_score,
     _extract_identifier_tokens,
     _guard_identifier_tokens,
-    _score_org,
     call_ror,
     clear_ror_cache,
+    score_org,
 )
 
 BWH = "https://ror.org/04b6nzv94"
@@ -97,10 +97,10 @@ def test_casing_is_the_only_difference_between_a_miss_and_a_hit() -> None:
     Proves the cause is casing, not the apostrophe in "Women's" and not the
     unexpanded "HOSP": both spellings normalise identically.
     """
-    from enrichment.registries.tier1_ror import _normalise_for_tokens
+    from enrichment.registries.tier1_ror import normalise_for_tokens
 
     upper, mixed = "BRIGHAM & WOMENS HOSP", "Brigham & Womens Hosp"
-    assert _normalise_for_tokens(upper) == _normalise_for_tokens(mixed)
+    assert normalise_for_tokens(upper) == normalise_for_tokens(mixed)
     assert _compute_name_score(upper, BWH_NAMES, {"boston"}) == pytest.approx(
         _compute_name_score(mixed, BWH_NAMES, {"boston"})
     )
@@ -169,7 +169,7 @@ def test_hft_stuttgart_still_blocked_from_same_city_orgs(org_name: str) -> None:
     for mixed-case queries is what stops that.
     """
     org = {"names": [{"value": org_name, "types": ["ror_display", "label"]}]}
-    score = _score_org("HFT Stuttgart", org)
+    score = score_org("HFT Stuttgart", org)
     assert score < 0.8, f"HFT Stuttgart must not match {org_name}, got {score}"
 
 
@@ -195,7 +195,7 @@ def test_emsl_still_capped_against_asl() -> None:
             {"value": "ASL Analytical, Inc.", "types": ["alias"]},
         ],
     }
-    assert _score_org("EMSL Analytical, Inc.", asl) < 0.8
+    assert score_org("EMSL Analytical, Inc.", asl) < 0.8
 
 
 # ──────────── the other guards are untouched by the case-contrast change ────
@@ -272,7 +272,7 @@ def test_distinctive_token_guard_still_caps_coastal_anser() -> None:
             {"value": "ANSER", "types": ["acronym"]},
         ],
     }
-    assert _score_org("Coastal Analytical Services", anser) < 0.8
+    assert score_org("Coastal Analytical Services", anser) < 0.8
 
 
 def test_allcaps_query_still_capped_by_the_distinctive_token_guard() -> None:
@@ -285,7 +285,7 @@ def test_allcaps_query_still_capped_by_the_distinctive_token_guard() -> None:
     other = {
         "names": [{"value": "Horizon Instruments", "types": ["ror_display", "label"]}],
     }
-    assert _score_org("CARDINAL INSTRUMENTS", other) < 0.8
+    assert score_org("CARDINAL INSTRUMENTS", other) < 0.8
 
 
 # ───────────────────── Fla State Univ / Kent State ──────────────────────────
@@ -293,8 +293,8 @@ def test_allcaps_query_still_capped_by_the_distinctive_token_guard() -> None:
 
 def test_fla_state_univ_still_not_matched_to_kent_state() -> None:
     kent = {"names": [{"value": "Kent State University", "types": ["ror_display", "label"]}]}
-    assert _score_org("Florida State Univ", kent) < 0.8
-    assert _score_org("FL STATE UNIV.", kent) < 0.8
+    assert score_org("Florida State Univ", kent) < 0.8
+    assert score_org("FL STATE UNIV.", kent) < 0.8
 
 
 @pytest.mark.asyncio

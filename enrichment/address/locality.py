@@ -211,7 +211,7 @@ _SITE_SUFFIX_RE = re.compile(
 )
 
 #: Every spelling of a US region the suffix rule accepts, lowercased.
-_REGION_SPELLINGS: frozenset[str] = frozenset(
+REGION_SPELLINGS: frozenset[str] = frozenset(
     list(US_REGION_CODES) + [v.lower() for v in US_REGION_CODES.values()],
 )
 
@@ -252,7 +252,7 @@ def split_site_suffix(
     if not match:
         return None
     site_region = match.group("region").strip(" .")
-    if site_region.lower() not in _REGION_SPELLINGS:
+    if site_region.lower() not in REGION_SPELLINGS:
         return None
     core = match.group("core").strip(" ,;-")
     site_city = match.group("city").strip(" ,;-")

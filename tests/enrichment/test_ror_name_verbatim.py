@@ -4,7 +4,7 @@ including a post-comma campus qualifier ("University of California, Davis").
 Since Fix 4 the write is UNCONDITIONAL on a verified match — the identity guard
 `canonical_preserves_identity` no longer sits between the match and the name,
 so the only path that could still drop the campus is
-`_strip_ror_country_suffix` (which strips " (Country)" / a full ", City, ST,
+`strip_ror_country_suffix` (which strips " (Country)" / a full ", City, ST,
 Country" tail — never a bare campus). The guard itself is still exercised here
 because it remains in force on the LLM canonicalisation paths.
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.canonical_checks import canonical_preserves_identity
 from enrichment.names.cleanup import strip_address_fragments
-from enrichment.registries.tier1_ror import _strip_ror_country_suffix
+from enrichment.registries.tier1_ror import strip_ror_country_suffix
 
 
 def _name1_decision(original, street, city, state, zipc, official):
@@ -51,7 +51,7 @@ class TestCampusQualifierKept:
     )
     def test_country_suffix_strip_keeps_campus(self, name):
         # Only country/full-address suffixes are stripped — never a bare campus.
-        assert _strip_ror_country_suffix(name) == name
+        assert strip_ror_country_suffix(name) == name
 
     @pytest.mark.parametrize(
         "original,official",
@@ -67,7 +67,7 @@ class TestCampusQualifierKept:
 
     def test_country_suffix_still_stripped(self):
         # Sanity: the strip still removes a genuine country suffix.
-        assert _strip_ror_country_suffix("Pfizer (United States)") == "Pfizer"
+        assert strip_ror_country_suffix("Pfizer (United States)") == "Pfizer"
 
 
 class TestCampusCityStripInteraction:

@@ -6,17 +6,17 @@ import logging
 import re
 
 from enrichment.names.title_case import (
-    _CASE_EXCEPTIONS,
-    _FORCE_TITLE_SHORT,
-    _KEEP_UPPER_ACRONYMS,
-    _SEGMENT_JOINERS,
-    _SHORT_ORG_WORDS,
-    _TITLE_CASE_CONNECTORS,
-    _VOWELS,
-    _mc_name,
-    _shape_says_acronym,
-    _split_on_joiners,
-    _unpronounceable,
+    CASE_EXCEPTIONS,
+    FORCE_TITLE_SHORT,
+    KEEP_UPPER_ACRONYMS,
+    SEGMENT_JOINERS,
+    SHORT_ORG_WORDS,
+    TITLE_CASE_CONNECTORS,
+    VOWELS,
+    mc_name,
+    shape_says_acronym,
+    split_on_joiners,
+    unpronounceable,
 )
 
 logger = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ _ROMAN_NUMERALS = {
 # Lower-case particles that must stay lower-case mid-value. The English
 # connectors are shared with `smart_title_case`; the rest keep a European
 # institution or a surname readable ("Institut für Physik", "van der Waals").
-_LOWERCASE_PARTICLES = _TITLE_CASE_CONNECTORS | {
+_LOWERCASE_PARTICLES = TITLE_CASE_CONNECTORS | {
     "von",
     "van",
     "der",
@@ -147,7 +147,7 @@ def _plain_title(word: str) -> str:
     "Women'S". This helper only ever sees apostrophe-free, hyphen-free runs."""
     if not word:
         return word
-    return _mc_name(word[0].upper() + word[1:].lower())
+    return mc_name(word[0].upper() + word[1:].lower())
 
 
 def _title_structural(core: str) -> str:
@@ -198,19 +198,19 @@ def _case_core(core: str, *, mode: str, first: bool) -> str:
     # A connector is only lower-cased mid-value; leading it, it is a word.
     if lowered in _LOWERCASE_PARTICLES and not first:
         return lowered
-    if upper in _KEEP_UPPER_ACRONYMS:
+    if upper in KEEP_UPPER_ACRONYMS:
         return upper
     if is_upper:
         letter_count = len(letters)
         # Vowel-less short token: an acronym, not a word (IBM, MRI, PLLC).
-        if letter_count <= 5 and not (set(upper) & _VOWELS):
+        if letter_count <= 5 and not (set(upper) & VOWELS):
             return core
         # Vowel-bearing but unsayable: "MLRA", "NRLF". Both modes — a token no
         # English word could open is not a word in a street line either.
-        if _unpronounceable(upper):
+        if unpronounceable(upper):
             return core
         # The four-letter rule, shared with `_case_segment` through
-        # `_shape_says_acronym` rather than copied a third time. This pass runs
+        # `shape_says_acronym` rather than copied a third time. This pass runs
         # LAST, so where the two casing paths disagreed this one won:
         # "VAMC REDDING VISN 21" left `smart_title_case` correct and shipped as
         # "Vamc Redding Visn 21".
@@ -225,25 +225,25 @@ def _case_core(core: str, *, mode: str, first: bool) -> str:
         # known word is a word whatever its shape ("BANK", "LABS", "MASS").
         if (
             mode == "name"
-            and "".join(letters).lower() not in _SHORT_ORG_WORDS
-            and _shape_says_acronym("".join(letters))
+            and "".join(letters).lower() not in SHORT_ORG_WORDS
+            and shape_says_acronym("".join(letters))
         ):
             return core
         # Name fields keep the existing short-token default — a <=3-letter
         # token in an organisation name is an acronym (HCA, UCI, IBM) unless
         # allow-listed as a word. Address, city and person fields do not: there
         # a short token is a word far more often than an acronym ("WAY", "OAK",
-        # "LAB"), and `_FORCE_TITLE_SHORT` cannot enumerate them all.
-        if mode == "name" and letter_count <= 3 and upper not in _FORCE_TITLE_SHORT:
+        # "LAB"), and `FORCE_TITLE_SHORT` cannot enumerate them all.
+        if mode == "name" and letter_count <= 3 and upper not in FORCE_TITLE_SHORT:
             return core
 
     # Hyphen- or ampersand-joined: case each side under the full rule set, so
     # an acronym on either side survives ("TECHNOLOGY-NIST" ->
     # "Technology-NIST", "ICB&DD" -> "ICB&DD" — each segment is short enough to
     # read as an acronym on its own).
-    _joiners = _SEGMENT_JOINERS + "&"
+    _joiners = SEGMENT_JOINERS + "&"
     if any(ch in core for ch in _joiners):
-        segs = _split_on_joiners(core, _joiners)
+        segs = split_on_joiners(core, _joiners)
         out: list[str] = []
         seg_index = 0
         for seg in segs:
@@ -267,8 +267,8 @@ def _case_token(token: str, *, mode: str, first: bool) -> str:
     m = re.match(r"^(?P<pre>[^0-9A-Za-z]*)(?P<core>.*?)(?P<post>[^0-9A-Za-z]*)$", token)
     if not m or not m.group("core"):
         return token
-    if token.lower() in _CASE_EXCEPTIONS:  # whole-token known forms: "AT&T"
-        return _CASE_EXCEPTIONS[token.lower()]
+    if token.lower() in CASE_EXCEPTIONS:  # whole-token known forms: "AT&T"
+        return CASE_EXCEPTIONS[token.lower()]
     return m.group("pre") + _case_core(m.group("core"), mode=mode, first=first) + m.group("post")
 
 

@@ -11,7 +11,7 @@ import logging
 from typing import Any
 
 from config import Settings
-from enrichment.registries.tier1_lei import LEIClient, _name_match_score
+from enrichment.registries.tier1_lei import LEIClient, name_match_score
 
 logger = logging.getLogger(__name__)
 
@@ -163,7 +163,7 @@ class MockLEIClient(LEIClient):
 
         The by-identifier path the [Wikidata crosswalk
         lane](`enrichment.registries.wikidata`) follows. The pointer buys the lookup; the
-        guard still decides. ``_name_match_score`` is the production scorer, so
+        guard still decides. ``name_match_score`` is the production scorer, so
         a pointer to a real LEI whose legal name is a different company's is
         refused here exactly as it would be live — which is what
         ``test_wikidata.py``'s LEI-crosswalk test asserts.
@@ -173,7 +173,7 @@ class MockLEIClient(LEIClient):
         for data in _MOCK_LEI.values():
             if data.get("lei_id", "").upper() != identifier:
                 continue
-            score = _name_match_score(query_name or "", data["legal_name"])
+            score = name_match_score(query_name or "", data["legal_name"])
             if score < float(self._threshold):
                 logger.info(
                     "[MOCK] LEI by-id: %s → '%s' rejected by name guard (%.1f < %.1f)",

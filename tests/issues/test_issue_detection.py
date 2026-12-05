@@ -235,7 +235,7 @@ def test_docstring_counts_match_the_catalogue():
 
     Counts are derived from the source here — the catalogue length, the
     per-status tallies, and the codes with a real emission site (a
-    ``found.add("...")`` literal, or the ``_REQUIRED_FIELD_CODES`` table) — so
+    ``found.add("...")`` literal, or the ``REQUIRED_FIELD_CODES`` table) — so
     a code added or retired without a docstring update fails here rather than
     silently making the docs wrong.
     """
@@ -244,7 +244,7 @@ def test_docstring_counts_match_the_catalogue():
     from pathlib import Path
 
     import issues.issue_detection as module
-    from issues.checks import _REQUIRED_FIELD_CODES
+    from issues.checks import REQUIRED_FIELD_CODES
 
     # The detectors live across the issues package (catalogue, checks,
     # detectors/, flag_codes), so every emission site is searched there.
@@ -253,7 +253,7 @@ def test_docstring_counts_match_the_catalogue():
 
     # Two emission sites are tables rather than `found.add("...")` literals:
     # the required-field rules, and the flag-code -> issue-code mapping.
-    sited = {code for _field, code, _cond in _REQUIRED_FIELD_CODES}
+    sited = {code for _field, code, _cond in REQUIRED_FIELD_CODES}
     sited |= set(FLAG_CODE_ISSUES.values())
     for node in ast.walk(ast.parse(source)):
         if (
@@ -579,9 +579,9 @@ def test_no_required_field_rule_carries_a_condition():
     """The per-code predicate is an extension point with no current user. A
     condition added here silently narrows a mandatory rule to nothing on some
     files, so it needs a catalogue source before it needs code."""
-    from issues.checks import _REQUIRED_FIELD_CODES
+    from issues.checks import REQUIRED_FIELD_CODES
 
-    conditional = [c for _f, c, cond in _REQUIRED_FIELD_CODES if cond is not None]
+    conditional = [c for _f, c, cond in REQUIRED_FIELD_CODES if cond is not None]
     assert conditional == []
 
 
@@ -1062,10 +1062,10 @@ def test_g5_name_001_org_not_official():
 
 
 def test_overflow_slots_still_scans_every_pair_and_raises_nothing():
-    """``_overflow_slots`` survives the withdrawal because G5 reads it to
+    """``overflow_slots`` survives the withdrawal because G5 reads it to
     know WHICH slots are halves. It still scans every adjacent pair, and no
     pair it finds raises G1-NAME-001 any more."""
-    from issues.checks import _overflow_slots
+    from issues.checks import overflow_slots
 
     cases = [
         {"Name 1": "University of Florida"},
@@ -1102,12 +1102,12 @@ def test_overflow_slots_still_scans_every_pair_and_raises_nothing():
     ]
     for fields in cases:
         rec = _record(**fields)
-        _overflow_slots(rec)  # still callable on every shape
+        overflow_slots(rec)  # still callable on every shape
         assert "G1-NAME-001" not in detect_issues(rec), fields
 
 
 def test_overflow_slots_returns_both_halves_of_the_pair():
-    from issues.checks import _overflow_slots
+    from issues.checks import overflow_slots
 
     rec = _record(
         **{
@@ -1116,7 +1116,7 @@ def test_overflow_slots_returns_both_halves_of_the_pair():
             "Name 3": "and Materials Science",
         }
     )
-    assert _overflow_slots(rec) == {"name_2", "name_3"}
+    assert overflow_slots(rec) == {"name_2", "name_3"}
 
 
 @pytest.mark.parametrize(
@@ -1210,13 +1210,13 @@ def test_the_contact_exclusion_is_tail_arm_only():
 
 
 def test_g1_cross_003_and_the_tail_arm_ask_the_same_question():
-    """Both read ``_is_contact_content``, so a value cannot be contact content
+    """Both read ``is_contact_content``, so a value cannot be contact content
     for one rule and name content for the other."""
-    from issues.checks import _is_contact_content
+    from issues.checks import is_contact_content
 
     for value in ("jane@acme.com", "c/o Jane Smith", "ATTN: AP", "www.acme.com"):
         rec = _record(**{"Name 1": "Coastal Marine Inc", "Name 2": value})
-        assert _is_contact_content(value), value
+        assert is_contact_content(value), value
         assert "G1-CROSS-003" in detect_issues(rec), value
         assert "G1-NAME-001" not in detect_issues(rec), value
 
@@ -1760,9 +1760,9 @@ def test_g5_name_001_does_not_fire_for_an_abbreviated_legal_suffix(name1):
     """
     # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
     # suffix exemption is pinned on the abbreviation arm it belongs to.
-    from issues.checks import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_ORG, is_non_canonical_name
 
-    assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
+    assert not is_non_canonical_name(name1, NONCANON_TOKENS_ORG)
 
 
 @pytest.mark.parametrize(
@@ -1800,9 +1800,9 @@ def test_g5_name_001_does_not_fire_on_an_expanded_name(name1):
 def test_st_is_not_a_dotted_acronym():
     """ "St." is two letters, not a dotted acronym. The full stop itself has
     raised G5-NAME-001 as punctuation since 2026-12-02."""
-    from issues.checks import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_ORG, is_non_canonical_name
 
-    assert not _is_non_canonical_name("St. Louis Biosciences", _NONCANON_TOKENS_ORG)
+    assert not is_non_canonical_name("St. Louis Biosciences", NONCANON_TOKENS_ORG)
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": "St. Louis Biosciences"}))
 
 
@@ -1834,7 +1834,7 @@ def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
 # made the rule fire on the legal form itself, which is the opposite of what
 # G5 asks — and on the enriched side it fired hardest, because that is where
 # GLEIF has written the registered name. A trailing legal suffix is now
-# discarded from BOTH arms of ``_is_non_canonical_name``; a suffix that is not
+# discarded from BOTH arms of ``is_non_canonical_name``; a suffix that is not
 # trailing, and every other abbreviation, is untouched.
 #
 # Position is the whole of it. "Inc" in "Value Plastics Inc dba Nordson
@@ -1856,9 +1856,9 @@ def test_g5_attribution_follows_the_slot_the_abbreviation_sits_in():
 def test_g5_name_001_does_not_fire_on_a_trailing_legal_suffix(name1):
     # Since 2026-12-02 ALL CAPS and punctuation raise G5 on their own, so the
     # suffix exemption is pinned on the abbreviation arm it belongs to.
-    from issues.checks import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_ORG, is_non_canonical_name
 
-    assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
+    assert not is_non_canonical_name(name1, NONCANON_TOKENS_ORG)
 
 
 @pytest.mark.parametrize(
@@ -1873,11 +1873,11 @@ def test_g5_name_001_does_not_fire_on_a_trailing_dotted_legal_suffix(name1):
     """The dotted arm carries the same exemption as the token arm — a
     punctuated legal form ("L.L.C.", "C.A.") is a legal form, not an
     acronym in the trade name."""
-    from issues.checks import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_ORG, is_non_canonical_name
 
     # the suffix alone must not be a mark of a non-official name
     suffix = name1.rsplit(",", 1)[-1].strip() if "," in name1 else name1.split()[-1]
-    assert not _is_non_canonical_name(suffix, _NONCANON_TOKENS_ORG)
+    assert not is_non_canonical_name(suffix, NONCANON_TOKENS_ORG)
 
 
 @pytest.mark.parametrize(
@@ -1940,9 +1940,9 @@ def test_g5_name_002_carries_the_same_suffix_exemption():
     """The unit-slot arm has the same defect for the same reason, so it takes
     the same fix; ``HYDRAULICS INC`` is the attribution fixture's name and no
     longer raises on the suffix alone."""
-    from issues.checks import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_UNIT, is_non_canonical_name
 
-    assert not _is_non_canonical_name("HYDRAULICS INC", _NONCANON_TOKENS_UNIT)
+    assert not is_non_canonical_name("HYDRAULICS INC", NONCANON_TOKENS_UNIT)
     # Written properly it raises nothing; in ALL CAPS it has reported as
     # non-standard casing since 2026-12-02.
     rec = _record(**{"Name 1": "Adams Air", "Name 2": "Hydraulics Inc"})
@@ -1966,9 +1966,9 @@ def test_g5_name_002_known_gap_care_of_payload_in_a_name_slot():
     the trailing "Inc.", so the suffix exemption clears -002 for it. The
     misplacement is G1-CROSS-* territory and is reported there — G5 was never
     the code that made this row visible."""
-    from issues.checks import _NONCANON_TOKENS_UNIT, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_UNIT, is_non_canonical_name
 
-    assert not _is_non_canonical_name("C/o Glover Systems, Inc.", _NONCANON_TOKENS_UNIT)
+    assert not is_non_canonical_name("C/o Glover Systems, Inc.", NONCANON_TOKENS_UNIT)
     # Since 2026-12-03 G5 does not judge a care-of line at all: it is contact
     # content, reported by G1-CROSS-003, not a unit name.
     rec = _record(**{"Name 1": "Acme Corporation", "Name 2": "C/o Glover Systems, Inc."})
@@ -2006,9 +2006,9 @@ S2_POST_ONLY_ENRICHED_NAMES = [
 def test_g5_name_001_clears_the_s2_post_only_raisers(customer, name1):
     """The legal suffix clears. The registered forms still carry punctuation
     (",", ".", "&", "-"), which has raised G5-NAME-001 since 2026-12-02."""
-    from issues.checks import _NONCANON_TOKENS_ORG, _is_non_canonical_name
+    from issues.checks import NONCANON_TOKENS_ORG, is_non_canonical_name
 
-    assert not _is_non_canonical_name(name1, _NONCANON_TOKENS_ORG)
+    assert not is_non_canonical_name(name1, NONCANON_TOKENS_ORG)
     assert "G5-NAME-001" in detect_issues(_record(**{"Name 1": name1}))
 
 

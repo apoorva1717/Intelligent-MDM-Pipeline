@@ -147,10 +147,10 @@ class TestInputCheck:
 
 class TestEmailColumns:
     def test_both_sap_headers_are_read(self):
-        from vat.validate import _LOOKUP_ROLE_FIELDS, resolve_columns
+        from vat.validate import LOOKUP_ROLE_FIELDS, resolve_columns
 
         cols = resolve_columns(
-            ["Name", "Clrk's internet add.", "E-Mail Address"], _LOOKUP_ROLE_FIELDS
+            ["Name", "Clrk's internet add.", "E-Mail Address"], LOOKUP_ROLE_FIELDS
         )
         assert cols["email"] == "E-Mail Address" and cols["email_2"] == "Clrk's internet add."
 
@@ -162,7 +162,7 @@ class TestEmailColumns:
 
     def test_the_lookup_input_carries_it(self):
         from vat.normalize import assess_format
-        from vat.validate import _LOOKUP_ROLE_FIELDS, _lookup_input, resolve_columns
+        from vat.validate import LOOKUP_ROLE_FIELDS, _lookup_input, resolve_columns
 
         row = {
             "Name": "Robert Bosch GmbH",
@@ -174,7 +174,7 @@ class TestEmailColumns:
         inp = _lookup_input(
             row,
             resolve_columns(row),
-            resolve_columns(row, _LOOKUP_ROLE_FIELDS),
+            resolve_columns(row, LOOKUP_ROLE_FIELDS),
             "1",
             assess_format(None, "DE"),
         )

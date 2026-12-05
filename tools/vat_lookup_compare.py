@@ -221,12 +221,12 @@ async def compare(
     from vat.lookup_engines import make_lookup
     from vat.validate import VAT_COLUMNS, resolve_columns, validate_rows
     from vat.vies_client import VIESClient
-    from vat.xlsx import _data_sheet, _read
+    from vat.xlsx import _read, data_sheet
 
     make_client = make_client or (lambda: VIESClient(settings))
     make_engine = make_engine or make_lookup
 
-    ws = _data_sheet(wb)
+    ws = data_sheet(wb)
     _, headers, indexed = _read(ws, VAT_COLUMNS + LOOKUP_COLUMNS)
     cols = resolve_columns(headers)
     vat_col, country_col, customer_col = cols["vat"], cols["country"], cols["customer"]
@@ -330,9 +330,9 @@ async def score_results(wb, *, truth_column: str = "VAT Actual") -> dict[str, An
     Mode B), else from ``VAT_Found_*``."""
     from vat.lookup import LOOKUP_COLUMNS
     from vat.validate import resolve_columns
-    from vat.xlsx import _data_sheet, _read
+    from vat.xlsx import _read, data_sheet
 
-    ws = _data_sheet(wb)
+    ws = data_sheet(wb)
     _, headers, indexed = _read(ws, [])
     if truth_column not in headers:
         raise ValueError(f"No column {truth_column!r} in sheet {ws.title!r}.")

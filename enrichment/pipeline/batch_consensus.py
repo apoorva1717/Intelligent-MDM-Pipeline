@@ -68,7 +68,7 @@ from enrichment.output.provenance import (
     inherited_evidence,
     log_from_dicts,
 )
-from enrichment.registries.tier1_ror import _normalise_for_tokens
+from enrichment.registries.tier1_ror import normalise_for_tokens
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from api.models.enrichment import EnrichmentResult
@@ -223,7 +223,7 @@ def _name_parts(name: str | None) -> tuple[str, str]:
     """
     if not name:
         return ("", "")
-    canon = _normalise_for_tokens(normalize_key(str(name)))
+    canon = normalise_for_tokens(normalize_key(str(name)))
     if not canon:
         return ("", "")
     base = strip_legal_suffix(canon)

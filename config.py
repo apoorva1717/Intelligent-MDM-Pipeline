@@ -785,7 +785,7 @@ class Settings:
     #
     # DERIVATION: this is a supplied-name-vs-stated-legal-name comparison — the
     # same shape as GLEIF's name-verification guard, and it reuses that guard's
-    # scorer verbatim (`enrichment.registries.tier1_lei._name_match_score`: token_sort_ratio,
+    # scorer verbatim (`enrichment.registries.tier1_lei.name_match_score`: token_sort_ratio,
     # max of raw and legal-form-stripped). It therefore inherits that guard's
     # threshold and its derivation (LEI_NAME_MATCH_THRESHOLD = 88, tuned so
     # "Personalvorsorgestiftung der Pfizer AG" does not verify as "Pfizer AG").

@@ -15,7 +15,7 @@ name, GLEIF's legal name, and the identity a page read extracted into
 ``_src_*`` key.
 
 **Compare them pairwise** with the machinery already in the codebase —
-:func:`enrichment.registries.tier1_lei._name_match_score` (``token_sort_ratio``, max of
+:func:`enrichment.registries.tier1_lei.name_match_score` (``token_sort_ratio``, max of
 raw and legal-form-stripped) at ``LEI_NAME_MATCH_THRESHOLD``. No new scorer, no
 new threshold: this is the same supplied-name-vs-official-name question GLEIF's
 guard, the page reader and the Wikidata lane all ask.
@@ -63,7 +63,7 @@ from enrichment.registries.registry_match import (
     location_check_action,
     names_agree,
 )
-from enrichment.registries.tier1_lei import _name_match_score
+from enrichment.registries.tier1_lei import name_match_score
 
 logger = logging.getLogger(__name__)
 
@@ -157,8 +157,8 @@ def apply_cross_source_gate(
         # customer master actually says. Ties go to GLEIF: on the company
         # branch it is the register of legal entities, and ROR is a research
         # registry that happens to also carry companies.
-        ror_fit = _name_match_score(record_name, ror_name) if record_name else 0.0
-        gleif_fit = _name_match_score(record_name, gleif_name) if record_name else 0.0
+        ror_fit = name_match_score(record_name, ror_name) if record_name else 0.0
+        gleif_fit = name_match_score(record_name, gleif_name) if record_name else 0.0
         if ror_fit > gleif_fit:
             return _resolve(
                 result,
@@ -239,7 +239,7 @@ def _record_agreement(
         "gleif_entity": gleif_name,
         "ror_entity": ror_name,
         "record_name": record_name,
-        "score": _name_match_score(ror_name, gleif_name),
+        "score": name_match_score(ror_name, gleif_name),
     }
     logger.info(line)
     trace_logger.info(json.dumps(line, default=str))

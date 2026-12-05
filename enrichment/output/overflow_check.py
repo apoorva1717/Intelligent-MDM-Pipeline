@@ -150,9 +150,9 @@ def _ends_in_legal_form(value: str) -> bool:
 
 
 def _reads_as_address(value: str) -> bool:
-    from enrichment.names.rules.common import _ADDRESS_PATTERNS
+    from enrichment.names.rules.common import ADDRESS_PATTERNS
 
-    return any(p.search(value) for p in _ADDRESS_PATTERNS)
+    return any(p.search(value) for p in ADDRESS_PATTERNS)
 
 
 def rule_verdict(upper: str | None, lower: str | None) -> str:
@@ -161,9 +161,9 @@ def rule_verdict(upper: str | None, lower: str | None) -> str:
     ``RULE_SPLIT``, ``RULE_NOT_SPLIT`` or ``RULE_UNDECIDED``. A blank or
     duplicate pair is ``RULE_NOT_SPLIT`` (there is nothing to join).
     """
-    from enrichment.names.rules.care_of import _strip_co_attn_prefix
+    from enrichment.names.rules.care_of import strip_co_attn_prefix
     from enrichment.names.rules.dba import dba_payload
-    from enrichment.names.rules.opaque_codes import _is_opaque_code
+    from enrichment.names.rules.opaque_codes import is_opaque_code
     from enrichment.names.units import is_admin_unit
     from enrichment.pipeline.locks import reads_as_unit
 
@@ -175,11 +175,11 @@ def rule_verdict(upper: str | None, lower: str | None) -> str:
     # ── The lower line is plainly its own thing ─────────────────────────
     if _NOT_A_NAME_RE.search(low) or _NOT_A_NAME_RE.search(up):
         return RULE_NOT_SPLIT
-    if _strip_co_attn_prefix(low)[1] or _PERSON_TITLE_RE.match(low):
+    if strip_co_attn_prefix(low)[1] or _PERSON_TITLE_RE.match(low):
         return RULE_NOT_SPLIT
     if dba_payload(low) is not None or is_admin_unit(low):
         return RULE_NOT_SPLIT
-    if _is_opaque_code(low) or _is_opaque_code(up):
+    if is_opaque_code(low) or is_opaque_code(up):
         return RULE_NOT_SPLIT
     if _reads_as_address(low) or _reads_as_address(up):
         return RULE_NOT_SPLIT

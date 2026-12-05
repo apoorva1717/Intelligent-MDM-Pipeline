@@ -48,12 +48,12 @@ def _sheet(path: Path, name: str = "Data") -> list[dict[str, Any]]:
 def _inputs(rows: list[dict[str, Any]]):
     """``customer → LookupInput`` as ``vat.validate.validate_rows`` builds them."""
     from vat.lookup import LookupInput
-    from vat.validate import _LOOKUP_ROLE_FIELDS, _cell, _flag_set, resolve_columns
+    from vat.validate import LOOKUP_ROLE_FIELDS, _cell, _flag_set, resolve_columns
 
     headers: dict[str, None] = {}
     for r in rows:
         headers.update(dict.fromkeys(r))
-    cols, lcols = resolve_columns(headers), resolve_columns(headers, _LOOKUP_ROLE_FIELDS)
+    cols, lcols = resolve_columns(headers), resolve_columns(headers, LOOKUP_ROLE_FIELDS)
     out = {}
     for row in rows:
         customer = _cell(row, cols["customer"])

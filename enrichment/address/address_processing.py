@@ -31,36 +31,36 @@ import re
 from clients.llm.openai_client import OpenAIClient
 from enrichment.address.address_result import AddressResult
 from enrichment.address.cross_field import (
-    _NAMED_BUILDING_AMBIGUOUS_MARKERS,
-    _cross_field_checks,
-    _is_address_shaped,
-    _is_campus_fragment,
-    _looks_like_street,
-    _named_building_value,
-    _segment_is_location_only,
-    _split_location_qualifier,
+    NAMED_BUILDING_AMBIGUOUS_MARKERS,
+    cross_field_checks,
+    is_address_shaped,
+    is_campus_fragment,
+    looks_like_street,
+    named_building_value,
+    segment_is_location_only,
+    split_location_qualifier,
 )
 from enrichment.address.extractors import (
-    _ATTN_LOADING_DOCK_RE,
-    _CARE_OF_RE,
+    ATTN_LOADING_DOCK_RE,
+    CARE_OF_RE,
     _clean,
-    _extract_care_of,
-    _extract_logistics,
-    _extract_mail_code,
-    _extract_po_box,
-    _extract_sublocations,
-    _looks_like_department,
-    _scrub_street,
-    _split_full_address,
-    _strip_residue,
-    _trim_fragment,
+    extract_care_of,
+    extract_logistics,
+    extract_mail_code,
+    extract_po_box,
+    extract_sublocations,
+    looks_like_department,
+    scrub_street,
+    split_full_address,
+    strip_residue,
+    trim_fragment,
 )
-from enrichment.address.normalise import _normalise_street_value
-from enrichment.address.residual_llm import _apply_residual_llm
-from enrichment.address.street_patterns import _STREET_TYPE_WORD_RE
+from enrichment.address.normalise import normalise_street_value
+from enrichment.address.residual_llm import apply_residual_llm
+from enrichment.address.street_patterns import STREET_TYPE_WORD_RE
 from enrichment.names.name_slots import DEPT_SLOTS
-from enrichment.names.rules.care_of import _site_fragment
-from enrichment.names.rules.common import _extract_addresses
+from enrichment.names.rules.care_of import site_fragment
+from enrichment.names.rules.common import extract_addresses
 from enrichment.names.title_case import smart_title_case
 
 logger = logging.getLogger(__name__)
@@ -93,8 +93,8 @@ def _reduce_primary_street(
     segs = [s.strip(" ;-") for s in re.split(r"[|,]", primary) if s and s.strip(" ;-")]
     if len(segs) < 2:
         return None
-    has_building = any(_named_building_value(s, name_1) for s in segs)
-    has_care_of = any(_CARE_OF_RE.match(s) for s in segs)
+    has_building = any(named_building_value(s, name_1) for s in segs)
+    has_care_of = any(CARE_OF_RE.match(s) for s in segs)
     if not (has_pipe or has_building or has_care_of):
         return None
 
@@ -112,23 +112,23 @@ def _reduce_primary_street(
         # is no street-type word). Restricted to Building/Bldg so a campus
         # street like "104 Rhines Hall" stays a street address.
         num_bldg = re.match(r"^\d+\s+(.+\b(?:Building|Bldg))\.?$", seg, re.IGNORECASE)
-        if num_bldg and not _STREET_TYPE_WORD_RE.search(seg):
+        if num_bldg and not STREET_TYPE_WORD_RE.search(seg):
             b = smart_title_case(num_bldg.group(1)) or num_bldg.group(1)
             if res.building is None:
                 res.building = b
             else:
                 overflow.append(b)
             continue
-        m = _CARE_OF_RE.match(seg)
+        m = CARE_OF_RE.match(seg)
         if m:
             payload = m.group(1).strip(" ,;-.")
-            if _looks_like_department(payload):
+            if looks_like_department(payload):
                 if res.department_addendum is None:
                     res.department_addendum = payload
             elif not (res.care_of_enriched and res.care_of_enriched.strip()):
                 res.care_of_enriched = payload or None
             continue
-        nb = _named_building_value(seg, name_1)
+        nb = named_building_value(seg, name_1)
         if nb:
             building = smart_title_case(nb.building) or nb.building
             if res.building is None:
@@ -136,14 +136,14 @@ def _reduce_primary_street(
             else:
                 overflow.append(building)  # 2nd building → next free street slot
             continue
-        if _segment_is_location_only(seg, city, state, zip_code):
+        if segment_is_location_only(seg, city, state, zip_code):
             continue
-        if _is_campus_fragment(seg):
+        if is_campus_fragment(seg):
             campuses.append(seg)
             continue
         # A department segment ("Chemistry Dept.") → a Name slot (via the
         # department addendum), not the street.
-        if _looks_like_department(seg):
+        if looks_like_department(seg):
             if res.department_addendum is None:
                 res.department_addendum = seg.strip(" .")
             else:
@@ -151,7 +151,7 @@ def _reduce_primary_street(
             continue
         # The main street line: a house-numbered street OR a bare street name
         # ("North Star Avenue") — its street-type word marks it as the street.
-        if _looks_like_street(seg) or _STREET_TYPE_WORD_RE.search(seg):
+        if looks_like_street(seg) or STREET_TYPE_WORD_RE.search(seg):
             addresses.append(seg)
             continue
         overflow.append(seg)
@@ -199,11 +199,11 @@ async def process_address(
     # street output is never polluted, even when the orchestrator fell back
     # to the raw original street value.
     slots: dict[str, str | None] = {
-        "s1": _scrub_street(_clean(street)),
-        "s2": _scrub_street(_clean(street_2)),
-        "s3": _scrub_street(_clean(street_3)),
-        "s4": _scrub_street(_clean(street_4)),
-        "s5": _scrub_street(_clean(street_5)),
+        "s1": scrub_street(_clean(street)),
+        "s2": scrub_street(_clean(street_2)),
+        "s3": scrub_street(_clean(street_3)),
+        "s4": scrub_street(_clean(street_4)),
+        "s5": scrub_street(_clean(street_5)),
     }
 
     # Step 1b — pull a street address that a tier wrote into a name field.
@@ -227,15 +227,15 @@ async def process_address(
         # A bare campus / site label ("Sarasota Campus") is a street line, not
         # a department — the same routing preprocessing applies, repeated here
         # for a value a later tier put back into the name block.
-        _site = _site_fragment(_name_val)
+        _site = site_fragment(_name_val)
         if _site:
             _target = next((k for k in _slot_order if not slots[k]), None)
             if _target is not None:
-                slots[_target] = _scrub_street(_clean(_site)) or _site
+                slots[_target] = scrub_street(_clean(_site)) or _site
                 res.name_overrides[_name_field] = None
                 _dept_values[_name_field] = None
                 continue
-        _addrs, _cleaned = _extract_addresses(_name_val)
+        _addrs, _cleaned = extract_addresses(_name_val)
         if not _addrs:
             continue
         _placed_all = True
@@ -244,7 +244,7 @@ async def process_address(
             if _target is None:
                 _placed_all = False
                 break
-            slots[_target] = _scrub_street(_clean(_addr)) or _addr
+            slots[_target] = scrub_street(_clean(_addr)) or _addr
         # Only rewrite the name field when every fragment found a home, so a
         # full-slots record never silently drops part of an address.
         if _placed_all:
@@ -267,9 +267,9 @@ async def process_address(
     # as it arrived.
     _elect_keys = ("s1", "s2", "s3", "s4", "s5")
     _lines = [slots[k] for k in _elect_keys if slots[k]]
-    if any(_is_address_shaped(v) for v in _lines):
-        _ordered = [v for v in _lines if _is_address_shaped(v)] + [
-            v for v in _lines if not _is_address_shaped(v)
+    if any(is_address_shaped(v) for v in _lines):
+        _ordered = [v for v in _lines if is_address_shaped(v)] + [
+            v for v in _lines if not is_address_shaped(v)
         ]
         if _ordered != _lines:
             for _i, _k in enumerate(_elect_keys):
@@ -277,7 +277,7 @@ async def process_address(
 
     # Step 2a — full address jammed into street1 → split.
     if slots["s1"]:
-        split_street, city_inf, state_inf, zip_inf = _split_full_address(slots["s1"])
+        split_street, city_inf, state_inf, zip_inf = split_full_address(slots["s1"])
         if city_inf or state_inf or zip_inf:
             slots["s1"] = split_street
             if city_inf and not (city and city.strip()):
@@ -326,7 +326,7 @@ async def process_address(
         # Street 1 is detect-only for the shapes that leave a remainder: the
         # value stays put and G1-ADDR-003 reports it. Splitting a Street 1
         # value would move the primary address line, which no rule here owns.
-        nb = _named_building_value(
+        nb = named_building_value(
             value,
             name1,
             allow_rest=slot_name != "s1",
@@ -340,7 +340,7 @@ async def process_address(
             slots[slot_name] = nb.rest or None
             # A named building whose marker doubles as an ordinary word is
             # reported so a steward can confirm it.
-            if nb.marker.lower() in _NAMED_BUILDING_AMBIGUOUS_MARKERS:
+            if nb.marker.lower() in NAMED_BUILDING_AMBIGUOUS_MARKERS:
                 res.issue("G1-ADDR-003")
             if not nb.rest:
                 continue
@@ -350,7 +350,7 @@ async def process_address(
 
         # PO Box. Spec: if a po_box is already populated AND we find
         # ANOTHER one in a street field → conflict. Otherwise populate.
-        work, pob = _extract_po_box(work)
+        work, pob = extract_po_box(work)
         if pob:
             if res.po_box_extracted or po_box_present:
                 res.issue("G3-ADDR-005")
@@ -362,20 +362,20 @@ async def process_address(
         # the next empty name slot (handled by merge_into_result), not
         # to care_of_enriched.
         before_co = work
-        work, co = _extract_care_of(work)
+        work, co = extract_care_of(work)
         if co:
-            if _looks_like_department(co):
+            if looks_like_department(co):
                 if res.department_addendum is None:
                     res.department_addendum = co.strip()
-            elif _ATTN_LOADING_DOCK_RE.match(co.strip()):
+            elif ATTN_LOADING_DOCK_RE.match(co.strip()):
                 # "Attn: Loading Dock" — the attention line addresses a place,
                 # not a party. The dock is where the delivery goes, so it is an
                 # unloading point; routing it to Care Of names the loading dock
                 # as the recipient (13190988 shipped exactly that).
                 #
                 # It has to be caught HERE rather than left to the logistics
-                # extractor below: `_extract_care_of` has already taken the
-                # payload out of `work`, so `_extract_logistics` would be
+                # extractor below: `extract_care_of` has already taken the
+                # payload out of `work`, so `extract_logistics` would be
                 # handed the empty remainder and never see it. That ordering —
                 # care-of extraction before logistics extraction, a few lines
                 # below — is why a bare "Loading Dock" reaches Unloading Point
@@ -397,30 +397,30 @@ async def process_address(
                 res.care_of_enriched = co.strip()
 
         # Logistics / unloading point.
-        work, logistics = _extract_logistics(work)
+        work, logistics = extract_logistics(work)
         if logistics and not res.unloading_point:
             res.unloading_point = logistics.strip()
 
         # Mail codes. Bare-token form only allowed in the secondary
         # street slots (street_2 … street_5), never in street_1.
         allow_bare = slot_name != "s1"
-        work, code = _extract_mail_code(work, allow_bare=allow_bare)
+        work, code = extract_mail_code(work, allow_bare=allow_bare)
         if code and not res.mail_code:
             res.mail_code = code
 
         # Sub-locations.
-        work, found, bare_marker = _extract_sublocations(work)
+        work, found, bare_marker = extract_sublocations(work)
         for target, val in found.items():
             if getattr(res, target) is None:
                 setattr(res, target, val)
         if bare_marker:
             res.issue("G4-ADDR-008")
 
-        # Persist the trimmed remainder back to the slot. `_trim_fragment`
+        # Persist the trimmed remainder back to the slot. `trim_fragment`
         # also removes a trailing "/" — the split's own punctuation, which
-        # `_strip_residue` leaves behind ("Heroy Bldg/") — and blanks a slot
+        # `strip_residue` leaves behind ("Heroy Bldg/") — and blanks a slot
         # that is nothing but separators.
-        slots[slot_name] = _trim_fragment(_strip_residue(work))
+        slots[slot_name] = trim_fragment(strip_residue(work))
 
     # PO Box output — preserve-on-blank.
     #
@@ -438,7 +438,7 @@ async def process_address(
     #
     # The input is carried VERBATIM. There is no normaliser for this column
     # (no validator on `EnrichmentRecord.po_box`, nothing in preprocess), and
-    # the two sources differ in shape by design: `_extract_po_box` returns the
+    # the two sources differ in shape by design: `extract_po_box` returns the
     # whole match ("PO Box 2000") while the column carries a bare id
     # ("750162"). Output casing then applies to it through the same
     # `_CASE_TEXT_FIELDS` pass that already covers the extracted value.
@@ -452,7 +452,7 @@ async def process_address(
         res.po_box_extracted = po_box_out
 
     # Step 3 — cross-field checks (flag only).
-    _cross_field_checks(
+    cross_field_checks(
         res,
         street_cleaned=slots["s1"],
         street_2_cleaned=slots["s2"],
@@ -463,7 +463,7 @@ async def process_address(
 
     # Step 4 — LLM residual classification on the secondary slots
     # (street_2 … street_5).
-    secondary = await _apply_residual_llm(
+    secondary = await apply_residual_llm(
         res,
         {k: slots[k] for k in ("s2", "s3", "s4", "s5")},
         name1=name1,
@@ -482,7 +482,7 @@ async def process_address(
     # unloading_point, and only when an empty slot is available.
     _slot_keys = ("s1", "s2", "s3", "s4", "s5")
     for slot_name in [k for k in _slot_keys if slots[k]]:
-        split = _split_location_qualifier(slots[slot_name])
+        split = split_location_qualifier(slots[slot_name])
         if not split:
             continue
         street_part, qualifier = split
@@ -493,11 +493,11 @@ async def process_address(
         slots[target] = qualifier
 
     # Step 5 — normalise abbreviations on the cleaned street fields.
-    res.street_cleaned = _normalise_street_value(slots["s1"])
-    res.street_2_cleaned = _normalise_street_value(slots["s2"])
-    res.street_3_cleaned = _normalise_street_value(slots["s3"])
-    res.street_4_cleaned = _normalise_street_value(slots["s4"])
-    res.street_5_cleaned = _normalise_street_value(slots["s5"])
+    res.street_cleaned = normalise_street_value(slots["s1"])
+    res.street_2_cleaned = normalise_street_value(slots["s2"])
+    res.street_3_cleaned = normalise_street_value(slots["s3"])
+    res.street_4_cleaned = normalise_street_value(slots["s4"])
+    res.street_5_cleaned = normalise_street_value(slots["s5"])
 
     # Step 6 — dedupe identical street lines across slots. SAP exports often
     # copy the same address line into Street 1-5; keep the first occurrence

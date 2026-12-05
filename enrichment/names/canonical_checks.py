@@ -11,7 +11,7 @@ from rapidfuzz import fuzz
 # structural suffixes; distinctive words like "Technology", "International",
 # or "Sciences" are NOT generic (dropping or swapping them changes the
 # entity), so they must be preserved by a valid canonicalisation.
-_GENERIC_COMPANY_WORDS = {
+GENERIC_COMPANY_WORDS = {
     "group",
     "inc",
     "incorporated",
@@ -84,7 +84,7 @@ def _identity_tokens(name: str | None) -> set[str]:
     for pat, repl in _LONGFORM_LEGAL_SUBS:
         text = pat.sub(repl, text)
     toks = re.findall(r"[A-Za-z0-9]+", text.lower())
-    return {t for t in toks if len(t) >= 2 and t not in _GENERIC_COMPANY_WORDS}
+    return {t for t in toks if len(t) >= 2 and t not in GENERIC_COMPANY_WORDS}
 
 
 # A logistics / shipping facility — a distribution or fulfillment centre,
@@ -133,7 +133,7 @@ _ORG_TYPE_ADDABLE = {
 }
 
 
-def _token_covers(a: str, b: str) -> bool:
+def token_covers(a: str, b: str) -> bool:
     """True if tokens *a* and *b* are the same word or an abbreviation of it
     (prefix relation, e.g. 'univ'↔'university', 'science'↔'sciences')."""
     if a == b:
@@ -174,8 +174,8 @@ def canonical_preserves_identity(original: str | None, canonical: str | None) ->
     # and the canonical must not introduce a new distinctive word other than
     # an institution-type word (a brand/scope qualifier like "World" changes
     # the entity).
-    if all(any(_token_covers(t, u) for u in c) for t in o):
-        extras = [u for u in c if not any(_token_covers(t, u) for t in o)]
+    if all(any(token_covers(t, u) for u in c) for t in o):
+        extras = [u for u in c if not any(token_covers(t, u) for t in o)]
         return all(u in _ORG_TYPE_ADDABLE for u in extras)
     # Acronym expansion: original is a single all-caps token (in the raw
     # string), 2–6 letters, matching the initials of the canonical's words.
@@ -185,7 +185,7 @@ def canonical_preserves_identity(original: str | None, canonical: str | None) ->
     raw = [
         t
         for t in re.findall(r"[A-Za-z&]+", original.strip())
-        if t.lower() not in _GENERIC_COMPANY_WORDS
+        if t.lower() not in GENERIC_COMPANY_WORDS
     ]
     if len(raw) == 1 and raw[0].isupper() and 2 <= len(raw[0]) <= 6:
         acro = raw[0].lower()
@@ -202,20 +202,20 @@ def canonical_preserves_identity(original: str | None, canonical: str | None) ->
 # Minimum per-token fuzz ratio for two tokens to count as spelling variants of
 # each other ("bayr" ↔ "bayer"). High enough that a distinct word ("bayer" ↔
 # "baker") does not qualify.
-_SPELLING_VARIANT_TOKEN_RATIO = 85.0
+SPELLING_VARIANT_TOKEN_RATIO = 85.0
 
 
-def _fuzzy_token_covers(a: str, b: str) -> bool:
-    """Like ``_token_covers`` but also accepts a minor spelling difference.
+def fuzzy_token_covers(a: str, b: str) -> bool:
+    """Like ``token_covers`` but also accepts a minor spelling difference.
 
     Two tokens cover each other when they are equal, in a prefix relation, OR
     (both ≥4 chars) their rapidfuzz ratio clears
-    ``_SPELLING_VARIANT_TOKEN_RATIO`` — i.e. one is a typo of the other. The
+    ``SPELLING_VARIANT_TOKEN_RATIO`` — i.e. one is a typo of the other. The
     ≥4-char floor stops short tokens ("abc"↔"abd") from colliding.
     """
-    if _token_covers(a, b):
+    if token_covers(a, b):
         return True
-    return min(len(a), len(b)) >= 4 and fuzz.ratio(a, b) >= _SPELLING_VARIANT_TOKEN_RATIO
+    return min(len(a), len(b)) >= 4 and fuzz.ratio(a, b) >= SPELLING_VARIANT_TOKEN_RATIO
 
 
 def canonical_is_spelling_variant(
@@ -242,9 +242,9 @@ def canonical_is_spelling_variant(
     # No exact/prefix-only match (that is canonical_preserves_identity's job);
     # require a genuine spelling difference in at least one token so this stays
     # a typo-correction gate, not a second identity check.
-    if all(any(_token_covers(t, u) for u in c) for t in o):
+    if all(any(token_covers(t, u) for u in c) for t in o):
         return False
-    if not all(any(_fuzzy_token_covers(t, u) for u in c) for t in o):
+    if not all(any(fuzzy_token_covers(t, u) for u in c) for t in o):
         return False
-    extras = [u for u in c if not any(_fuzzy_token_covers(t, u) for t in o)]
+    extras = [u for u in c if not any(fuzzy_token_covers(t, u) for t in o)]
     return all(u in _ORG_TYPE_ADDABLE for u in extras)

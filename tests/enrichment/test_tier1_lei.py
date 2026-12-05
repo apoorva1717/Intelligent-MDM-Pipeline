@@ -3,7 +3,7 @@
 Three layers, mirroring the ROR tests:
 
 * Unit tests on the verification guard (``_best_verified_candidate`` /
-  ``_name_match_score``) — pure, no HTTP.
+  ``name_match_score``) — pure, no HTTP.
 * HTTP-path tests for ``call_lei`` using ``httpx.MockTransport`` (mock
   GLEIF) — exact match, fuzzy fallback, wrong-entity rejection, error.
 * End-to-end orchestrator tests with ``MockLEIClient`` — integration into
@@ -26,9 +26,9 @@ from enrichment.pipeline.orchestrator import Orchestrator
 from enrichment.registries import tier1_lei
 from enrichment.registries.tier1_lei import (
     _best_verified_candidate,
-    _name_match_score,
     call_lei,
     clear_lei_cache,
+    name_match_score,
 )
 
 # Correct GLEIF LEI for the Swiss Pfizer entity (used across tests).
@@ -78,7 +78,7 @@ def _patch_gleif(monkeypatch, handler) -> None:
 class TestVerificationGuard:
     def test_name_match_is_case_folded(self) -> None:
         """GLEIF returns names UPPERCASE; the guard must score case-insensitively."""
-        assert _name_match_score("Pfizer AG", "PFIZER AG") == 100.0
+        assert name_match_score("Pfizer AG", "PFIZER AG") == 100.0
 
     def test_best_candidate_picks_verified_over_wrong(self) -> None:
         """The correct entity wins over a statistically-close wrong one."""
@@ -119,8 +119,8 @@ class TestVerificationGuard:
         'Novartis' / 'Pfizer' (no suffix) must clear the threshold against
         'NOVARTIS AG' / 'PFIZER INC.' via the legal-form strip.
         """
-        assert _name_match_score("Novartis", "NOVARTIS AG") >= 88.0
-        assert _name_match_score("Pfizer", "PFIZER INC.") >= 88.0
+        assert name_match_score("Novartis", "NOVARTIS AG") >= 88.0
+        assert name_match_score("Pfizer", "PFIZER INC.") >= 88.0
 
     def test_subsidiary_not_collapsed(self) -> None:
         """A descriptive token (not a legal form) still distinguishes entities.
@@ -128,7 +128,7 @@ class TestVerificationGuard:
         Bare 'Pfizer' must NOT match the distinct 'PFIZER PRODUCTS INC.' —
         'products' is kept, so the score stays below threshold.
         """
-        assert _name_match_score("Pfizer", "PFIZER PRODUCTS INC.") < 88.0
+        assert name_match_score("Pfizer", "PFIZER PRODUCTS INC.") < 88.0
 
     def test_active_preferred_over_inactive(self) -> None:
         """When two candidates both verify, the ACTIVE one is preferred."""

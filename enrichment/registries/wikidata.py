@@ -58,7 +58,7 @@ The gauntlet, in order, every step mandatory
    United States (``Q30``). Missing both is a **no-match**, deliberately: see
    :data:`COUNTRY_REJECTED`.
 5. **Name check** — best label/alias against the record name through
-   :func:`enrichment.registries.tier1_lei._name_match_score` at
+   :func:`enrichment.registries.tier1_lei.name_match_score` at
    ``LEI_NAME_MATCH_THRESHOLD``. No new scorer and no new threshold.
 6. **Identity cross-check** — an item whose ``P159`` resolves to a city that
    contradicts the record's city/region is a no-match. A missing ``P159`` is
@@ -114,7 +114,7 @@ from enrichment.output.confidence import (
 from enrichment.output.confidence import (
     render as render_provenance,
 )
-from enrichment.registries.tier1_lei import _name_match_score
+from enrichment.registries.tier1_lei import name_match_score
 from enrichment.web.domain_resolver import canonicalise_domain
 
 logger = logging.getLogger(__name__)
@@ -599,13 +599,13 @@ def city_verdict(
 def best_name_score(item: WikidataItem, name: str) -> float:
     """Step 5 — best label/alias against *name*, on the existing scorer.
 
-    :func:`enrichment.registries.tier1_lei._name_match_score` verbatim: ``token_sort_ratio``
+    :func:`enrichment.registries.tier1_lei.name_match_score` verbatim: ``token_sort_ratio``
     taken as the max of the raw score and the legal-form-stripped score. No new
     similarity machinery and no new normalisation function — this is the same
     supplied-name-vs-official-name comparison GLEIF's guard and the page reader
     both make, so it is the same code and the same threshold.
     """
-    return max((_name_match_score(name, n) for n in item.names), default=0.0)
+    return max((name_match_score(name, n) for n in item.names), default=0.0)
 
 
 def website_agrees(website: str | None, domain: str | None) -> bool | None:

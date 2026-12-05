@@ -60,7 +60,7 @@ import httpx
 
 from clients.llm.openai_client import LLMUnavailableFrozen
 from config import llm_model
-from enrichment.web.page_corroborator import _readable_text
+from enrichment.web.page_corroborator import readable_text
 from vat import name2_classifier
 from vat.costs import LINES, NEW_SPEND, TOTAL, entity_costs, run_costs, run_stamp
 from vat.entity_match import (
@@ -100,19 +100,19 @@ from vat.lookup import (
     today,
 )
 from vat.lookup_grounded import (
-    _VAT_KEYWORD_RE as _VAT_WORD_RE,
-)
-from vat.lookup_grounded import (
     FROZEN_CACHE_MISS,
     LLM_UNAVAILABLE,
     GroundedLookup,
     Reading,
-    _ws,
     deterministic_reading,
     id_on_page,
     is_pdf_url,
     section_first_text,
     unusable_source,
+    ws,
+)
+from vat.lookup_grounded import (
+    VAT_KEYWORD_RE as _VAT_WORD_RE,
 )
 from vat.name_prep import GENERIC_NAME, NamePlan, distinctive_tokens, prepare
 from vat.normalize import assess_format
@@ -401,7 +401,7 @@ SOURCE_UNREADABLE = "SOURCE_UNREADABLE"
 NOT_ON_SOURCE_PAGE = "NOT_ON_SOURCE_PAGE"
 
 
-def _clean(value: Any) -> str | None:
+def clean(value: Any) -> str | None:
     text = str(value).strip() if value is not None else ""
     return text if text and text.lower() not in ("null", "none", "unknown") else None
 
@@ -771,7 +771,7 @@ class WebSearchLookup:
             page = await self._pages._fetch(url, flags)
             if page is None or not (page.ok and page.content):
                 continue
-            text = section_first_text(_readable_text(page.content), self.page_chars)
+            text = section_first_text(readable_text(page.content), self.page_chars)
             reading = deterministic_reading(text, inp.names)
             if reading is None:
                 continue
@@ -815,12 +815,12 @@ class WebSearchLookup:
 
         base = (LLM_WEB_SEARCH, f"{SEARCH_VISITED}:{len(visited)}")
         reading = Reading(
-            vat_id=_clean(answer.get("vat_id")),
-            attributed_to=_clean(answer.get("attributed_to")),
-            evidence_quote=_clean(answer.get("evidence_quote")),
-            published_address=_clean(answer.get("published_address")),
+            vat_id=clean(answer.get("vat_id")),
+            attributed_to=clean(answer.get("attributed_to")),
+            evidence_quote=clean(answer.get("evidence_quote")),
+            published_address=clean(answer.get("published_address")),
         )
-        source = _clean(answer.get("source_url"))
+        source = clean(answer.get("source_url"))
         if not reading.vat_id:
             return await self._code_fetch(
                 inp,
@@ -1091,7 +1091,7 @@ class WebSearchLookup:
             usage["blocked"][-1]["recovered"] = info["via"]
         if info["pdf"]:
             usage["pdf_fetches"] = (usage.get("pdf_fetches") or 0) + 1
-        text = _readable_text(page.content)
+        text = readable_text(page.content)
         sections = page_sections(text, window=self.section_window, limit=self.sections_chars)
         hits = vat_candidates(text)
         info.update(
@@ -1420,10 +1420,10 @@ class WebSearchLookup:
             return out
         usage["readers"] = (usage.get("readers") or 0) + 1
         answer = out[0]
-        statement = _clean(answer.get("no_vat_statement"))
+        statement = clean(answer.get("no_vat_statement"))
         for p in worth:  # the page's own words, else the reader's verbatim copy
             quote = p["no_vat"] or (
-                statement if statement and _ws(statement) in _ws(p["text"]) else None
+                statement if statement and ws(statement) in ws(p["text"]) else None
             )
             # Only the entity speaking for itself: its own site, or a page
             # that names it with its legal form. A tax adviser's article on
@@ -1434,7 +1434,7 @@ class WebSearchLookup:
             )
             if quote and own and not usage.get("no_vat"):
                 usage["no_vat"] = {"url": p["url"], "quote": quote}
-        vat_id = _clean(answer.get("vat_id"))
+        vat_id = clean(answer.get("vat_id"))
         ambiguous: tuple[str, ...] = ()
         extracted = False
         named_pages = [
@@ -1477,7 +1477,7 @@ class WebSearchLookup:
                 return None
             answer, ambiguous = picked
             vat_id = answer["vat_id"]
-        source = _clean(answer.get("source_url"))
+        source = clean(answer.get("source_url"))
         by_url = {_url_key(p["url"]): p for p in worth}
         page = by_url.get(_url_key(source)) if source else None
         if page is None or not id_on_page(vat_id, page["text"]):
@@ -1513,10 +1513,10 @@ class WebSearchLookup:
             return None
         reading = Reading(
             vat_id=vat_id,
-            attributed_to=_clean(answer.get("attributed_to")),
-            evidence_quote=_clean(answer.get("evidence_quote")),
+            attributed_to=clean(answer.get("attributed_to")),
+            evidence_quote=clean(answer.get("evidence_quote")),
             other_vat_ids=tuple(answer.get("other_vat_ids_on_page") or ()),
-            published_address=_clean(answer.get("published_address")),
+            published_address=clean(answer.get("published_address")),
         )
         flags: set[str] = set()
         checked = await self._pages.judge_page(page["url"], reading, inp, flags)
@@ -1703,7 +1703,7 @@ class WebSearchLookup:
         cands = [
             c
             for c in answer.get("candidates") or []
-            if _clean(c.get("vat_id")) and any(id_on_page(c["vat_id"], p["text"]) for p in worth)
+            if clean(c.get("vat_id")) and any(id_on_page(c["vat_id"], p["text"]) for p in worth)
         ]
         if not cands:
             return None
@@ -1801,7 +1801,7 @@ class WebSearchLookup:
             return out
         results_1 = self._results(out[1], out[0])
         base = (LLM_WEB_SEARCH, f"{SEARCH_VISITED}:{len(out[1])}")
-        if usage.get("query_1_run") and _ws(usage["query_1_run"]) != _ws(q1):
+        if usage.get("query_1_run") and ws(usage["query_1_run"]) != ws(q1):
             base = (*base, QUERY_NOT_RUN_AS_GIVEN)
         picked, skipped = select_pages(results_1, inp, plan=plan)
         # Step AF-2: three or more own hosts in the results → 6 fetches, not 4.
@@ -1889,9 +1889,9 @@ class WebSearchLookup:
                 )
             answer = out[0]
             usage.update(
-                query_2=_clean(answer.get("query")),
-                name_used=_clean(answer.get("name_used")),
-                why_this_query=_clean(answer.get("why_this_query")),
+                query_2=clean(answer.get("query")),
+                name_used=clean(answer.get("name_used")),
+                why_this_query=clean(answer.get("why_this_query")),
             )
             results_2 = self._results(out[1], answer)
             n_results += len(results_2)
@@ -1901,7 +1901,7 @@ class WebSearchLookup:
                 2, results_2, picked, inp, plan, usage, done_hosts=frozenset(hosts)
             )
             picked = self._with_domain_hint(
-                _clean(answer.get("domain_hint")), picked, inp, plan, usage, hosts
+                clean(answer.get("domain_hint")), picked, inp, plan, usage, hosts
             )
             usage["picked_2"], usage["skipped_2"] = picked, skipped
             read = await self._fetch_hosts(
@@ -2485,7 +2485,7 @@ class WebSearchLookup:
                     f"unreadable ({page.status if page is not None else ','.join(sorted(flags))})"
                 )
                 continue
-            text = _readable_text(page.content)
+            text = readable_text(page.content)
             title = heading(page.content.page_title) or h
             verdict = name_match(title, names)
             former = re.search(

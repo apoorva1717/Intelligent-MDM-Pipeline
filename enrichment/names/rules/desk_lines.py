@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from enrichment.names.rules.common import _AP_PATTERNS, RECG_CANONICAL, RECG_CODE, _is_ap_reference
+from enrichment.names.rules.common import AP_PATTERNS, RECG_CANONICAL, RECG_CODE, is_ap_reference
 
 _RECG_WORD_RE = re.compile(r"\bRECG\b", re.IGNORECASE)
 
@@ -34,7 +34,7 @@ _DESK_LABEL_WORDS = {
 }
 
 
-def _normalise_recg(value: str | None) -> str | None:
+def normalise_recg(value: str | None) -> str | None:
     """Spell every "RECG" word in *value* out as "Receiving".
 
     The code is written one way and means one thing wherever it stands in a
@@ -47,7 +47,7 @@ def _normalise_recg(value: str | None) -> str | None:
     return _RECG_WORD_RE.sub(RECG_CANONICAL, value)
 
 
-def _is_labelled_receiving_desk(value: str | None) -> bool:
+def is_labelled_receiving_desk(value: str | None) -> bool:
     """True when *value* is the receiving desk plus nothing but an attention
     marker or reference label: "Receiving", "Attn: RECG", "REF# , Attn:
     Receiving", "c/o Receiving". The desk is a unit of the organisation, so
@@ -69,7 +69,7 @@ _BARE_AP_SEGMENTS = frozenset({"ap", "a/p", "a.p.", "acctpay", "acctspay"})
 def _segment_is_ap(segment: str) -> bool:
     """True when a single delimited segment names the accounts-payable desk."""
     stripped = segment.strip().strip(".").lower()
-    return stripped in _BARE_AP_SEGMENTS or _is_ap_reference(segment)
+    return stripped in _BARE_AP_SEGMENTS or is_ap_reference(segment)
 
 
 # Delimiters that separate an organisation from a trailing administrative desk
@@ -84,14 +84,14 @@ _AP_DELIM_RE = re.compile(r"\s*[|,;]\s*|\s+[-\u2013\u2014]\s+|\s*/\s*")
 _ABBREV_SLASH_RE = re.compile(r"(?<![A-Za-z])[A-Za-z]\s*/\s*[A-Za-z](?![A-Za-z])")
 
 
-def _trailing_ap_phrase(text: str) -> str | None:
+def trailing_ap_phrase(text: str) -> str | None:
     """The organisation when *text* ends with an undelimited AP desk.
 
     ``"Wyss Inst Accounts Payable"`` → ``"Wyss Inst"``. The delimited form is
-    :func:`_split_ap_suffix`'s job; this is the same value written without the
+    :func:`split_ap_suffix`'s job; this is the same value written without the
     separator, which SAP records routinely are.
 
-    Why it matters: `_is_ap_reference` matches anywhere in the field, and the
+    Why it matters: `is_ap_reference` matches anywhere in the field, and the
     caller used to replace the WHOLE field on a match. For a value that is
     only a desk ("Accounts Payable Department") that is right. For a value
     that names an organisation AND a desk it threw the organisation away —
@@ -102,7 +102,7 @@ def _trailing_ap_phrase(text: str) -> str | None:
     if not text or not text.strip():
         return None
     best: int | None = None
-    for pattern in _AP_PATTERNS:
+    for pattern in AP_PATTERNS:
         for match in pattern.finditer(text):
             # Only a TRAILING desk. An AP phrase in the middle is part of
             # whatever the field is really saying, and cutting there would
@@ -115,7 +115,7 @@ def _trailing_ap_phrase(text: str) -> str | None:
     remainder = text[:best].strip(" .,-/|;")
     if not remainder:
         return None  # the value was the desk and nothing else
-    if _is_ap_reference(remainder) or _segment_is_ap(remainder):
+    if is_ap_reference(remainder) or _segment_is_ap(remainder):
         return None  # still all desk after the cut
     # The remainder has to read as an organisation, or the split trades one
     # loss for another. "LSG Accts Payable" leaves "LSG" — a three-letter
@@ -131,7 +131,7 @@ def _trailing_ap_phrase(text: str) -> str | None:
     return remainder
 
 
-def _split_ap_suffix(text: str) -> str | None:
+def split_ap_suffix(text: str) -> str | None:
     """Return the organisation when *text* is "<organisation><delim><AP desk>".
 
     ``"McLaren HealthCare Corp/Acct Pay"`` → ``"McLaren HealthCare Corp"``,

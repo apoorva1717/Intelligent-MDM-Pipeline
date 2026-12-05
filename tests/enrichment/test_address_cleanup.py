@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from enrichment.address.address_processing import process_address
 from enrichment.address.address_result import AddressResult
 from enrichment.address.merge import merge_into_result
-from enrichment.address.residual_llm import _residual_may_relocate
+from enrichment.address.residual_llm import residual_may_relocate
 
 
 async def _street2(value):
@@ -277,16 +277,16 @@ class TestSplitResidueIsTrimmed:
         ],
     )
     def test_dangling_separators_are_stripped_at_both_ends(self, fragment, expected):
-        from enrichment.address.extractors import _trim_fragment
+        from enrichment.address.extractors import trim_fragment
 
-        assert _trim_fragment(fragment) == expected
+        assert trim_fragment(fragment) == expected
 
 
 class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
     """Record 13337073 shipped `Street 1 = "307 Bo"` and `Care Of = "Er Rd,
     Ste 1"`.
 
-    `_CARE_OF_RE` is applied with `.search()` and its marker carried no word
+    `CARE_OF_RE` is applied with `.search()` and its marker carried no word
     boundaries, so `att?n+` matched the "ATN" inside "BO**ATN**ER": the street
     was cut at the sixth character, everything after the false marker became a
     c/o payload, and `STE 1` went with it — so the suite was never extracted
@@ -350,23 +350,23 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
         ],
     )
     def test_a_real_marker_still_matches(self, value, payload):
-        from enrichment.address.extractors import _CARE_OF_RE
+        from enrichment.address.extractors import CARE_OF_RE
 
-        m = _CARE_OF_RE.search(value)
+        m = CARE_OF_RE.search(value)
         assert m is not None and m.group(1) == payload
 
     def test_a_word_that_merely_opens_with_the_marker_does_not(self):
         """The case a leading boundary alone would let through."""
-        from enrichment.address.extractors import _CARE_OF_RE
-        from enrichment.names.rules.common import _CO_ATTN_PREFIX_RE
+        from enrichment.address.extractors import CARE_OF_RE
+        from enrichment.names.rules.common import CO_ATTN_PREFIX_RE
 
-        assert _CARE_OF_RE.search("ATTNER Blvd") is None
-        assert _CO_ATTN_PREFIX_RE.match("ATTNER Blvd") is None
+        assert CARE_OF_RE.search("ATTNER Blvd") is None
+        assert CO_ATTN_PREFIX_RE.match("ATTNER Blvd") is None
 
     def test_the_two_stages_share_one_marker(self):
         """Not two copies that can drift — the address stage imports it."""
-        from enrichment.address.extractors import _CO_ATTN_MARKER as addr
-        from enrichment.names.rules.common import _CO_ATTN_MARKER as pre
+        from enrichment.address.extractors import CO_ATTN_MARKER as addr
+        from enrichment.names.rules.common import CO_ATTN_MARKER as pre
 
         assert addr is pre
 
@@ -1418,7 +1418,7 @@ class TestNumericResidualNeverReachesANameSlot:
         ],
     )
     def test_the_predicate(self, value, expected):
-        assert _residual_may_relocate(value) is expected
+        assert residual_may_relocate(value) is expected
 
 
 # ---------------------------------------------------------------------------
@@ -1644,9 +1644,9 @@ class TestTheNameFieldReRouteIsOutOfScope:
 
     @pytest.mark.asyncio
     async def test_the_trailing_token_is_severed_before_the_address_stage(self):
-        from enrichment.names.rules.common import _extract_addresses
+        from enrichment.names.rules.common import extract_addresses
 
-        fragments, remainder = _extract_addresses("BLDG 3610 BHT2")
+        fragments, remainder = extract_addresses("BLDG 3610 BHT2")
         assert fragments == ["BLDG 3610"]
         assert remainder == "BHT2"
 

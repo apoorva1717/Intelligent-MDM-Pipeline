@@ -94,7 +94,7 @@ _ROLE_FIELDS = {
 }
 #: Read only when a missing-VAT lookup runs (vat/lookup.py), so the summary's
 #: "columns" — and so the default output — is unchanged without one.
-_LOOKUP_ROLE_FIELDS = {
+LOOKUP_ROLE_FIELDS = {
     "street": "street_1",
     "house_number": "house_number",
     "postal_code": "postal_code",
@@ -288,7 +288,7 @@ def row_groups(
     cols = resolve_columns(headers)
     if cols["vat"] is None:
         raise ValueError("No 'VAT Registration No.' column in the input rows.")
-    lcols = resolve_columns(headers, _LOOKUP_ROLE_FIELDS)
+    lcols = resolve_columns(headers, LOOKUP_ROLE_FIELDS)
     parent = list(range(len(rows)))
 
     def root(i: int) -> int:
@@ -393,7 +393,7 @@ async def validate_rows(
     summary = summarize(out, customers, cols, vies)
 
     if lookup is not None:
-        lcols = resolve_columns(headers, _LOOKUP_ROLE_FIELDS)
+        lcols = resolve_columns(headers, LOOKUP_ROLE_FIELDS)
         inputs = [
             _lookup_input(row, cols, lcols, customer, fmt) if in_scope(fmt, scope) else None
             for row, customer, fmt in zip(rows, customers, formats)

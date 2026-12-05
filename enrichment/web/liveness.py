@@ -93,8 +93,8 @@ import httpx
 from cache.evidence import RegistryUnavailableFrozen, cached_registry_get
 from clients.llm.openai_client import resolve_tls_verify
 from enrichment.names.cleanup import strip_parentheticals
-from enrichment.registries.tier1_lei import _name_match_score, _normalise_legal_name
-from enrichment.registries.tier1_ror import _score_org, _strip_ror_country_suffix
+from enrichment.registries.tier1_lei import name_match_score, normalise_legal_name
+from enrichment.registries.tier1_ror import score_org, strip_ror_country_suffix
 from enrichment.web.domain_resolver import canonicalise_domain
 
 logger = logging.getLogger(__name__)
@@ -199,7 +199,7 @@ def _ror_display_name(org: dict[str, Any]) -> str | None:
         if "ror_display" in (entry.get("types") or []):
             value = (entry.get("value") or "").strip()
             if value:
-                return strip_parentheticals(_strip_ror_country_suffix(value))
+                return strip_parentheticals(strip_ror_country_suffix(value))
     return None
 
 
@@ -247,7 +247,7 @@ async def probe_ror_status(
 
     The whole field is scored, active candidates included, and the best one is
     judged: see :func:`ror_verdict`. Scoring is
-    :func:`enrichment.registries.tier1_ror._score_org` at ``ROR_CONFIDENCE_THRESHOLD`` —
+    :func:`enrichment.registries.tier1_ror.score_org` at ``ROR_CONFIDENCE_THRESHOLD`` —
     the main lane's scorer at the main lane's threshold, with its
     distinctive-token and identifier guards. No new metric and no new number.
 
@@ -258,7 +258,7 @@ async def probe_ror_status(
     against ROR's ``"Celgene (United States)"`` scores 0.457 and misses the
     threshold on the strength of the word "Corp". Stripped, it is 1.0. This is
     the same max-of-both-forms rule
-    :func:`enrichment.registries.tier1_lei._name_match_score` already applies for GLEIF,
+    :func:`enrichment.registries.tier1_lei.name_match_score` already applies for GLEIF,
     for the same reason and using that module's own normaliser; it is not a new
     relaxation, and the ROR guards still run on both forms.
 
@@ -301,14 +301,14 @@ async def probe_ror_status(
     # GLEIF fuzzy candidates are truncated by LEI rather than by arrival order
     # (`tier1_lei` Fix C(1)): ROR does not promise a stable order across calls,
     # and two candidates on the same score must not swap between runs.
-    stripped = _normalise_legal_name(query)
+    stripped = normalise_legal_name(query)
     best: dict[str, Any] | None = None
     best_score = 0.0
     for org in items:
         try:
-            score = float(_score_org(query, org))
+            score = float(score_org(query, org))
             if stripped and stripped != query.lower():
-                score = max(score, float(_score_org(stripped, org)))
+                score = max(score, float(score_org(stripped, org)))
         except Exception:  # noqa: BLE001 — a malformed candidate is not fatal
             continue
         current_id = str((best or {}).get("id") or "")
@@ -354,7 +354,7 @@ def name_owns_domain(name: str | None, domain: str | None) -> bool:
     stem = "".join(ch for ch in _domain_stem(canonicalise_domain(domain)) if ch.isalnum())
     words = [
         "".join(ch for ch in word if ch.isalnum())
-        for word in _normalise_legal_name(name or "").split()
+        for word in normalise_legal_name(name or "").split()
     ]
     words = [word for word in words if word]
     if not stem or not words:
@@ -429,8 +429,8 @@ def redirect_verdict(
     # first catches `horizontherapeutics.com → amgen.com`; the second catches a
     # record whose name1 is an abbreviation its domain spells out.
     score = max(
-        _name_match_score(name or "", final_stem),
-        _name_match_score(start_stem, final_stem),
+        name_match_score(name or "", final_stem),
+        name_match_score(start_stem, final_stem),
     )
     if score >= threshold:
         return None

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-_EMAIL_RE = re.compile(
+EMAIL_RE = re.compile(
     r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
 )
 
@@ -56,7 +56,7 @@ _EMAIL_LABEL_WORDS = frozenset(
 )
 
 
-def _is_email_label_only(text: str | None) -> bool:
+def is_email_label_only(text: str | None) -> bool:
     """True when *text* is nothing but the label that introduced an address."""
     if not text or not text.strip():
         return False
@@ -64,7 +64,7 @@ def _is_email_label_only(text: str | None) -> bool:
     return bool(words) and all(w in _EMAIL_LABEL_WORDS for w in words)
 
 
-def _find_emails(text: str) -> list[str]:
+def find_emails(text: str) -> list[str]:
     """Every email address in *text*, in order, deduplicated case-insensitively.
 
     All of them, not the first: one field routinely carries two ("Invoices
@@ -78,7 +78,7 @@ def _find_emails(text: str) -> list[str]:
         return []
     found: list[str] = []
     seen: set[str] = set()
-    for match in _EMAIL_RE.finditer(text):
+    for match in EMAIL_RE.finditer(text):
         value = match.group(0)
         if value.lower() in seen:
             continue

@@ -8,29 +8,29 @@ from enrichment.names.canonical_checks import is_logistics_location
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.preprocess_result import STREET_SLOTS, PreprocessResult
 from enrichment.names.rules.common import (
-    _CO_ATTN_PREFIX_RE,
-    _extract_addresses,
-    _is_ap_reference,
-    _is_recg_reference,
-    _looks_like_institution,
-    _looks_like_name_content,
-    _named_building,
-    _segment_is_address,
-    _segment_is_org,
+    CO_ATTN_PREFIX_RE,
+    extract_addresses,
+    is_ap_reference,
+    is_recg_reference,
+    looks_like_institution,
+    looks_like_name_content,
+    named_building,
+    segment_is_address,
+    segment_is_org,
 )
-from enrichment.names.rules.opaque_codes import _strip_redundant_acronym
+from enrichment.names.rules.opaque_codes import strip_redundant_acronym
 from enrichment.names.title_case import smart_title_case
 from enrichment.names.units import is_granular_unit, is_unit_construction
 
 
-def _first_empty_street_slot(res: PreprocessResult) -> str | None:
+def first_empty_street_slot(res: PreprocessResult) -> str | None:
     for slot in STREET_SLOTS:
         if not getattr(res, slot):
             return slot
     return None
 
 
-def _first_empty_name_slot(res: PreprocessResult) -> str | None:
+def first_empty_name_slot(res: PreprocessResult) -> str | None:
     for slot in DEPT_SLOTS:
         val = getattr(res, slot)
         if not (val and val.strip()):
@@ -38,7 +38,7 @@ def _first_empty_name_slot(res: PreprocessResult) -> str | None:
     return None
 
 
-def _mark_from_street(res: PreprocessResult, value: str | None) -> None:
+def mark_from_street(res: PreprocessResult, value: str | None) -> None:
     """Record that *value* was fetched out of a street field.
 
     The name block is where a name someone typed lives; a value that reaches it
@@ -90,7 +90,7 @@ def _is_functional_dept(value: str | None) -> bool:
     return bool(parts) and all(p in _FUNCTIONAL_UNIT_WORDS for p in parts)
 
 
-def _street_is_department(value: str | None) -> bool:
+def street_is_department(value: str | None) -> bool:
     """True when a STREET value is actually a department / academic unit
     ("Department of Neuroscience", "Smith Lab"), not an address.
 
@@ -104,7 +104,7 @@ def _street_is_department(value: str | None) -> bool:
         return False
     if is_logistics_location(v):
         return False
-    addrs, _ = _extract_addresses(v)
+    addrs, _ = extract_addresses(v)
     if addrs:
         return False
     # "Accounts Payable" / "A/P Dept" is an accounting desk, not an address —
@@ -112,13 +112,13 @@ def _street_is_department(value: str | None) -> bool:
     return (
         is_unit_construction(v)
         or is_granular_unit(v)
-        or _is_ap_reference(v)
-        or _is_recg_reference(v)
+        or is_ap_reference(v)
+        or is_recg_reference(v)
         or _is_functional_dept(v)
     )
 
 
-def _split_pipe_street(value: str | None) -> tuple[str | None, list[str]] | None:
+def split_pipe_street(value: str | None) -> tuple[str | None, list[str]] | None:
     """Route the ORGANISATION/DEPARTMENT segments of a pipe-delimited street to
     the Name block, classifying each segment individually.
 
@@ -149,10 +149,10 @@ def _split_pipe_street(value: str | None) -> tuple[str | None, list[str]] | None
     org_parts: list[str] = []
     keep_parts: list[str] = []
     for part in parts:
-        if _CO_ATTN_PREFIX_RE.match(part) or _named_building(part):
+        if CO_ATTN_PREFIX_RE.match(part) or named_building(part):
             # c/o line or a named building → leave for the address stage.
             keep_parts.append(part)
-        elif _looks_like_name_content(part):
+        elif looks_like_name_content(part):
             org_parts.append(part)
         else:
             # Address, campus/site fragment, mail code, bare residue.
@@ -163,7 +163,7 @@ def _split_pipe_street(value: str | None) -> tuple[str | None, list[str]] | None
     return street_remainder, org_parts
 
 
-def _route_org_parts_to_names(res: PreprocessResult, parts: list[str], slot: str) -> None:
+def route_org_parts_to_names(res: PreprocessResult, parts: list[str], slot: str) -> None:
     """Route org/department segments to the Name block. The institution (if any)
     always takes Name 1 when Name 1 is empty; the remaining segments fill the
     next empty Name slots in order. Overflow past the last slot is dropped
@@ -173,18 +173,18 @@ def _route_org_parts_to_names(res: PreprocessResult, parts: list[str], slot: str
     # Medical Research Council" → "Medical Research Council"). The name1 acronym
     # dedupe pass has already run by the time a street segment lands in a Name
     # slot, so apply it here too.
-    remaining = [(_strip_redundant_acronym(p) or p) for p in parts]
+    remaining = [(strip_redundant_acronym(p) or p) for p in parts]
     if remaining and not (res.name1 and res.name1.strip()):
         inst_idx = next(
-            (i for i, p in enumerate(remaining) if _looks_like_institution(p)),
+            (i for i, p in enumerate(remaining) if looks_like_institution(p)),
             None,
         )
         idx = inst_idx if inst_idx is not None else 0
         res.name1 = remaining.pop(idx)
-        _mark_from_street(res, res.name1)
+        mark_from_street(res, res.name1)
         res.note(16, f"institution from {slot} → name1 ({res.name1!r})")
     for part in remaining:
-        target = _first_empty_name_slot(res)
+        target = first_empty_name_slot(res)
         if target is None:
             # No empty Name slot — do NOT silently drop. Raise the same
             # slots-full flag the orchestrator turns into flag_for_review
@@ -194,11 +194,11 @@ def _route_org_parts_to_names(res: PreprocessResult, parts: list[str], slot: str
             res.note(16, f"name slots full — segment left for review: {part!r}")
             continue
         setattr(res, target, part)
-        _mark_from_street(res, part)
+        mark_from_street(res, part)
         res.note(16, f"street segment {part!r} from {slot} → {target}")
 
 
-def _split_comma_street(
+def split_comma_street(
     value: str | None,
 ) -> tuple[str | None, list[str], list[str]] | None:
     """Split a comma-delimited street value that mixes org/department names
@@ -223,22 +223,22 @@ def _split_comma_street(
     segments = [s for s in segments if s]
     if len(segments) < 2:
         return None
-    if not any(_segment_is_org(s) for s in segments):
+    if not any(segment_is_org(s) for s in segments):
         return None
     # Fire when an org coexists with an address OR a named building (a value
     # like "ICB&DD ... Laboratory, Lab 576, Chemistry Bldg" has no street at all
     # but still needs the org routed to a Name and the building/room left for
     # the address stage). A plain address ("51 Sleeper Street, 7th Floor") has
     # no org segment and is left untouched.
-    if not any(_segment_is_address(s) or _named_building(s) for s in segments):
+    if not any(segment_is_address(s) or named_building(s) for s in segments):
         return None
     addr_parts: list[str] = []
     name_parts: list[str] = []
     other_parts: list[str] = []
     for seg in segments:
-        if _segment_is_address(seg):
+        if segment_is_address(seg):
             addr_parts.append(seg)
-        elif _looks_like_name_content(seg):
+        elif looks_like_name_content(seg):
             name_parts.append(seg)
         else:
             # Neither address nor org — a named building ("Chemistry Bldg"), a
@@ -255,14 +255,14 @@ def _split_comma_street(
 _ORG_ACRONYM_RE = re.compile(r"^[A-Z]{2,6}$")
 
 
-def _looks_like_org_acronym(seg: str) -> bool:
+def looks_like_org_acronym(seg: str) -> bool:
     """True for a bare institution acronym ("UCSF"). Used only for the
     semicolon splitter, where a short all-caps token before an address is
     reliably an organisation label rather than an address line."""
     return bool(seg and _ORG_ACRONYM_RE.match(seg.strip()))
 
 
-def _split_semicolon_street(
+def split_semicolon_street(
     value: str | None,
 ) -> tuple[str | None, list[str], list[str]] | None:
     """Split a semicolon-delimited street that puts an organisation/building
@@ -271,7 +271,7 @@ def _split_semicolon_street(
     Semicolons in these SAP street dumps reliably separate an org label from
     the address, so the non-address segment can be a bare acronym ("UCSF") that
     the comma splitter would not recognise as an org. Returns
-    ``(address, name_parts, other_parts)`` like ``_split_comma_street``. Fires
+    ``(address, name_parts, other_parts)`` like ``split_comma_street``. Fires
     only when a segment is address-like AND another is name content or an
     institution acronym — a semicolon between two address lines is untouched.
     """
@@ -281,15 +281,15 @@ def _split_semicolon_street(
     segments = [s for s in segments if s]
     if len(segments) < 2:
         return None
-    if not any(_segment_is_address(s) for s in segments):
+    if not any(segment_is_address(s) for s in segments):
         return None
     addr_parts: list[str] = []
     name_parts: list[str] = []
     other_parts: list[str] = []
     for seg in segments:
-        if _segment_is_address(seg):
+        if segment_is_address(seg):
             addr_parts.append(seg)
-        elif _looks_like_name_content(seg) or _looks_like_org_acronym(seg):
+        elif looks_like_name_content(seg) or looks_like_org_acronym(seg):
             name_parts.append(seg)
         else:
             other_parts.append(seg)
@@ -298,7 +298,7 @@ def _split_semicolon_street(
     return ", ".join(addr_parts), name_parts, other_parts
 
 
-def _name_block_has_department(res: PreprocessResult) -> bool:
+def name_block_has_department(res: PreprocessResult) -> bool:
     """True when a DEPARTMENT slot already holds a department / group / unit.
 
     Only Name 2..N are checked — Name 1 is the institution slot, and many

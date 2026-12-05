@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.opaque_codes import _strip_leading_opaque_code
+from enrichment.names.rules.opaque_codes import strip_leading_opaque_code
 
 
 @pytest.mark.parametrize(
@@ -29,7 +29,7 @@ from enrichment.names.rules.opaque_codes import _strip_leading_opaque_code
     ],
 )
 def test_strip_leading_code(value, expected):
-    assert _strip_leading_opaque_code(value) == expected
+    assert strip_leading_opaque_code(value) == expected
 
 
 def test_code_removed_and_co_routed_to_care_of():

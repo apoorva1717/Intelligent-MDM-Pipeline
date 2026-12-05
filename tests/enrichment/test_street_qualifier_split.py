@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from enrichment.address.address_processing import process_address
-from enrichment.address.cross_field import _split_location_qualifier
+from enrichment.address.cross_field import split_location_qualifier
 
 
 @pytest.mark.parametrize(
@@ -24,7 +24,7 @@ from enrichment.address.cross_field import _split_location_qualifier
     ],
 )
 def test_split_detector(value, street, qual):
-    assert _split_location_qualifier(value) == (street, qual)
+    assert split_location_qualifier(value) == (street, qual)
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_split_detector(value, street, qual):
     ],
 )
 def test_no_false_split(value):
-    assert _split_location_qualifier(value) is None
+    assert split_location_qualifier(value) is None
 
 
 def _run(s1, s2=None):

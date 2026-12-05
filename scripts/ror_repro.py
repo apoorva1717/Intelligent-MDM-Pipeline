@@ -41,7 +41,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from rapidfuzz import fuzz  # noqa: E402
 
-from enrichment.names.canonical_checks import _fuzzy_token_covers  # noqa: E402
+from enrichment.names.canonical_checks import fuzzy_token_covers  # noqa: E402
 from enrichment.names.text_utils import expand_abbreviations  # noqa: E402
 from enrichment.registries.tier1_ror import (  # noqa: E402
     _CANONICAL_NAME_TYPES,
@@ -55,8 +55,8 @@ from enrichment.registries.tier1_ror import (  # noqa: E402
     _extract_location_tokens,
     _guard_identifier_tokens,
     _initialism_score,
-    _normalise_for_tokens,
     _org_country_code,
+    normalise_for_tokens,
 )
 
 FIXTURE_DIR = PROJECT_ROOT / "tests" / "fixtures" / "ror_repro"
@@ -138,7 +138,7 @@ def diagnose_score(
     """
     out: dict[str, Any] = {"branch": None, "blocked_by": None, "score": 0.0}
 
-    query_lower = _normalise_for_tokens(query.strip())
+    query_lower = normalise_for_tokens(query.strip())
     if not query_lower:
         out["branch"] = "empty-query"
         return out
@@ -149,7 +149,7 @@ def diagnose_score(
         val = n.get("value")
         if not val:
             continue
-        norm = _normalise_for_tokens(val)
+        norm = normalise_for_tokens(val)
         all_values.append(norm)
         if set(n.get("types") or []) & _CANONICAL_NAME_TYPES:
             canonical_values.append(norm)
@@ -210,7 +210,7 @@ def diagnose_score(
             and t not in location_tokens
         }
         uncovered = [
-            t for t in sorted(q_distinctive) if not any(_fuzzy_token_covers(t, u) for u in v_tokens)
+            t for t in sorted(q_distinctive) if not any(fuzzy_token_covers(t, u) for u in v_tokens)
         ]
         if q_distinctive and uncovered:
             ratio = min(ratio, 0.7)
@@ -359,7 +359,7 @@ def run_case(
     print(f"Local rescore names           : {rescore_names}")
     print(f"Location tokens               : {sorted(location_tokens)}")
     print(f"Query identifier tokens       : {sorted(_extract_identifier_tokens(name1))}")
-    print(f"Normalised query              : {_normalise_for_tokens(name1)!r}")
+    print(f"Normalised query              : {normalise_for_tokens(name1)!r}")
 
     print("\n── Strategy A: affiliation endpoint ──")
     data = fetch({"affiliation": affiliation_string}, record=record)

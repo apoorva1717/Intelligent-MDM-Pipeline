@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.opaque_codes import _strip_redundant_acronym, _syllabic_dash_abbrev
+from enrichment.names.rules.opaque_codes import strip_redundant_acronym, syllabic_dash_abbrev
 
 
 def _n1(name1):
@@ -64,7 +64,7 @@ class TestAcronymDedupe:
         ],
     )
     def test_unrelated_tokens_untouched(self, value):
-        assert _strip_redundant_acronym(value) == value
+        assert strip_redundant_acronym(value) == value
 
 
 class TestDashAcronymDedupe:
@@ -84,7 +84,7 @@ class TestDashAcronymDedupe:
     )
     def test_dash_form_keeps_full(self, value, expected_contains):
         # finalise title-cases later; compare case-insensitively.
-        assert _strip_redundant_acronym(value).lower() == expected_contains.lower()
+        assert strip_redundant_acronym(value).lower() == expected_contains.lower()
 
     @pytest.mark.parametrize(
         "value",
@@ -97,7 +97,7 @@ class TestDashAcronymDedupe:
         ],
     )
     def test_hyphenated_proper_nouns_untouched(self, value):
-        assert _strip_redundant_acronym(value) == value
+        assert strip_redundant_acronym(value) == value
 
     @pytest.mark.parametrize(
         "value,full",
@@ -111,9 +111,9 @@ class TestDashAcronymDedupe:
     )
     def test_syllabic_resolved_to_full_form(self, value, full):
         # Never keep both — resolve to the full form...
-        assert _strip_redundant_acronym(value) == full
+        assert strip_redundant_acronym(value) == full
         # ...but flag it (not a verified initialism).
-        assert _syllabic_dash_abbrev(value) is not None
+        assert syllabic_dash_abbrev(value) is not None
 
     def test_syllabic_raises_preprocess_flag(self):
         r = preprocess_record(
@@ -146,6 +146,6 @@ class TestDashAcronymDedupe:
     def test_all_caps_fda_and_casing(self):
         from enrichment.names.title_case import smart_title_case
 
-        stripped = _strip_redundant_acronym("FDA - FOOD & DRUG ADMINISTRATION")
+        stripped = strip_redundant_acronym("FDA - FOOD & DRUG ADMINISTRATION")
         # "&" → "AND" (upper) so the ALL-CAPS full form still title-cases cleanly.
         assert smart_title_case(stripped) == "Food and Drug Administration"

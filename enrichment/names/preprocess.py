@@ -35,69 +35,69 @@ from enrichment.names.cleanup import strip_parentheticals
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOTS
 from enrichment.names.preprocess_result import STREET_SLOTS, PreprocessResult
 from enrichment.names.rules.address_in_name import (
-    _duplicates_existing_street,
-    _record_site_conflict,
-    _split_street_access_qualifier,
+    duplicates_existing_street,
+    record_site_conflict,
+    split_street_access_qualifier,
 )
 from enrichment.names.rules.care_of import (
-    _extract_co_attn_from_names,
-    _leading_bracketed_name,
-    _location_fragment,
-    _normalise_legal_suffix,
-    _site_fragment,
+    extract_co_attn_from_names,
+    leading_bracketed_name,
+    location_fragment,
+    normalise_legal_suffix,
+    site_fragment,
 )
 from enrichment.names.rules.common import (
     RECG_CANONICAL,
-    _extract_addresses,
-    _is_ap_reference,
-    _is_recg_reference,
-    _looks_like_institution,
-    _looks_like_name_content,
-    _named_building,
-    _street_is_org_name,
+    extract_addresses,
+    is_ap_reference,
+    is_recg_reference,
+    looks_like_institution,
+    looks_like_name_content,
+    named_building,
+    street_is_org_name,
 )
 from enrichment.names.rules.contacts import (
-    _ATTN_RE,
-    _ORG_SIGNAL_RE,
-    _extract_contact_from_field,
-    _person_candidate,
-    _strip_contact_trailing_junk,
-    _titlecase_person,
+    ATTN_RE,
+    ORG_SIGNAL_RE,
+    extract_contact_from_field,
+    person_candidate,
+    strip_contact_trailing_junk,
+    titlecase_person,
 )
-from enrichment.names.rules.dba import _normalise_dba
+from enrichment.names.rules.dba import normalise_dba
 from enrichment.names.rules.desk_lines import (
-    _is_labelled_receiving_desk,
-    _normalise_recg,
-    _split_ap_suffix,
-    _trailing_ap_phrase,
+    is_labelled_receiving_desk,
+    normalise_recg,
+    split_ap_suffix,
+    trailing_ap_phrase,
 )
-from enrichment.names.rules.emails import _EMAIL_RE, _find_emails, _is_email_label_only
+from enrichment.names.rules.emails import EMAIL_RE, find_emails, is_email_label_only
 from enrichment.names.rules.opaque_codes import (
-    _DEPT_PHRASE_RE,
-    _INSTITUTION_PREFIX_RE,
-    _collapse_repeated_phrase,
-    _insert_dept_value,
-    _is_opaque_code,
-    _parent_org_split,
-    _street_person_name,
-    _strip_dept_slot_junk,
-    _strip_leading_opaque_code,
-    _strip_redundant_acronym,
-    _strip_street_junk,
-    _syllabic_dash_abbrev,
+    DEPT_PHRASE_RE,
+    INSTITUTION_PREFIX_RE,
+    collapse_repeated_phrase,
+    insert_dept_value,
+    is_opaque_code,
+    parent_org_split,
+    street_person_name,
+    strip_dept_slot_junk,
+    strip_leading_opaque_code,
+    strip_redundant_acronym,
+    strip_street_junk,
+    syllabic_dash_abbrev,
 )
 from enrichment.names.rules.street_lines import (
-    _first_empty_name_slot,
-    _first_empty_street_slot,
-    _looks_like_org_acronym,
-    _mark_from_street,
-    _name_block_has_department,
-    _route_org_parts_to_names,
     _smart_title_case,
-    _split_comma_street,
-    _split_pipe_street,
-    _split_semicolon_street,
-    _street_is_department,
+    first_empty_name_slot,
+    first_empty_street_slot,
+    looks_like_org_acronym,
+    mark_from_street,
+    name_block_has_department,
+    route_org_parts_to_names,
+    split_comma_street,
+    split_pipe_street,
+    split_semicolon_street,
+    street_is_department,
 )
 from enrichment.names.units import canonicalise_unit_name, is_unit_construction
 from enrichment.web.domain_resolver import split_emails
@@ -162,7 +162,7 @@ def preprocess_record(
     # ---------------------------------------------------------------
     for slot in (*NAME_SLOTS, *STREET_SLOTS):
         val = getattr(res, slot)
-        spelled = _normalise_recg(val)
+        spelled = normalise_recg(val)
         if spelled != val:
             setattr(res, slot, spelled)
             res.note(6, f"RECG spelled out as {RECG_CANONICAL} in {slot} (was {val!r})")
@@ -175,7 +175,7 @@ def preprocess_record(
     # ---------------------------------------------------------------
     for slot in NAME_SLOTS:
         val = getattr(res, slot)
-        stripped = _strip_leading_opaque_code(val)
+        stripped = strip_leading_opaque_code(val)
         if stripped != val:
             # The separator that tied the code to the content goes with it
             # ("Lb169 - Manesh Gopinadhan"): left behind, "- Manesh
@@ -191,7 +191,7 @@ def preprocess_record(
     # ---------------------------------------------------------------
     for slot in (*NAME_SLOTS, *STREET_SLOTS):
         val = getattr(res, slot)
-        collapsed = _collapse_repeated_phrase(val)
+        collapsed = collapse_repeated_phrase(val)
         if collapsed != val:
             setattr(res, slot, collapsed)
             res.note(12, f"repeated phrase collapsed in {slot} (was {val!r})")
@@ -211,12 +211,12 @@ def preprocess_record(
     # Center" for a NASA centre, with the owning agency nowhere in the row.
     # ---------------------------------------------------------------
     if res.name1 and res.name1.strip():
-        split = _parent_org_split(res.name1)
+        split = parent_org_split(res.name1)
         if split:
             parent, unit = split
             original = res.name1
             res.name1 = parent
-            overflow = _insert_dept_value(res, unit)
+            overflow = insert_dept_value(res, unit)
             res.note(
                 14,
                 f"parent organisation expanded into name1 (was {original!r}); "
@@ -241,15 +241,15 @@ def preprocess_record(
     # A trailing "- A/P" is the accounts-payable desk, not an abbreviation of
     # the name in front of it: UC 6 below moves it into its own slot, so the
     # dedupe must not read it as a restatement and delete it first.
-    if res.name1 and res.name1.strip() and not _split_ap_suffix(res.name1):
+    if res.name1 and res.name1.strip() and not split_ap_suffix(res.name1):
         original = res.name1
-        deduped = _strip_redundant_acronym(original)
+        deduped = strip_redundant_acronym(original)
         if deduped and deduped != original:
             res.name1 = deduped
             # When the removed abbreviation was syllabic (not a verified
             # initialism, e.g. "Tuhh - Hamburg University of Technology") the
             # full form is kept but the assumed match is flagged for review.
-            syllabic = _syllabic_dash_abbrev(original)
+            syllabic = syllabic_dash_abbrev(original)
             if syllabic:
                 res.flags.append(f"acronym-ambiguous: {syllabic}")
             else:
@@ -262,7 +262,7 @@ def preprocess_record(
     # care_of, contact and email only — Name 1 holds the organisation and
     # is never routing text, so it is left alone.
     # ---------------------------------------------------------------
-    co_attn_handled = _extract_co_attn_from_names(res, llm_person_verdicts)
+    co_attn_handled = extract_co_attn_from_names(res, llm_person_verdicts)
 
     # ---------------------------------------------------------------
     # Named building → Building field. A name OR street slot whose value is a
@@ -275,7 +275,7 @@ def preprocess_record(
     # institution name is not an address field.
     # ---------------------------------------------------------------
     for slot in (*DEPT_SLOTS, *STREET_SLOTS):
-        bldg = _named_building(getattr(res, slot))
+        bldg = named_building(getattr(res, slot))
         if bldg:
             res.building = bldg
             setattr(res, slot, None)
@@ -291,10 +291,10 @@ def preprocess_record(
     # are not misread as a department.
     # ---------------------------------------------------------------
     for slot in DEPT_SLOTS:
-        frag = _location_fragment(getattr(res, slot)) or _site_fragment(getattr(res, slot))
+        frag = location_fragment(getattr(res, slot)) or site_fragment(getattr(res, slot))
         if not frag:
             continue
-        target = _first_empty_street_slot(res)
+        target = first_empty_street_slot(res)
         if target is None:
             res.flags.append("street-slots-full")
             res.note(9, f"location fragment in {slot} but all street slots full ({frag!r})")
@@ -312,12 +312,12 @@ def preprocess_record(
     # org/dept routers below.
     # ---------------------------------------------------------------
     for slot in STREET_SLOTS:
-        split = _split_pipe_street(getattr(res, slot))
+        split = split_pipe_street(getattr(res, slot))
         if not split:
             continue
         address, name_parts = split
         setattr(res, slot, address or None)
-        _route_org_parts_to_names(res, name_parts, slot)
+        route_org_parts_to_names(res, name_parts, slot)
 
     # ---------------------------------------------------------------
     # Comma-delimited street that MIXES org/department names with a real
@@ -329,16 +329,16 @@ def preprocess_record(
     # split. Runs after the pipe split, before the single-value org/dept routers.
     # ---------------------------------------------------------------
     for slot in STREET_SLOTS:
-        split = _split_comma_street(getattr(res, slot))
+        split = split_comma_street(getattr(res, slot))
         if not split:
             continue
         address, name_parts, other_parts = split
         setattr(res, slot, address or None)
-        _route_org_parts_to_names(res, name_parts, slot)
+        route_org_parts_to_names(res, name_parts, slot)
         # Bare location fragments ("Queens Campus") are kept as street lines in
         # the next empty street slot(s), not routed to a Name field.
         for frag in other_parts:
-            target = _first_empty_street_slot(res)
+            target = first_empty_street_slot(res)
             if target is None:
                 if "street-slots-full" not in res.flags:
                     res.flags.append("street-slots-full")
@@ -354,14 +354,14 @@ def preprocess_record(
     # field and route the org segment(s) to Name slots.
     # ---------------------------------------------------------------
     for slot in STREET_SLOTS:
-        split = _split_semicolon_street(getattr(res, slot))
+        split = split_semicolon_street(getattr(res, slot))
         if not split:
             continue
         address, name_parts, other_parts = split
         setattr(res, slot, address or None)
-        _route_org_parts_to_names(res, name_parts, slot)
+        route_org_parts_to_names(res, name_parts, slot)
         for frag in other_parts:
-            target = _first_empty_street_slot(res)
+            target = first_empty_street_slot(res)
             if target is None:
                 if "street-slots-full" not in res.flags:
                     res.flags.append("street-slots-full")
@@ -380,13 +380,13 @@ def preprocess_record(
     # ---------------------------------------------------------------
     for slot in STREET_SLOTS:
         val = getattr(res, slot)
-        if not _street_is_org_name(val):
+        if not street_is_org_name(val):
             continue
         org = val.strip()
         name1 = (res.name1 or "").strip()
         has_institution = bool(name1) and not is_unit_construction(name1)
         if has_institution:
-            target = _first_empty_name_slot(res)
+            target = first_empty_name_slot(res)
             if target is None:
                 continue  # nowhere to put it — leave in street
             setattr(res, target, org)
@@ -394,12 +394,12 @@ def preprocess_record(
         else:
             # Name 1 is empty or only a department → org becomes Name 1.
             if name1:  # a department currently in Name 1 — preserve it
-                dept_target = _first_empty_name_slot(res)
+                dept_target = first_empty_name_slot(res)
                 if dept_target:
                     setattr(res, dept_target, name1)
             res.name1 = org
             res.note(16, f"organisation in {slot} promoted to Name 1 ({org!r})")
-        _mark_from_street(res, org)
+        mark_from_street(res, org)
         setattr(res, slot, None)
         break
 
@@ -418,7 +418,7 @@ def preprocess_record(
         # so a department already in the name block does not make it
         # redundant — it takes the next empty slot. Only a Receiving already
         # in the block does, since that is the same value twice.
-        if val and _is_labelled_receiving_desk(val):
+        if val and is_labelled_receiving_desk(val):
             names = {(getattr(res, s) or "").strip().lower() for s in NAME_SLOTS}
             if RECG_CANONICAL.lower() in names:
                 setattr(res, slot, None)
@@ -426,22 +426,22 @@ def preprocess_record(
                     16, f"receiving desk in {slot} already in the name block — removed ({val!r})"
                 )
                 continue
-            target = _first_empty_name_slot(res)
+            target = first_empty_name_slot(res)
             if target is None:
                 continue  # no empty name slot — leave it in the street
             setattr(res, target, RECG_CANONICAL)
             setattr(res, slot, None)
-            _mark_from_street(res, RECG_CANONICAL)
+            mark_from_street(res, RECG_CANONICAL)
             res.note(16, f"receiving desk in {slot} moved to {target} (was {val!r})")
             continue
-        if not _street_is_department(val):
+        if not street_is_department(val):
             continue
         dept = val.strip()
-        if _name_block_has_department(res):
+        if name_block_has_department(res):
             setattr(res, slot, None)
             res.note(16, f"redundant department in {slot} removed ({dept!r})")
         else:
-            target = _first_empty_name_slot(res)
+            target = first_empty_name_slot(res)
             if target is None:
                 continue  # no empty name slot — leave it in the street
             # Title-case all-caps input ("CHEMISTRY DEPARTMENT" →
@@ -450,7 +450,7 @@ def preprocess_record(
             dept_name = _smart_title_case(dept)
             setattr(res, target, dept_name)
             setattr(res, slot, None)
-            _mark_from_street(res, dept_name)
+            mark_from_street(res, dept_name)
             res.note(16, f"department in {slot} moved to {target} ({dept_name!r})")
 
     # ---------------------------------------------------------------
@@ -465,7 +465,7 @@ def preprocess_record(
     # shipped as a street, so Operating Name was empty on a record that states
     # its trading name in so many words.
     #
-    # No new judgement: the test is `_normalise_dba`, which UC 11 below
+    # No new judgement: the test is `normalise_dba`, which UC 11 below
     # already applies to every name slot. Moving the line into a slot is the
     # whole change — UC 11 then normalises the marker and records the slot in
     # `dba_fields`, and the existing Operating Name writer
@@ -481,10 +481,10 @@ def preprocess_record(
         val = getattr(res, slot)
         if not val or not val.strip():
             continue
-        _normalised, _is_dba = _normalise_dba(val.strip())
+        _normalised, _is_dba = normalise_dba(val.strip())
         if not _is_dba:
             continue
-        target = _first_empty_name_slot(res)
+        target = first_empty_name_slot(res)
         if target is None:
             continue  # nowhere to put it — leave it in the street
         # The slot keeps the MARKED string: the marker is what tells UC 11
@@ -494,7 +494,7 @@ def preprocess_record(
         _dba_name = _smart_title_case(_normalised)
         setattr(res, target, _dba_name)
         setattr(res, slot, None)
-        _mark_from_street(res, _dba_name)
+        mark_from_street(res, _dba_name)
         res.note(16, f"DBA in {slot} moved to {target} ({_dba_name!r})")
         break
 
@@ -518,11 +518,11 @@ def preprocess_record(
         val = getattr(res, field_name)
         if not val:
             continue
-        m = _ATTN_RE.search(val)
+        m = ATTN_RE.search(val)
         if not m:
             continue
         raw = m.group(1).strip()
-        cleaned = _strip_contact_trailing_junk(raw)
+        cleaned = strip_contact_trailing_junk(raw)
         if not cleaned:
             continue
         # Reject Attn payloads that look like org/department labels —
@@ -530,7 +530,7 @@ def preprocess_record(
         # strip the leading "Attn:" metadata prefix so the canonical
         # value is just the unit name (e.g. "Attn: Candelario Lab" →
         # "Candelario Lab").
-        if _ORG_SIGNAL_RE.search(cleaned):
+        if ORG_SIGNAL_RE.search(cleaned):
             # Remove only the Attn prefix, keep the payload.
             remaining_prefix = val[: m.start()]
             new_val = (remaining_prefix + cleaned).strip()
@@ -572,9 +572,9 @@ def preprocess_record(
         # The delimited form first, then the same value written without a
         # separator. Both mean "an organisation and a desk in one field", and
         # both keep the organisation where it is.
-        organisation = _split_ap_suffix(val) or _trailing_ap_phrase(val)
+        organisation = split_ap_suffix(val) or trailing_ap_phrase(val)
         if organisation:
-            target = _first_empty_name_slot(res)
+            target = first_empty_name_slot(res)
             if target is None:
                 res.note(
                     6,
@@ -589,7 +589,7 @@ def preprocess_record(
                 f"split Accounts Payable out of {field_name} to {target} (was {val!r})",
             )
             continue
-        if _is_ap_reference(val):
+        if is_ap_reference(val):
             setattr(res, field_name, "Accounts Payable")
             res.note(6, f"{field_name} normalised to Accounts Payable (was {val!r})")
             continue
@@ -597,7 +597,7 @@ def preprocess_record(
         # label was written around it ("REF# , Receiving" once UC 7 has taken
         # the Attn prefix off "REF# , Attn: RECG"). The label names nothing
         # once the desk is its own value, so the field is the desk alone.
-        if _is_labelled_receiving_desk(val) and val.strip() != RECG_CANONICAL:
+        if is_labelled_receiving_desk(val) and val.strip() != RECG_CANONICAL:
             setattr(res, field_name, RECG_CANONICAL)
             res.note(6, f"{field_name} normalised to {RECG_CANONICAL} (was {val!r})")
 
@@ -617,7 +617,7 @@ def preprocess_record(
         val = getattr(res, field_name)
         if not val:
             continue
-        found = _find_emails(val)
+        found = find_emails(val)
         if not found:
             continue
         for address in found:
@@ -633,12 +633,12 @@ def preprocess_record(
             elif outcome == "new":
                 res.note(8, f"copied email from {field_name}")
         # Remove the email token(s) from the source field and tidy residue.
-        stripped = _EMAIL_RE.sub("", val)
+        stripped = EMAIL_RE.sub("", val)
         stripped = re.sub(r"\s+", " ", stripped).strip(" ,;:/|-")
         # "email invoices to: ap@acme.com" leaves "email invoices to", which
         # is the label and not a value. The address it introduced is in the
         # Email column; the label has nothing left to introduce.
-        if _is_email_label_only(stripped):
+        if is_email_label_only(stripped):
             res.note(
                 8,
                 f"{field_name} cleared — routing label with no value left (was {val!r})",
@@ -656,15 +656,15 @@ def preprocess_record(
     # instruction goes to one too, where the address stage's logistics
     # extractor moves it on to Unloading Point. Runs BEFORE the extraction
     # loop below, which cannot see this shape at all — see
-    # `_split_street_access_qualifier`. Name 1 is the organisation and is
+    # `split_street_access_qualifier`. Name 1 is the organisation and is
     # never touched.
     # ---------------------------------------------------------------
     for field_name in DEPT_SLOTS:
         val = getattr(res, field_name)
-        split = _split_street_access_qualifier(val)
+        split = split_street_access_qualifier(val)
         if not split:
             continue
-        parts = [part for part in split if not _duplicates_existing_street(part, res, house_number)]
+        parts = [part for part in split if not duplicates_existing_street(part, res, house_number)]
         free = [slot for slot in STREET_SLOTS if not (getattr(res, slot) or "").strip()]
         if len(free) < len(parts):
             # Nothing moves unless every half has somewhere to go. Splitting a
@@ -694,7 +694,7 @@ def preprocess_record(
         val = getattr(res, field_name)
         if not val:
             continue
-        addrs, cleaned = _extract_addresses(val)
+        addrs, cleaned = extract_addresses(val)
         if not addrs:
             continue
         for addr in addrs:
@@ -702,13 +702,13 @@ def preprocess_record(
             # field (or that field + House Number). "4200 Research Blvd" from a
             # name field is dropped when Street 1 already holds "RESEARCH BLVD"
             # and House Number is "4200".
-            if _duplicates_existing_street(addr, res, house_number):
+            if duplicates_existing_street(addr, res, house_number):
                 res.note(
                     9,
                     f"address '{addr}' from {field_name} duplicates an existing street field — discarded",
                 )
                 continue
-            slot = _first_empty_street_slot(res)
+            slot = first_empty_street_slot(res)
             if slot is None:
                 res.note(
                     9,
@@ -738,15 +738,15 @@ def preprocess_record(
         # throw the name away and keep the street. Rescue it first: the
         # bracketed org becomes the slot value and the trailing remainder is
         # routed to the block it belongs to.
-        led = _leading_bracketed_name(val)
+        led = leading_bracketed_name(val)
         if led:
             org, rest = led
             setattr(res, field_name, org)
-            if _looks_like_name_content(rest):
-                target = _first_empty_name_slot(res)
+            if looks_like_name_content(rest):
+                target = first_empty_name_slot(res)
                 block = "name"
             else:
-                target = _first_empty_street_slot(res)
+                target = first_empty_street_slot(res)
                 block = "street"
             if target is None:
                 res.flags.append(f"{block}-slots-full")
@@ -779,7 +779,7 @@ def preprocess_record(
                 12,
                 f"site qualifier {place!r} dropped from {field_name} (was {val!r})",
             )
-            _record_site_conflict(res, field_name, place, city, region)
+            record_site_conflict(res, field_name, place, city, region)
             val = core
         stripped = strip_parentheticals(val)
         if stripped != val:
@@ -793,7 +793,7 @@ def preprocess_record(
         val = getattr(res, field_name)
         if not val:
             continue
-        normalised, changed = _normalise_dba(val)
+        normalised, changed = normalise_dba(val)
         if changed:
             setattr(res, field_name, normalised or None)
             res.dba_fields.add(field_name)
@@ -809,7 +809,7 @@ def preprocess_record(
         val = getattr(res, field_name)
         if not val:
             continue
-        normalised, changed = _normalise_legal_suffix(val)
+        normalised, changed = normalise_legal_suffix(val)
         if changed:
             setattr(res, field_name, normalised or None)
             res.note(17, f"{field_name} legal suffix normalised (was {val!r})")
@@ -819,7 +819,7 @@ def preprocess_record(
     # ---------------------------------------------------------------
     for field_name in DEPT_SLOTS:
         val = getattr(res, field_name)
-        if val and _is_opaque_code(val):
+        if val and is_opaque_code(val):
             res.note(10, f"{field_name} cleared — opaque code {val!r}")
             setattr(res, field_name, None)
 
@@ -832,7 +832,7 @@ def preprocess_record(
             continue
 
         # Pattern A + B1 (deterministic)
-        extracted, remaining, reason = _extract_contact_from_field(val)
+        extracted, remaining, reason = extract_contact_from_field(val)
 
         # Pattern B2: check LLM verdict if available — against the raw value,
         # then against a normalised person candidate (credentials stripped,
@@ -841,11 +841,11 @@ def preprocess_record(
         if not extracted and val.strip().rstrip(",").strip().lower() in llm_person_verdicts:
             if llm_person_verdicts[val.strip().rstrip(",").strip().lower()] == "person":
                 # Title-case the raw (possibly ALL-CAPS) value for the Contact field.
-                extracted = _titlecase_person(val.strip().rstrip(",").strip())
+                extracted = titlecase_person(val.strip().rstrip(",").strip())
                 remaining = ""
                 reason = "llm-person"
         if not extracted:
-            cand = _person_candidate(val)
+            cand = person_candidate(val)
             if cand and llm_person_verdicts.get(cand.lower()) == "person":
                 extracted = cand
                 remaining = ""
@@ -855,7 +855,7 @@ def preprocess_record(
         # contact, regardless of which pattern matched. The AP detector
         # catches "Accounts Payable", "A/P", "Accts Payable" and similar
         # variants that are department labels, not people.
-        if extracted and (_is_ap_reference(extracted) or _is_recg_reference(extracted)):
+        if extracted and (is_ap_reference(extracted) or is_recg_reference(extracted)):
             extracted = None
             remaining = val
             reason = None
@@ -886,12 +886,12 @@ def preprocess_record(
     # name slot; if none is free, Name 1 is left unchanged and flagged.
     # ---------------------------------------------------------------
     if res.name1 and res.name1.strip():
-        m = _DEPT_PHRASE_RE.search(res.name1)
+        m = DEPT_PHRASE_RE.search(res.name1)
         if m:
             prefix = res.name1[: m.start()].strip(" ,;-")
             dept = m.group(1).strip(" ,;-")
-            if prefix and _INSTITUTION_PREFIX_RE.search(prefix):
-                target = _first_empty_name_slot(res)
+            if prefix and INSTITUTION_PREFIX_RE.search(prefix):
+                target = first_empty_name_slot(res)
                 if target:
                     setattr(res, target, dept)
                     res.name1 = prefix
@@ -914,7 +914,7 @@ def preprocess_record(
         val = getattr(res, slot)
         if not (val and val.strip()):
             continue
-        cleaned = _strip_dept_slot_junk(val)
+        cleaned = strip_dept_slot_junk(val)
         if cleaned != val:
             res.note(13, f"{slot} junk stripped (was {val!r})")
             setattr(res, slot, cleaned)
@@ -926,7 +926,7 @@ def preprocess_record(
         if not (val and val.strip()):
             continue
         # A person sitting in a street slot → move to Contact, clear slot.
-        person = _street_person_name(val)
+        person = street_person_name(val)
         if person:
             if res.contact and res.contact.strip():
                 res.note(
@@ -939,7 +939,7 @@ def preprocess_record(
                 res.note(13, f"moved person from {slot} to contact ({person!r})")
                 setattr(res, slot, None)
                 continue
-        cleaned = _strip_street_junk(val)
+        cleaned = strip_street_junk(val)
         if cleaned != val:
             res.note(13, f"{slot} junk stripped (was {val!r})")
             setattr(res, slot, cleaned)
@@ -968,7 +968,7 @@ def preprocess_record(
         and not (res.name1 and res.name1.strip())
         and res.name2
         and res.name2.strip()
-        and (_looks_like_institution(res.name2) or _looks_like_org_acronym(res.name2))
+        and (looks_like_institution(res.name2) or looks_like_org_acronym(res.name2))
     ):
         res.note(
             14,

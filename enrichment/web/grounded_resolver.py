@@ -69,7 +69,7 @@ from enrichment.names.text_utils import expand_abbreviations
 
 # The Tier 3 address-like-name guard. Imported, never reimplemented: a NAME
 # slot holding street content is one rule, and two copies of it would drift.
-from enrichment.names.tier3_llm import _is_address_like_name
+from enrichment.names.tier3_llm import is_address_like_name
 from enrichment.names.units import looks_like_research_institution
 from enrichment.prompts import (
     GROUNDED_RESOLVER_SYSTEM_PROMPT,
@@ -265,7 +265,7 @@ class GroundedResult:
         return self.wrote_anything or bool(self.confirmed)
 
 
-def _flatten_for_containment(text: Any) -> str:
+def flatten_for_containment(text: Any) -> str:
     """*text* reduced to the form the containment test compares on.
 
     Casefolded, punctuation dropped or turned into a gap (see below), and
@@ -282,7 +282,7 @@ def _flatten_for_containment(text: Any) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", flat)).strip()
 
 
-def _appears_in(value: str, haystack: str) -> bool:
+def appears_in(value: str, haystack: str) -> bool:
     """True when *value* appears verbatim in the rendered evidence.
 
     Substring, not fuzzy, and deliberately so. The prompt tells the model to
@@ -294,7 +294,7 @@ def _appears_in(value: str, haystack: str) -> bool:
     holding "Veterans Affairs" and "Redding VA Clinic" while naming an
     institution that appears in neither.
     """
-    flat = _flatten_for_containment(value)
+    flat = flatten_for_containment(value)
     return bool(flat) and flat in haystack
 
 
@@ -799,11 +799,11 @@ async def run_grounded_resolver(
     # "Liberty Health Sciences" is how a wrong entity acquires a real
     # identifier, which is the one outcome worse than not resolving.
     originals = {"name1": name1, "name2": name2}
-    evidence_haystack = _flatten_for_containment(rendered_evidence)
+    evidence_haystack = flatten_for_containment(rendered_evidence)
     verdicts: dict[str, str] = {}
     for field in list(proposals):
         value = proposals[field]
-        if _is_address_like_name(value, street):
+        if is_address_like_name(value, street):
             result.dropped[field] = "address_like"
             result.suggestions[field] = value
             del proposals[field]
@@ -817,7 +817,7 @@ async def run_grounded_resolver(
         # and the place name, and it named an institution that does not exist.
         # A composed name is not a grounded answer, whatever it scores against
         # the record.
-        if not _appears_in(value, evidence_haystack):
+        if not appears_in(value, evidence_haystack):
             result.dropped[field] = "not_in_evidence"
             result.suggestions[field] = value
             del proposals[field]
@@ -879,7 +879,7 @@ async def run_grounded_resolver(
             # fires on a real registry name; it costs nothing, and it is the
             # difference between "we trust the registry" and "we do not check
             # what we write into a NAME column".
-            if official and not _is_address_like_name(official, street):
+            if official and not is_address_like_name(official, street):
                 proposal = GroundedProposal(
                     field=field,
                     value=official,

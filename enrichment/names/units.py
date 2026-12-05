@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from enrichment.names.text_utils import expand_abbreviations
-from enrichment.names.title_case import _UNIVERSITY_ACRONYMS
+from enrichment.names.title_case import UNIVERSITY_ACRONYMS
 
 # Unit-type canonicalisation — maps every variant wording to the
 # "X of Y" construction.  Keyed by the unit word; the tuple is
@@ -112,7 +112,7 @@ def looks_like_university_or_research_institute(name: str | None) -> bool:
     a department is actually expected.
 
     A university acronym standing as a whole word ("UCSF", "CALM/UCSD")
-    counts too — see ``_UNIVERSITY_ACRONYMS`` — unless the name reads as
+    counts too — see ``UNIVERSITY_ACRONYMS`` — unless the name reads as
     the university's clinical arm ("UCSF Health", "Harbor-UCLA Medical
     Center"), which is the org type this gate exists to leave out.
     """
@@ -122,7 +122,7 @@ def looks_like_university_or_research_institute(name: str | None) -> bool:
         return True
     if _CLINICAL_SIGNALS_RE.search(name):
         return False
-    return any(tok in _UNIVERSITY_ACRONYMS for tok in re.split(r"[^A-Z0-9]+", name.upper()))
+    return any(tok in UNIVERSITY_ACRONYMS for tok in re.split(r"[^A-Z0-9]+", name.upper()))
 
 
 def is_granular_unit(text: str | None) -> bool:

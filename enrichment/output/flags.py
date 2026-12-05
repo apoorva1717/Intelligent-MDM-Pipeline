@@ -69,7 +69,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOT_LABELS, NAME_SLOTS
-from enrichment.names.rules.opaque_codes import _is_opaque_code
+from enrichment.names.rules.opaque_codes import is_opaque_code
 from enrichment.output.confidence import LOW
 from enrichment.output.confidence import parse as parse_provenance
 from enrichment.output.provenance import (
@@ -1240,7 +1240,7 @@ def compute_flags(result: dict[str, Any]) -> None:
     opaque_fields: set[str] = set()
     for slot in NAME_SLOTS:
         value = result.get(f"{slot}_enriched")
-        if value and _is_opaque_code(str(value)):
+        if value and is_opaque_code(str(value)):
             opaque_fields.add(slot)
             raise_flag(OPAQUE_CODE, slot)
 

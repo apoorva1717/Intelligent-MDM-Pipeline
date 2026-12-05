@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from enrichment.address.street_patterns import _STREET_START_RE, _has_street_type
+from enrichment.address.street_patterns import STREET_START_RE, has_street_type
 from enrichment.names.canonical_checks import is_logistics_location
-from enrichment.names.rules.common import _CO_ATTN_MARKER
-from enrichment.names.rules.emails import _EMAIL_RE
-from enrichment.names.rules.opaque_codes import _PHONE_RE, _URL_RE, _street_person_name
+from enrichment.names.rules.common import CO_ATTN_MARKER
+from enrichment.names.rules.emails import EMAIL_RE
+from enrichment.names.rules.opaque_codes import PHONE_RE, URL_RE, street_person_name
 
 _STRAY_DOTS_RE = re.compile(r"\.{2,}")
 
@@ -45,7 +45,7 @@ def _clean(value: str | None) -> str | None:
     return v or None
 
 
-def _scrub_street(value: str | None) -> str | None:
+def scrub_street(value: str | None) -> str | None:
     """Remove non-address junk from a street value: URLs, phone/fax
     numbers, emails, and a whole-value person reference.
 
@@ -58,16 +58,16 @@ def _scrub_street(value: str | None) -> str | None:
         return None
     # A street slot that is entirely a person reference → drop it (the
     # contact is captured upstream).
-    if _street_person_name(value):
+    if street_person_name(value):
         return None
-    out = _URL_RE.sub(" ", value)
-    out = _PHONE_RE.sub(" ", out)
-    out = _EMAIL_RE.sub(" ", out)
-    out = _strip_residue(out)
+    out = URL_RE.sub(" ", value)
+    out = PHONE_RE.sub(" ", out)
+    out = EMAIL_RE.sub(" ", out)
+    out = strip_residue(out)
     return out or None
 
 
-def _strip_residue(text: str) -> str:
+def strip_residue(text: str) -> str:
     """Collapse whitespace and trim stray separators after a removal."""
     text = _MULTI_SPACE_RE.sub(" ", text).strip()
     text = text.strip(" ,;|-")
@@ -78,12 +78,12 @@ def _strip_residue(text: str) -> str:
 # Separators that are the SPLIT's own residue, not the record's text. A suite
 # taken out of "Laboratory/Ste 150" leaves "Laboratory/", and the trailing
 # slash means nothing to a steward — it is punctuation whose other half the
-# pipeline removed. `_strip_residue` trims most of these already; it does not
+# pipeline removed. `strip_residue` trims most of these already; it does not
 # trim "/", which is what shipped on 13337503.
 _FRAGMENT_EDGE_CHARS = " \t/-,;|"
 
 
-def _trim_fragment(value: Any) -> str | None:
+def trim_fragment(value: Any) -> str | None:
     """Trim a fragment bound for a name slot; None when nothing is left.
 
     Applied where an address split PLACES text in a name slot, so a fragment
@@ -97,26 +97,26 @@ def _trim_fragment(value: Any) -> str | None:
 
 # The identifier accepts an UNSPACED hyphen between alphanumerics, so
 # "P.O. BOX V-38" keeps its tail instead of matching "P.O. BOX V" and leaving
-# "-38" behind for `_strip_residue` to turn into a bare "38" in a street slot
+# "-38" behind for `strip_residue` to turn into a bare "38" in a street slot
 # (13345790). A SPACED hyphen is still a separator, not part of the value:
 # "Box 3 - 5th Floor" is unaffected. The marker alternation is unchanged, and
 # so is the convention that the extracted value is the whole match.
-_PO_BOX_RE = re.compile(
+PO_BOX_RE = re.compile(
     r"\b(?:P\.?\s*O\.?\s*Box|POB|Post\s+Office\s+Box)"
     r"\s+([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b",
     re.IGNORECASE,
 )
 
 
-def _extract_po_box(text: str) -> tuple[str, str | None]:
+def extract_po_box(text: str) -> tuple[str, str | None]:
     if not text:
         return text, None
-    m = _PO_BOX_RE.search(text)
+    m = PO_BOX_RE.search(text)
     if not m:
         return text, None
     value = m.group(0).strip()
     new = text[: m.start()] + text[m.end() :]
-    return _strip_residue(new), value
+    return strip_residue(new), value
 
 
 # Mail-stop marker. Covers the spelled-out form ("Mail Stop", "Mailstop"),
@@ -142,10 +142,10 @@ _MAIL_STOP_MARKER_RE = re.compile(
 # "Genomics Bldg 1219B-MA"): the marker is part of what the record wrote and is
 # what the steward sees in SAP.
 #
-# The capture group stays the BARE identifier, because `_is_identifier_like`
+# The capture group stays the BARE identifier, because `is_identifier_like`
 # gates on group 1 and the full phrase always carries an alphabetic marker word
 # — gating on it would let "Building Annex" through as a building. Named here
-# rather than inline so the loop in `_extract_sublocations` can tell this one
+# rather than inline so the loop in `extract_sublocations` can tell this one
 # entry apart; no other entry's value changes.
 #
 # One OPTIONAL trailing token joins the identifier ("Bldg 248 C" — row
@@ -166,14 +166,14 @@ _MAIL_STOP_MARKER_RE = re.compile(
 #   * the group is optional, so every marker-first value without a trailing
 #     token reads exactly as before.
 #
-# `_is_identifier_like` still gates on group 1 — the FIRST token — which is
+# `is_identifier_like` still gates on group 1 — the FIRST token — which is
 # unchanged. Group 2 is never gated and never read: the stored value is
 # `m.group(0)`, and widening the match is the whole of its effect.
 #
 # CODE is in the exclusion list defensively, not because it is reachable. On
 # the one row that carries it ("Mary Moody Northern Building L CODE: L14",
 # 13348274) `_named_building_value` claims the marker-last phrase first and
-# hands `_extract_sublocations` a string with no marker left in it, so this
+# hands `extract_sublocations` a string with no marker left in it, so this
 # entry never runs — a pin that holds on another commit's ordering rather than
 # on its own terms, which a reorder would undo silently.
 _TRAILING_NOT_A_MARKER = r"Rm|Room|Ste|Suite|Fl|Floor|Lab|Dock|Gate|Bay|MS|MC|Unit|CODE"
@@ -188,7 +188,7 @@ _MARKER_FIRST_BUILDING_RE = re.compile(
 
 # Sub-location markers. Order matters: most specific first so "Mail Stop"
 # wins over a bare "MS".
-_SUITE_PATTERNS = [
+SUITE_PATTERNS = [
     # "Campus Box 7212" / "Campus Box 90" — a mail stop; keep the full phrase.
     (re.compile(r"\b(Campus\s+Box\s+[\w\-]+)\b", re.IGNORECASE), "mail_stop"),
     (_MAIL_STOP_RE, "mail_stop"),
@@ -228,7 +228,7 @@ _SUITE_PATTERNS = [
 
 # Bare marker (no value) — used after the value patterns fail to detect
 # "Ste" or "Suite" with nothing after them.
-_BARE_MARKER_RE = re.compile(
+BARE_MARKER_RE = re.compile(
     r"\b(?:Suite|Ste|Bldg|Building|Floor|Fl|Room|Rm|Unit|Mail\s*Stop"
     r"|M\.?\s*/\s*S|MS)\b\.?\s*$",
     re.IGNORECASE,
@@ -246,7 +246,7 @@ _BARE_MARKER_DELETE_RE = re.compile(
 )
 
 
-def _is_identifier_like(token: str) -> bool:
+def is_identifier_like(token: str) -> bool:
     """A sub-location value (suite/building/floor/room/unit/mail-stop
     identifier) must look like an identifier, not a regular word.
 
@@ -265,7 +265,7 @@ def _is_identifier_like(token: str) -> bool:
     return False
 
 
-def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
+def extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
     """Walk the sub-location patterns and pull every match.
 
     Returns ``(remaining, found, bare_marker)`` where ``found`` maps the
@@ -277,7 +277,7 @@ def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
         return text, {}, False
     found: dict[str, str] = {}
     work = text
-    for pat, target in _SUITE_PATTERNS:
+    for pat, target in SUITE_PATTERNS:
         while True:
             m = pat.search(work)
             if not m:
@@ -286,7 +286,7 @@ def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
             # Skip non-identifier captures: e.g. "Building Annex" should
             # NOT be parsed as building="Annex". Stop searching this
             # pattern so the phrase stays in the residual.
-            if not _is_identifier_like(captured):
+            if not is_identifier_like(captured):
                 break
             # `:263` keeps its marker: the gate above read the identifier,
             # the stored VALUE is the marker plus the identifier. The slice
@@ -297,15 +297,15 @@ def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
             if target not in found:
                 found[target] = captured
             work = work[: m.start()] + work[m.end() :]
-            work = _strip_residue(work)
+            work = strip_residue(work)
     # A marker word with no value attached ("Ste", "Room" on its own) is
     # noise — flag it, and drop the value-requiring ones from the residual
     # so they do not linger in the cleaned street value. "Building"/"Bldg"
     # is kept (it may name a building, e.g. "Research I Bldg").
-    bare = bool(_BARE_MARKER_RE.search(work))
+    bare = bool(BARE_MARKER_RE.search(work))
     del_m = _BARE_MARKER_DELETE_RE.search(work)
     if del_m:
-        work = _strip_residue(work[: del_m.start()] + work[del_m.end() :])
+        work = strip_residue(work[: del_m.start()] + work[del_m.end() :])
     return work, found, bare
 
 
@@ -314,8 +314,8 @@ def _extract_sublocations(text: str) -> tuple[str, dict[str, str], bool]:
 # definition for both stages. This matcher is the reason the boundaries exist:
 # it is applied with `.search()`, so an unbounded `att?n+` matched the "ATN"
 # inside "BOATNER" and cut 13337073's street in half.
-_CARE_OF_RE = re.compile(
-    _CO_ATTN_MARKER + r"\s*[:\-\.]?\s*(.+)",
+CARE_OF_RE = re.compile(
+    CO_ATTN_MARKER + r"\s*[:\-\.]?\s*(.+)",
     re.IGNORECASE,
 )
 
@@ -336,17 +336,17 @@ _DEPARTMENT_PAYLOAD_RE = re.compile(
 # desk that handles the delivery — a party — as often as they name a place.
 # The dock is unambiguous, so it is the only one routed here. A trailing
 # identifier rides along ("Loading Dock B").
-_ATTN_LOADING_DOCK_RE = re.compile(r"^Loading\s+Dock\b", re.IGNORECASE)
+ATTN_LOADING_DOCK_RE = re.compile(r"^Loading\s+Dock\b", re.IGNORECASE)
 
 
-def _looks_like_department(value: str | None) -> bool:
+def looks_like_department(value: str | None) -> bool:
     return bool(value and _DEPARTMENT_PAYLOAD_RE.search(value))
 
 
-def _extract_care_of(text: str) -> tuple[str, str | None]:
+def extract_care_of(text: str) -> tuple[str, str | None]:
     if not text:
         return text, None
-    m = _CARE_OF_RE.search(text)
+    m = CARE_OF_RE.search(text)
     if not m:
         return text, None
     payload = m.group(1)
@@ -355,15 +355,15 @@ def _extract_care_of(text: str) -> tuple[str, str | None]:
     # Clarendon Street 22nd Floor"), only the leading person/company part is the
     # care_of; the street (and everything after it) is returned to the working
     # string so the street / sub-location extractors handle it downstream.
-    addr_m = _STREET_START_RE.search(payload)
+    addr_m = STREET_START_RE.search(payload)
     if addr_m and addr_m.start() > 0:
         care = payload[: addr_m.start()].strip(" ,;-.")
         tail = payload[addr_m.start() :].strip()
-        remaining = _strip_residue((before.rstrip(" ,;-") + " " + tail).strip())
+        remaining = strip_residue((before.rstrip(" ,;-") + " " + tail).strip())
         return remaining, (care or None)
     value = payload.strip(" ,;-.")
     new = before.rstrip(" ,;-")
-    return _strip_residue(new), value or None
+    return strip_residue(new), value or None
 
 
 _LOGISTICS_KEYWORD_RE = re.compile(
@@ -396,14 +396,14 @@ _DELIVER_TO_RE = re.compile(
 )
 
 
-def _extract_logistics(text: str) -> tuple[str, str | None]:
+def extract_logistics(text: str) -> tuple[str, str | None]:
     if not text:
         return text, None
     m = _DELIVER_TO_RE.search(text)
     if m:
         value = m.group(1).strip(" ,;-")
         new = text[: m.start()].rstrip(" ,;-")
-        return _strip_residue(new), value or None
+        return strip_residue(new), value or None
     # Keyword-at-start variant — the whole value is logistics if it
     # starts with one of the dock/gate/warehouse keywords.
     m2 = _LOGISTICS_KEYWORD_RE.match(text)
@@ -416,7 +416,7 @@ def _extract_logistics(text: str) -> tuple[str, str | None]:
     if (
         _LOGISTICS_DOCK_TAIL_RE.search(text)
         and not re.match(r"\s*\d", text)
-        and not _has_street_type(text)
+        and not has_street_type(text)
         # A line another extractor still has a claim on keeps its parts:
         # "Bldg 248-C Dock B" is a building and a dock, and an attention
         # line ("Attn: Loading Dock") has its own rule above.
@@ -426,13 +426,13 @@ def _extract_logistics(text: str) -> tuple[str, str | None]:
     return text, None
 
 
-_MAIL_CODE_EXPLICIT_RE = re.compile(
+MAIL_CODE_EXPLICIT_RE = re.compile(
     r"\bMAIL\s*CODE\s*[:\-]?\s*([\w\-]+)\b",
     re.IGNORECASE,
 )
 
 
-_MAIL_CODE_COMPLEX_RE = re.compile(r"\b([A-Z]\d-\d{4})\b")
+MAIL_CODE_COMPLEX_RE = re.compile(r"\b([A-Z]\d-\d{4})\b")
 
 
 # Bare-token mail-code candidate: ALL-CAPS letters then digits, used only
@@ -473,26 +473,26 @@ _SUBLOCATION_MARKER_BEFORE_RE = re.compile(
 )
 
 
-def _extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
+def extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
     if not text:
         return text, None
-    m = _MAIL_CODE_EXPLICIT_RE.search(text)
+    m = MAIL_CODE_EXPLICIT_RE.search(text)
     if m:
         value = m.group(1).strip()
         new = text[: m.start()] + text[m.end() :]
-        return _strip_residue(new), value
-    m = _MAIL_CODE_COMPLEX_RE.search(text)
+        return strip_residue(new), value
+    m = MAIL_CODE_COMPLEX_RE.search(text)
     if m:
         value = m.group(1).strip()
         new = text[: m.start()] + text[m.end() :]
-        return _strip_residue(new), value
+        return strip_residue(new), value
     if allow_bare:
         for m in _MAIL_CODE_BARE_RE.finditer(text):
             token = m.group(1)
             if token.upper() in _STREET_TYPE_ABBREVS:
                 continue
             # "MS-RD45" is a mail stop, not a bare mail code — leave the
-            # token for _extract_sublocations rather than splitting it off
+            # token for extract_sublocations rather than splitting it off
             # and stranding the marker.
             if _MAIL_STOP_MARKER_RE.search(text[: m.start()]):
                 continue
@@ -500,7 +500,7 @@ def _extract_mail_code(text: str, allow_bare: bool) -> tuple[str, str | None]:
             if _SUBLOCATION_MARKER_BEFORE_RE.search(text[: m.start()]):
                 continue
             new = text[: m.start()] + text[m.end() :]
-            return _strip_residue(new), token
+            return strip_residue(new), token
     return text, None
 
 
@@ -509,7 +509,7 @@ _FULL_ADDRESS_RE = re.compile(
 )
 
 
-def _split_full_address(
+def split_full_address(
     text: str,
 ) -> tuple[str, str | None, str | None, str | None]:
     """If *text* contains a full ``street, city, ST zip`` form, return the

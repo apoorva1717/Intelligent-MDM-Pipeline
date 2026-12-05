@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.opaque_codes import _collapse_repeated_phrase
+from enrichment.names.rules.opaque_codes import collapse_repeated_phrase
 
 
 @pytest.mark.parametrize(
@@ -31,7 +31,7 @@ from enrichment.names.rules.opaque_codes import _collapse_repeated_phrase
     ],
 )
 def test_collapse_repeated_phrase(value, expected):
-    assert _collapse_repeated_phrase(value) == expected
+    assert collapse_repeated_phrase(value) == expected
 
 
 def test_repeated_phrase_collapsed_in_name_field():

@@ -7,7 +7,7 @@ import re
 from enrichment.address.locality import CONTRADICTED, compare_locality
 from enrichment.names.name_slots import NAME_SLOT_LABELS
 from enrichment.names.preprocess_result import STREET_SLOTS, PreprocessResult
-from enrichment.names.rules.common import _street_is_org_name
+from enrichment.names.rules.common import street_is_org_name
 
 #: Long form -> the abbreviation, for comparing two spellings of one address.
 #:
@@ -46,7 +46,7 @@ _STREET_TYPE_NORM = {
 }
 
 
-def _norm_street_key(value: str | None) -> str:
+def norm_street_key(value: str | None) -> str:
     """Normalise a street value for duplicate comparison: lowercase, drop
     punctuation, canonicalise street-type words, collapse whitespace."""
     if not value:
@@ -56,7 +56,7 @@ def _norm_street_key(value: str | None) -> str:
     return " ".join(toks).strip()
 
 
-def _duplicates_existing_street(
+def duplicates_existing_street(
     fragment: str,
     res: PreprocessResult,
     house_number: str | None,
@@ -65,7 +65,7 @@ def _duplicates_existing_street(
     field verbatim, or the field prefixed with the record's House Number
     ("4200 Research Blvd" duplicates Street 1 "RESEARCH BLVD" + House Number
     "4200"). Normalised and case-insensitive."""
-    nf = _norm_street_key(fragment)
+    nf = norm_street_key(fragment)
     if not nf:
         return False
     hn = (house_number or "").strip()
@@ -73,12 +73,12 @@ def _duplicates_existing_street(
         v = getattr(res, slot)
         if not (v and v.strip()):
             continue
-        nv = _norm_street_key(v)
+        nv = norm_street_key(v)
         if not nv:
             continue
         if nf == nv:
             return True
-        if hn and nf == _norm_street_key(f"{hn} {v}"):
+        if hn and nf == norm_street_key(f"{hn} {v}"):
             return True
     return False
 
@@ -95,7 +95,7 @@ def _duplicates_existing_street(
 # the slot reached the grounded lane, which classified it `noise` — the
 # classification is right, and clearing the field on it threw the address away.
 #
-# `enrichment.address.cross_field._split_location_qualifier` splits the same
+# `enrichment.address.cross_field.split_location_qualifier` splits the same
 # shape off a STREET slot. It is not reused here because it requires a house
 # number in the street part, which is exactly what a value sitting in the name
 # block does not have; the vocabulary below is that function's, and the two are
@@ -129,7 +129,7 @@ _NAME_STREET_ACCESS_RE = re.compile(
 )
 
 
-def _split_street_access_qualifier(value: str | None) -> tuple[str, str] | None:
+def split_street_access_qualifier(value: str | None) -> tuple[str, str] | None:
     """Split "<street line> <delivery instruction>" into its two halves.
 
     ``"Crystalline Dr. Loading Dock"`` → ``("Crystalline Dr", "Loading
@@ -150,7 +150,7 @@ def _split_street_access_qualifier(value: str | None) -> tuple[str, str] | None:
     qualifier = match.group("qual").strip(" ,;-")
     if not street or not qualifier:
         return None
-    if _street_is_org_name(street) or _street_is_org_name(value.strip()):
+    if street_is_org_name(street) or street_is_org_name(value.strip()):
         return None
     # A one-word instruction is not enough to cut a name in two: "Park Lane
     # Shipping" is a company whose last word happens to be a logistics one,
@@ -162,7 +162,7 @@ def _split_street_access_qualifier(value: str | None) -> tuple[str, str] | None:
     return street, qualifier
 
 
-def _record_site_conflict(
+def record_site_conflict(
     res: PreprocessResult,
     field_name: str,
     place: str,

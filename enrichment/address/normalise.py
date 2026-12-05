@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from enrichment.address.address_result import DIRECTIONAL_ABBREVIATIONS, STREET_TYPE_ABBREVIATIONS
-from enrichment.address.extractors import _strip_residue
+from enrichment.address.extractors import strip_residue
 
 _STREET_TYPE_NORMALISE_RE = re.compile(
     r"\b(" + "|".join(re.escape(k) for k in STREET_TYPE_ABBREVIATIONS) + r")\b\.?",
@@ -28,7 +28,7 @@ _DIRECTIONAL_END_RE = re.compile(
 )
 
 
-def _normalise_street_value(value: str | None) -> str | None:
+def normalise_street_value(value: str | None) -> str | None:
     if value is None:
         return None
     out = value
@@ -43,4 +43,4 @@ def _normalise_street_value(value: str | None) -> str | None:
 
     out = _DIRECTIONAL_START_RE.sub(_swap_dir, out)
     out = _DIRECTIONAL_END_RE.sub(_swap_dir, out)
-    return _strip_residue(out) or None
+    return strip_residue(out) or None
