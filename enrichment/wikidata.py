@@ -81,7 +81,7 @@ so it costs nothing after the first record that names a given city. See
 ``docs/thesis/04_PARAMETERS.md`` §1.18 for why this third call exists rather
 than the gauntlet silently dropping steps 4 and 6.
 
-Every call is fixture-cached through :class:`utils.cache.PageCache` — the same
+Every call is fixture-cached through :class:`cache.evidence.PageCache` — the same
 store the page reads use — keyed on the query string for a search and on the
 QID for an entity fetch, so a thesis re-run reproduces its decisions instead of
 re-litigating them against whatever Wikidata says today.
@@ -112,7 +112,7 @@ from enrichment.confidence import (
 from enrichment.locality import normalise_region
 from enrichment.tier1_lei import _name_match_score
 from clients.llm.openai_client import resolve_tls_verify
-from utils.cache import PageCache, note_network_call
+from cache.evidence import PageCache, note_network_call
 from utils.domain_resolver import canonicalise_domain
 
 logger = logging.getLogger(__name__)
@@ -822,7 +822,7 @@ class WikidataClient:
         lane needs no alias expansion of its own. The cache key is the
         normalised query, through the same :func:`dedup.signatures.normalize_key`
         every other cache namespace in this codebase uses; the **unnormalised**
-        name is what is sent, exactly as in ``utils.cache``'s contract.
+        name is what is sent, exactly as in ``cache.evidence``'s contract.
         """
         query = (name or "").strip()
         if not query:

@@ -99,7 +99,7 @@ import pytest as _pytest  # noqa: E402
 
 from config import Settings  # noqa: E402
 from enrichment.orchestrator import Orchestrator  # noqa: E402
-from utils.cache import BatchCache  # noqa: E402
+from cache.evidence import BatchCache  # noqa: E402
 from tests.mocks.ror_mock import MockRORClient  # noqa: E402
 from tests.mocks.lei_mock import MockLEIClient  # noqa: E402
 from tests.mocks.page_mock import MockPageFetcher  # noqa: E402

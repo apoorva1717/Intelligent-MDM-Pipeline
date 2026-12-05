@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 
 from clients.search.base import SearchResult
-from utils.cache import BatchCache, SerpCache, cached_serp
+from cache.evidence import BatchCache, SerpCache, cached_serp
 
 
 def _results():

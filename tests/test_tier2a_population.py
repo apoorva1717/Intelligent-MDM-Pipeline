@@ -14,7 +14,7 @@ from enrichment.tier2a_contact import run_tier2a
 from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.serp_mock import MockSearchClient
-from utils.cache import BatchCache
+from cache.evidence import BatchCache
 
 
 @pytest.fixture

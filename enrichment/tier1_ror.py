@@ -31,7 +31,7 @@ from enrichment.registry_match import (
     second_signal,
 )
 from clients.llm.openai_client import resolve_tls_verify
-from utils.cache import (
+from cache.evidence import (
     CacheKey,
     RegistryUnavailableFrozen,
     cached_registry_get,
@@ -60,9 +60,9 @@ ROR_RESEARCH_TYPES = {
 }
 
 # Module-level cache — the ONE cache ROR lookups actually consult. (BatchCache
-# in utils/cache.py used to expose a get_ror/set_ror pair that nothing ever
+# in cache/evidence.py used to expose a get_ror/set_ror pair that nothing ever
 # called; it has been removed.) Keyed by
-# ``utils.cache.lookup_key(name, country_code)``: the name normalised via
+# ``cache.evidence.lookup_key(name, country_code)``: the name normalised via
 # dedup.signatures.normalize_key (lowercase, trim, collapse whitespace, strip
 # punctuation, fold accents) plus the country filter, so "Coastal Diagnostics,
 # Inc." and "Coastal Diagnostics Inc" resolve to one entry and one API call.
@@ -1072,7 +1072,7 @@ async def call_ror(
 
         The DECISION is memory-only and dies with the batch. What outlives the
         process is the registry's raw response, recorded by
-        `utils.cache.cached_registry_get` — so a change to the selection rules
+        `cache.evidence.cached_registry_get` — so a change to the selection rules
         below is re-applied on every run instead of being frozen along with the
         evidence. See that function.
         """

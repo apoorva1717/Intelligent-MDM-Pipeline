@@ -28,7 +28,7 @@ from enrichment.website_resolver import (
 )
 from clients.search.base import SearchResult
 from tests.conftest import seed
-from utils.cache import BatchCache
+from cache.evidence import BatchCache
 
 
 # ---------------------------------------------------------------------------

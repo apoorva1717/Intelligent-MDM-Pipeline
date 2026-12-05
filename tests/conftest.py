@@ -76,7 +76,7 @@ def _reset_evidence_cache():
     calling its own stub. It is the test-suite counterpart of the per-batch
     `clear_ror_cache()`.
     """
-    from utils.cache import set_active_evidence_cache
+    from cache.evidence import set_active_evidence_cache
 
     set_active_evidence_cache(None)
     yield

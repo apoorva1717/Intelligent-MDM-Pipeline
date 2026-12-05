@@ -37,7 +37,7 @@ def test_trailing_article_is_put_back_in_reading_order():
     assert sol.article_first(None) == ""
 
 
-from utils.cache import BatchCache
+from cache.evidence import BatchCache
 
 
 # ── Locks ───────────────────────────────────────────────────────────────────

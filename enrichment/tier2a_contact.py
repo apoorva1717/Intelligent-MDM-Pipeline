@@ -22,7 +22,7 @@ from enrichment.prompts import (
 from utils.name_slots import DEPT_SLOTS, slot_label
 from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageFetcher
-from utils.cache import BatchCache, cached_serp
+from cache.evidence import BatchCache, cached_serp
 from utils.text_utils import is_blank, is_granular_unit, score_search_result
 
 logger = logging.getLogger(__name__)

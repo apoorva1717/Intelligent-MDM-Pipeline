@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat import rate_limit
 from vat.llm_cache import SearchLimits, VatLLM
 from vat.rate_limit import RateLimiter, estimate_tokens, limiter_for, retry_after

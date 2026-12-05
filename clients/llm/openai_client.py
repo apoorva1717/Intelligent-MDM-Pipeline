@@ -33,7 +33,7 @@ from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 from config import ANTHROPIC, OPENAI, llm_model, llm_provider
 
-from utils.cache import active_evidence_cache, llm_disk_key, note_network_call
+from cache.evidence import active_evidence_cache, llm_disk_key, note_network_call
 
 logger = logging.getLogger(__name__)
 

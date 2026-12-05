@@ -31,7 +31,7 @@ from enrichment.prompts import (
     WEBSITE_INFERENCE_USER_PROMPT_TEMPLATE,
 )
 from clients.search.base import SearchClient, SearchResult
-from utils.cache import BatchCache, cached_serp
+from cache.evidence import BatchCache, cached_serp
 from utils.domain_resolver import country_conflict
 from utils.text_utils import acronym_matches_name, extract_domain, name_initials
 
@@ -1041,7 +1041,7 @@ async def resolve_website_via_serp(
     async def _run(query: str, attempt: str) -> WebsiteResolution:
         # Country is part of the SERP cache key so two same-named orgs in
         # different countries cannot share an entry. The quoted and unquoted
-        # forms stay distinct keys (utils.cache.serp_key), so §8's retry still
+        # forms stay distinct keys (cache.evidence.serp_key), so §8's retry still
         # issues a real second search instead of being served the phrase
         # results it exists to escape.
         try:

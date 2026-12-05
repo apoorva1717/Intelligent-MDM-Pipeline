@@ -32,7 +32,7 @@ from enrichment.prompts import (
 )
 from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageFetcher
-from utils.cache import BatchCache, cached_serp
+from cache.evidence import BatchCache, cached_serp
 
 logger = logging.getLogger(__name__)
 

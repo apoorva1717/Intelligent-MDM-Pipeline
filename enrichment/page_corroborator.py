@@ -59,7 +59,7 @@ from enrichment.prompts import (
     PAGE_READ_USER_PROMPT_TEMPLATE,
 )
 from clients.search.page_fetcher import PageFetcher
-from utils.cache import PageCache
+from cache.evidence import PageCache
 
 logger = logging.getLogger(__name__)
 

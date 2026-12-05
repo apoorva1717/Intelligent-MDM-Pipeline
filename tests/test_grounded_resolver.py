@@ -269,7 +269,7 @@ class TestGroundedResolver:
         """
         from tests.mocks.serp_mock import MockSearchClient
         from tests.mocks.page_mock import MockPageFetcher
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -396,7 +396,7 @@ class TestGroundedResolver:
         from tests.mocks.serp_mock import MockSearchClient
         from clients.search.base import SearchResult
         from tests.mocks.page_mock import MockPageFetcher
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         class NoPages(MockSearchClient):
             async def search(self, query, num_results=5, *, country=None):
@@ -502,7 +502,7 @@ class TestConfirmationRatherThanRewrite:
     ):
         from tests.mocks.serp_mock import MockSearchClient
         from tests.mocks.page_mock import MockPageFetcher
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -593,7 +593,7 @@ class TestConfirmationRatherThanRewrite:
         """
         from tests.mocks.serp_mock import MockSearchClient
         from tests.mocks.page_mock import MockPageFetcher
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -751,7 +751,7 @@ class TestGuardsAtTheLane:
         Imported from `tier3_llm`, not restated — a NAME slot holding street
         content is one rule, and the second copy is the one that drifts.
         """
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -801,7 +801,7 @@ class TestGuardsAtTheLane:
         through to the evidence-backed path instead of acquiring an
         identifier that names the wrong thing.
         """
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -853,7 +853,7 @@ class TestGuardsAtTheLane:
         `country_code` leaves unasked. A US ROR record cannot settle a German
         record's name.
         """
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -904,7 +904,7 @@ class TestGuardsAtTheLane:
         origin is for. Accepting it would attach a `source_url` to a claim the
         page does not make.
         """
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -1091,7 +1091,7 @@ class TestAProposalMustAppearInTheEvidence:
         test_settings,
         mock_clients,
     ):
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {
@@ -1133,7 +1133,7 @@ class TestAProposalMustAppearInTheEvidence:
         test_settings,
         mock_clients,
     ):
-        from utils.cache import BatchCache
+        from cache.evidence import BatchCache
 
         llm = StubLLM(
             {

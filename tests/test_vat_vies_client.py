@@ -15,7 +15,7 @@ import pytest
 from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.normalize import assess_format
 from vat.vies_client import (
     ERROR,

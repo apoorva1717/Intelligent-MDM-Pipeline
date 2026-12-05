@@ -11,7 +11,7 @@ class SearchUnavailable(RuntimeError):
 
     A provider that swallows a reset connection and returns ``[]`` is telling
     its caller "there are no results for this query", which is a claim about
-    the world. Fix B made that claim durable: `utils.cache.cached_serp`
+    the world. Fix B made that claim durable: `cache.evidence.cached_serp`
     RECORDS what a search returned, so one dropped TLS connection would have
     been cached as "this organisation has no web presence" for every later
     run. The two outcomes are now distinguishable, and only a real answer is
@@ -45,7 +45,7 @@ class SearchClient(ABC):
         """Execute a web search and return organic results.
 
         *country* is the record's country as an ISO 3166-1 alpha-2 code,
-        already normalised by `utils.cache.cached_serp` — providers never see a
+        already normalised by `cache.evidence.cached_serp` — providers never see a
         raw "United States" / "USA" / blank. It asks the provider to rank
         results FOR that country; a provider with no such control ignores it.
 

@@ -743,7 +743,7 @@ class Settings:
         default_factory=lambda: int(os.getenv("PAGE_FETCH_TIMEOUT_SECONDS", "10"))
     )
 
-    # ── Fix B — the shared evidence cache (utils/cache.py) ────────────────
+    # ── Fix B — the shared evidence cache (cache/evidence.py) ────────────────
     # ONE directory for every external answer the pipeline reads: SERP results,
     # page reads, Wikidata items, ROR and GLEIF lookups. Each namespace gets a
     # subdirectory (`page_reads/`, `wikidata/`, `serp/`, `registry/`), and every

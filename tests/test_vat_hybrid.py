@@ -22,7 +22,7 @@ from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat import lookup_grounded
 from vat.llm_cache import VatLLM
 from vat.lookup import (

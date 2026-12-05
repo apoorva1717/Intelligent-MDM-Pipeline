@@ -20,7 +20,7 @@ import certifi
 import requests
 from bs4 import BeautifulSoup
 
-from utils.cache import DiskCache, note_network_call
+from cache.evidence import DiskCache, note_network_call
 
 logger = logging.getLogger(__name__)
 

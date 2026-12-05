@@ -15,7 +15,7 @@ from config import get_settings
 from api.app import app
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.lookup import FOUND_VERIFIED, LOOKUP_INCOMPLETE, NOT_FOUND, FoundResult, LookupInput
 from vat.lookup_engines import (
     GROUNDED_FALLBACK,

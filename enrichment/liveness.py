@@ -93,7 +93,7 @@ import httpx
 from enrichment.tier1_lei import _name_match_score, _normalise_legal_name
 from enrichment.tier1_ror import _score_org, _strip_ror_country_suffix
 from clients.llm.openai_client import resolve_tls_verify
-from utils.cache import RegistryUnavailableFrozen, cached_registry_get
+from cache.evidence import RegistryUnavailableFrozen, cached_registry_get
 from utils.domain_resolver import canonicalise_domain
 from utils.text_utils import strip_parentheticals
 

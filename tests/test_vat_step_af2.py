@@ -24,7 +24,7 @@ from tests.test_vat_hybrid import (
     read,
     run,
 )
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.lookup import (
     AUTO_ACCEPT,
     CONF_HIGH,

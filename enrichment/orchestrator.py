@@ -234,7 +234,7 @@ from clients.search.base import SearchClient
 from clients.search.duckduckgo_client import DuckDuckGoClient
 from clients.search.page_fetcher import PageFetcher
 from clients.search.serpapi_client import SerpAPIClient
-from utils.cache import (
+from cache.evidence import (
     BatchCache,
     SerpCache,
     build_evidence_cache,

@@ -20,7 +20,7 @@ from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
 from tests.test_vat_agent import _Hybrid
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat import jobs
 from vat.jobs import (
     CANCELLED,

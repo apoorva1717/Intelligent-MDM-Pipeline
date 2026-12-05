@@ -17,7 +17,7 @@ from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.llm_cache import CostMeter, SearchLimits, VatLLM
 from vat.lookup import LOOKUP_INCOMPLETE, NOT_FOUND, LookupInput
 from vat.lookup_grounded import section_first_text

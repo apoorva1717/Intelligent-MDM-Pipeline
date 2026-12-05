@@ -27,7 +27,7 @@ from enrichment.prompts import (
     PERSON_AFFILIATION_USER_PROMPT_TEMPLATE,
 )
 from clients.search.base import SearchClient
-from utils.cache import BatchCache, cached_serp
+from cache.evidence import BatchCache, cached_serp
 from utils.domain_resolver import first_email
 
 logger = logging.getLogger(__name__)

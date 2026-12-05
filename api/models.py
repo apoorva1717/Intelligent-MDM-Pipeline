@@ -1013,7 +1013,7 @@ class EnrichmentSummary(BaseModel):
     # Lookups served under the normalised cache key that the previous
     # lowercase-only key would have missed — ROR + LEI + SERP combined.
     cache_hits_after_normalisation: int = 0
-    # ── Fix B — the shared evidence cache (utils/cache.py) ────────────────
+    # ── Fix B — the shared evidence cache (cache/evidence.py) ────────────────
     # `evidence_cache_frozen` reports whether this run was an evaluation
     # freeze. `evidence_network_calls` counts the answers this run had to go
     # and get: every cache miss that reached a source. It is the number the

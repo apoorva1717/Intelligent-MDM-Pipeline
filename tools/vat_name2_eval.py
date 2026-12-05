@@ -67,7 +67,7 @@ def rule_family(cls: str) -> str:
 
 
 async def classify_all(recs: list[dict], settings) -> tuple[list[dict], list[dict]]:
-    from utils.cache import EvidenceCache
+    from cache.evidence import EvidenceCache
     from vat import costs, name2_classifier
     from vat.llm_cache import VatLLM
     from vat.name_prep import prepare

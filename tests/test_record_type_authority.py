@@ -37,7 +37,7 @@ from enrichment.classifier import (
 from enrichment.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
 from enrichment.orchestrator import Orchestrator, _init_result, finalise
 from tests.conftest import seed
-from utils.cache import BatchCache
+from cache.evidence import BatchCache
 
 # Real ISO 20275 codes, verified against api.gleif.org.
 ELF_NONPROFIT_CORP = "9I4Y"  # Mayo Clinic — "Non-Profit Corporation"

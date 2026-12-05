@@ -15,7 +15,7 @@ import vat.lookup_llm_only as llm_only_module
 from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.llm_cache import VatLLM
 from vat.lookup import FOUND_VERIFIED, LOOKUP_INCOMPLETE, LookupInput
 from vat.lookup_llm_only import EXPERIMENT_FLAG, LlmOnlyLookup

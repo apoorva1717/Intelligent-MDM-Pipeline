@@ -86,7 +86,7 @@ out is part of the lookup that could not run (``PAGE_UNAVAILABLE:<status>``):
 "blocked" is never reported as "not found".
 
 Every external answer is cached in the VIES client's own evidence cache, so
-``CACHE_FROZEN`` covers all of it: ``vat_serp`` (via ``utils.cache.cached_serp``),
+``CACHE_FROZEN`` covers all of it: ``vat_serp`` (via ``cache.evidence.cached_serp``),
 ``vat_pages`` (keyed on URL; only 2xx and 404/410 are recorded — a timeout or
 a 5xx is never replayed to a live run) and ``vat_llm`` (``vat/llm_cache.py``).
 Unavailable answers go to ``vat_pages_unavailable``, which **only a frozen
@@ -113,7 +113,7 @@ from clients.search.page_fetcher import REMOVE_TAGS, PageContent, PageFetcher, P
 from clients.search.serpapi_client import SerpAPIClient
 
 from config import llm_model
-from utils.cache import BatchCache, SerpCache, cached_serp, serp_disk_key
+from cache.evidence import BatchCache, SerpCache, cached_serp, serp_disk_key
 from vat.entity_match import (
     AGGREGATOR_LABELS,
     BRANCH,

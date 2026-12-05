@@ -14,7 +14,7 @@ from config import Settings
 from enrichment.tier2a_contact import run_tier2a
 from clients.search.base import SearchResult
 from clients.search.page_fetcher import PageContent
-from utils.cache import BatchCache
+from cache.evidence import BatchCache
 
 CENTER = "Donna and Benjamin M. Rosen Bioengineering Center"
 DIVISION = "Division of Chemistry and Chemical Engineering"

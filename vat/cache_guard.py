@@ -1,6 +1,6 @@
 """Detect cache writes that silently did not happen.
 
-``utils.cache.DiskCache.set`` swallows a write it cannot make. On Windows that
+``cache.evidence.DiskCache.set`` swallows a write it cannot make. On Windows that
 includes every file whose full path passes 260 characters, so a deep
 ``EVIDENCE_CACHE_DIR`` loses recordings with no error — and a CACHE_FROZEN
 re-run then quietly has nothing to replay. Seen live on 2026-10-19: under a
@@ -19,7 +19,7 @@ import logging
 import os
 from collections import Counter
 
-from utils.cache import DiskCache
+from cache.evidence import DiskCache
 
 logger = logging.getLogger(__name__)
 

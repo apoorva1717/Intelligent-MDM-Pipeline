@@ -11,7 +11,7 @@ from tests.mocks.vat_lookup_mock import page
 from tests.mocks.vies_mock import ViesStub
 from tests.test_vat_agent import BODY, Agent, _engine, _Hybrid, _rows, agent_answer
 from tests.test_vat_hybrid import IMPRESSUM, _settings
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.lookup import NO_VAT_INFERRED, FoundResult
 from vat.lookup_log import LOG_COLUMNS, entity_status, evidence_snippet, log_columns, name_vs_sap
 from vat.validate import validate_rows

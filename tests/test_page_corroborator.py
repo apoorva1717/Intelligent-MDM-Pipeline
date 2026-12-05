@@ -45,7 +45,7 @@ from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.ror_mock import MockRORClient
 from tests.mocks.serp_mock import MockSearchClient
-from utils.cache import PageCache
+from cache.evidence import PageCache
 
 THRESHOLD = 88.0
 

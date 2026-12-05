@@ -226,10 +226,10 @@ records. The controls that followed:
 - **No prompt may interpolate a clock, run id or record id**, and every evidence
   list injected into a prompt must be sorted by a stable key before rendering.
   `tests/test_determinism.py` asserts both structurally.
-- **`utils/cache.py` — the evidence cache.** Every external answer (SERP, page
+- **`cache/evidence.py` — the evidence cache.** Every external answer (SERP, page
   fetch, Wikidata, ROR, GLEIF, *and the LLM*) is recorded under a key that is a
   pure function of the request — no run/batch/record ids, no dates. Entries are
-  immutable. `utils.cache.cached_serp` and `PageFetcher(store=…)` are the only
+  immutable. `cache.evidence.cached_serp` and `PageFetcher(store=…)` are the only
   ways to issue a search or a fetch. `clients.search.base.SearchUnavailable` distinguishes
   "the provider failed" from "no results" so a dropped TLS handshake is never
   cached as "this organisation has no web presence".

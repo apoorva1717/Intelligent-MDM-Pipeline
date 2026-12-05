@@ -15,7 +15,7 @@ from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeReader, FakeSearch, FakeWeb, page, reading
 from tests.mocks.vies_mock import ViesStub
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.llm_cache import VatLLM
 from vat.lookup import (
     FOUND_UNVERIFIED,
@@ -338,7 +338,7 @@ class TestKeepLooking:
 class TestCacheWriteGuard:
     @pytest.mark.asyncio
     async def test_unwritten_entries_are_counted(self, tmp_path, monkeypatch):
-        from utils import cache as cache_mod
+        from cache import evidence as cache_mod
 
         monkeypatch.setattr(cache_mod.DiskCache, "set", lambda self, key, payload: None)
         engine, _, _ = _engine(
@@ -353,7 +353,7 @@ class TestCacheWriteGuard:
 
     @pytest.mark.asyncio
     async def test_summary_reports_them(self, tmp_path, monkeypatch):
-        from utils import cache as cache_mod
+        from cache import evidence as cache_mod
 
         monkeypatch.setattr(cache_mod.DiskCache, "set", lambda self, key, payload: None)
         engine, _, _ = _engine(tmp_path)

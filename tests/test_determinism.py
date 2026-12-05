@@ -63,7 +63,7 @@ from clients.llm.openai_client import (
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.page_mock import MockPageFetcher
-from utils.cache import (
+from cache.evidence import (
     BatchCache,
     DiskCache,
     EvidenceCache,
@@ -399,7 +399,7 @@ class TestCacheKeysArePureFunctionsOfTheRequest:
         be equal. A key that reached for the clock, a run id or a record id
         would differ.
         """
-        from utils.cache import current_record_id
+        from cache.evidence import current_record_id
 
         def build() -> list[str]:
             return [

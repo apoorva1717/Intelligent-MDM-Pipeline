@@ -70,7 +70,7 @@ from enrichment.prompts import (
 )
 from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageContent, PageFetcher
-from utils.cache import BatchCache, cached_serp
+from cache.evidence import BatchCache, cached_serp
 from utils.name_identity import DIFFERENT, classify_name_change
 from utils.text_utils import (
     expand_abbreviations,

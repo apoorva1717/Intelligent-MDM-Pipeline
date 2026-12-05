@@ -62,7 +62,7 @@ from enrichment.registry_match import (
     second_signal,
 )
 from clients.llm.openai_client import resolve_tls_verify
-from utils.cache import (
+from cache.evidence import (
     CacheKey,
     RegistryUnavailableFrozen,
     cached_registry_get,
@@ -161,7 +161,7 @@ def _normalise_legal_name(s: str) -> str:
 
 
 # Module-level cache — mirrors the ROR client's per-process cache and, like it,
-# is keyed by ``utils.cache.lookup_key(name, country_code)``: the name
+# is keyed by ``cache.evidence.lookup_key(name, country_code)``: the name
 # normalised (lowercase, trim, collapse whitespace, strip punctuation, fold
 # accents) plus the country filter. This namespace already carried country;
 # what it gained is the punctuation/accent collapse, so "Lockheed Martin Corp."
@@ -722,7 +722,7 @@ async def call_lei(
         """Memory-cache the decision for the rest of this batch.
 
         Memory only, and it dies with the batch. The registry's raw responses
-        are what outlive the process — see `utils.cache.cached_registry_get`
+        are what outlive the process — see `cache.evidence.cached_registry_get`
         for why a decision must not be the thing that is frozen.
         """
         _lei_cache[cache_key] = result

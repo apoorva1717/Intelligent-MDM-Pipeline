@@ -25,7 +25,7 @@ that issued the VAT number does not allow to disclose this information"
 (Germany and Spain always). They come back as None with
 ``name_disclosed=False`` — a correct answer, not a failed lookup.
 
-Caching follows the registry clients (``utils.cache.cached_registry_get``):
+Caching follows the registry clients (``cache.evidence.cached_registry_get``):
 the raw response body is recorded, never the decision, and entries are
 immutable. Only a VALID or INVALID body is recorded — every other outcome is
 raised before the store is touched, so a "member state unavailable" is never
@@ -47,7 +47,7 @@ from typing import Any, Awaitable, Callable, Iterable
 import httpx
 
 from clients.llm.openai_client import resolve_tls_verify
-from utils.cache import DiskCache, EvidenceCache
+from cache.evidence import DiskCache, EvidenceCache
 from vat.cache_guard import WriteFailures
 from vat.normalize import VatFormat
 

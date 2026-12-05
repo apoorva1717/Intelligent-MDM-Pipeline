@@ -14,7 +14,7 @@ from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
 from tests.test_vat_hybrid import BOSCH, BODY, IMPRESSUM, QUOTE, Model, _settings, found, read, run
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.llm_cache import VatLLM
 from vat.lookup import (
     AUTO_ACCEPT,

@@ -34,7 +34,7 @@ from tests.conftest import make_record, seed
 from enrichment.orchestrator import Orchestrator
 from enrichment.tier1_lei import call_lei, clear_lei_cache, lei_normalised_hits
 from enrichment.tier1_ror import call_ror, clear_ror_cache, ror_normalised_hits
-from utils.cache import BatchCache, lookup_key, serp_key
+from cache.evidence import BatchCache, lookup_key, serp_key
 
 STUTTGART = "https://ror.org/04vnq7t77"
 

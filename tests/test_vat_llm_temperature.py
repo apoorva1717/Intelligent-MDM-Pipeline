@@ -13,7 +13,7 @@ import json
 import pytest
 
 import vat.llm_cache as llm_cache
-from utils.cache import EvidenceCache
+from cache.evidence import EvidenceCache
 from vat.llm_cache import VatLLM
 
 _REJECT = (

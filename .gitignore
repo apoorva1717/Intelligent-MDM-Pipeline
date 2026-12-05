@@ -25,7 +25,7 @@ local.settings.json
 docs/thesis/exemplar_id_map.local.md
 .python_packages/
 
-# ── Fix B — the shared evidence cache (utils/cache.py) ───────────────────
+# ── Fix B — the shared evidence cache (cache/evidence.py) ───────────────────
 # EVIDENCE_CACHE_DIR defaults to tests/fixtures. Every namespace is a recording
 # of what an outside service answered (one JSON file per answer), kept on the
 # machine that made it and not committed: thousands of files that no unit test
@@ -48,7 +48,7 @@ tests/fixtures/sol/
 tests/fixtures/sol_org/
 tests/fixtures/sol_fetch/
 
-# Dated backups of moved evidence-cache namespaces (see utils/cache.py).
+# Dated backups of moved evidence-cache namespaces (see cache/evidence.py).
 _cache_backup_*/
 
 # Excel workbooks (customer data, run outputs). Files already tracked stay tracked

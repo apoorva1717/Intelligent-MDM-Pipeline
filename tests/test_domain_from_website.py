@@ -21,7 +21,7 @@ from config import Settings
 from tests.conftest import seed
 from enrichment.orchestrator import Orchestrator, _init_result
 from api.models import EnrichmentRecord
-from utils.cache import BatchCache
+from cache.evidence import BatchCache
 
 
 def _orch():

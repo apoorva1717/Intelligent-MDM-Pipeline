@@ -911,7 +911,7 @@ class TestFailureIsClosed:
 
     @pytest.mark.asyncio
     async def test_replay_only_refuses_to_reach_the_network(self, monkeypatch):
-        from utils.cache import PageCache
+        from cache.evidence import PageCache
 
         settings = Settings()
         client = WikidataClient(settings, cache=PageCache(replay_only=True))
@@ -930,7 +930,7 @@ class TestFailureIsClosed:
     ):
         """WIKIDATA_RECORD_UNAVAILABLE: a failed lookup is recorded, a frozen
         run replays it without a cache miss, and a live run asks again."""
-        from utils.cache import PageCache
+        from cache.evidence import PageCache
 
         cache = PageCache()
         calls = []

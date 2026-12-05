@@ -14,7 +14,7 @@ store passed in:
   (GPT-6 accepts only its default) gets no temperature from then on — VAT
   only; enrichment and dedup still fail on such a model rather than run
   non-deterministically;
-* ``utils.cache.llm_disk_key`` — every parameter that can change the answer;
+* ``cache.evidence.llm_disk_key`` — every parameter that can change the answer;
 * ``CACHE_FROZEN`` — a miss raises ``LLMUnavailableFrozen`` and makes no call.
 
 :meth:`VatLLM.search_json` is the LLM_WEB call (``vat/lookup_web.py``): the
@@ -49,7 +49,7 @@ from clients.llm.openai_client import (
     get_openai_client,
     llm_cache_api_version,
 )
-from utils.cache import DiskCache, llm_disk_key
+from cache.evidence import DiskCache, llm_disk_key
 from vat.cache_guard import WriteFailures
 from vat.rate_limit import estimate_tokens, limiter_for, retry_after
 from vat.costs import (
