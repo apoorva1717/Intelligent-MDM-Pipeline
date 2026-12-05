@@ -41,15 +41,10 @@ from enrichment.prompts import (
 # cleaned-street OUTPUT is free of URLs, phone numbers, emails and stray
 # person references (the email/contact VALUES are captured upstream in
 # preprocessing; here we only clean the street string).
-from enrichment.names.preprocess import (
-    _CO_ATTN_MARKER,
-    _EMAIL_RE,
-    _PHONE_RE,
-    _URL_RE,
-    _extract_addresses,
-    _site_fragment,
-    _street_person_name,
-)
+from enrichment.names.rules.common import _CO_ATTN_MARKER, _extract_addresses
+from enrichment.names.rules.emails import _EMAIL_RE
+from enrichment.names.rules.opaque_codes import _PHONE_RE, _URL_RE, _street_person_name
+from enrichment.names.rules.care_of import _site_fragment
 from enrichment.output.provenance import deterministic_evidence
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.text_utils import is_logistics_location, smart_title_case

@@ -150,7 +150,7 @@ def _ends_in_legal_form(value: str) -> bool:
 
 
 def _reads_as_address(value: str) -> bool:
-    from enrichment.names.preprocess import _ADDRESS_PATTERNS
+    from enrichment.names.rules.common import _ADDRESS_PATTERNS
 
     return any(p.search(value) for p in _ADDRESS_PATTERNS)
 
@@ -162,11 +162,9 @@ def rule_verdict(upper: str | None, lower: str | None) -> str:
     duplicate pair is ``RULE_NOT_SPLIT`` (there is nothing to join).
     """
     from enrichment.pipeline.locks import reads_as_unit
-    from enrichment.names.preprocess import (
-        _is_opaque_code,
-        _strip_co_attn_prefix,
-        dba_payload,
-    )
+    from enrichment.names.rules.opaque_codes import _is_opaque_code
+    from enrichment.names.rules.care_of import _strip_co_attn_prefix
+    from enrichment.names.rules.dba import dba_payload
     from enrichment.names.text_utils import is_admin_unit
 
     up = (upper or "").strip()

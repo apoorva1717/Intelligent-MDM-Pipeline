@@ -10,11 +10,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.preprocess import (
-    preprocess_record,
-    _strip_redundant_acronym,
-    _syllabic_dash_abbrev,
-)
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.opaque_codes import _strip_redundant_acronym, _syllabic_dash_abbrev
 
 
 def _n1(name1):

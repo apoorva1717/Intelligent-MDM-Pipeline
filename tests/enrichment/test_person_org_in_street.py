@@ -16,13 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.preprocess import (
-    preprocess_record,
-    _street_is_org_name,
-    _segment_is_address,
-    _segment_is_org,
-    _split_semicolon_street,
-)
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.common import _street_is_org_name, _segment_is_address, _segment_is_org
+from enrichment.names.rules.street_lines import _split_semicolon_street
 
 
 def _pp(name1, street1, verdicts=None):

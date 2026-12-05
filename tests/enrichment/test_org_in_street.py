@@ -9,11 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from enrichment.names.preprocess import (
-    preprocess_record,
-    _street_is_org_name,
-    _street_is_department,
-)
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.common import _street_is_org_name
+from enrichment.names.rules.street_lines import _street_is_department
 
 
 def _run(**kw):

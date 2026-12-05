@@ -13,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.preprocess import preprocess_record, _split_pipe_street
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.street_lines import _split_pipe_street
 
 
 def _pp(street1, name1="Acme Corp"):

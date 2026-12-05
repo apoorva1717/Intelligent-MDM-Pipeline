@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from enrichment.names.preprocess import preprocess_record, _strip_leading_opaque_code
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.opaque_codes import _strip_leading_opaque_code
 
 
 @pytest.mark.parametrize(

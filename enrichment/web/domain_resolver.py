@@ -418,7 +418,7 @@ class DomainDecision:
 #: one. A record routinely states two ("USE6-INVOICES@SHELL.COM" in a name
 #: column and "email invoices to: USG5-Invoices@Shell.com" in a street line),
 #: and both are the record's own — see
-#: :meth:`enrichment.names.preprocess.PreprocessResult.add_email`. Anything in
+#: :meth:`enrichment.names.preprocess_result.PreprocessResult.add_email`. Anything in
 #: ``_EMAIL_SPLIT_RE`` reads back, so a consumer that splits on commas or
 #: whitespace is not broken by the choice; the semicolon is used because an
 #: address may not contain one.

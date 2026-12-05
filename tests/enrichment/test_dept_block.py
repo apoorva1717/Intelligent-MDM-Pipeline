@@ -532,7 +532,7 @@ class TestDbaPayload:
         ],
     )
     def test_the_marker_comes_off_and_abbreviations_expand(self, marked, payload):
-        from enrichment.names.preprocess import dba_payload
+        from enrichment.names.rules.dba import dba_payload
 
         assert dba_payload(marked) == payload
 
@@ -547,14 +547,14 @@ class TestDbaPayload:
         ],
     )
     def test_no_marker_means_no_payload(self, value):
-        from enrichment.names.preprocess import dba_payload
+        from enrichment.names.rules.dba import dba_payload
 
         assert dba_payload(value) is None
 
     def test_the_comparison_reads_the_payload_not_the_marker(self):
         # `classify_name_change` is the Name 1 arm of the gate. The marker made
         # a name the record itself states read as an unresolved question.
-        from enrichment.names.preprocess import dba_payload
+        from enrichment.names.rules.dba import dba_payload
         from enrichment.names.name_identity import classify_name_change
 
         marked = "DBA Coastal Marine"
@@ -568,7 +568,7 @@ class TestDbaPayload:
         )
 
     def test_a_subject_swap_is_still_refused(self):
-        from enrichment.names.preprocess import dba_payload
+        from enrichment.names.rules.dba import dba_payload
         from enrichment.names.tier2_canonical import subject_preserved
 
         payload = dba_payload("DBA Olin E Teague Vet CTR")

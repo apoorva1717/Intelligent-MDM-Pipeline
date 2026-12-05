@@ -47,11 +47,9 @@ from dedup.clustering.candidates import strip_legal_suffix
 
 # Phase 1 authorities. Imported, with thin adapters below where the signature
 # does not fit — never copied.
-from enrichment.names.preprocess import (  # noqa: F401 — _normalise_dba is used via _is_dba
-    _CO_ATTN_PREFIX_RE,
-    _normalise_dba,
-    _person_candidate,
-)
+from enrichment.names.rules.common import _CO_ATTN_PREFIX_RE
+from enrichment.names.rules.dba import _normalise_dba
+from enrichment.names.rules.contacts import _person_candidate
 from enrichment.web.search_terms import has_no_canonical_form
 
 SlotKind = Literal[

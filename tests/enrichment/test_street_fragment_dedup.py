@@ -9,7 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.preprocess import preprocess_record, _duplicates_existing_street
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.address_in_name import _duplicates_existing_street
 
 
 def _pp(**kw):
@@ -61,7 +62,7 @@ def test_directional_spellings_dedupe_as_one_street():
     """``_STREET_TYPE_NORM`` gained the directionals for G3-ADDR-012; UC 9's
     dedupe reads the same map, so "South Main St" now duplicates a Street 1 of
     "S MAIN ST" the way "Street"/"St" already did."""
-    from enrichment.names.preprocess import _norm_street_key
+    from enrichment.names.rules.address_in_name import _norm_street_key
 
     assert _norm_street_key("301 South Main St") == _norm_street_key("301 S Main St")
     assert _norm_street_key("NE Center Boulevard") == _norm_street_key("ne center blvd")

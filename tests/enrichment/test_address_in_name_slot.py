@@ -29,10 +29,8 @@ from enrichment.names import name_gate
 from enrichment.address.address_processing import process_address
 from enrichment.output.flags import NAME_STATES_ANOTHER_SITE, compute_flags
 from enrichment.address.locality import split_site_suffix
-from enrichment.names.preprocess import (
-    _split_street_access_qualifier,
-    preprocess_record,
-)
+from enrichment.names.rules.address_in_name import _split_street_access_qualifier
+from enrichment.names.preprocess import preprocess_record
 from enrichment.names.name_identity import DIFFERENT, SAME
 
 

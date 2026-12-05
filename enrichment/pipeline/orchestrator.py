@@ -76,18 +76,16 @@ from enrichment.web.search_terms import (
     has_no_canonical_form,
     identifies_nothing,
 )
-from enrichment.names.preprocess import (
-    _extract_addresses,
-    dba_payload,
-    _is_ap_reference,
-    _location_fragment,
-    _split_ap_suffix,
-    _trailing_ap_phrase,
+from enrichment.names.rules.common import _extract_addresses, _is_ap_reference
+from enrichment.names.rules.dba import dba_payload
+from enrichment.names.rules.care_of import _location_fragment
+from enrichment.names.rules.desk_lines import _split_ap_suffix, _trailing_ap_phrase
+from enrichment.names.rules.person_screen import (
     find_suspicious_plain_names,
-    has_multiple_contacts,
     llm_classify_plain_names_async,
-    preprocess_record,
 )
+from enrichment.names.rules.contacts import has_multiple_contacts
+from enrichment.names.preprocess import preprocess_record
 from dedup.clustering.candidates import LEGAL_SUFFIXES, strip_legal_suffix
 from dedup.clustering.signatures import normalize_key
 from enrichment.names.classifier import TypeEvidence, classify

@@ -13,10 +13,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.preprocess import (
-    find_suspicious_plain_names,
-    preprocess_record,
-)
+from enrichment.names.rules.person_screen import find_suspicious_plain_names
+from enrichment.names.preprocess import preprocess_record
 
 
 def _run(name1, name2, *, verdicts=None, contact=None, email=None):

@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping
 
-from enrichment.names.preprocess import dba_payload
+from enrichment.names.rules.dba import dba_payload
 from enrichment.web.search_terms import has_no_canonical_form
 from enrichment.names.name_slots import DEPT_SLOTS
 

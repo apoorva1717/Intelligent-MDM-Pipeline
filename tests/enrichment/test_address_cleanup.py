@@ -360,7 +360,7 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
     def test_a_word_that_merely_opens_with_the_marker_does_not(self):
         """The case a leading boundary alone would let through."""
         from enrichment.address.address_processing import _CARE_OF_RE
-        from enrichment.names.preprocess import _CO_ATTN_PREFIX_RE
+        from enrichment.names.rules.common import _CO_ATTN_PREFIX_RE
 
         assert _CARE_OF_RE.search("ATTNER Blvd") is None
         assert _CO_ATTN_PREFIX_RE.match("ATTNER Blvd") is None
@@ -368,7 +368,7 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
     def test_the_two_stages_share_one_marker(self):
         """Not two copies that can drift — the address stage imports it."""
         from enrichment.address.address_processing import _CO_ATTN_MARKER as addr
-        from enrichment.names.preprocess import _CO_ATTN_MARKER as pre
+        from enrichment.names.rules.common import _CO_ATTN_MARKER as pre
 
         assert addr is pre
 
@@ -1646,7 +1646,7 @@ class TestTheNameFieldReRouteIsOutOfScope:
 
     @pytest.mark.asyncio
     async def test_the_trailing_token_is_severed_before_the_address_stage(self):
-        from enrichment.names.preprocess import _extract_addresses
+        from enrichment.names.rules.common import _extract_addresses
 
         fragments, remainder = _extract_addresses("BLDG 3610 BHT2")
         assert fragments == ["BLDG 3610"]

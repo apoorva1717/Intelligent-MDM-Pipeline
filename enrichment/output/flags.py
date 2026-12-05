@@ -69,7 +69,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from enrichment.output.confidence import LOW, parse as parse_provenance
-from enrichment.names.preprocess import _is_opaque_code
+from enrichment.names.rules.opaque_codes import _is_opaque_code
 from enrichment.output.provenance import (
     SCOPED_FIELDS,
     FIELD_LABELS as PROV_FIELD_LABELS,

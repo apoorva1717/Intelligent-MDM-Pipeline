@@ -14,7 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.preprocess import preprocess_record, find_suspicious_plain_names
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.person_screen import find_suspicious_plain_names
 
 
 def _pp(name1, verdicts=None):

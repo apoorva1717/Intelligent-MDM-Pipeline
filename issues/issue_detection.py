@@ -127,21 +127,19 @@ from api.models.enrichment import EnrichmentRecord
 logger = logging.getLogger(__name__)
 
 # Reused deterministic detectors from the enrichment pipeline.
-from enrichment.names.preprocess import (
-    _CO_ATTN_MARKER,
-    _EMAIL_RE,
-    _norm_street_key,
-    _STATE_ZIP_RE,
+from enrichment.names.rules.common import _CO_ATTN_MARKER, _STATE_ZIP_RE, _extract_addresses
+from enrichment.names.rules.emails import _EMAIL_RE
+from enrichment.names.rules.address_in_name import _norm_street_key
+from enrichment.names.rules.opaque_codes import (
     _PHONE_RE,
     _URL_RE,
-    _extract_addresses,
-    _has_legal_suffix,
     _is_opaque_code,
-    _normalise_dba,
     _strip_leading_opaque_code,
     _street_person_name,
-    has_multiple_contacts,
 )
+from enrichment.names.rules.care_of import _has_legal_suffix
+from enrichment.names.rules.dba import _normalise_dba
+from enrichment.names.rules.contacts import has_multiple_contacts
 from enrichment.address.address_processing import (
     _PO_BOX_RE,
     _STREET_TYPE_WORD_RE,
