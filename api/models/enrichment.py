@@ -2,34 +2,27 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
-from typing import Any, Dict, List, Literal, Optional
-
-from pydantic import (
-    AliasChoices,
-    AliasGenerator,
-    BaseModel,
-    ConfigDict,
-    Field,
-    field_validator,
-    model_validator,
-)
-
 from api.output_columns import RESPONSE_COLUMNS
-from enrichment.output.provenance import (
-    DERIVED_SCALAR_FIELDS,
-    SCOPED_FIELDS,
-    Evidence,
-    MissingEvidenceError,
-    UnattributedWriteError,
-    derived_scalar,
-    log_from_dicts,
-)
-
-
-# ---------------------------------------------------------------------------
-# Request models
-# ---------------------------------------------------------------------------
+from enrichment.output.provenance import DERIVED_SCALAR_FIELDS
+from enrichment.output.provenance import Evidence
+from enrichment.output.provenance import MissingEvidenceError
+from enrichment.output.provenance import SCOPED_FIELDS
+from enrichment.output.provenance import UnattributedWriteError
+from enrichment.output.provenance import derived_scalar
+from enrichment.output.provenance import log_from_dicts
+from functools import lru_cache
+from pydantic import AliasChoices
+from pydantic import AliasGenerator
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
+from pydantic import field_validator
+from pydantic import model_validator
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Literal
+from typing import Optional
 
 _TRUE_WORDS = frozenset({"true", "1", "yes", "y", "x"})
 
@@ -400,11 +393,6 @@ class EnrichmentRequest(BaseModel):
 
     records: List[EnrichmentRecord] = Field(..., min_length=1)
     options: EnrichmentOptions = Field(default_factory=EnrichmentOptions)
-
-
-# ---------------------------------------------------------------------------
-# Response models
-# ---------------------------------------------------------------------------
 
 
 class EnrichmentResult(BaseModel):
@@ -868,6 +856,8 @@ _ECHO_FROM_INPUT: dict[str, str] = {
     "po_box_extracted": "po_box",
     "terms_of_payment": "terms_of_payment_contact",
 }
+
+
 _RECORD_TYPES = ("research_institution", "company", "unknown")
 
 
@@ -1107,75 +1097,3 @@ class EnrichmentResponse(BaseModel):
 
     results: List[EnrichmentResult]
     summary: EnrichmentSummary
-
-
-class HealthResponse(BaseModel):
-    """GET /health response."""
-
-    status: str = "healthy"
-    version: str = "1.0.0"
-    env: str = "production"
-    mock_mode: bool = False
-    tiers_available: List[int] = Field(default_factory=lambda: [1, 2, 3])
-
-
-class TierConfigResponse(BaseModel):
-    """GET /tiers response with current thresholds."""
-
-    # FIX(Bug 1): single ROR threshold for all record types
-    ror_confidence_threshold: float
-    fuzzy_match_threshold: int
-    max_page_content_chars: int
-    page_fetch_timeout_seconds: int
-    default_max_concurrency: int
-    serp_provider: str
-    mock_mode: bool
-
-
-# ---------------------------------------------------------------------------
-# Issue-detection models (JSON twin of the /issues file endpoint)
-# ---------------------------------------------------------------------------
-
-
-class IssueDetectionRequest(BaseModel):
-    """Top-level POST /issues/json request body.
-
-    Each entry in ``records`` is one spreadsheet row expressed as an object:
-    every column of the file, keyed by its header (``"Customer"``,
-    ``"Name 1"``, ``"Postal Code"`` … and the aliases ``EnrichmentRecord``
-    accepts). Columns the model does not know — including the pass-through
-    CRM/scoring ones — may be sent and are ignored by detection, exactly as
-    the file endpoint ignores them.
-
-    Records are free-form objects rather than ``EnrichmentRecord`` because
-    detection is *column-aware*: which keys are present is itself an input
-    (a payload that never carries ``Postal Code`` must not be reported as
-    missing it), and a typed model cannot distinguish "absent" from "null".
-    """
-
-    records: List[Dict[str, Any]] = Field(
-        ...,
-        min_length=1,
-        description="One object per record; keys are the file's column headers.",
-    )
-
-
-class IssueDetectionResult(BaseModel):
-    """Issue codes detected for one record."""
-
-    record_id: str = Field(
-        description="The record's Customer / ECC Customer Number; empty when the record carries neither.",
-    )
-    issues: List[str] = Field(
-        default_factory=list,
-        description="Issue-Catalogue codes in catalogue order; empty when clean.",
-    )
-
-
-class IssueDetectionResponse(BaseModel):
-    """Top-level POST /issues/json response body.
-
-    One result per request record, in request order.
-    """
-
-    results: List[IssueDetectionResult]

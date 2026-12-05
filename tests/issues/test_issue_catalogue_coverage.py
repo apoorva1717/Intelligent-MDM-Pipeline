@@ -21,7 +21,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from issues.issue_detection import EMITTED_CODES, ISSUE_CATALOGUE, detect_issues
 
 _FIXTURE = json.loads(

@@ -1386,7 +1386,7 @@ Four related output columns are produced during finalisation. They are distinct 
 | **Department Domain** | `department_domain` | The department's subdomain (`chem.ufl.edu`) | `orchestrator._probe_department_url` |
 | **Search Term 1 / 2** | `search_term_1` / `search_term_2` | Compact search handles for the institution / department | `search_terms.derive_search_terms` |
 
-> ⚠️ The public **"Domain"** column carries the bare registrable `domain` — never a URL. `website_url` is derived from it (`https://mit.edu`) and is internal-only (`api/models.py`); the candidate URL a tier actually found is kept only for the duration of the record, as `_website_raw`, because the department probe needs the real host. `department_domain` is a separate column, emitted as a full `https://…` URL.
+> ⚠️ The public **"Domain"** column carries the bare registrable `domain` — never a URL. `website_url` is derived from it (`https://mit.edu`) and is internal-only (`api/models/enrichment.py`); the candidate URL a tier actually found is kept only for the duration of the record, as `_website_raw`, because the department probe needs the real host. `department_domain` is a separate column, emitted as a full `https://…` URL.
 >
 > Both fields are written in exactly one place — `utils/domain_resolver.resolve_domain()` (§2). No other module writes either one.
 
@@ -1755,7 +1755,7 @@ The single `confidence` float was fed by numbers that are not commensurable:
 
 0.85 from the first three means three different things, and thresholding them with one number is not sound. Every event therefore carries its scale, and `provenance.comparable(a, b)` is false unless the scales are equal.
 
-The record-level `confidence` field is **kept for backward compatibility and is a coarse projection, not a measurement** — see the note on `api.models.EnrichmentResult.confidence`.
+The record-level `confidence` field is **kept for backward compatibility and is a coarse projection, not a measurement** — see the note on `api.models.enrichment.EnrichmentResult.confidence`.
 
 ### Guard-rejected candidates
 
@@ -1989,7 +1989,7 @@ Identical output **and identical cache-hit counts** mean nothing depended on arr
 
 ## Data Models
 
-**File:** `api/models.py`
+**File:** `api/models/enrichment.py`
 
 ### Request
 
@@ -2837,7 +2837,7 @@ Phase 2 runs **after** Phase 1 and the address gates: enrichment first canonical
 
 #### Schema additions pending on the SQL / ADF side
 
-[Fix 3](#stage-5b-page-read-corroborator) adds two **nullable, additive** columns to the response and the file schema. Both are done in this repository (`api/models.py`, `api/output_columns.py`); the write-back side is not, and is deliberately left to Bernd/Bert:
+[Fix 3](#stage-5b-page-read-corroborator) adds two **nullable, additive** columns to the response and the file schema. Both are done in this repository (`api/models/enrichment.py`, `api/output_columns.py`); the write-back side is not, and is deliberately left to Bernd/Bert:
 
 | Column | Type | Content |
 |---|---|---|

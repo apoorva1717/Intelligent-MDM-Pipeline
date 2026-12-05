@@ -20,7 +20,7 @@ import pytest
 from config import Settings
 from tests.conftest import seed
 from enrichment.pipeline.orchestrator import Orchestrator, _init_result
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from cache.evidence import BatchCache
 
 

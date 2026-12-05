@@ -393,7 +393,7 @@ def _fake_registry(body: dict):
 
 import copy  # noqa: E402
 
-from api.models import EnrichmentOptions, EnrichmentRecord  # noqa: E402
+from api.models.enrichment import EnrichmentOptions, EnrichmentRecord  # noqa: E402
 from config import Settings  # noqa: E402
 from enrichment.pipeline.orchestrator import Orchestrator  # noqa: E402
 from tests.mocks.lei_mock import MockLEIClient  # noqa: E402

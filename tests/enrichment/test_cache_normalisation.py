@@ -27,7 +27,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from config import Settings
 from enrichment.registries import tier1_lei, tier1_ror
 from tests.conftest import make_record, seed

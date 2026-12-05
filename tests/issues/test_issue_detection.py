@@ -12,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from enrichment.names.dept_block import classify
 from enrichment.names.text_utils import _ADMIN_UNIT_PHRASES, _ADMIN_UNIT_TERMS
 from issues.issue_detection import (

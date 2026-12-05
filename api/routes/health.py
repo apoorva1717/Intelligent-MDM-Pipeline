@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from api.models import HealthResponse, TierConfigResponse
+from api.models.health import HealthResponse, TierConfigResponse
 from config import get_settings
 from dedup.clustering.llm import DedupLLM
 

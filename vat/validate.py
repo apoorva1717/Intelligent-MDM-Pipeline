@@ -26,7 +26,7 @@ from typing import Any, Iterable, Mapping
 
 from pydantic import AliasChoices
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from services.workbook import norm_header
 from vat.lookup import AGREEMENT_COLUMN, BLANK_COLUMNS, agreement, grounded_compare_columns
 from vat.lookup import (

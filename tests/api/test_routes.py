@@ -146,7 +146,7 @@ class TestRoutes:
         ],
     )
     def test_enriched_input_values(self, value, expected):
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
 
         assert EnrichmentRecord.model_validate({"Enriched": value}).enriched is expected
 
@@ -353,7 +353,7 @@ class TestRoutes:
     async def test_enrich_file_columns_match_response_body(self, client):
         """Output columns are driven by RESPONSE_COLUMNS: every key is a real
         result field and the header row is exactly the mapping's values."""
-        from api.models import EnrichmentResult
+        from api.models.enrichment import EnrichmentResult
         from api.output_columns import RESPONSE_COLUMNS
 
         data = self._xlsx_bytes(["Customer", "Name 1"], ["R1", "MIT"])
@@ -951,7 +951,7 @@ class TestRoutes:
         that it survives the response model and the cell serialiser."""
         import time
 
-        from api.models import EnrichmentRecord, EnrichmentResult
+        from api.models.enrichment import EnrichmentRecord, EnrichmentResult
         from services.enrichment_service import build_output_xlsx
         from enrichment.pipeline.orchestrator import _init_result, finalise
 

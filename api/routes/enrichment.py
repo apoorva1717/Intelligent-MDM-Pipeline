@@ -8,7 +8,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, File, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
-from api.models import EnrichmentOptions, EnrichmentRequest, EnrichmentResponse
+from api.models.enrichment import EnrichmentOptions, EnrichmentRequest, EnrichmentResponse
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
 from config import get_settings
 from services.enrichment_service import build_output_xlsx, get_orchestrator, rows_to_records

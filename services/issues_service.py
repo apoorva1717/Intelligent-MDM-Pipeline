@@ -8,7 +8,7 @@ import logging
 from collections import Counter
 from typing import Any
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from issues.issue_detection import (
     ISSUE_CATALOGUE,
     detect_issues,

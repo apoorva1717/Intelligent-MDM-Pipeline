@@ -1,6 +1,6 @@
 """Deterministic data-quality issue detection (Issue Catalogue v2).
 
-This module audits a single :class:`~api.models.EnrichmentRecord` against the
+This module audits a single :class:`~api.models.enrichment.EnrichmentRecord` against the
 Issue Catalogue and returns the codes that fire. It is the engine behind the
 ``POST /issues`` and ``POST /issues/compare`` endpoints.
 
@@ -122,7 +122,7 @@ from typing import Literal
 
 from pydantic import AliasChoices
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 
 logger = logging.getLogger(__name__)
 

@@ -110,7 +110,7 @@ async def _main() -> None:
     if args.cache_dir:
         os.environ["EVIDENCE_CACHE_DIR"] = args.cache_dir
 
-    from api.models import EnrichmentOptions  # noqa: E402
+    from api.models.enrichment import EnrichmentOptions  # noqa: E402
     from services.enrichment_service import build_output_xlsx, rows_to_records
     from services.workbook import parse_xlsx
     from config import Settings  # noqa: E402

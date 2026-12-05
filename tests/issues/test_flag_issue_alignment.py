@@ -41,7 +41,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentRecord, EnrichmentResult
+from api.models.enrichment import EnrichmentRecord, EnrichmentResult
 from api.output_columns import RESPONSE_COLUMNS
 from services.issues_service import audit_rows
 from enrichment.output import flags

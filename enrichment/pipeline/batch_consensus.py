@@ -69,7 +69,7 @@ from enrichment.registries.tier1_ror import _normalise_for_tokens
 from enrichment.names.name_slots import DEPT_ENRICHED_FIELDS
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from api.models import EnrichmentResult
+    from api.models.enrichment import EnrichmentResult
 
 logger = logging.getLogger(__name__)
 

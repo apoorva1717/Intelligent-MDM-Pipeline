@@ -740,7 +740,7 @@ class TestComparisonIncumbentForRelocatedSlots:
 
     @staticmethod
     def _result(*, name1=None, name2=None, held=None, origin=None):
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
         from enrichment.pipeline.orchestrator import _init_result
         from tests.conftest import seed
 
@@ -917,7 +917,7 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
 
     @staticmethod
     def _slot(value="JFK Medical Center", origin="preprocess:street"):
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
         from enrichment.pipeline.orchestrator import _init_result
         from tests.conftest import seed
 

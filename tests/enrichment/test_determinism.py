@@ -37,7 +37,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentOptions, EnrichmentRecord
+from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.registries import tier1_lei, tier1_ror
 from enrichment.names.company_canonical import run_company_canonical

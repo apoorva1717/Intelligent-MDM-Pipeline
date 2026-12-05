@@ -17,7 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import enrichment.pipeline.orchestrator as orch_mod
-from api.models import EnrichmentOptions, EnrichmentRecord
+from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from enrichment.pipeline.orchestrator import Orchestrator
 from enrichment.web.person_affiliation import PersonAffiliation
 from enrichment.web.tier2a_contact import Tier2AResult

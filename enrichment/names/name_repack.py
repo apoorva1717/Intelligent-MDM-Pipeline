@@ -34,7 +34,7 @@ import re
 
 from enrichment.names.name_slots import NAME_SLOTS
 
-# The width one SAP name column holds. `api/models.py` declares no length on
+# The width one SAP name column holds. `api/models/enrichment.py` declares no length on
 # the name fields, so the constraint is not stated anywhere in this codebase;
 # it is the source column's. SAP's address name components are CHAR(40)
 # (`ADRC-NAME1`), and the corpus agrees exactly — the longest Name 1 and the

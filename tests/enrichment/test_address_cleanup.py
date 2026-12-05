@@ -785,7 +785,7 @@ class TestNamedBuildingDetector:
     reported and left in place, and Building is never set from it."""
 
     def test_trailing_identifier_in_street_1_is_reported(self):
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
         from issues.issue_detection import detect_issues
 
         record = EnrichmentRecord.model_validate(

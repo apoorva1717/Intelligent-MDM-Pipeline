@@ -51,9 +51,9 @@ PATH B — the flag authority (runs inside enrichment, once per record)
 | Route | Handler | `file:line` | Request model | Response |
 |---|---|---|---|---|
 | `POST /issues` | `detect_file_issues` | api/routes.py:913 | `UploadFile` (`.xlsx`/`.xlsm`) | `StreamingResponse` — the uploaded sheet echoed with one appended `Issues` column |
-| `POST /issues/json` | `detect_json_issues` | api/routes.py:960 | `IssueDetectionRequest` (api/models.py:899) | `IssueDetectionResponse` (api/models.py:932) |
+| `POST /issues/json` | `detect_json_issues` | api/routes.py:960 | `IssueDetectionRequest` (api/models/enrichment.py:899) | `IssueDetectionResponse` (api/models/enrichment.py:932) |
 | `POST /issues/compare` | `compare_file_issues` | api/routes.py:993 | two `UploadFile`s (`original`, `enriched`) | `StreamingResponse` — `issue_reduction_report.xlsx` |
-| `POST /enrich` | `enrich_records` | api/routes.py:112 | `EnrichmentRequest` (api/models.py:311) | `EnrichmentResponse` (api/models.py:868) — carries `flag_codes` as a **JSON list** |
+| `POST /enrich` | `enrich_records` | api/routes.py:112 | `EnrichmentRequest` (api/models/enrichment.py:311) | `EnrichmentResponse` (api/models/enrichment.py:868) — carries `flag_codes` as a **JSON list** |
 | `POST /enrich/file` | `enrich_file` | api/routes.py:751 | `UploadFile` + 3 query params | `StreamingResponse` — `Flag Codes` as a **`"; "`-joined string** (api/routes.py:446) |
 | `GET /health` | `health_check` | api/routes.py:99 | — | `HealthResponse`; no issue or flag content |
 
@@ -82,52 +82,52 @@ def _norm_header(name: str) -> str:
 ```
 
 and then `_input_alias_to_field` (api/routes.py:150-165), which reverse-maps every declared
-`validation_alias` plus the field's own name (`populate_by_name` is on, api/models.py:49).
-The declared aliases, verbatim from `api/models.py`:
+`validation_alias` plus the field's own name (`populate_by_name` is on, api/models/enrichment.py:49).
+The declared aliases, verbatim from `api/models/enrichment.py`:
 
 | `file:line` | Field | `validation_alias=AliasChoices(...)` |
 |---|---|---|
-| api/models.py:52 | `customer` | `"Customer", "customer", "record_id"` |
-| api/models.py:57 | `ecc_customer_number` | `"ECC Customer Number", "ecc_customer_number"` |
-| api/models.py:61 | `central_deletion_flag` | `"Central Deletion Flag", "central_deletion_flag"` |
-| api/models.py:65 | `comments` | `"Comments", "comments"` |
-| api/models.py:69 | `account_group` | `"Account group", "account_group"` |
-| api/models.py:73 | `company_code` | `"Company Code", "company_code"` |
-| api/models.py:77 | `sales_organization` | `"Sales Organization", "sales_organization"` |
-| api/models.py:81 | `distribution_channel` | `"Distribution Channel", "distribution_channel"` |
-| api/models.py:85 | `division` | `"Division", "division"` |
-| api/models.py:91 | `name_1` | `"Name 1", "name_1", "name1"` |
-| api/models.py:95 | `name_2` | `"Name 2", "name_2", "name2"` |
-| api/models.py:99 | `name_3` | `"Name 3", "name_3", "name3"` |
-| api/models.py:103 | `name_4` | `"Name 4", "name_4", "name4"` |
-| api/models.py:107 | `name_5` | `"Name 5", "name_5", "name5"` |
-| api/models.py:113 | `street_1` | `"Street 1", "street_1", "street1", "street"` |
-| api/models.py:118 | `house_number` | `"House Number", "house_number"` |
-| api/models.py:122 | `street_2` | `"Street 2", "street_2", "street2"` |
-| api/models.py:126 | `street_3` | `"Street 3", "street_3", "street3"` |
-| api/models.py:130 | `street_4` | `"Street 4", "street_4", "street4"` |
-| api/models.py:134 | `street_5` | `"Street 5", "street_5", "street5"` |
-| api/models.py:138 | `po_box` | `"PO Box", "po_box"` |
-| api/models.py:142 | `country_region_key` | `"Country/Region Key", "country_region_key", "country"` |
-| api/models.py:146 | `postal_code` | `"Postal Code", "postal_code", "zip"` |
-| api/models.py:150 | `city` | `"City", "city"` |
-| api/models.py:154 | `region` | `"Region", "region", "state"` |
-| api/models.py:160 | `language_key` | `"Language Key", "language_key"` |
-| api/models.py:164 | `reconciliation_acct` | `"Reconciliation acct", "reconciliation_acct"` |
-| api/models.py:168 | `tax_jurisdiction` | `"Tax Jurisdiction", "tax_jurisdiction"` |
-| api/models.py:172 | `central_delivery_block` | `"Central delivery block", "central_delivery_block"` |
-| api/models.py:176 | `delivery_priority` | `"Delivery Priority", "delivery_priority"` |
-| api/models.py:180 | `shipping_conditions` | `"Shipping Conditions", "shipping_conditions"` |
-| api/models.py:184 | `delivering_plant` | `"Delivering Plant", "delivering_plant"` |
-| api/models.py:188 | `created_on` | `"Created On", "created_on"` |
-| api/models.py:192 | `created_by` | `"Created By", "created_by"` |
-| api/models.py:196 | `vat_registration_no` | `"VAT Registration No.", "vat_registration_no"` |
-| api/models.py:200 | `search_term_1` | `"Search Term 1", "search_term_1"` |
-| api/models.py:204 | `search_term_2` | `"Search Term 2", "search_term_2"` |
-| api/models.py:208 | `terms_of_payment_contact` | `"Terms of Payment Contact", "terms_of_payment_contact"` |
-| api/models.py:220 | `care_of` | `"care_of", "Care Of", "c/o"` |
-| api/models.py:224 | `contact` | `"contact", "Contact"` |
-| api/models.py:228 | `email` | `"email", "Email"` |
+| api/models/enrichment.py:52 | `customer` | `"Customer", "customer", "record_id"` |
+| api/models/enrichment.py:57 | `ecc_customer_number` | `"ECC Customer Number", "ecc_customer_number"` |
+| api/models/enrichment.py:61 | `central_deletion_flag` | `"Central Deletion Flag", "central_deletion_flag"` |
+| api/models/enrichment.py:65 | `comments` | `"Comments", "comments"` |
+| api/models/enrichment.py:69 | `account_group` | `"Account group", "account_group"` |
+| api/models/enrichment.py:73 | `company_code` | `"Company Code", "company_code"` |
+| api/models/enrichment.py:77 | `sales_organization` | `"Sales Organization", "sales_organization"` |
+| api/models/enrichment.py:81 | `distribution_channel` | `"Distribution Channel", "distribution_channel"` |
+| api/models/enrichment.py:85 | `division` | `"Division", "division"` |
+| api/models/enrichment.py:91 | `name_1` | `"Name 1", "name_1", "name1"` |
+| api/models/enrichment.py:95 | `name_2` | `"Name 2", "name_2", "name2"` |
+| api/models/enrichment.py:99 | `name_3` | `"Name 3", "name_3", "name3"` |
+| api/models/enrichment.py:103 | `name_4` | `"Name 4", "name_4", "name4"` |
+| api/models/enrichment.py:107 | `name_5` | `"Name 5", "name_5", "name5"` |
+| api/models/enrichment.py:113 | `street_1` | `"Street 1", "street_1", "street1", "street"` |
+| api/models/enrichment.py:118 | `house_number` | `"House Number", "house_number"` |
+| api/models/enrichment.py:122 | `street_2` | `"Street 2", "street_2", "street2"` |
+| api/models/enrichment.py:126 | `street_3` | `"Street 3", "street_3", "street3"` |
+| api/models/enrichment.py:130 | `street_4` | `"Street 4", "street_4", "street4"` |
+| api/models/enrichment.py:134 | `street_5` | `"Street 5", "street_5", "street5"` |
+| api/models/enrichment.py:138 | `po_box` | `"PO Box", "po_box"` |
+| api/models/enrichment.py:142 | `country_region_key` | `"Country/Region Key", "country_region_key", "country"` |
+| api/models/enrichment.py:146 | `postal_code` | `"Postal Code", "postal_code", "zip"` |
+| api/models/enrichment.py:150 | `city` | `"City", "city"` |
+| api/models/enrichment.py:154 | `region` | `"Region", "region", "state"` |
+| api/models/enrichment.py:160 | `language_key` | `"Language Key", "language_key"` |
+| api/models/enrichment.py:164 | `reconciliation_acct` | `"Reconciliation acct", "reconciliation_acct"` |
+| api/models/enrichment.py:168 | `tax_jurisdiction` | `"Tax Jurisdiction", "tax_jurisdiction"` |
+| api/models/enrichment.py:172 | `central_delivery_block` | `"Central delivery block", "central_delivery_block"` |
+| api/models/enrichment.py:176 | `delivery_priority` | `"Delivery Priority", "delivery_priority"` |
+| api/models/enrichment.py:180 | `shipping_conditions` | `"Shipping Conditions", "shipping_conditions"` |
+| api/models/enrichment.py:184 | `delivering_plant` | `"Delivering Plant", "delivering_plant"` |
+| api/models/enrichment.py:188 | `created_on` | `"Created On", "created_on"` |
+| api/models/enrichment.py:192 | `created_by` | `"Created By", "created_by"` |
+| api/models/enrichment.py:196 | `vat_registration_no` | `"VAT Registration No.", "vat_registration_no"` |
+| api/models/enrichment.py:200 | `search_term_1` | `"Search Term 1", "search_term_1"` |
+| api/models/enrichment.py:204 | `search_term_2` | `"Search Term 2", "search_term_2"` |
+| api/models/enrichment.py:208 | `terms_of_payment_contact` | `"Terms of Payment Contact", "terms_of_payment_contact"` |
+| api/models/enrichment.py:220 | `care_of` | `"care_of", "Care Of", "c/o"` |
+| api/models/enrichment.py:224 | `contact` | `"contact", "Contact"` |
+| api/models/enrichment.py:228 | `email` | `"email", "Email"` |
 
 Two headers are read **outside** the model, by direct `_norm_header` comparison, and have no
 alias at all:
@@ -1008,7 +1008,7 @@ confidence slot (:1176-1178).
 | `Issues` | string | `"; "`-joined bare codes; empty string when clean | `G1-ADDR-001; G3-NAME-003; G7-CONFIRM-001; G8-VERIFY-001` | api/routes.py:511, :515 |
 
 The JSON twin returns the same list unjoined, as `IssueDetectionResult.issues`
-(api/models.py:926-929). There is **no** `Issue Count`, `Needs Review`, or severity column on
+(api/models/enrichment.py:926-929). There is **no** `Issue Count`, `Needs Review`, or severity column on
 either endpoint — the brief names them, and they do not exist in this tree. `IssueDefinition.severity`
 (issues/issue_detection.py:189-192) is derivable per code but is never projected into any
 output. `/issues/compare` emits its own report workbook (`_build_comparison_xlsx`,

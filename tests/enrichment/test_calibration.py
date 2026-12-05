@@ -243,7 +243,7 @@ class TestTheCorroborationOnlyPass:
         """Each guard is a call NOT made. The pass is the one place this
         calibration adds a request, so what it declines is the measurement
         that matters."""
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
 
         orch = self._orch()
         called: list[str] = []
@@ -270,7 +270,7 @@ class TestTheCorroborationOnlyPass:
 
     @pytest.mark.asyncio
     async def test_the_flag_turns_the_whole_pass_off(self):
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
 
         orch = self._orch()
         object.__setattr__(
@@ -300,7 +300,7 @@ class TestTheCorroborationOnlyPass:
     async def test_a_matched_item_leaves_only_the_website_behind(self):
         """The whole contract of the pass, as one assertion: the record it
         touched differs from the record it was handed in exactly one key."""
-        from api.models import EnrichmentRecord
+        from api.models.enrichment import EnrichmentRecord
         from enrichment.registries.wikidata import MATCHED, WikidataItem, WikidataOutcome
 
         orch = self._orch()
@@ -1105,7 +1105,7 @@ class TestNoNamedRecordReachesNonTestCode:
         "enrichment/output/flags.py",
         "enrichment/pipeline/orchestrator.py",
         "enrichment/web/domain_resolver.py",
-        "api/models.py",
+        "api/models/enrichment.py",
     )
 
     @staticmethod

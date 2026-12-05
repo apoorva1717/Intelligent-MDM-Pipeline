@@ -20,7 +20,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentOptions, EnrichmentRecord
+from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.registries import tier1_lei
 from enrichment.pipeline.orchestrator import Orchestrator

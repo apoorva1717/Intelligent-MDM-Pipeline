@@ -25,7 +25,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentResult
+from api.models.enrichment import EnrichmentResult
 from enrichment.output.provenance import deterministic_evidence, llm_evidence
 from enrichment.pipeline.batch_consensus import (
     NEVER_PROPAGATED,
@@ -544,7 +544,7 @@ class TestWiredIntoTheBatch:
 
     @pytest.mark.asyncio
     async def test_a_batch_reports_consensus_telemetry(self, mock_clients):
-        from api.models import EnrichmentOptions, EnrichmentRecord
+        from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
         from config import Settings
         from enrichment.pipeline.orchestrator import Orchestrator
 
@@ -575,7 +575,7 @@ class TestWiredIntoTheBatch:
 
     @pytest.mark.asyncio
     async def test_no_tier_used_changes_as_a_result_of_the_pass(self, mock_clients):
-        from api.models import EnrichmentOptions, EnrichmentRecord
+        from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
         from config import Settings
         from enrichment.pipeline.orchestrator import Orchestrator
         from enrichment.pipeline import batch_consensus

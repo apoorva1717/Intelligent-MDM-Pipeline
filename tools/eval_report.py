@@ -42,7 +42,7 @@ from typing import Any
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
-from api.models import EnrichmentRecord  # noqa: E402
+from api.models.enrichment import EnrichmentRecord  # noqa: E402
 from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
 from services.issues_service import audit_rows  # noqa: E402
 from services.workbook import cell_value, parse_xlsx  # noqa: E402
@@ -66,8 +66,8 @@ EVAL = _ROOT / "data" / "eval"
 STRATA = ("S1", "S2", "S3", "S4", "S5")
 
 # ── the field set the completeness KPI is measured over ──────────────────
-# EnrichmentRecord's own Name block (api/models.py:90-110) and Address block
-# (api/models.py:112-157). RECORD_NAME_FIELDS is the repository's name-slot
+# EnrichmentRecord's own Name block (api/models/enrichment.py:90-110) and Address block
+# (api/models/enrichment.py:112-157). RECORD_NAME_FIELDS is the repository's name-slot
 # tuple (enrichment/names/name_slots.py:43-46); the address list is the block's fields in
 # declaration order. Nothing is invented here and nothing is dropped: the
 # post-only sub-location slots are reported in their own table below because
@@ -504,8 +504,10 @@ def section_divergence(audits: dict[str, dict[str, Audit]]) -> None:
 
 def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
     rule("5 — COMPLETENESS KPI (filled / expected, name + address block)")
-    print("  Field set: EnrichmentRecord's Name block (api/models.py:90-110,")
-    print("  enrichment/names/name_slots.py:43-46) and Address block (api/models.py:112-157).")
+    print("  Field set: EnrichmentRecord's Name block (api/models/enrichment.py:90-110,")
+    print(
+        "  enrichment/names/name_slots.py:43-46) and Address block (api/models/enrichment.py:112-157)."
+    )
     print("  'expected' is the row count. 'col' says whether the workbook")
     print("  carries a column that maps onto the field at all: a field with no")
     print("  column can only read as 0 filled, which is a different fact from")

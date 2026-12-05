@@ -25,7 +25,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentOptions, EnrichmentRecord
+from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from enrichment.web.grounded_resolver import (
     ORIGIN_LLM,
     ORIGIN_ROR,

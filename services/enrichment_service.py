@@ -9,7 +9,7 @@ import logging
 from fastapi import HTTPException
 from pydantic import AliasChoices, ValidationError
 
-from api.models import EnrichmentRecord, EnrichmentResult
+from api.models.enrichment import EnrichmentRecord, EnrichmentResult
 from api.output_columns import RESPONSE_COLUMNS
 from config import Settings, get_settings
 from enrichment.pipeline.orchestrator import Orchestrator

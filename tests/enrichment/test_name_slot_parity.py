@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from api.models import EnrichmentRecord
+from api.models.enrichment import EnrichmentRecord
 from api.output_columns import RESPONSE_COLUMNS
 from enrichment.output.flags import compute_flags
 from issues.issue_detection import detect_issues

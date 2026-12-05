@@ -24,7 +24,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from api.models import EnrichmentOptions, EnrichmentRecord, EnrichmentResult
+from api.models.enrichment import EnrichmentOptions, EnrichmentRecord, EnrichmentResult
 from config import Settings
 from enrichment.pipeline.batch_consensus import (
     _donor_derived,

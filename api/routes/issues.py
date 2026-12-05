@@ -7,7 +7,7 @@ import logging
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import StreamingResponse
 
-from api.models import IssueDetectionRequest, IssueDetectionResponse, IssueDetectionResult
+from api.models.issues import IssueDetectionRequest, IssueDetectionResponse, IssueDetectionResult
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
 from services.issues_service import (
     audit_rows,

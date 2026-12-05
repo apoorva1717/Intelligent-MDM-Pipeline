@@ -29,7 +29,7 @@ Recording provenance is easy to add and easy to bypass, so the point is
 :class:`EnrichedRecord`: the six scoped keys cannot be assigned. ``record[
 "domain"] = x`` raises :class:`UnattributedWriteError`; the only way a value
 reaches one of them is :meth:`EnrichedRecord.write`, which requires a
-structured :class:`Evidence` argument. :class:`api.models.EnrichmentResult`
+structured :class:`Evidence` argument. :class:`api.models.enrichment.EnrichmentResult`
 carries the same guard for the post-finalisation stage (batch consensus).
 
 This is stateless. The log lives on the record for the life of one batch and

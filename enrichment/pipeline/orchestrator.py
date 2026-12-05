@@ -25,7 +25,7 @@ from urllib.parse import urlparse
 
 from rapidfuzz import fuzz
 
-from api.models import (
+from api.models.enrichment import (
     EnrichmentOptions,
     EnrichmentRecord,
     EnrichmentResponse,
