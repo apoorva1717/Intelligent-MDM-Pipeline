@@ -1,3 +1,7 @@
 # Commits that only reformat code. Skip them in blame with:
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 16ed46232376dd83edd86d16fcf96c69b9654912
+# Modern type-annotation syntax (ruff UP rules)
+f59256829962dd61e11c9b56db3236b6c0f258fd
+# Sort imports (ruff I001)
+27fc755ea0da4bd880bf5f5ac7a0e76f174c67ad
