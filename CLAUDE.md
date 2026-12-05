@@ -142,8 +142,8 @@ keeps the general helpers, with `cleanup`, `title_case`, `casing`, `units` and
 `canonical_checks` beside it; `enrichment/address/address_processing.py`
 keeps `process_address`, with one module per step; `issues/issue_detection.py`
 keeps `detect_issues`, with `catalogue`, `checks`, `detectors/g1..g5` and
-`flag_codes`. Many helpers keep their leading underscore although other
-modules now import them; renaming them is a separate change. Loggers use
+`flag_codes`. A module-level name has a leading underscore only if no other
+application module imports it (tests may). Loggers use
 `__name__`, so a log filter must use the full new module path (for example
 `enrichment.registries.tier1_ror`); the `enrichment.trace.*` loggers have fixed
 names. `config/vat_prices.yaml` stays where it is because `VAT_PRICES_FILE`
@@ -292,6 +292,13 @@ is gitignored. `tests` and `scripts` are excluded from the deployment package
 ## Working rules
 
 - Work on a branch and run `scripts/gate.py` before merging to `main`.
+- A broad `except` that swallows an exception logs it at DEBUG with
+  `exc_info=True` and the function name; one that matters logs higher or
+  records the failure in the result. Do not narrow an existing `except` in a
+  refactor: that changes behaviour.
+- Lint (`ruff check .`) is clean apart from rules whose fixes change
+  behaviour (`B905` zip strictness, `B008`, `B023` and a few others) and the
+  known `log_from_dicts` bug; do not use `--unsafe-fixes`.
 - Customer exports, run outputs and workbooks are not committed (`.gitignore`);
   the only tracked workbooks are test fixtures and the two gate inputs.
 - Git Bash commands that walk `logs/` or `tests/fixtures/` can take minutes on

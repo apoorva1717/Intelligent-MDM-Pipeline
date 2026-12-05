@@ -35,7 +35,7 @@ The API uses a **tiered escalation approach**: start with the cheapest, most rel
 | **Tier 1 (LEI)** | GLEIF API (Legal Entity Identifier registry) | Low (free public API) | High (verified) / Medium (fuzzy) | Companies — deterministic step before the LLM fallback |
 | **Tier 2A** | Contact person web lookup (SERP + page fetch + LLM) | Medium | Medium-High | When contact is available and Tier 1 matched the parent org |
 | **Tier 2 Canonical** | LLM canonicalization (no web search) | Low-Medium | High (only accepts high-confidence answers) | When Name2/3 present but no ROR child match |
-| **Tier 2B** | Department web search (SERP + page fetch + LLM) | Medium | Medium-Low | When no contact or Tier 2A failed |
+| **Tier 2B** *(removed 2026-12-05)* | Department web search (SERP + page fetch + LLM) | Medium | Medium-Low | No longer called |
 | **Tier 3** | Pure LLM inference | Medium | Low (anything it writes is flagged `unverified-inference`) | Last resort, all other tiers failed |
 
 ### The Sol resolver (`ENRICHMENT_RESOLVER=sol`, the default)
@@ -718,41 +718,10 @@ Tier 2 has three sub-modes that handle different scenarios for enriching Name2 (
 - Input `Name1="UCLA", Name2="Smith Laboratory"` → Output `Name2="Department of Chemistry and Biochemistry", Name3="Smith Laboratory"`.
 - Input `Name1="Stanford", Name2="Bio-X Center", Name3="Existing Group"` → Output `Name2="Department of Chemistry", Name3="Existing Group"` (lab not demoted; flagged).
 
-#### Tier 2B: Department Search
+#### Tier 2B: Department Search (removed)
 
-**File:** `enrichment/tier2b_dept.py`
-
-**Trigger:** Name2 is present AND (no contact available, or Tier 2A failed, or record is a company).
-
-**Process flow:**
-
-1. **Build SERP queries:**
-   - Research institution: `"Stanford University" "Chemistry Department" site:stanford.edu`
-   - Company: `"Pfizer" "Analytical Sciences"`
-   - Variations with expanded abbreviations ("Dept" -> "Department")
-
-2. **Rank candidates:**
-   - **On-domain first** (results from the institution's own website get highest priority)
-   - External authoritative sources second (government, education)
-   - Non-authoritative sources last
-
-3. **Page fetch and structured extraction:**
-   - Extract: URL path, page title, H1, breadcrumb
-   - Same `PageFetcher` as Tier 2A
-
-4. **LLM extraction (structured elements only):**
-   - The LLM extracts `official_name` from ONLY: URL path, title, H1, breadcrumb
-   - The prompt explicitly forbids interpreting body text — this is a key design decision to prevent hallucination from noisy web page content
-
-5. **Deterministic best-selection:**
-   - Collect successful extractions from top-3 candidates
-   - Rank by: (on_domain, fuzzy_match_to_input, name_length, alphabetical)
-   - Pick highest-ranked result
-   - Assign confidence: `medium` if source is on-domain, `low` if external
-
-**Note:** a Tier 2B result that read a **stated** department off a page on the organisation's own domain is **not** flagged. `source_url` names the exact page, so the evidence is auditable — which is the whole test the flag model applies. (Before Fix 8 every Tier 2B result was flagged on the general principle that web evidence is weaker than ROR; that principle is now expressed through `confidence` — `medium` on-domain, `low` off-domain — rather than through a flag that gave a reviewer nothing specific to do.)
-
----
+This lane (`enrichment/tier2b_dept.py`) was removed on 2026-12-05: no production path called it.
+Department search now runs through the other department lanes. Its description is in git history.
 
 ### Stage 4: Tier 3 — LLM Inference (Last Resort)
 
@@ -1414,7 +1383,7 @@ Every path produces a **candidate URL**, never a field value: the candidate goes
 
 **Confidence → write semantics.** `high` → write. `low` → write. `none` → leave empty. Provenance alone no longer raises a flag: the old "inferred by LLM — verify" reason said *where the URL came from*, not whether it is right, and Fix 8 replaced it with the evidence-based `domain-unverified` — raised when the ownership guard (§2b) can tie the candidate to nothing. The candidate is still written, at `low`; the code is what says how far to trust it. Path B's chosen SERP title rides along on `WebsiteResolution.title` as read-only evidence for the guard's on-domain condition; it never influences selection.
 
-**`WEBSITE_TRACE` diagnostic** (`config.WEBSITE_TRACE`, default off). When on, `resolve_website_via_serp` / `infer_website_via_llm` emit one structured JSON line per attempt on the `enrichment.trace.website` logger — per-candidate `rejected_by` (`url_shape`/`blacklist`/`name_overlap`/`rank_0`), matched token, foreign label, rank, chosen, confidence, and the outcome. Read-only: it never changes resolution. Driver script: `scripts/trace_website.py` (six records, writes `logs/website_trace.json`).
+**`WEBSITE_TRACE` diagnostic** (`config.WEBSITE_TRACE`, default off). When on, `resolve_website_via_serp` / `infer_website_via_llm` emit one structured JSON line per attempt on the `enrichment.trace.website` logger — per-candidate `rejected_by` (`url_shape`/`blacklist`/`name_overlap`/`rank_0`), matched token, foreign label, rank, chosen, confidence, and the outcome. Read-only: it never changes resolution. The driver script `scripts/trace_website.py` was a one-off and was removed on 2026-12-05 (it is in git history).
 
 ### 2 · `domain` — the single write path (`enrichment/web/domain_resolver.py`)
 
@@ -1975,7 +1944,7 @@ python tools/run_diff.py logs/determinism/run1.json logs/determinism/run2.json
 
 It exits non-zero on any difference. `scripts/run_batch.py --frozen` and `--cache-dir` drive the freeze switch and the cache location for an evaluation run.
 
-**A zero-diff against one frozen cache does not, on its own, distinguish a reproducible pipeline from a replay.** The experiment that does is `tools/shuffle_evidence.py`: it builds a second cache whose content is identical and whose **order is inverted** — every SERP result list, ROR `items`, GLEIF `data` and Wikidata `search` list reversed, nothing added or removed. That is the perturbation a live API makes between two runs.
+**A zero-diff against one frozen cache does not, on its own, distinguish a reproducible pipeline from a replay.** The experiment that does is `tools/shuffle_evidence.py` (a one-off, removed on 2026-12-05; it is in git history): it builds a second cache whose content is identical and whose **order is inverted** — every SERP result list, ROR `items`, GLEIF `data` and Wikidata `search` list reversed, nothing added or removed. That is the perturbation a live API makes between two runs.
 
 ```bash
 python tools/shuffle_evidence.py tests/fixtures _cache_shuffled
@@ -2449,7 +2418,7 @@ curl http://localhost:8000/diag/dedup-llm
 
 ## Phase 2 — Deduplication Adjudicator
 
-> **Files:** `dedup/` package (`models.py`, `signatures.py`, `prompts.py`, `llm.py`, `adjudicator.py`), wired into `api/routes.py`.
+> **Files:** `dedup/` package (`models.py`, `signatures.py`, `prompts.py`, `llm.py`, `adjudicator.py`), wired into `api/routes/dedup.py` through `services/dedup_service.py`.
 > **Endpoint:** `POST /api/dedup/cluster-block`
 > **Mock:** `tests/mocks/dedup_mock.py` · **Tests:** `tests/dedup/test_dedup.py`
 
