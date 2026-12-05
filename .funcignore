@@ -5,7 +5,7 @@
 # an Oryx remote build die before it writes a single log line.
 #
 # Everything the app needs at runtime stays: the api/, services/, enrichment/,
-# llm/, search/, utils/, dedup/, vat/ packages (including dedup/weights.json), certs/
+# llm/, search/, utils/, dedup/, vat/ packages (including dedup/scoring/weights.json), certs/
 # (the corp CA bundle read via AZURE_OPENAI_CA_BUNDLE), config.py,
 # function_app.py, host.json and requirements.txt.
 

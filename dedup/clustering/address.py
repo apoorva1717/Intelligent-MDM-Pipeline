@@ -1,7 +1,7 @@
 """Delivery-point parsing and comparison (v2, ``DEDUP_V2_BLOCKING``).
 
 v1 blocks on ``sha1(country | postal_code | street | house_no)`` with each part
-only case- and punctuation-folded (dedup/signatures.py:51-62). Two records at
+only case- and punctuation-folded (dedup/clustering/signatures.py:51-62). Two records at
 one door therefore fall into different blocks whenever the address was typed
 differently — ``1855 Folsom St`` in the street line against house number
 ``1855`` and street ``Folsom St``, ``FM 521`` against ``FM 521 Rd``, a zip with
@@ -44,8 +44,8 @@ from typing import Iterable, List, Literal, Optional, Sequence
 
 from rapidfuzz.distance import DamerauLevenshtein, JaroWinkler
 
-from dedup.models import DedupRow
-from dedup.signatures import normalize_key
+from dedup.clustering.models import DedupRow
+from dedup.clustering.signatures import normalize_key
 
 #: Street-type words that END the comparable part of a street line. Everything
 #: after the first one is delivery detail, not the street: "Rd 113",

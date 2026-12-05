@@ -762,7 +762,7 @@ class Settings:
         default_factory=lambda: os.getenv("EVIDENCE_CACHE_DIR", "tests/fixtures")
     )
     # The evaluation freeze switch, and the direct analogue of freezing
-    # `dedup/weights.json` before a measurement. When true a cache miss is an
+    # `dedup/scoring/weights.json` before a measurement. When true a cache miss is an
     # ERROR rather than a network call: the miss is recorded per record as
     # `evidence-unavailable-frozen` on the `enrichment.trace.cache` logger and
     # counted in the batch summary, and the record proceeds without that piece

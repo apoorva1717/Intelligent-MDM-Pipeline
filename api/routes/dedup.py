@@ -11,8 +11,8 @@ from fastapi.responses import StreamingResponse
 
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
 from config import get_settings
-from dedup.models import DedupRequest, DedupResponse
-from dedup.scoring import (
+from dedup.clustering.models import DedupRequest, DedupResponse
+from dedup.scoring.scoring import (
     DuplicateRowIdError,
     ScoringRequest,
     ScoringResponse,
@@ -22,7 +22,7 @@ from dedup.scoring import (
     elect_golden_records,
     load_weights,
 )
-from dedup.scoring_xlsx import ScoringFileError, score_workbook
+from dedup.scoring.scoring_xlsx import ScoringFileError, score_workbook
 from services.dedup_service import (
     build_dedup_xlsx,
     cluster_rows,
@@ -112,7 +112,7 @@ async def dedup_score(request: ScoringRequest) -> ScoringResponse:
 
     Separate from /api/dedup/cluster-block on purpose: clustering and
     election have different inputs, cadences, and cost profiles — election
-    is pure arithmetic over dedup/weights.json and can be re-run on retuned
+    is pure arithmetic over dedup/scoring/weights.json and can be re-run on retuned
     weights without paying for LLM adjudication again. No LLM is involved.
 
     An empty rows list returns 200 with an empty result and zeroed summary;
@@ -163,7 +163,7 @@ async def dedup_score_file(
     The uploaded workbook is edited IN PLACE with openpyxl — the "Weights"
     sheet and every original column survive untouched; only the empty
     score_*/derived/election columns are written (located by header name,
-    never by index). A parseable Weights sheet overrides dedup/weights.json
+    never by index). A parseable Weights sheet overrides dedup/scoring/weights.json
     wholesale; a broken one is ignored wholesale with a warning in the
     logged summary. Rows with a blank Customer cell are skipped and counted
     in summary.errors.

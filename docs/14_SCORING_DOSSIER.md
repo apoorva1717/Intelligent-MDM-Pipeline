@@ -8,11 +8,11 @@ Tree state at time of writing: `HEAD = 4e33b52` (`feature/llm-fixes`), 2026-09-0
 Every `file:line` reference below is against that tree.
 
 Pipeline: `dedup_score` (api/routes.py:1318) **or** `dedup_score_file` (api/routes.py:1399) →
-`score_workbook` (dedup/scoring_xlsx.py:180) → `ScoringRow` parse (dedup/scoring.py:90) →
-`elect_golden_records` (dedup/scoring.py:1033) → `_cluster_year_maxima` (dedup/scoring.py:982) →
-`_Scored` / `score_row` (dedup/scoring.py:958 / :813) → `_tiebreak_key` (dedup/scoring.py:939) →
-`_build_result` (dedup/scoring.py:1155) → `build_summary` (dedup/scoring.py:1208) →
-`detect_issues` (dedup/scoring.py:454) → writeback (dedup/scoring_xlsx.py:267-315).
+`score_workbook` (dedup/scoring/scoring_xlsx.py:180) → `ScoringRow` parse (dedup/scoring/scoring.py:90) →
+`elect_golden_records` (dedup/scoring/scoring.py:1033) → `_cluster_year_maxima` (dedup/scoring/scoring.py:982) →
+`_Scored` / `score_row` (dedup/scoring/scoring.py:958 / :813) → `_tiebreak_key` (dedup/scoring/scoring.py:939) →
+`_build_result` (dedup/scoring/scoring.py:1155) → `build_summary` (dedup/scoring/scoring.py:1208) →
+`detect_issues` (dedup/scoring/scoring.py:454) → writeback (dedup/scoring/scoring_xlsx.py:267-315).
 
 **Source-of-truth note.** The task named `docs/BerndScoring1.txt` as the business model to check
 against. **That file does not exist in this repository** (`find . -iname '*bernd*'` returns
@@ -31,16 +31,16 @@ version-controlled alongside the code.
 
 | Route | Handler | Scores? | Elects? | Request model | Response model |
 |---|---|---|---|---|---|
-| `POST /api/dedup/score` | `dedup_score` (api/routes.py:1317-1364) | **yes** | **yes** | `ScoringRequest` (dedup/scoring.py:237-254) | `ScoringResponse` (dedup/scoring.py:436-441) |
+| `POST /api/dedup/score` | `dedup_score` (api/routes.py:1317-1364) | **yes** | **yes** | `ScoringRequest` (dedup/scoring/scoring.py:237-254) | `ScoringResponse` (dedup/scoring/scoring.py:436-441) |
 | `POST /api/dedup/score/file` | `dedup_score_file` (api/routes.py:1398-1452) | **yes** | **yes** | `UploadFile` (`.xlsx`/`.xlsm`) | `StreamingResponse` — the workbook, filled in place |
-| `POST /api/dedup/approve` | `dedup_approve` (api/routes.py:1367-1395) | no | **promotes** an existing election | `ApprovalRequest` (dedup/scoring.py:550-561) | `ApprovalResponse` (dedup/scoring.py:564-571) |
-| `POST /api/dedup/cluster-block` | `dedup_cluster_block` (api/routes.py:1223-1250) | **no** | **no** | `DedupRequest` (dedup/models.py) | `DedupResponse` |
+| `POST /api/dedup/approve` | `dedup_approve` (api/routes.py:1367-1395) | no | **promotes** an existing election | `ApprovalRequest` (dedup/scoring/scoring.py:550-561) | `ApprovalResponse` (dedup/scoring/scoring.py:564-571) |
+| `POST /api/dedup/cluster-block` | `dedup_cluster_block` (api/routes.py:1223-1250) | **no** | **no** | `DedupRequest` (dedup/clustering/models.py) | `DedupResponse` |
 | `POST /api/dedup/file` | `dedup_file` (api/routes.py:1253-1309) | **no** | **no** | `UploadFile` | `StreamingResponse` (clustered workbook) |
 | `POST /enrich`, `/enrich/file`, `/issues*` | — | no | no | — | — |
 
 **`/api/dedup/cluster-block` does not score.** Its handler calls `cluster_blocks` and returns
-its result unchanged (api/routes.py:1240); nothing in `dedup/adjudicator.py` imports
-`dedup.scoring`. Its output columns are fixed at api/routes.py:1143 (v1) and :1151-1153 (v2):
+its result unchanged (api/routes.py:1240); nothing in `dedup/clustering/adjudicator.py` imports
+`dedup.scoring.scoring`. Its output columns are fixed at api/routes.py:1143 (v1) and :1151-1153 (v2):
 
 ```python
 _DEDUP_RESULT_COLUMNS = ["Cluster ID", "Routing", "LLM Flag", "Confidence", "Reasoning"]
@@ -53,7 +53,7 @@ No `score_*` column appears there. `/api/dedup/file` does, however, **carry the 
 `Weights` sheet through** so the next stage sees it (api/routes.py:1174-1176).
 
 **ADF-facing endpoint: there is none that is scoring-specific.** ADF is described as the
-orchestrator that calls the same routes (dedup/models.py:3), and only `/health`
+orchestrator that calls the same routes (dedup/clustering/models.py:3), and only `/health`
 (api/routes.py:89-100) names ADF: *"Health check endpoint for ADF and monitoring."* Per
 docs/thesis/06b_CROSSCUTTING.md:1131-1133, **neither exported ADF pipeline currently calls
 `/api/dedup/score` or `/api/dedup/approve`** — that is recorded there as open item 5.
@@ -92,9 +92,9 @@ Note `elect_golden_records(request.rows, weights)` is called **without** a
 `confidence_threshold` argument (api/routes.py:1347), so the threshold resolves from the
 environment — see §3.1.
 
-### 1.3 The alias table — JSON route (`ScoringRow`, dedup/scoring.py:105-183, verbatim)
+### 1.3 The alias table — JSON route (`ScoringRow`, dedup/scoring/scoring.py:105-183, verbatim)
 
-`model_config = ConfigDict(populate_by_name=True)` (dedup/scoring.py:103) means every field may
+`model_config = ConfigDict(populate_by_name=True)` (dedup/scoring/scoring.py:103) means every field may
 be supplied **either** by the file column header (the alias) **or** by the snake_case field name.
 
 ```python
@@ -148,9 +148,9 @@ be supplied **either** by the file column header (the alias) **or** by the snake
 ```
 
 A legacy `salesforce_ids` **list** is also accepted and spread across `sf1..sf8`, but only when
-no explicit `sf*` key is present (`_unpack_salesforce_ids`, dedup/scoring.py:185-200).
+no explicit `sf*` key is present (`_unpack_salesforce_ids`, dedup/scoring/scoring.py:185-200).
 
-### 1.4 The alias table — file route (`INPUT_HEADERS`, dedup/scoring_xlsx.py:35-53, verbatim)
+### 1.4 The alias table — file route (`INPUT_HEADERS`, dedup/scoring/scoring_xlsx.py:35-53, verbatim)
 
 ```python
 INPUT_HEADERS: Dict[str, str] = {
@@ -181,12 +181,12 @@ SF_ID_HEADERS: List[str] = [
 ```
 
 Plus four columns bound outside `INPUT_HEADERS`: `Routing` and `Cluster ID` (via
-`_cluster_columns`, dedup/scoring_xlsx.py:147-158), `Confidence` (:225) and `Reasoning` (:227).
+`_cluster_columns`, dedup/scoring/scoring_xlsx.py:147-158), `Confidence` (:225) and `Reasoning` (:227).
 
-Headers are matched **tolerantly** by `_norm` (dedup/scoring_xlsx.py:75-78), which lowercases
+Headers are matched **tolerantly** by `_norm` (dedup/scoring/scoring_xlsx.py:75-78), which lowercases
 and strips every non-alphanumeric character — so `Account group`, `account_group` and
 `ACCOUNTGROUP` all bind. **First occurrence wins** on a duplicated header
-(dedup/scoring_xlsx.py:131-132); that is untested (open item 168, §7.2).
+(dedup/scoring/scoring_xlsx.py:131-132); that is untested (open item 168, §7.2).
 
 ### 1.5 Columns of the SAP extract that are read for scoring, and those ignored
 
@@ -200,8 +200,8 @@ Of those, 11 named columns + the 8 SF slots feed points; `Routing` / `Cluster ID
 `Confidence` / `Reasoning` feed **routing and issue detection only**, never points.
 
 **Ignored — every other column in the workbook**, including several that look like they should
-score. Verified by `grep -n "Company Code\|Sales Organization" dedup/scoring.py
-dedup/scoring_xlsx.py` → **no matches**:
+score. Verified by `grep -n "Company Code\|Sales Organization" dedup/scoring/scoring.py
+dedup/scoring/scoring_xlsx.py` → **no matches**:
 
 | Column present in the extract | Read for scoring? | Consequence |
 |---|---|---|
@@ -219,10 +219,10 @@ dedup/scoring_xlsx.py` → **no matches**:
 
 **After clustering, always.** Scoring consumes `Cluster ID` / `Routing` / `Confidence` /
 `Reasoning` as **inputs** that clustering already wrote. The production chain is
-`/enrich/file` → `/api/dedup/file` → `/api/dedup/score/file` (dedup/scoring_xlsx.py:150-152).
+`/enrich/file` → `/api/dedup/file` → `/api/dedup/score/file` (dedup/scoring/scoring_xlsx.py:150-152).
 
 **Granularity: per row for points, per cluster for election, with one cluster-level dependency
-in the middle.** `elect_golden_records` (dedup/scoring.py:1069-1082) computes each real
+in the middle.** `elect_golden_records` (dedup/scoring/scoring.py:1069-1082) computes each real
 cluster's year maxima **before** scoring any row, then scores every row against its own
 cluster's maxima:
 
@@ -250,15 +250,15 @@ cluster-context-dependent (the G1 gate, §3.3).
 
 | Input state | `cluster_id` seen by the scorer | Outcome | Cited |
 |---|---|---|---|
-| No `Cluster ID` cell, routing `unique` | `None` | scored; `election_status="unique"`, `is_golden_record=True`, self-referencing `golden_record_id`, `proposed_golden_id=None`, `approval_status=None` | dedup/scoring.py:1130-1140, :1174-1184 |
-| No `Cluster ID`, routing `manual_review` | `None` | scored; `election_status="manual_review"`, **its own** `proposed_golden_id`, `approval_status="proposed"` — never upgraded to unique | dedup/scoring.py:1134-1140; tests/test_scoring.py:382 |
-| `Cluster ID` present but only **one** member submitted | the id | **degrades to unique** (`if len(members) < 2: continue`) — status `unique`, `proposed_golden_id=None`, even though `cluster_id` is still emitted | dedup/scoring.py:1103-1104, :1129-1140; tests/test_scoring.py:269 |
-| `Cluster ID` present, ≥2 members | the id | real election — winner + losers | dedup/scoring.py:1102-1124 |
-| Routing is `unique` **but** a `Cluster ID` cell is filled (file route) | `None` | the cluster key is discarded: `_cluster_id_from_cells` only honours routing `cluster` or `manual_review` | dedup/scoring_xlsx.py:161-177 |
-| Routing `manual_review` **with** a `Cluster ID` | the id | membership is kept (only the *merge* was uncertain), and the whole cluster is demoted | dedup/scoring_xlsx.py:164-166; dedup/scoring.py:1114-1124; tests/test_scoring.py:969 |
-| **`Link ID` present, no `Cluster ID`** | `None` | **the Link ID is never read.** `grep -n "Link ID\|link_id" dedup/scoring*.py` → no matches. A linked-but-not-merged row is scored and elected as a plain **unique** row. Two rows of one institution family each become their own golden record; nothing in the scoring output records that they are related. | absence across dedup/scoring.py and dedup/scoring_xlsx.py; the semantics it ignores are at dedup/models.py:97-101 |
+| No `Cluster ID` cell, routing `unique` | `None` | scored; `election_status="unique"`, `is_golden_record=True`, self-referencing `golden_record_id`, `proposed_golden_id=None`, `approval_status=None` | dedup/scoring/scoring.py:1130-1140, :1174-1184 |
+| No `Cluster ID`, routing `manual_review` | `None` | scored; `election_status="manual_review"`, **its own** `proposed_golden_id`, `approval_status="proposed"` — never upgraded to unique | dedup/scoring/scoring.py:1134-1140; tests/test_scoring.py:382 |
+| `Cluster ID` present but only **one** member submitted | the id | **degrades to unique** (`if len(members) < 2: continue`) — status `unique`, `proposed_golden_id=None`, even though `cluster_id` is still emitted | dedup/scoring/scoring.py:1103-1104, :1129-1140; tests/test_scoring.py:269 |
+| `Cluster ID` present, ≥2 members | the id | real election — winner + losers | dedup/scoring/scoring.py:1102-1124 |
+| Routing is `unique` **but** a `Cluster ID` cell is filled (file route) | `None` | the cluster key is discarded: `_cluster_id_from_cells` only honours routing `cluster` or `manual_review` | dedup/scoring/scoring_xlsx.py:161-177 |
+| Routing `manual_review` **with** a `Cluster ID` | the id | membership is kept (only the *merge* was uncertain), and the whole cluster is demoted | dedup/scoring/scoring_xlsx.py:164-166; dedup/scoring/scoring.py:1114-1124; tests/test_scoring.py:969 |
+| **`Link ID` present, no `Cluster ID`** | `None` | **the Link ID is never read.** `grep -n "Link ID\|link_id" dedup/scoring*.py` → no matches. A linked-but-not-merged row is scored and elected as a plain **unique** row. Two rows of one institution family each become their own golden record; nothing in the scoring output records that they are related. | absence across dedup/scoring/scoring.py and dedup/scoring/scoring_xlsx.py; the semantics it ignores are at dedup/clustering/models.py:97-101 |
 
-`_cluster_id_from_cells` — dedup/scoring_xlsx.py:170-177 (verbatim):
+`_cluster_id_from_cells` — dedup/scoring/scoring_xlsx.py:170-177 (verbatim):
 
 ```python
     routing_text = str(routing).strip().casefold() if routing is not None else ""
@@ -272,7 +272,7 @@ cluster-context-dependent (the G1 gate, §3.3).
 ```
 
 **manual_review clusters are elected anyway, not held.** A winner is computed for every cluster
-of ≥2 regardless of status (dedup/scoring.py:1102-1107); the demotion only changes
+of ≥2 regardless of status (dedup/scoring/scoring.py:1102-1107); the demotion only changes
 `election_status` and, on the **file** path, blanks the golden columns (§4.3).
 
 ---
@@ -285,30 +285,30 @@ of ≥2 regardless of status (dedup/scoring.py:1102-1107); the demotion only cha
 
 | # | Signal | Source column(s) | Type on the wire | Parsing / normalisation | Blank cell | Unparseable cell | Read at |
 |---|---|---|---|---|---|---|---|
-| 1 | Sales-order recency | `Sales_Order_Last_Used` | `Scalar` = `int\|float\|str\|None` | `_coerce_int` → `int(float(text))`; matched as an **exact numeric band** (`"2026"`…`"2023"`) | `None` → **0 pts, no warning** | 0 pts **+ warning** `last_order_year 'n/a' not numeric -> 0` | dedup/scoring.py:835, :849-851 |
-| 2 | Sales-order count | `Sales_Order_Total_Count` | `Scalar` | `_coerce_int`; range bands `0-5 / 6-10 / >10`; **then the G1 recency gate** | `None` → 0 pts (gate denies: no year ⇒ no count) | 0 pts + warning | dedup/scoring.py:836-838, :855-869 |
-| 3 | Partner-order recency | `Sales_Order_Partner_Last_Used` | `Scalar` | as (1) | as (1) | as (1) | dedup/scoring.py:839-841, :870-872 |
-| 4 | Partner-order count | `Sales_Order_Partner_Total_Count` | `Scalar` | as (2), gated on the **partner** year maximum | as (2) | as (2) | dedup/scoring.py:842-845, :875-889 |
-| 5 | Equipment count | `Equipment_Total_Count` | `Scalar` | `_coerce_int`; range bands `0-3 / 4-8 / 9-15 / >15` | `None` → **0 pts** (not 5) | 0 pts + warning | dedup/scoring.py:846, :890-892 |
-| 6 | Sleeping-customer status | `SleepingCustomer` | `Optional[str]`, stringified | `_clean_str` + **case-insensitive literal label** match against `"No"`, `"3-4"`, `">5"` | `None`/empty → 0 pts, **no warning** | 0 pts **+ warning** (`warn_unknown=True`) | dedup/scoring.py:893-896 |
-| 7 | Active / blocked | `CustomerStatus` | `Optional[str]` | literal label match `"active"` / `"blocked"`, case-insensitive, whitespace-stripped | `None` → 0 pts, no warning — **never defaulted to "active"** | 0 pts + warning | dedup/scoring.py:899-902 |
-| 8 | Account group | `Account group` | `Optional[str]` | literal label match; `"X/Y"` = either literal | `None` → 0 pts | 0 pts, **silently** (`warn_unknown=False`) | dedup/scoring.py:905-908 |
-| 9 | Company-code count | `Company_Code_Consolidated` | `Optional[str]`, `";"`-delimited | `split_consolidated` → count of non-empty parts; range bands `1 / 2-4 / 5+` | `None` → count 0 → **no band matches** → 0 pts | n/a (a string split cannot fail) | dedup/scoring.py:847, :909-911 |
-| 10 | Combined presence | `Company_Code_Consolidated` **and** `Sales_Org_Consolidated` | both `";"`-delimited strings | boolean `company_codes > 0 and sales_orgs > 0` | either blank → 0 pts | n/a | dedup/scoring.py:913-917 |
-| 11 | Salesforce instance count | `SF_ID_Biosystems`, `SF_ID_AXS`, `SF_ID_3..8` | 8 `Optional[str]` slots | count of slots that are non-`None` **and** non-whitespace; **multiplied**, not banded | all blank → count 0 → 0 pts | n/a | dedup/scoring.py:713-717, :918-920 |
-| — | Merge confidence | `Confidence` | `Optional[float]` | `_floatify_confidence`; blank or dirty → `None` | `None` → **never gates** | `None` → never gates | dedup/scoring.py:224-234, :1020-1030, :1119 |
-| — | Incoming routing | `Routing` | `Optional[str]` | `_norm_routing` (strip + casefold) | `None` → not manual_review | any unrecognised string → not manual_review | dedup/scoring.py:934-936, :1114-1116 |
-| — | Adjudication reasoning | `Reasoning` | `Optional[str]` | substring / prefix marker match | `None` → no issue | — | dedup/scoring.py:444-451, :474-489 |
+| 1 | Sales-order recency | `Sales_Order_Last_Used` | `Scalar` = `int\|float\|str\|None` | `_coerce_int` → `int(float(text))`; matched as an **exact numeric band** (`"2026"`…`"2023"`) | `None` → **0 pts, no warning** | 0 pts **+ warning** `last_order_year 'n/a' not numeric -> 0` | dedup/scoring/scoring.py:835, :849-851 |
+| 2 | Sales-order count | `Sales_Order_Total_Count` | `Scalar` | `_coerce_int`; range bands `0-5 / 6-10 / >10`; **then the G1 recency gate** | `None` → 0 pts (gate denies: no year ⇒ no count) | 0 pts + warning | dedup/scoring/scoring.py:836-838, :855-869 |
+| 3 | Partner-order recency | `Sales_Order_Partner_Last_Used` | `Scalar` | as (1) | as (1) | as (1) | dedup/scoring/scoring.py:839-841, :870-872 |
+| 4 | Partner-order count | `Sales_Order_Partner_Total_Count` | `Scalar` | as (2), gated on the **partner** year maximum | as (2) | as (2) | dedup/scoring/scoring.py:842-845, :875-889 |
+| 5 | Equipment count | `Equipment_Total_Count` | `Scalar` | `_coerce_int`; range bands `0-3 / 4-8 / 9-15 / >15` | `None` → **0 pts** (not 5) | 0 pts + warning | dedup/scoring/scoring.py:846, :890-892 |
+| 6 | Sleeping-customer status | `SleepingCustomer` | `Optional[str]`, stringified | `_clean_str` + **case-insensitive literal label** match against `"No"`, `"3-4"`, `">5"` | `None`/empty → 0 pts, **no warning** | 0 pts **+ warning** (`warn_unknown=True`) | dedup/scoring/scoring.py:893-896 |
+| 7 | Active / blocked | `CustomerStatus` | `Optional[str]` | literal label match `"active"` / `"blocked"`, case-insensitive, whitespace-stripped | `None` → 0 pts, no warning — **never defaulted to "active"** | 0 pts + warning | dedup/scoring/scoring.py:899-902 |
+| 8 | Account group | `Account group` | `Optional[str]` | literal label match; `"X/Y"` = either literal | `None` → 0 pts | 0 pts, **silently** (`warn_unknown=False`) | dedup/scoring/scoring.py:905-908 |
+| 9 | Company-code count | `Company_Code_Consolidated` | `Optional[str]`, `";"`-delimited | `split_consolidated` → count of non-empty parts; range bands `1 / 2-4 / 5+` | `None` → count 0 → **no band matches** → 0 pts | n/a (a string split cannot fail) | dedup/scoring/scoring.py:847, :909-911 |
+| 10 | Combined presence | `Company_Code_Consolidated` **and** `Sales_Org_Consolidated` | both `";"`-delimited strings | boolean `company_codes > 0 and sales_orgs > 0` | either blank → 0 pts | n/a | dedup/scoring/scoring.py:913-917 |
+| 11 | Salesforce instance count | `SF_ID_Biosystems`, `SF_ID_AXS`, `SF_ID_3..8` | 8 `Optional[str]` slots | count of slots that are non-`None` **and** non-whitespace; **multiplied**, not banded | all blank → count 0 → 0 pts | n/a | dedup/scoring/scoring.py:713-717, :918-920 |
+| — | Merge confidence | `Confidence` | `Optional[float]` | `_floatify_confidence`; blank or dirty → `None` | `None` → **never gates** | `None` → never gates | dedup/scoring/scoring.py:224-234, :1020-1030, :1119 |
+| — | Incoming routing | `Routing` | `Optional[str]` | `_norm_routing` (strip + casefold) | `None` → not manual_review | any unrecognised string → not manual_review | dedup/scoring/scoring.py:934-936, :1114-1116 |
+| — | Adjudication reasoning | `Reasoning` | `Optional[str]` | substring / prefix marker match | `None` → no issue | — | dedup/scoring/scoring.py:444-451, :474-489 |
 
 ### 2.2 Blank / unparseable behaviour — the three distinct outcomes
 
-The module docstring states the policy (dedup/scoring.py:9-13):
+The module docstring states the policy (dedup/scoring/scoring.py:9-13):
 
 > The real CRM extract is ~half empty and dirty. Scoring is therefore permissive: a missing or
 > unrecognised value scores 0 (with a warning when the value was present but unrecognised) and
 > NEVER raises or fails the batch.
 
-`_coerce_int` — dedup/scoring.py:674-688 (verbatim):
+`_coerce_int` — dedup/scoring/scoring.py:674-688 (verbatim):
 
 ```python
     if value is None:
@@ -328,7 +328,7 @@ The module docstring states the policy (dedup/scoring.py:9-13):
         return None
 ```
 
-`_match_label_band` — dedup/scoring.py:769-780 (verbatim tail):
+`_match_label_band` — dedup/scoring/scoring.py:769-780 (verbatim tail):
 
 ```python
     if value is None:
@@ -348,9 +348,9 @@ The module docstring states the policy (dedup/scoring.py:9-13):
 **In every case the result is 0 points — never a penalty, never `missing` as a distinct state,
 never an exception.** The only difference between "blank" and "unparseable" is whether a warning
 string is appended. Warnings are counted into `summary.rows_with_warnings`
-(dedup/scoring.py:1223-1224) but the `warnings` field is `exclude=True` (dedup/scoring.py:307),
+(dedup/scoring/scoring.py:1223-1224) but the `warnings` field is `exclude=True` (dedup/scoring/scoring.py:307),
 so **per-row warnings never reach the JSON response body or the workbook cells** — except the G1
-suppression warning, which is re-surfaced as an `Issues`-sheet row (dedup/scoring.py:492-499).
+suppression warning, which is re-surfaced as an `Issues`-sheet row (dedup/scoring/scoring.py:492-499).
 
 Probed against the live code (`python -c` over `score_row`, weights.json unmodified):
 
@@ -381,11 +381,11 @@ Probed against the live code (`python -c` over `score_row`, weights.json unmodif
 Three of these are worth a reviewer's attention:
 
 1. **`account_group` fails silently.** It is the one label field with `warn_unknown=False`
-   (dedup/scoring.py:907, justified at :903-904 as "an explicit anything-else=0 band"). An Excel
+   (dedup/scoring/scoring.py:907, justified at :903-904 as "an explicit anything-else=0 band"). An Excel
    round-trip that turns `0002` into the integer `2` therefore costs 15 points with no warning,
    no issue row, and nothing in the summary.
 2. **`SleepingCustomer` is label-matched, not numerically banded.** `"3-4"` and `">5"` are
-   compared as *strings* (dedup/scoring.py:774-777), unlike the numerically-banded criteria. If
+   compared as *strings* (dedup/scoring/scoring.py:774-777), unlike the numerically-banded criteria. If
    SAP emits a number of years, or `"3-4 years"`, nothing matches and the record forfeits up to
    15 points. There is no test for a numeric `SleepingCustomer`.
 3. **Zero is a scoring value; absence is not.** `equipment_count=0` earns 5 points; a blank
@@ -395,8 +395,8 @@ Three of these are worth a reviewer's attention:
 
 ### 2.3 Signals the code does not read at all
 
-The `ScoringRow` field list (dedup/scoring.py:105-183) is exhaustive. **None** of the following
-is read anywhere in `dedup/scoring.py` or `dedup/scoring_xlsx.py`:
+The `ScoringRow` field list (dedup/scoring/scoring.py:105-183) is exhaustive. **None** of the following
+is read anywhere in `dedup/scoring/scoring.py` or `dedup/scoring/scoring_xlsx.py`:
 
 - **creation date** (`Created On`) and **created-by** — present in the extract, never bound.
 - **last-changed date** — no such column exists in the pipeline at all.
@@ -407,7 +407,7 @@ is read anywhere in `dedup/scoring.py` or `dedup/scoring_xlsx.py`:
 - **`Central Deletion Flag` / `Central delivery block`** — not read; blocked status is taken only
   from `CustomerStatus`.
 - **`Link ID`** — not read (§1.7).
-- **ZFIS** — deliberately absent, per the module docstring (dedup/scoring.py:15-16):
+- **ZFIS** — deliberately absent, per the module docstring (dedup/scoring/scoring.py:15-16):
   *"ZFIS is deliberately absent: it is a separate upstream gate that runs before enrichment;
   those records never reach dedup."* Bernd's model lists ZFIS as an override
   ("always survives, never merged or blocked"); see §3.4.
@@ -418,7 +418,7 @@ is read anywhere in `dedup/scoring.py` or `dedup/scoring_xlsx.py`:
 
 ### 3.1 Where the weights live, and how they are loaded
 
-`dedup/weights.json` — **verbatim, all 58 lines**:
+`dedup/scoring/weights.json` — **verbatim, all 58 lines**:
 
 ```json
 {
@@ -481,7 +481,7 @@ is read anywhere in `dedup/scoring.py` or `dedup/scoring_xlsx.py`:
 }
 ```
 
-**Loader** — `load_weights`, dedup/scoring.py:618-623 (verbatim):
+**Loader** — `load_weights`, dedup/scoring/scoring.py:618-623 (verbatim):
 
 ```python
 def load_weights(path: Union[str, Path, None] = None) -> dict:
@@ -492,7 +492,7 @@ def load_weights(path: Union[str, Path, None] = None) -> dict:
     return {k: v for k, v in weights.items() if not k.startswith("_")}
 ```
 
-`WEIGHTS_PATH = Path(__file__).parent / "weights.json"` (dedup/scoring.py:43). Note there is
+`WEIGHTS_PATH = Path(__file__).parent / "weights.json"` (dedup/scoring/scoring.py:43). Note there is
 **no guard**: a missing or malformed `weights.json` propagates the exception, contradicting the
 docstring's "NEVER raises" (open item 165, §7.2).
 
@@ -500,11 +500,11 @@ docstring's "NEVER raises" (open item 165, §7.2).
 
 | Source | Where | Semantics |
 |---|---|---|
-| Request body `weights` | `ScoringRequest.weights` (dedup/scoring.py:245-254) → `coerce_weights` (api/routes.py:1338-1344) | valid → applied **wholesale**; malformed → **ignored wholesale**, reason appended to `summary.warnings`. Never a hard error. |
-| A `Weights` worksheet in the upload | `_parse_weights_sheet` (dedup/scoring_xlsx.py:89-107), invoked at :204-213 | identical semantics; sheet is matched case-insensitively on the title `weights` (:205). Columns are positional: `Criterion, Band, Points` (:99-101). |
-| `CONFIDENCE_MERGE_THRESHOLD` env var | `_resolve_confidence_threshold` (dedup/scoring.py:1004-1017) | not a *weight* — it gates manual_review demotion. Precedence: explicit argument > env > `DEFAULT_CONFIDENCE_MERGE_THRESHOLD = 0.95` (:48). |
+| Request body `weights` | `ScoringRequest.weights` (dedup/scoring/scoring.py:245-254) → `coerce_weights` (api/routes.py:1338-1344) | valid → applied **wholesale**; malformed → **ignored wholesale**, reason appended to `summary.warnings`. Never a hard error. |
+| A `Weights` worksheet in the upload | `_parse_weights_sheet` (dedup/scoring/scoring_xlsx.py:89-107), invoked at :204-213 | identical semantics; sheet is matched case-insensitively on the title `weights` (:205). Columns are positional: `Criterion, Band, Points` (:99-101). |
+| `CONFIDENCE_MERGE_THRESHOLD` env var | `_resolve_confidence_threshold` (dedup/scoring/scoring.py:1004-1017) | not a *weight* — it gates manual_review demotion. Precedence: explicit argument > env > `DEFAULT_CONFIDENCE_MERGE_THRESHOLD = 0.95` (:48). |
 
-`coerce_weights` — dedup/scoring.py:639-660 (verbatim), the single shared rule:
+`coerce_weights` — dedup/scoring/scoring.py:639-660 (verbatim), the single shared rule:
 
 ```python
     parsed: dict = {}
@@ -516,7 +516,7 @@ docstring's "NEVER raises" (open item 165, §7.2).
             if band not in crit_map:
                 return None, (
                     f"{source} ignored: missing (criterion, band) pair "
-                    f"({criterion!r}, {band!r}); using dedup/weights.json"
+                    f"({criterion!r}, {band!r}); using dedup/scoring/weights.json"
                 )
             points = crit_map[band]
             if isinstance(points, bool) or not isinstance(points, (int, float)):
@@ -525,7 +525,7 @@ docstring's "NEVER raises" (open item 165, §7.2).
                 except (TypeError, ValueError):
                     return None, (
                         f"{source} ignored: non-numeric Points for "
-                        f"({criterion!r}, {band!r}); using dedup/weights.json"
+                        f"({criterion!r}, {band!r}); using dedup/scoring/weights.json"
                     )
             parsed[criterion][band] = int(points)
     return parsed, None
@@ -539,14 +539,14 @@ Points are coerced with `int(points)`, so **fractional weights are silently trun
 **⚠ Note on `CONFIDENCE_MERGE_THRESHOLD` plumbing.** `Settings.confidence_merge_threshold`
 exists at config.py:599-601 with the same default, but `grep -n "confidence_merge_threshold"`
 across the repo returns **only that definition** — no caller. Both routes call
-`elect_golden_records` without the argument (api/routes.py:1347; dedup/scoring_xlsx.py:263), so
-the value actually used comes from `os.getenv` inside the scorer (dedup/scoring.py:1008). The
+`elect_golden_records` without the argument (api/routes.py:1347; dedup/scoring/scoring_xlsx.py:263), so
+the value actually used comes from `os.getenv` inside the scorer (dedup/scoring/scoring.py:1008). The
 `Settings` field is dead configuration; the env var is live.
 
 ### 3.2 Frozen? versioned? hashed?
 
 **Not frozen and not versioned — but hashed into the output.** `weights_version`,
-dedup/scoring.py:610-615 (verbatim):
+dedup/scoring/scoring.py:610-615 (verbatim):
 
 ```python
 def weights_version(weights: dict) -> str:
@@ -557,20 +557,20 @@ def weights_version(weights: dict) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 ```
 
-- Computed once per election (dedup/scoring.py:1057) and stamped on **every** row as
-  `scored_with_weights_version` (dedup/scoring.py:1182, :1195).
+- Computed once per election (dedup/scoring/scoring.py:1057) and stamped on **every** row as
+  `scored_with_weights_version` (dedup/scoring/scoring.py:1182, :1195).
 - The fingerprint covers only the criteria dict — `"_comment"` is stripped by `load_weights`, so
   editing the comment does **not** change the version.
 - Current value for the checked-in table: **`0a52a681bbff`** (computed live at HEAD 4e33b52).
 - **⚠ The drift defence is stamped but never checked.** No code path compares
   `scored_with_weights_version` between a proposal and its approval; `apply_approval`
-  (dedup/scoring.py:574-603) does not read the field. This is open item 167 (§7.2).
+  (dedup/scoring/scoring.py:574-603) does not read the field. This is open item 167 (§7.2).
 
 ### 3.3 Value → points, per signal
 
 Two matchers do all the work.
 
-`_match_numeric_band` — dedup/scoring.py:732-751 (verbatim):
+`_match_numeric_band` — dedup/scoring/scoring.py:732-751 (verbatim):
 
 ```python
     if value is None:
@@ -599,7 +599,7 @@ Bands are tested in **JSON insertion order** and the **first match wins**. With 
 table the bands are disjoint, so order is immaterial; with a caller-supplied overlapping table
 it would decide the result (open item 169, §7.2).
 
-`_single_band_value` — dedup/scoring.py:783-785: `int(next(iter(bands.values()), 0))` — takes the
+`_single_band_value` — dedup/scoring/scoring.py:783-785: `int(next(iter(bands.values()), 0))` — takes the
 **first** value of a single-band criterion, so the band *label* is decorative for
 `combined_presence_bonus` and `salesforce_instance_count`.
 
@@ -617,7 +617,7 @@ it would decide the result (open item 169, §7.2).
 | `combined_presence_bonus` | boolean | `company_codes > 0 AND sales_orgs > 0` → 10, else 0 | flat 10; **this is the combined-presence bonus** |
 | `salesforce_instance_count` | **multiplier** | `count_of_non_empty_sf_slots × 10` | **uncapped** — 8 slots → up to 80 |
 
-**The G1 recency-dominance gate** — `_award_count`, dedup/scoring.py:792-810 (verbatim):
+**The G1 recency-dominance gate** — `_award_count`, dedup/scoring/scoring.py:792-810 (verbatim):
 
 ```python
 def _award_count(row_year: Optional[int], cluster_max_year: Optional[int]) -> bool:
@@ -641,7 +641,7 @@ def _award_count(row_year: Optional[int], cluster_max_year: Optional[int]) -> bo
     return row_year == cluster_max_year
 ```
 
-Applied at dedup/scoring.py:855-869 (sales) and :875-889 (partner). When it denies points that
+Applied at dedup/scoring/scoring.py:855-869 (sales) and :875-889 (partner). When it denies points that
 *would* have scored, and a strictly more recent competitor exists, it appends a warning that
 becomes a `count_suppressed_by_recency` issue (:865-869, :492-499). The guard at :865 and :884
 suppresses the warning for context-free denials, which would only be noise.
@@ -655,19 +655,19 @@ Source: the Notion "Confirmed Scoring Model — Reference Table" (see the note a
 | Sales order last used | 2026/25/24/23 → 20/15/10/5; **older or empty → 0** | identical (0 by absence of a band) | ✅ |
 | Sales order count | `0–5`/`6–10`/`>10` → 5/15/25, described as **"within year, additive booster"** | identical, plus the G1 gate implementing "within year" | ✅ |
 | Sales order **partner** last use | "same tiers as sales order last used" → 20/15/10/5/0 | identical | ✅ |
-| Sales order **partner count** | **not in the confirmed table.** The table's own footer says: *"'Sales order partner last use' applies the recency tiers; confirm with Bernd if the count tier was intended instead."* | **implemented** as `0-5/6-10/>10` → 5/15/25 | ⚠ **implemented but not in Bernd's model** — flagged `UNCONFIRMED` at dedup/scoring.py:873 and dedup/weights.json:2. Worth up to **25 points**, i.e. 12.5% of the non-Salesforce maximum. |
+| Sales order **partner count** | **not in the confirmed table.** The table's own footer says: *"'Sales order partner last use' applies the recency tiers; confirm with Bernd if the count tier was intended instead."* | **implemented** as `0-5/6-10/>10` → 5/15/25 | ⚠ **implemented but not in Bernd's model** — flagged `UNCONFIRMED` at dedup/scoring/scoring.py:873 and dedup/scoring/weights.json:2. Worth up to **25 points**, i.e. 12.5% of the non-Salesforce maximum. |
 | Equipment count | `0–3`/`4–8`/`9–15`/`>15` → 5/12/20/30 | identical | ✅ |
 | Sleeping customer | `No`→15, `3–4 years`→5, `>5 years`→0 | identical **labels**, but matched as literal strings — Bernd's wording is "3–4 years" / ">5 years" (§2.2 item 2) | ⚠ band labels agree; the *cell format* they expect is unconfirmed |
-| Active / blocked | active→10, blocked→0; "blocked stays eligible to be proposed golden" | identical, and eligibility is preserved (dedup/scoring.py:897-898) | ✅ |
+| Active / blocked | active→10, blocked→0; "blocked stays eligible to be proposed golden" | identical, and eligibility is preserved (dedup/scoring/scoring.py:897-898) | ✅ |
 | Account group | **`DRID`**→20, `002 (SHIP2)`→15, `0003`→10, `0004`→10, `0005 (MLIEF)`→5 | **`DRIT`**→20, rest identical | ⚠ **DRIT vs DRID.** weights.json:2 records the reason: *"transcript said DRID; live SAP shows DRIT"*. The live fixture data confirms `DRIT` is what SAP emits (see §9); a record carrying `DRID` scores **0 silently**. |
 | Company code count | `1`→5, `2–4`→15, `5+`→25 | identical | ✅ |
 | Sales org | "combined-presence only (no standalone tier)" | no standalone tier | ✅ |
-| **Combined-presence rule** | *"a record with both a company code and a sales org entry **ranks above** company-code-only. One rule, not double-counted."* — stated **ordinally**, with **no point value** | implemented as a **flat +10 additive bonus** | ⚠ **Semantics differ.** Bernd specifies a rank ordering; the code buys it with 10 points, which a large enough company-code or equipment difference can outweigh. The value is flagged `UNCONFIRMED` at dedup/scoring.py:912 and weights.json:2. |
+| **Combined-presence rule** | *"a record with both a company code and a sales org entry **ranks above** company-code-only. One rule, not double-counted."* — stated **ordinally**, with **no point value** | implemented as a **flat +10 additive bonus** | ⚠ **Semantics differ.** Bernd specifies a rank ordering; the code buys it with 10 points, which a large enough company-code or equipment difference can outweigh. The value is flagged `UNCONFIRMED` at dedup/scoring/scoring.py:912 and weights.json:2. |
 | Salesforce instance count | "+10 each per instance referencing the SAP ID"; illustrated as biosystems only→10, biosystems+AXS→20 | `count × 10` over **all 8** slots | ✅ for the rule; the code generalises past Bernd's two illustrated slots |
-| **ZFIS override** | *"always survives, never merged or blocked, no standardization applied"* | **not implemented in scoring** — declared out of scope as an upstream gate (dedup/scoring.py:15-16) | ⚠ **in Bernd's model, not in the scorer.** Whether the upstream gate exists is not verifiable from this repository. |
+| **ZFIS override** | *"always survives, never merged or blocked, no standardization applied"* | **not implemented in scoring** — declared out of scope as an upstream gate (dedup/scoring/scoring.py:15-16) | ⚠ **in Bernd's model, not in the scorer.** Whether the upstream gate exists is not verifiable from this repository. |
 | **Contact count** | on Bernd's *question* list ("equipment, sales orders last year, sales orders last 3 years, **contacts**, company codes, sales orgs"); **absent** from the confirmed table | not implemented | ✅ consistent with the confirmed table |
 | **"Sales orders last 3 years"** | on the question list; the confirmed table replaced it with the year ladder | not implemented as a separate criterion | ✅ consistent |
-| DBRU / Dios account groups | "parked for now" | not scored; the silent-zero path covers them (dedup/scoring.py:903-904) | ✅ |
+| DBRU / Dios account groups | "parked for now" | not scored; the silent-zero path covers them (dedup/scoring/scoring.py:903-904) | ✅ |
 
 **Signals implemented but not in Bernd's model:** `sales_order_partner_count` (up to 25 pts).
 **Signals in Bernd's model but not implemented:** the ZFIS override; the combined-presence rule
@@ -679,7 +679,7 @@ as an *ordinal* rather than an additive bonus.
 lexicographic ordering at the *scoring* stage (lexicographic ordering appears only in the
 tie-break, §4.2), and **no normalisation to 0–100**.
 
-`_Scored.__init__` — dedup/scoring.py:971-975:
+`_Scored.__init__` — dedup/scoring/scoring.py:971-975:
 
 ```python
         self.row = row
@@ -689,12 +689,12 @@ tie-break, §4.2), and **no normalisation to 0–100**.
         self.total = sum(self.breakdown.values())
 ```
 
-`score_final` is that sum (dedup/scoring.py:1176, :1187), and the workbook writes it as a plain
+`score_final` is that sum (dedup/scoring/scoring.py:1176, :1187), and the workbook writes it as a plain
 value that "equals the sum of the written `score_*` cells by construction"
-(dedup/scoring_xlsx.py:284-286). `test_score_equals_breakdown_sum`
+(dedup/scoring/scoring_xlsx.py:284-286). `test_score_equals_breakdown_sum`
 (tests/test_scoring.py:544-557) pins the identity.
 
-**Bonus for combined presence:** yes, the one flat `+10` at dedup/scoring.py:913-917 — the only
+**Bonus for combined presence:** yes, the one flat `+10` at dedup/scoring/scoring.py:913-917 — the only
 cross-signal interaction in the model. Bernd's table notes it is deliberately "not
 double-counted" (sales org has no tier of its own), and the code honours that.
 
@@ -709,7 +709,7 @@ the Salesforce term is a multiplier, not a band.
 
 ## 4. GOLDEN RECORD ELECTION
 
-### 4.1 `elect_golden_records` — dedup/scoring.py:1054-1152 (verbatim body)
+### 4.1 `elect_golden_records` — dedup/scoring/scoring.py:1054-1152 (verbatim body)
 
 ```python
     if weights is None:
@@ -819,7 +819,7 @@ Four independent demotion triggers, each sufficient on its own: **inherited manu
 
 ### 4.2 Tie-break ordering
 
-`_tiebreak_key` — dedup/scoring.py:939-955 (verbatim):
+`_tiebreak_key` — dedup/scoring/scoring.py:939-955 (verbatim):
 
 ```python
 def _tiebreak_key(scored: "_Scored", numeric_ids: bool):
@@ -841,7 +841,7 @@ def _tiebreak_key(scored: "_Scored", numeric_ids: bool):
     )
 ```
 
-The winner is `min(members, key=...)` (dedup/scoring.py:1106) — negation makes "highest first".
+The winner is `min(members, key=...)` (dedup/scoring/scoring.py:1106) — negation makes "highest first".
 
 | Step | Field | Direction | Missing value | Cited |
 |---|---|---|---|---|
@@ -852,29 +852,29 @@ The winner is `min(members, key=...)` (dedup/scoring.py:1106) — negation makes
 | 5 | `row_id` | **LOWEST wins** | never missing (required field) | :948, :954 |
 
 **Step 5 is a total order, so a full tie is impossible.** `row_id` is `Field(...)` — required
-(dedup/scoring.py:105) — and a duplicate `row_id` in one request raises `DuplicateRowIdError`
+(dedup/scoring/scoring.py:105) — and a duplicate `row_id` in one request raises `DuplicateRowIdError`
 before election (:1059-1063). The winner is therefore **deterministic and independent of input
 order**, which `test_winner_invariant_under_shuffle` (tests/test_scoring.py:499) pins.
 
 **Numeric vs lexical `row_id`:** decided per cluster by
-`numeric_ids = all(_parses_as_int(m.row.row_id) for m in members)` (dedup/scoring.py:1105). A
+`numeric_ids = all(_parses_as_int(m.row.row_id) for m in members)` (dedup/scoring/scoring.py:1105). A
 cluster mixing `"13000001"` and `"BP-7"` falls back to **lexical** comparison for the whole
 cluster — so `"13000001" < "BP-7"` by string order. `test_mixed_numeric_and_lexical_row_ids_no_raise`
 (tests/test_scoring.py:1151) pins that it does not raise; it does not pin which ordering a
 business reviewer would expect.
 
-**⚠ The whole ordering is marked `UNCONFIRMED` in the code** (dedup/scoring.py:942). Bernd's
+**⚠ The whole ordering is marked `UNCONFIRMED` in the code** (dedup/scoring/scoring.py:942). Bernd's
 proposed ordering was posed as a *question*, not confirmed: *"Tie-break when two records score
 equal: preferred rule (most recent activity, then most company codes, then lowest BP number)?"*
 The implemented order inserts **`equipment_count` as step 3**, which is not in that proposal.
 
 **Tie-breaks are observable.** When ≥2 members share the top score, `detect_issues` emits a
-`tiebreak_decided` issue naming the count (dedup/scoring.py:523-529) — note it fires on a shared
+`tiebreak_decided` issue naming the count (dedup/scoring/scoring.py:523-529) — note it fires on a shared
 *top score* whether or not the tie-break actually changed the outcome.
 
 ### 4.3 How the golden fields are derived
 
-`_build_result` — dedup/scoring.py:1170-1197 (verbatim):
+`_build_result` — dedup/scoring/scoring.py:1170-1197 (verbatim):
 
 ```python
     row_id = s.row.row_id
@@ -917,8 +917,8 @@ The implemented order inserts **`equipment_count` as step 3**, which is not in t
 | Lone row routed manual_review upstream | `True` | self | **self** | `manual_review` | `proposed` |
 
 **The JSON/file divergence is deliberate**, and is documented in the docstring at
-dedup/scoring.py:1165-1169. The blanking happens only in the writeback,
-dedup/scoring_xlsx.py:291-298 (verbatim):
+dedup/scoring/scoring.py:1165-1169. The blanking happens only in the writeback,
+dedup/scoring/scoring_xlsx.py:291-298 (verbatim):
 
 ```python
         # A manual_review row leaves is_golden_record / golden_record_id EMPTY —
@@ -931,12 +931,12 @@ dedup/scoring_xlsx.py:291-298 (verbatim):
                 value=None if is_mr else result.golden_record_id)
 ```
 
-**Consumption contract** (dedup/scoring.py:266-268):
+**Consumption contract** (dedup/scoring/scoring.py:266-268):
 
 > PHASE 3 CONTRACT: consume ONLY rows with `approval_status == "approved"` or
 > `election_status == "unique"`. Everything else is a proposal awaiting human sign-off.
 
-**Promotion on approval** — `apply_approval`, dedup/scoring.py:590-603 (verbatim):
+**Promotion on approval** — `apply_approval`, dedup/scoring/scoring.py:590-603 (verbatim):
 
 ```python
     out: List[ScoringResultRow] = []
@@ -962,7 +962,7 @@ api/routes.py:1386-1387) when no row carries the id.
 ### 4.4 `survivor` / `merge_into` columns
 
 **There are none.** `grep -rn "survivor\|merge_into\|survivorship" api/ dedup/ deploy/sql/ tests/`
-returns only a docstring (dedup/scoring.py:261) and a test comment
+returns only a docstring (dedup/scoring/scoring.py:261) and a test comment
 (tests/test_scoring.py:538). The survivor relationship is expressed **entirely** through
 `golden_record_id` / `proposed_golden_id` pointing from loser to winner.
 
@@ -971,7 +971,7 @@ returns only a docstring (dedup/scoring.py:261) and a test comment
 **Not implemented.** Election is purely id-level: it decides *which row wins*, never *which
 field values the winner ends up with*. There is no per-field rule, no field composition across
 cluster members, and no code that copies an attribute from a loser onto a winner —
-`_build_result` (dedup/scoring.py:1155-1197) writes only `row_id`, `cluster_id`, the score, the
+`_build_result` (dedup/scoring/scoring.py:1155-1197) writes only `row_id`, `cluster_id`, the score, the
 three derived counts, the election/approval fields and the breakdown. The loser rows are
 returned unchanged apart from their own election columns.
 
@@ -989,7 +989,7 @@ that extension.**
 ### 5.1 Columns emitted
 
 The column names are defined **once** and shared by both consumers —
-`SCORE_BREAKDOWN_COLUMNS`, dedup/scoring.py:59-71 (verbatim):
+`SCORE_BREAKDOWN_COLUMNS`, dedup/scoring/scoring.py:59-71 (verbatim):
 
 ```python
 SCORE_BREAKDOWN_COLUMNS: Dict[str, str] = {
@@ -1007,7 +1007,7 @@ SCORE_BREAKDOWN_COLUMNS: Dict[str, str] = {
 }
 ```
 
-plus dedup/scoring_xlsx.py:64-68:
+plus dedup/scoring/scoring_xlsx.py:64-68:
 
 ```python
 DERIVED_COLUMNS = ("Company_Code_Count", "Sales_Org_Count", "Salesforce_Instance_Count")
@@ -1047,14 +1047,14 @@ at HEAD 4e33b52 for a fully-populated record):
 | 21 | `score_SalesforceInstances` | `int` | **`FLOAT`** | `20` |
 
 Note the type asymmetry: the scorer only ever produces **integers** (`int(points)` at
-dedup/scoring.py:659, `int(...)` throughout `_match_numeric_band`), but the SQL procedure
+dedup/scoring/scoring.py:659, `int(...)` throughout `_match_numeric_band`), but the SQL procedure
 declares every score column `FLOAT`. Harmless today; it means a fractional weight retune would
 survive the SQL round-trip while being truncated in Python (§3.1).
 
 **The JSON and the workbook carry identical column names.** The JSON model's `@computed_field`
-aliases (dedup/scoring.py:328-381) flatten `score_breakdown` into exactly the `score_*` headers
+aliases (dedup/scoring/scoring.py:328-381) flatten `score_breakdown` into exactly the `score_*` headers
 the file writes, and `ScoringResultRow` uses the file headers as field aliases
-(dedup/scoring.py:277-300) — the docstring at :271-274 states this is the point.
+(dedup/scoring/scoring.py:277-300) — the docstring at :271-274 states this is the point.
 
 ### 5.2 The SQL merge procedures
 
@@ -1086,10 +1086,10 @@ What the API-side control **does** enforce, all cited in that section:
 
 | Control | Mechanism | Cited |
 |---|---|---|
-| Election never auto-commits | winner goes to `proposed_golden_id`, not to the golden fields | dedup/scoring.py:1046-1047, :1100-1119 |
-| Unreviewed rows are structurally inert | manual_review leaves `is_golden_record` / `golden_record_id` **empty** in the workbook | dedup/scoring.py:262-264; dedup/scoring_xlsx.py:291-298 |
-| Promotion only on explicit approval | `apply_approval` promotes only when `decision == "approved"` | dedup/scoring.py:597-600 |
-| An approver must be named | `approver: str = Field(..., min_length=1)` | dedup/scoring.py:560 |
+| Election never auto-commits | winner goes to `proposed_golden_id`, not to the golden fields | dedup/scoring/scoring.py:1046-1047, :1100-1119 |
+| Unreviewed rows are structurally inert | manual_review leaves `is_golden_record` / `golden_record_id` **empty** in the workbook | dedup/scoring/scoring.py:262-264; dedup/scoring/scoring_xlsx.py:291-298 |
+| Promotion only on explicit approval | `apply_approval` promotes only when `decision == "approved"` | dedup/scoring/scoring.py:597-600 |
+| An approver must be named | `approver: str = Field(..., min_length=1)` | dedup/scoring/scoring.py:560 |
 
 And what it does **not** (same source): the approver is unauthenticated, **is not used by the
 logic at all** (never passed to `apply_approval`, never written to a row field — only logged at
@@ -1107,14 +1107,14 @@ clustering-stage `Confidence` and `Reasoning`.
 
 1. **11 `score_*` columns**, one per criterion, on every row. The breakdown always carries
    every criterion key, 0 where nothing matched, so the columns are stable
-   (dedup/scoring.py:820-822: *"The breakdown always carries every criterion key (0 where
+   (dedup/scoring/scoring.py:820-822: *"The breakdown always carries every criterion key (0 where
    nothing matched) so the audit trail and the file writeback are column-stable"*). Written at
-   dedup/scoring_xlsx.py:282-283; serialized in JSON via the computed fields at
-   dedup/scoring.py:328-381. `score_final` is their sum by construction.
-2. **An `Issues` sheet** (dedup/scoring_xlsx.py:305-315), rebuilt fresh on every run, with
+   dedup/scoring/scoring_xlsx.py:282-283; serialized in JSON via the computed fields at
+   dedup/scoring/scoring.py:328-381. `score_final` is their sum by construction.
+2. **An `Issues` sheet** (dedup/scoring/scoring_xlsx.py:305-315), rebuilt fresh on every run, with
    columns `row_id, cluster_id, issue_type, detail` (:31). In the JSON response the same list
-   is `ScoringResponse.issues` (dedup/scoring.py:441). The eight recognised types
-   (dedup/scoring.py:403-412):
+   is `ScoringResponse.issues` (dedup/scoring/scoring.py:441). The eight recognised types
+   (dedup/scoring/scoring.py:403-412):
 
    | `issue_type` | Level | Meaning | Emitted at |
    |---|---|---|---|
@@ -1130,7 +1130,7 @@ clustering-stage `Confidence` and `Reasoning`.
    weights table that produced it (§3.2).
 
 **What is *not* emitted:** the per-row coercion `warnings` list. It is `exclude=True`
-(dedup/scoring.py:307) and survives only as the `summary.rows_with_warnings` counter
+(dedup/scoring/scoring.py:307) and survives only as the `summary.rows_with_warnings` counter
 (:1223-1224). So a record that lost 15 points because its `Account group` arrived as the integer
 `2` (§2.2) produces *no* row-level artefact at all — not even a warning, since `account_group`
 uses `warn_unknown=False`.
@@ -1142,13 +1142,13 @@ uses `warn_unknown=False`.
 ### 6.1 Date-relative signals: there are none
 
 **No signal is relative to "today".** `grep -n "datetime\|today\|now()\|date\.\|random\|uuid"
-dedup/scoring.py dedup/scoring_xlsx.py` returns **two false positives only** — the substrings
+dedup/scoring/scoring.py dedup/scoring/scoring_xlsx.py` returns **two false positives only** — the substrings
 inside the words "candidate" (:641) and "Overridable" (:46). Neither module imports `datetime`,
 `time`, or `random`.
 
 Recency is expressed as a **hard-coded calendar-year ladder** in the weights table
 (`"2026": 20, "2025": 15, "2024": 10, "2023": 5`), matched by exact equality against the
-record's `Sales_Order_Last_Used` value (`_match_numeric_band`, dedup/scoring.py:747-748). It is
+record's `Sales_Order_Last_Used` value (`_match_numeric_band`, dedup/scoring/scoring.py:747-748). It is
 **not** a decay function and **not** a "months since" computation.
 
 Consequences a reviewer should note:
@@ -1164,38 +1164,38 @@ Consequences a reviewer should note:
   `2019`.
 
 Because the ladder is data rather than code, this is a `weights.json` maintenance obligation,
-not a code change — which is the stated design intent (dedup/scoring.py:4-6: *"pure arithmetic
+not a code change — which is the stated design intent (dedup/scoring/scoring.py:4-6: *"pure arithmetic
 over an editable weights table … so it can be re-run on retuned weights"*).
 
 ### 6.2 Other determinism properties
 
 | Property | Status | Cited |
 |---|---|---|
-| Winner independent of input row order | **yes** — `row_id` is the total-order tie-break | dedup/scoring.py:939-955; tests/test_scoring.py:499 |
-| Results returned in input order | yes | dedup/scoring.py:1126-1152 (`for s in scored`) |
+| Winner independent of input row order | **yes** — `row_id` is the total-order tie-break | dedup/scoring/scoring.py:939-955; tests/test_scoring.py:499 |
+| Results returned in input order | yes | dedup/scoring/scoring.py:1126-1152 (`for s in scored`) |
 | Cluster iteration order affects anything? | no — winners are computed per cluster independently, and `min` over a total order | :1102-1107 |
 | Band iteration order affects anything? | **only with an overlapping caller-supplied table**; the checked-in bands are disjoint | :734-748; open item 169 |
 | Re-running the same workbook | byte-stable scoring/election cells | tests/test_scoring.py:1216 `test_rerun_is_deterministic_end_to_end` |
 | Weights retune changes the outcome | yes, and changes the fingerprint | tests/test_scoring.py:1164 `test_weights_retune_flips_winner_and_changes_version` |
-| Environment-dependent behaviour | **one**: `CONFIDENCE_MERGE_THRESHOLD` changes which clusters are demoted to manual_review — it never changes scores or winners | dedup/scoring.py:1004-1017, :1119 |
+| Environment-dependent behaviour | **one**: `CONFIDENCE_MERGE_THRESHOLD` changes which clusters are demoted to manual_review — it never changes scores or winners | dedup/scoring/scoring.py:1004-1017, :1119 |
 
 ### 6.3 LLM involvement in scoring: none
 
-**Confirmed by grep.** `grep -n "llm\|LLM\|openai\|Azure\|http\|requests" dedup/scoring.py
-dedup/scoring_xlsx.py` returns **five matches, all of them prose in docstrings or comments**
-(dedup/scoring.py:3, :6, :47, :1024; dedup/scoring_xlsx.py:224) explaining that the LLM is *not*
-used here. There is **no import** of `dedup.llm`, `clients.llm.openai_client`, `openai`, `httpx` or
+**Confirmed by grep.** `grep -n "llm\|LLM\|openai\|Azure\|http\|requests" dedup/scoring/scoring.py
+dedup/scoring/scoring_xlsx.py` returns **five matches, all of them prose in docstrings or comments**
+(dedup/scoring/scoring.py:3, :6, :47, :1024; dedup/scoring/scoring_xlsx.py:224) explaining that the LLM is *not*
+used here. There is **no import** of `dedup.clustering.llm`, `clients.llm.openai_client`, `openai`, `httpx` or
 `requests` in either module, and no network call of any kind.
 
-The module docstring states the boundary (dedup/scoring.py:3-7):
+The module docstring states the boundary (dedup/scoring/scoring.py:3-7):
 
 > Separate from the LLM adjudicator on purpose: clustering and election have different inputs,
 > cadences, and cost profiles. Election is pure arithmetic over an editable weights table
-> (`dedup/weights.json`), so it can be re-run on retuned weights without paying for LLM
+> (`dedup/scoring/weights.json`), so it can be re-run on retuned weights without paying for LLM
 > adjudication again. **No LLM, no network — ever.**
 
 The scorer *consumes* two LLM-derived values — `Confidence` and `Reasoning`, written earlier by
-the adjudicator — but only to route (`manual_review` demotion, dedup/scoring.py:1118-1119) and to
+the adjudicator — but only to route (`manual_review` demotion, dedup/scoring/scoring.py:1118-1119) and to
 raise issues (`verdict_contradiction`, :474-479). **Neither ever contributes a point.** No
 counterpart to the clustering dossier's §4.6 (prompts, sampling parameters, model id) exists or
 is needed here.
@@ -1211,13 +1211,13 @@ Every `TODO` / `UNCONFIRMED` / "confirm with Bernd" note in the scoring modules
 
 | Location | Marker (verbatim) |
 |---|---|
-| dedup/weights.json:2 | `"UNCONFIRMED (verify with Bernd): combined_presence_bonus value, sales_order_partner_count tiers, account_group DRIT (transcript said DRID; live SAP shows DRIT)."` |
-| dedup/scoring.py:873 | `# UNCONFIRMED: partner count tiers mirror sales order count. CONFIRM w/ Bernd.` |
-| dedup/scoring.py:912 | `# UNCONFIRMED bonus value; sales org has no standalone tier.` |
-| dedup/scoring.py:942-946 | `UNCONFIRMED ordering (confirm with Bernd): total score, most recent last_order_year, equipment_count, company_code_count, then LOWEST row_id …` |
-| dedup/scoring_xlsx.py:42-43 | `# OPEN ITEM P2-21: confirm the click-report column layout actually supplies a within-year count here (not a lifetime total) before go-live.` |
-| dedup/scoring_xlsx.py:46 | `# G1: within-year partner count (same P2-21 caveat as above).` |
-| dedup/scoring.py:399-402 | `missing_building_inconsistency` "is reserved for the upstream building differentiator (Phase 1); it is a declared type here but not emitted from election" |
+| dedup/scoring/weights.json:2 | `"UNCONFIRMED (verify with Bernd): combined_presence_bonus value, sales_order_partner_count tiers, account_group DRIT (transcript said DRID; live SAP shows DRIT)."` |
+| dedup/scoring/scoring.py:873 | `# UNCONFIRMED: partner count tiers mirror sales order count. CONFIRM w/ Bernd.` |
+| dedup/scoring/scoring.py:912 | `# UNCONFIRMED bonus value; sales org has no standalone tier.` |
+| dedup/scoring/scoring.py:942-946 | `UNCONFIRMED ordering (confirm with Bernd): total score, most recent last_order_year, equipment_count, company_code_count, then LOWEST row_id …` |
+| dedup/scoring/scoring_xlsx.py:42-43 | `# OPEN ITEM P2-21: confirm the click-report column layout actually supplies a within-year count here (not a lifetime total) before go-live.` |
+| dedup/scoring/scoring_xlsx.py:46 | `# G1: within-year partner count (same P2-21 caveat as above).` |
+| dedup/scoring/scoring.py:399-402 | `missing_building_inconsistency` "is reserved for the upstream building differentiator (Phase 1); it is a declared type here but not emitted from election" |
 
 **P2-21 is the largest single risk in the model.** The column is named
 `Sales_Order_Total_Count` but is *interpreted* as a within-year count. If the click report
@@ -1230,7 +1230,7 @@ no assertion, no validation, and no warning anywhere that checks this.**
 
 | # | Status | Item | Line |
 |---|---|---|---|
-| 81 | ⚠ UNVERIFIED | Recall of the seven contradiction markers (dedup/scoring.py:444-451) against real adjudicator phrasing | 00_OPEN_ITEMS.md:455 |
+| 81 | ⚠ UNVERIFIED | Recall of the seven contradiction markers (dedup/scoring/scoring.py:444-451) against real adjudicator phrasing | 00_OPEN_ITEMS.md:455 |
 | 165 | ⚠ NO FIXTURE COVERAGE | A missing or corrupt `weights.json`; `load_weights` propagates with no guard, against a docstring promising scoring "NEVER raises" | :568 |
 | 166 | ⚠ NO FIXTURE COVERAGE | A criterion-less weights dict passed directly to `score_row`, raising `KeyError` | :569 |
 | 167 | ⚠ UNVERIFIED (not implemented) | No code path compares `scored_with_weights_version` at approval time — the documented drift defence does not run | :570 |
@@ -1255,7 +1255,7 @@ So: **tracked, but not in the file the task expected.**
 ### 7.3 Gaps visible in code but not in any doc
 
 1. **`Link ID` is invisible to scoring** (§1.7). No open item covers it; the column was added by
-   the v2 clustering work (api/routes.py:1151) and `dedup/scoring_xlsx.py` was not extended.
+   the v2 clustering work (api/routes.py:1151) and `dedup/scoring/scoring_xlsx.py` was not extended.
 2. **`Settings.confidence_merge_threshold` is dead configuration** (config.py:599-601, no
    reader) while the live value comes from `os.getenv` inside the scorer (§3.1). A deployment
    that sets the value through `Settings` rather than the environment would silently get 0.95.
@@ -1263,7 +1263,7 @@ So: **tracked, but not in the file the task expected.**
    summary counter.
 4. **`SleepingCustomer` is string-matched**, so a numeric or "3-4 years" cell forfeits points
    with only an internal warning that is never emitted (§2.2, §5.4).
-5. **Fractional weights are truncated** by `int(points)` (dedup/scoring.py:659) with no warning.
+5. **Fractional weights are truncated** by `int(points)` (dedup/scoring/scoring.py:659) with no warning.
 6. **`usp_merge_validation_scores` has no `WHEN NOT MATCHED` branch** — a scored `Customer`
    absent from `test_77.Validation` is silently dropped (§5.2).
 
@@ -1377,7 +1377,7 @@ and all five tie-break steps are pinned. **What has no test:**
 
 ## 8. RECENT CHANGES
 
-`git log --oneline -30 -- dedup/scoring.py dedup/scoring_xlsx.py dedup/weights.json api/routes.py`:
+`git log --oneline -30 -- dedup/scoring/scoring.py dedup/scoring/scoring_xlsx.py dedup/scoring/weights.json api/routes.py`:
 
 ```
 60e0b51 A link is not a merge, and an id conflict is not a reason to lose the pair
@@ -1407,7 +1407,7 @@ f77080b Initial Enrichment Code
 ```
 
 Restricted to the three scoring modules only
-(`git log --oneline -12 --date=short -- dedup/scoring.py dedup/weights.json dedup/scoring_xlsx.py`):
+(`git log --oneline -12 --date=short -- dedup/scoring/scoring.py dedup/scoring/weights.json dedup/scoring/scoring_xlsx.py`):
 
 ```
 8f2bb6b 2026-08-03 Align /api/dedup/score JSON with the score/file column contract
@@ -1438,10 +1438,10 @@ output with the file endpoint's column names — the `@computed_field` aliases a
 `SCORE_BREAKDOWN_COLUMNS` as a shared constant — without touching a single point value.
 `7399df8`, `8868908` and `60e0b51` touched `api/routes.py` for the LEI binding and the v2
 clustering work (including the `Link ID` column) but **changed nothing in the scoring modules**;
-`60e0b51` is the commit that introduced `Link ID` without extending `dedup/scoring_xlsx.py` to
+`60e0b51` is the commit that introduced `Link ID` without extending `dedup/scoring/scoring_xlsx.py` to
 read it (§7.3 item 1).
 
-**`dedup/weights.json` has not been modified since `611c348`** — no point value has changed
+**`dedup/scoring/weights.json` has not been modified since `611c348`** — no point value has changed
 since the model was first landed, and the current fingerprint is `0a52a681bbff`.
 
 ---
@@ -1510,7 +1510,7 @@ Election:
 | `13364185` | 20 | `(-20, 1, 1, 0, 13364185)` | `False` *(blank)* | `13135468` | `manual_review` |
 
 **Elected winner: `13135468`, decided by tie-break step 5.** Walking the key
-(dedup/scoring.py:949-954) for the two members tied on score:
+(dedup/scoring/scoring.py:949-954) for the two members tied on score:
 
 | Step | Field | `13135468` | `13364185` | Outcome |
 |---|---|---|---|---|
@@ -1523,7 +1523,7 @@ Election:
 `13353599` never reaches the tie-break: it loses at step 1 on score (15 < 20).
 
 **Status: `manual_review` for the whole cluster**, from **two** independent triggers
-(dedup/scoring.py:1114-1124):
+(dedup/scoring/scoring.py:1114-1124):
 
 - `inherited_mr` — `13364185` arrived with `Routing = manual_review`;
 - `low_confidence` — `_cluster_merge_confidence` takes the **lowest** member confidence,
@@ -1588,7 +1588,7 @@ Three members, all named "Marian Regional Medical Center", all `Routing = cluste
 `scored_with_weights_version = 0a52a681bbff`. **Winner decided at tie-break step 1** (20 > 15) —
 no tie-break step fired. Summary: `rows_in=3, clusters=1, rows_elected=1, rows_duplicates=2,
 rows_manual_review=0`. **No issues** — the two losers tie at 15, but `tiebreak_decided` fires
-only on a shared *top* score (dedup/scoring.py:523-525), and 15 is not the top.
+only on a shared *top* score (dedup/scoring/scoring.py:523-525), and 15 is not the top.
 
 With `Company Code` / `Sales Organization` bound, `13343787` rises to 35 (20 + 5 + 10) and the
 winner is unchanged — this cluster is robust to the §1.5 binding question, unlike `c_04029e90502f`.

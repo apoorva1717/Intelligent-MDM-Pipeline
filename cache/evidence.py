@@ -14,7 +14,7 @@ reproducibility mechanism; a cache on disk, shared by every namespace, is.
 
 **A frozen cache is an evaluation control.** :data:`CACHE_FROZEN` turns a miss
 into a recorded error rather than a network call — the analogue of freezing
-``dedup/weights.json`` before an evaluation. The record proceeds without that
+``dedup/scoring/weights.json`` before an evaluation. The record proceeds without that
 piece of evidence and the miss is traced as ``evidence-unavailable-frozen``,
 so a thesis measurement can state exactly which records were short of evidence
 instead of silently re-gathering it against a web that has moved on.
@@ -52,7 +52,7 @@ built by :func:`lookup_key` / :func:`serp_key`. Lowercasing alone collapses
 looked up under several keys, got several outcomes, and the batch emitted
 contradictory records for one entity.
 
-The normaliser is :func:`dedup.signatures.normalize_key` — reused rather than
+The normaliser is :func:`dedup.clustering.signatures.normalize_key` — reused rather than
 reimplemented: lowercase, trim, collapse whitespace, strip punctuation, fold
 accents (``Universität`` → ``universitat``). It deliberately does **not** strip
 legal forms or expand abbreviations, which is the right conservatism for a
@@ -94,7 +94,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Tuple
 
-from dedup.signatures import normalize_key
+from dedup.clustering.signatures import normalize_key
 from clients.search.base import SearchUnavailable
 from enrichment.names.text_utils import country_to_iso_code
 
@@ -597,7 +597,7 @@ async def cached_registry_get(
     *result dict* the client had already computed — which cached the code's
     conclusion rather than the registry's answer, and meant a change to the
     selection rules had no effect on a warm cache. That is the opposite of
-    what an evaluation freeze is for: freezing ``dedup/weights.json`` fixes
+    what an evaluation freeze is for: freezing ``dedup/scoring/weights.json`` fixes
     the *evidence* so a change to the *logic* can be measured against it. So
     the raw body is what is recorded, keyed on the URL and its query
     parameters, and every guard, every score and every tiebreak is re-decided

@@ -32,7 +32,7 @@ os.environ.setdefault("ENV", "local")
 os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
-from dedup.scoring import (
+from dedup.scoring.scoring import (
     SF_FIELDS,
     DuplicateRowIdError,
     ScoringRow,
@@ -43,7 +43,7 @@ from dedup.scoring import (
     load_weights,
     score_row,
 )
-from dedup.scoring_xlsx import (
+from dedup.scoring.scoring_xlsx import (
     BREAKDOWN_COLUMNS,
     score_workbook,
 )
@@ -526,7 +526,7 @@ class TestElection:
     def test_lone_rows_count_as_unique_in_summary(self):
         """A lone row counts as unique whatever its clustering routing, and
         does not mint a phantom cluster."""
-        from dedup.scoring import build_summary
+        from dedup.scoring.scoring import build_summary
 
         results = elect_golden_records(
             [
@@ -1164,7 +1164,7 @@ class TestScoreWorkbook:
 
     def test_corrupted_weights_sheet_falls_back_wholesale(self):
         # Drop one band -> the WHOLE sheet must be ignored (never merged),
-        # scoring falls back to dedup/weights.json, and the summary warns.
+        # scoring falls back to dedup/scoring/weights.json, and the summary warns.
         broken = [r for r in _weights_sheet_rows() if r[1] != "6-10"]
         original = _build_workbook([_data_row("1", year=Y0)], weights_rows=broken)
         output, summary = score_workbook(original)
@@ -1451,7 +1451,7 @@ class TestEdgeCases:
         """A content-hash cluster_id whose submitted members don't reproduce the
         hash (a subset submitted separately) warns 'partial_cluster'; a complete
         submission does not."""
-        from dedup.cluster_key import cluster_hash
+        from dedup.clustering.cluster_key import cluster_hash
 
         cid = cluster_hash(["1", "2"])  # id encodes the FULL membership {1, 2}
 
@@ -2061,7 +2061,7 @@ class TestStaleWeightsTable:
         assert weights is None
         assert reason == (
             f"Weights sheet ignored: missing (criterion, band) pair "
-            f"({criterion!r}, {new_band!r}); using dedup/weights.json"
+            f"({criterion!r}, {new_band!r}); using dedup/scoring/weights.json"
         )
 
     def test_a_stale_weights_sheet_is_ignored_wholesale_not_merged(self):
@@ -2081,7 +2081,7 @@ class TestStaleWeightsTable:
         )
         assert any(
             w == "Weights sheet ignored: missing (criterion, band) pair "
-            "('equipment_count', '1-3'); using dedup/weights.json"
+            "('equipment_count', '1-3'); using dedup/scoring/weights.json"
             for w in summary.warnings
         )
         ws = load_workbook(io.BytesIO(output))["Sheet1"]

@@ -7,12 +7,12 @@ Tree state at time of writing: `HEAD = b8d62f8` (`feature/llm-fixes`), 2026-09-0
 Every line reference below is against that tree.
 
 Pipeline: `dedup_file` (api/routes.py:1163) → `_parse_xlsx` (api/routes.py:232) →
-`_rows_to_dedup_rows` (api/routes.py:1023) → `cluster_blocks` (dedup/adjudicator.py:933)
-→ `group_rows_by_block` (dedup/signatures.py:127) → `_process_block`
-(dedup/adjudicator.py:831) → `build_signatures` (STEP A, dedup/signatures.py:136) →
-`_mode_a` / `_mode_b` (STEP B, dedup/adjudicator.py:270 / :400) → `_adjudicate_residue`
-(dedup/adjudicator.py:556) → guards (dedup/adjudicator.py:866, :870) → `_emit_rows`
-(STEP C, dedup/adjudicator.py:721) → `_build_dedup_xlsx` (api/routes.py:1080).
+`_rows_to_dedup_rows` (api/routes.py:1023) → `cluster_blocks` (dedup/clustering/adjudicator.py:933)
+→ `group_rows_by_block` (dedup/clustering/signatures.py:127) → `_process_block`
+(dedup/clustering/adjudicator.py:831) → `build_signatures` (STEP A, dedup/clustering/signatures.py:136) →
+`_mode_a` / `_mode_b` (STEP B, dedup/clustering/adjudicator.py:270 / :400) → `_adjudicate_residue`
+(dedup/clustering/adjudicator.py:556) → guards (dedup/clustering/adjudicator.py:866, :870) → `_emit_rows`
+(STEP C, dedup/clustering/adjudicator.py:721) → `_build_dedup_xlsx` (api/routes.py:1080).
 
 ---
 
@@ -137,7 +137,7 @@ There is **no `Block ID` column** in `RESPONSE_COLUMNS`, so on the `/enrich/file
 
 There is **no `Enriched Name` column** either, so `enriched_name` is always `None` on the
 file path — and it is dead weight regardless: `enriched_name` is declared at
-dedup/models.py:52 and aliased at api/routes.py:1019, but **no code in `dedup/` ever
+dedup/clustering/models.py:52 and aliased at api/routes.py:1019, but **no code in `dedup/` ever
 reads it** (verified: the only occurrences are the declaration and the alias).
 
 Unrecognised headers are logged once, at WARNING, and carried through to the output
@@ -177,7 +177,7 @@ Consequences, in order:
 
 1. A `None` cell or a whitespace-only cell produces **no key** in `row_dict`
    (api/routes.py:280-284) → no key in `normalised` (api/routes.py:1041-1049) → the
-   Pydantic default `None` applies (dedup/models.py:37-52).
+   Pydantic default `None` applies (dedup/clustering/models.py:37-52).
 2. An entirely blank spreadsheet row is **dropped** (api/routes.py:285-286). It is
    therefore absent from `row_dicts`, absent from `rows`, and absent from the output
    sheet — the output can be shorter than the input.
@@ -194,7 +194,7 @@ Consequences, in order:
 Validation failure raises 422 for the whole file (api/routes.py:1063-1067); rows are
 never partially dropped. `row_id` is the only required field.
 
-### 1.6 `DedupRow` — dedup/models.py:18-52 (verbatim)
+### 1.6 `DedupRow` — dedup/clustering/models.py:18-52 (verbatim)
 
 ```python
 class DedupRow(BaseModel):
@@ -238,13 +238,13 @@ class DedupRow(BaseModel):
 constraints beyond `row_id: str` being required. No trimming, no case folding, no
 emptiness check at the model layer. `row_id=""` is accepted. `city` is accepted and
 **never read by any dedup code** (the only address fields consumed are `country`,
-`postal_code`, `street`, `house_no`, at dedup/signatures.py:59).
+`postal_code`, `street`, `house_no`, at dedup/clustering/signatures.py:59).
 
 ---
 
 ## 2. BLOCKING
 
-### 2.1 `derive_block_id` — dedup/signatures.py:51-62 (verbatim)
+### 2.1 `derive_block_id` — dedup/clustering/signatures.py:51-62 (verbatim)
 
 ```python
 def derive_block_id(row: DedupRow) -> str:
@@ -261,7 +261,7 @@ def derive_block_id(row: DedupRow) -> str:
     return f"blk-{digest}"
 ```
 
-### 2.2 `resolve_block_id` — dedup/signatures.py:120-124 (verbatim)
+### 2.2 `resolve_block_id` — dedup/clustering/signatures.py:120-124 (verbatim)
 
 ```python
 def resolve_block_id(row: DedupRow) -> str:
@@ -271,7 +271,7 @@ def resolve_block_id(row: DedupRow) -> str:
     return derive_block_id(row)
 ```
 
-### 2.3 `group_rows_by_block` — dedup/signatures.py:127-133 (verbatim)
+### 2.3 `group_rows_by_block` — dedup/clustering/signatures.py:127-133 (verbatim)
 
 ```python
 def group_rows_by_block(rows: List[DedupRow]) -> "OrderedDict[str, List[DedupRow]]":
@@ -287,13 +287,13 @@ def group_rows_by_block(rows: List[DedupRow]) -> "OrderedDict[str, List[DedupRow
 
 | Property | Value | Cite |
 |---|---|---|
-| Key fields | `country`, `postal_code`, `street`, `house_no` — **in that order** | dedup/signatures.py:59 |
-| Normalisation per field | `normalize_key` (§3.1): NFKD accent fold, lowercase, strip, punctuation→space, whitespace collapse | dedup/signatures.py:58 |
-| Join | a literal pipe character (`\|`) between the four normalised parts | dedup/signatures.py:57 |
-| Digest | `sha1(...)[:12]`, prefixed `blk-` | dedup/signatures.py:61-62 |
-| **Not** in the key | `city`, `region`, `name*`, `ror_id`, `lei_id`, building/suite/floor | dedup/signatures.py:59 |
+| Key fields | `country`, `postal_code`, `street`, `house_no` — **in that order** | dedup/clustering/signatures.py:59 |
+| Normalisation per field | `normalize_key` (§3.1): NFKD accent fold, lowercase, strip, punctuation→space, whitespace collapse | dedup/clustering/signatures.py:58 |
+| Join | a literal pipe character (`\|`) between the four normalised parts | dedup/clustering/signatures.py:57 |
+| Digest | `sha1(...)[:12]`, prefixed `blk-` | dedup/clustering/signatures.py:61-62 |
+| **Not** in the key | `city`, `region`, `name*`, `ror_id`, `lei_id`, building/suite/floor | dedup/clustering/signatures.py:59 |
 
-**All-empty-address behaviour.** A missing part normalises to `""` (dedup/signatures.py:39-40)
+**All-empty-address behaviour.** A missing part normalises to `""` (dedup/clustering/signatures.py:39-40)
 and is still joined, so a row with no country, postal code, street or house number
 produces a `joined` string of three bare separators and always the same digest. **Every
 address-less row without a `block_id` therefore lands in one shared block and is
@@ -309,7 +309,7 @@ normalised parts block together regardless of how those parts were spelt.
 
 Yes — `"blockid"` is an alias (api/routes.py:996), so a column headed `Block ID`,
 `block_id`, `BlockID` or `BLOCK ID` binds to `DedupRow.block_id` and **wins over the
-derived id** (dedup/signatures.py:122-123). But:
+derived id** (dedup/clustering/signatures.py:122-123). But:
 
 - `/enrich/file` does **not** emit such a column (api/output_columns.py:22-121), so on the
   standard pipeline the id is always derived.
@@ -324,7 +324,7 @@ derived id** (dedup/signatures.py:122-123). But:
 
 ## 3. STEP A — SIGNATURES
 
-### 3.1 `normalize_key` — dedup/signatures.py:28-48 (verbatim, with the module's own comment)
+### 3.1 `normalize_key` — dedup/clustering/signatures.py:28-48 (verbatim, with the module's own comment)
 
 ```python
 # Strip anything that is not a letter, digit, or whitespace. We deliberately
@@ -350,7 +350,7 @@ def normalize_key(value: Optional[str]) -> str:
     return text
 ```
 
-### 3.2 `department_text` — dedup/signatures.py:65-76 (verbatim)
+### 3.2 `department_text` — dedup/clustering/signatures.py:65-76 (verbatim)
 
 ```python
 def department_text(row: DedupRow) -> str:
@@ -370,7 +370,7 @@ def department_text(row: DedupRow) -> str:
 `DEPT_SLOTS == ("name2", "name3", "name4", "name5")` — derived as `NAME_SLOTS[1:]` from
 `NAME_SLOT_COUNT = 5` (enrichment/names/name_slots.py:35-40, :53).
 
-### 3.3 `build_signatures` — dedup/signatures.py:136-173 (verbatim)
+### 3.3 `build_signatures` — dedup/clustering/signatures.py:136-173 (verbatim)
 
 ```python
 def build_signatures(rows: List[DedupRow]) -> List[Signature]:
@@ -417,15 +417,15 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
 
 | Question | Answer | Cite |
 |---|---|---|
-| Which name fields are in the key? | `name1` alone forms the first half; `name2`+`name3`+`name4`+`name5` joined by `" / "` form the second. **All five slots participate.** | dedup/signatures.py:145-149, :72-76, enrichment/names/name_slots.py:53 |
-| Key shape | `(normalize_key(name1), normalize_key(department_text(row)))` — a 2-tuple, block-local | dedup/signatures.py:145-149 |
-| What is NOT normalised | Legal forms (`GmbH`, `AG`, `Inc.`) are **not** stripped; abbreviations are **not** expanded. Only accents, case, punctuation and whitespace are touched. | dedup/signatures.py:28-31 (comment), :35-48 (code) |
-| Effect | `Pfizer AG` and `Pfizer Inc.` are two distinct signatures at Step A — pinned by `test_step_a_does_not_collapse_suffix_variants` (tests/test_dedup.py:579) | dedup/signatures.py:29-30 |
-| Slot-position sensitivity | `Uni X` + `Chemistry` in Name 2 and `Uni X` + `Chemistry` in Name 3 both yield department text `"Chemistry"` → **same** signature. But `Name2="Dept"`+`Name3="Chem"` yields `"Dept / Chem"`, which does **not** equal `Name2="Dept Chem"` → **different** signatures. | dedup/signatures.py:72-76 |
-| `ror_id` / `lei_id` adoption rule | The signature takes the value from the **first row that created it**, then the **first non-empty value any later member carries**, never overwriting a value already set. Conflicting ids among rows of one signature are silently discarded. | dedup/signatures.py:152-168 |
-| Does the LLM see the normalised key? | No. `Signature.name1` / `.name2` hold the original strings, and only those are put in the prompt payload. | dedup/signatures.py:82-84, dedup/adjudicator.py:301-310 |
+| Which name fields are in the key? | `name1` alone forms the first half; `name2`+`name3`+`name4`+`name5` joined by `" / "` form the second. **All five slots participate.** | dedup/clustering/signatures.py:145-149, :72-76, enrichment/names/name_slots.py:53 |
+| Key shape | `(normalize_key(name1), normalize_key(department_text(row)))` — a 2-tuple, block-local | dedup/clustering/signatures.py:145-149 |
+| What is NOT normalised | Legal forms (`GmbH`, `AG`, `Inc.`) are **not** stripped; abbreviations are **not** expanded. Only accents, case, punctuation and whitespace are touched. | dedup/clustering/signatures.py:28-31 (comment), :35-48 (code) |
+| Effect | `Pfizer AG` and `Pfizer Inc.` are two distinct signatures at Step A — pinned by `test_step_a_does_not_collapse_suffix_variants` (tests/test_dedup.py:579) | dedup/clustering/signatures.py:29-30 |
+| Slot-position sensitivity | `Uni X` + `Chemistry` in Name 2 and `Uni X` + `Chemistry` in Name 3 both yield department text `"Chemistry"` → **same** signature. But `Name2="Dept"`+`Name3="Chem"` yields `"Dept / Chem"`, which does **not** equal `Name2="Dept Chem"` → **different** signatures. | dedup/clustering/signatures.py:72-76 |
+| `ror_id` / `lei_id` adoption rule | The signature takes the value from the **first row that created it**, then the **first non-empty value any later member carries**, never overwriting a value already set. Conflicting ids among rows of one signature are silently discarded. | dedup/clustering/signatures.py:152-168 |
+| Does the LLM see the normalised key? | No. `Signature.name1` / `.name2` hold the original strings, and only those are put in the prompt payload. | dedup/clustering/signatures.py:82-84, dedup/clustering/adjudicator.py:301-310 |
 
-`Signature.has_name2` — dedup/signatures.py:109-117:
+`Signature.has_name2` — dedup/clustering/signatures.py:109-117:
 
 ```python
     @property
@@ -443,7 +443,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
 
 ## 4. STEP B — ADJUDICATION
 
-### 4.1 Mode selection — dedup/adjudicator.py:843-854 (verbatim)
+### 4.1 Mode selection — dedup/clustering/adjudicator.py:843-854 (verbatim)
 
 ```python
     n = len(signatures)
@@ -460,7 +460,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
         entities = await _mode_b(signatures, llm, semaphore, stats)
 ```
 
-`threshold` resolution — dedup/adjudicator.py:948-951:
+`threshold` resolution — dedup/clustering/adjudicator.py:948-951:
 
 ```python
     if threshold is None:
@@ -479,17 +479,17 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
 
 | Knob | Default | Env var | `Settings` field | Precedence | Cite |
 |---|---|---|---|---|---|
-| `SIG_PARTITION_THRESHOLD` | **12** | `SIG_PARTITION_THRESHOLD` | — (env only) | arg > env > default | dedup/adjudicator.py:36, :949 |
-| `DEDUP_MAX_CONCURRENCY` | **5** | `DEDUP_MAX_CONCURRENCY` | — (env only) | arg > env > default | dedup/adjudicator.py:37, :951 |
-| name candidate threshold (Jaro-Winkler) | **0.85** | `NAME_CANDIDATE_THRESHOLD` | `name_candidate_threshold` | **settings > env > default** | dedup/adjudicator.py:38, :905-919; config.py:605-607 |
-| token candidate threshold (Jaccard) | **0.6** | `TOKEN_CANDIDATE_THRESHOLD` | `token_candidate_threshold` | settings > env > default | dedup/adjudicator.py:39, :920-922; config.py:608-610 |
-| max candidates per block | **50** | `MAX_CANDIDATES_PER_BLOCK` | `max_candidates_per_block` | settings > env > default | dedup/adjudicator.py:40, :923-925; config.py:611-613 |
-| `DEDUP_REASONING_EFFORT` | **`"low"`** | `DEDUP_REASONING_EFFORT` | — | env > default | dedup/llm.py:148 |
-| `DEDUP_MAX_RETRIES` | **3** | `DEDUP_MAX_RETRIES` | — | env > default | dedup/llm.py:149 |
+| `SIG_PARTITION_THRESHOLD` | **12** | `SIG_PARTITION_THRESHOLD` | — (env only) | arg > env > default | dedup/clustering/adjudicator.py:36, :949 |
+| `DEDUP_MAX_CONCURRENCY` | **5** | `DEDUP_MAX_CONCURRENCY` | — (env only) | arg > env > default | dedup/clustering/adjudicator.py:37, :951 |
+| name candidate threshold (Jaro-Winkler) | **0.85** | `NAME_CANDIDATE_THRESHOLD` | `name_candidate_threshold` | **settings > env > default** | dedup/clustering/adjudicator.py:38, :905-919; config.py:605-607 |
+| token candidate threshold (Jaccard) | **0.6** | `TOKEN_CANDIDATE_THRESHOLD` | `token_candidate_threshold` | settings > env > default | dedup/clustering/adjudicator.py:39, :920-922; config.py:608-610 |
+| max candidates per block | **50** | `MAX_CANDIDATES_PER_BLOCK` | `max_candidates_per_block` | settings > env > default | dedup/clustering/adjudicator.py:40, :923-925; config.py:611-613 |
+| `DEDUP_REASONING_EFFORT` | **`"low"`** | `DEDUP_REASONING_EFFORT` | — | env > default | dedup/clustering/llm.py:148 |
+| `DEDUP_MAX_RETRIES` | **3** | `DEDUP_MAX_RETRIES` | — | env > default | dedup/clustering/llm.py:149 |
 | `MOCK_EXTERNAL_CALLS` | **False** | `MOCK_EXTERNAL_CALLS` | `mock_external_calls` | env > default | config.py:616-618 |
 | `CONFIDENCE_MERGE_THRESHOLD` | 0.95 | `CONFIDENCE_MERGE_THRESHOLD` | `confidence_merge_threshold` | env > default | config.py:599-601 |
 
-**Caution on the `settings`-first precedence** (dedup/adjudicator.py:903-914): the three
+**Caution on the `settings`-first precedence** (dedup/clustering/adjudicator.py:903-914): the three
 candidate knobs are `float`/`int` fields with non-`None` defaults on `Settings`
 (config.py:605-613), so `getattr(settings, attr, None) is not None` is **always true**
 when a `Settings` is passed — which both routes do (api/routes.py:1150, :1198). The env
@@ -507,13 +507,13 @@ def _resolve_candidate_config(settings: Any) -> _CandidateConfig:
         raw = os.getenv(env)
         ...
 ```
-(dedup/adjudicator.py:903-914)
+(dedup/clustering/adjudicator.py:903-914)
 
 ### 4.3 The deterministic Name 2 asymmetry rule (verbatim)
 
 There are **three** enforcement points, and they are not equivalent.
 
-**(a) Mode A pre-bucketing — the decision never reaches the LLM** (dedup/adjudicator.py:283-298):
+**(a) Mode A pre-bucketing — the decision never reaches the LLM** (dedup/clustering/adjudicator.py:283-298):
 
 ```python
     entities: List[Entity] = []
@@ -538,7 +538,7 @@ The populated-Name2 bucket is always processed first (dict literal insertion ord
 `e1` belongs to it whenever it is non-empty.
 
 **(b) Mode B candidate filtering — no LLM call across the boundary**
-(dedup/adjudicator.py:422-428):
+(dedup/clustering/adjudicator.py:422-428):
 
 ```python
         compatible = [e for e in canonicals if e.has_name2 == sig.has_name2]
@@ -550,7 +550,7 @@ The populated-Name2 bucket is always processed first (dict literal insertion ord
             continue
 ```
 
-**(c) Post-LLM safety net `_enforce_name2_split`** — dedup/adjudicator.py:136-168 (verbatim):
+**(c) Post-LLM safety net `_enforce_name2_split`** — dedup/clustering/adjudicator.py:136-168 (verbatim):
 
 ```python
 def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[Entity], int]:
@@ -589,21 +589,21 @@ def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[
 ```
 
 > **The rule is NOT absolute.** `_enforce_name2_split` is called **only from inside
-> `_mode_a`** (dedup/adjudicator.py:392) — it is *not* called from `_mode_b`, and it is
-> *not* re-applied after the residue pass in `_process_block` (dedup/adjudicator.py:856-877).
+> `_mode_a`** (dedup/clustering/adjudicator.py:392) — it is *not* called from `_mode_b`, and it is
+> *not* re-applied after the residue pass in `_process_block` (dedup/clustering/adjudicator.py:856-877).
 > `candidates._eligible` deliberately makes every cross-boundary pair eligible
-> (dedup/candidates.py:159-168), and on an LLM `"match"` the residue pass unions them
-> (dedup/adjudicator.py:662-668). **So an empty-Name2 signature CAN end up clustered with a
+> (dedup/clustering/candidates.py:159-168), and on an LLM `"match"` the residue pass unions them
+> (dedup/clustering/adjudicator.py:662-668). **So an empty-Name2 signature CAN end up clustered with a
 > populated-Name2 one — via the residue pass, on the LLM's word.** This is the intended
 > "Option A" design, pinned by `test_name2_asymmetry_pair_is_nominated_and_adjudicated`
 > (tests/test_dedup.py:353-359). If a real output shows a bare institution row clustered
 > with a departmental row, **this is the path that did it**, and the `Reasoning` cell will
-> read `adjudicated vs <name>: merged (...)` (dedup/adjudicator.py:663).
+> read `adjudicated vs <name>: merged (...)` (dedup/clustering/adjudicator.py:663).
 
 ### 4.4 Other hard pre-/post-LLM constraints
 
 **ROR/LEI identity guard — split only, never a merge shortcut.**
-`_enforce_identity_split`, dedup/adjudicator.py:185-234 (verbatim head):
+`_enforce_identity_split`, dedup/clustering/adjudicator.py:185-234 (verbatim head):
 
 ```python
 def _enforce_identity_split(
@@ -633,14 +633,14 @@ def _enforce_identity_split(
 
 Every split signature gets `uncertain = True` and the reason string
 `"Split: different non-empty {kind} ids (...) indicate different entities; routed to
-manual review."` (dedup/adjudicator.py:213-233).
+manual review."` (dedup/clustering/adjudicator.py:213-233).
 
 **There is no ROR/LEI identity *shortcut*.** A shared ROR or LEI never merges anything
 deterministically — it only (a) *nominates* a residue pair (`_ids_converge`,
-dedup/candidates.py:123-127, :144-145) and (b) appears in the prompt as a hint
-(dedup/prompts.py:33-34). The system prompt says so explicitly (§4.6).
+dedup/clustering/candidates.py:123-127, :144-145) and (b) appears in the prompt as a hint
+(dedup/clustering/prompts.py:33-34). The system prompt says so explicitly (§4.6).
 
-**Contradiction guard — whole-block demotion.** dedup/adjudicator.py:241-263 (verbatim):
+**Contradiction guard — whole-block demotion.** dedup/clustering/adjudicator.py:241-263 (verbatim):
 
 ```python
 # Explicit non-merge assertions. Read ONLY to demote toward manual_review —
@@ -673,16 +673,16 @@ def _reasoning_disowns_membership(entities: List[Entity]) -> bool:
 ```
 
 When it fires, **every signature in the block** is marked uncertain
-(dedup/adjudicator.py:870-877) — so one badly-worded rationale routes an entire block to
+(dedup/clustering/adjudicator.py:870-877) — so one badly-worded rationale routes an entire block to
 `manual_review`.
 
-**Suffix rules.** `strip_legal_suffix` (dedup/candidates.py:60-79) exists **only** for
-candidate similarity, never for the canonical signature (dedup/candidates.py:26-28). The
-suffix list is data at dedup/candidates.py:30-37, greedily stripped longest-first and
+**Suffix rules.** `strip_legal_suffix` (dedup/clustering/candidates.py:60-79) exists **only** for
+candidate similarity, never for the canonical signature (dedup/clustering/candidates.py:26-28). The
+suffix list is data at dedup/clustering/candidates.py:30-37, greedily stripped longest-first and
 repeatedly from the tail only (`"GmbH & Co. KG"` → all three go), with a guard that a
-name consisting solely of a legal form is kept whole (dedup/candidates.py:79).
+name consisting solely of a legal form is kept whole (dedup/clustering/candidates.py:79).
 
-**Guard ordering** — dedup/adjudicator.py:856-877:
+**Guard ordering** — dedup/clustering/adjudicator.py:856-877:
 
 ```python
     # Residue widening: nominate + adjudicate the pairs the bucketed pass never
@@ -702,19 +702,19 @@ name consisting solely of a legal form is kept whole (dedup/candidates.py:79).
     if _reasoning_disowns_membership(entities):
 ```
 
-### 4.5 Mode B partitioning logic — dedup/adjudicator.py:400-527
+### 4.5 Mode B partitioning logic — dedup/clustering/adjudicator.py:400-527
 
 Mode B is **incremental greedy assignment**, not a partition:
 
 1. Signatures are walked in `build_signatures` order (`s1`, `s2`, … = block first-appearance
-   order) — dedup/adjudicator.py:416.
+   order) — dedup/clustering/adjudicator.py:416.
 2. The first signature seeds `e1` with **no LLM call** and `adjudicated=False`
-   (dedup/adjudicator.py:417-420).
+   (dedup/clustering/adjudicator.py:417-420).
 3. For each later signature, canonicals are filtered to matching `has_name2`
-   (dedup/adjudicator.py:422); if none, a new entity, no call (:423-428).
+   (dedup/clustering/adjudicator.py:422); if none, a new entity, no call (:423-428).
 4. Otherwise **one** LLM call presents the candidate against **all** compatible canonicals
-   (dedup/adjudicator.py:430-452), `max_tokens=1000`.
-5. `"match"` appends the signature to the named canonical (dedup/adjudicator.py:473-488);
+   (dedup/clustering/adjudicator.py:430-452), `max_tokens=1000`.
+5. `"match"` appends the signature to the named canonical (dedup/clustering/adjudicator.py:473-488);
    `"new"` starts a new entity (:501-510); anything else — including an unparseable
    response (:456-466) and an unrecognised decision string (:511-525) — starts its own
    entity and sets `uncertain`.
@@ -725,8 +725,8 @@ compatible canonical. In **Mode A** there are exactly two partitions (the `has_n
 buckets), each adjudicated by one independent call, and **entities cannot span them at
 that stage**.
 
-**Merge-across-partition step:** yes — `_adjudicate_residue` (dedup/adjudicator.py:556-714).
-It runs for **both** modes (dedup/adjudicator.py:859), nominates cross-bucket and
+**Merge-across-partition step:** yes — `_adjudicate_residue` (dedup/clustering/adjudicator.py:556-714).
+It runs for **both** modes (dedup/clustering/adjudicator.py:859), nominates cross-bucket and
 un-adjudicated-singleton pairs, adjudicates each pairwise, and unions the accepted ones:
 
 ```python
@@ -739,19 +739,19 @@ un-adjudicated-singleton pairs, adjudicates each pairwise, and unions the accept
         if find(c.a) == find(c.b):
             continue  # already merged transitively — don't re-ask
 ```
-(dedup/adjudicator.py:603-625)
+(dedup/clustering/adjudicator.py:603-625)
 
 Transitivity is implicit: `A~B` and `B~C` produce one three-way entity **without ever
-asking about `A~C`** (dedup/adjudicator.py:624-625). Candidate ordering is deterministic —
-`sort_key = (rule_rank, -score, a, b)` with `id < name < token` (dedup/candidates.py:115-120,
+asking about `A~C`** (dedup/clustering/adjudicator.py:624-625). Candidate ordering is deterministic —
+`sort_key = (rule_rank, -score, a, b)` with `id < name < token` (dedup/clustering/candidates.py:115-120,
 :195).
 
-**Cap behaviour** (dedup/adjudicator.py:585-601): more than `max_candidates` nominations →
+**Cap behaviour** (dedup/clustering/adjudicator.py:585-601): more than `max_candidates` nominations →
 the **whole block** goes to `manual_review`, every signature marked uncertain with the
 marker `candidate_cap_exceeded: N candidate pairs exceed the per-block cap of M; block
 routed to manual review`. No merges are attempted at all in that case.
 
-Eligibility (dedup/candidates.py:159-168, verbatim):
+Eligibility (dedup/clustering/candidates.py:159-168, verbatim):
 
 ```python
 def _eligible(x: CandidateUnit, y: CandidateUnit) -> bool:
@@ -766,7 +766,7 @@ def _eligible(x: CandidateUnit, y: CandidateUnit) -> bool:
     return True
 ```
 
-Nomination (dedup/candidates.py:130-156, verbatim):
+Nomination (dedup/clustering/candidates.py:130-156, verbatim):
 
 ```python
 def nominate(
@@ -799,12 +799,12 @@ def nominate(
 ```
 
 Nomination compares **`name1` only** — `CandidateUnit.name` is
-`ent.signatures[0].name1` (dedup/adjudicator.py:534-542). Department text plays no part in
+`ent.signatures[0].name1` (dedup/clustering/adjudicator.py:534-542). Department text plays no part in
 nomination.
 
-### 4.6 The prompts — `prompt_version = "p2-dedup-v3"` (dedup/prompts.py:14)
+### 4.6 The prompts — `prompt_version = "p2-dedup-v3"` (dedup/clustering/prompts.py:14)
 
-**System prompt, shared by both modes — dedup/prompts.py:19-39, verbatim:**
+**System prompt, shared by both modes — dedup/clustering/prompts.py:19-39, verbatim:**
 
 ```
 You are an entity-resolution adjudicator for SAP customer master data at Bruker, a scientific-instruments company. Customers are research institutions, universities, hospitals, companies, and their internal departments.
@@ -828,7 +828,7 @@ Judge names accounting for: cross-language translations (German↔English etc.),
 If you cannot decide with reasonable confidence, return uncertain. Do not guess — uncertain routes to a human reviewer, which is the safe outcome.
 ```
 
-**Mode A user prompt builder — dedup/prompts.py:42-58, verbatim:**
+**Mode A user prompt builder — dedup/clustering/prompts.py:42-58, verbatim:**
 
 ```python
 def build_mode_a_user_prompt(signatures: List[dict]) -> str:
@@ -850,7 +850,7 @@ def build_mode_a_user_prompt(signatures: List[dict]) -> str:
     )
 ```
 
-**Mode B / residue user prompt builder — dedup/prompts.py:61-79, verbatim:**
+**Mode B / residue user prompt builder — dedup/clustering/prompts.py:61-79, verbatim:**
 
 ```python
 def build_mode_b_user_prompt(candidate: dict, canonicals: List[dict]) -> str:
@@ -874,7 +874,7 @@ def build_mode_b_user_prompt(candidate: dict, canonicals: List[dict]) -> str:
     )
 ```
 
-**Exactly what the model sees per signature** — Mode A payload, dedup/adjudicator.py:301-310:
+**Exactly what the model sees per signature** — Mode A payload, dedup/clustering/adjudicator.py:301-310:
 
 ```python
         payload = [
@@ -889,7 +889,7 @@ def build_mode_b_user_prompt(candidate: dict, canonicals: List[dict]) -> str:
         ]
 ```
 
-Mode B candidate + canonicals, dedup/adjudicator.py:430-448:
+Mode B candidate + canonicals, dedup/clustering/adjudicator.py:430-448:
 
 ```python
         candidate = {
@@ -916,10 +916,10 @@ Mode B candidate + canonicals, dedup/adjudicator.py:430-448:
 Five fields per signature. **Not shown to the model:** any address field, `city`,
 `enriched_name`, `record_type`, domain, row count, `row_id`, block id, or the number of
 records behind a signature. A canonical entity is represented by its **first signature
-only** (`e.signatures[0]`, dedup/adjudicator.py:441-443) — later members are invisible.
+only** (`e.signatures[0]`, dedup/clustering/adjudicator.py:441-443) — later members are invisible.
 `"none"` is the literal string used for a missing id.
 
-**Response parsing — `parse_json_object`, dedup/llm.py:95-121 (verbatim):**
+**Response parsing — `parse_json_object`, dedup/clustering/llm.py:95-121 (verbatim):**
 
 ````python
 def parse_json_object(raw: str) -> Optional[dict[str, Any]]:
@@ -952,17 +952,17 @@ def parse_json_object(raw: str) -> Optional[dict[str, Any]]:
 ````
 
 `_FENCE_RE` is the fenced-code regex at clients/llm/openai_client.py:75. The request also asks for
-`response_format={"type": "json_object"}` (dedup/llm.py:215).
+`response_format={"type": "json_object"}` (dedup/clustering/llm.py:215).
 
 **There is no schema validation.** Beyond `isinstance(obj, dict)`, no key is type-checked;
 `confidence` is coerced by `_confidence_to_float` and clamped to `[0,1]`, returning `None`
-on anything non-numeric (dedup/adjudicator.py:121-133).
+on anything non-numeric (dedup/clustering/adjudicator.py:121-133).
 
 **Malformed / unknown / omitted — the complete fallback table:**
 
 | Situation | Mode A | Mode B | Residue pass |
 |---|---|---|---|
-| `call.error` set (retries exhausted) | `parsed=None` path: `stats.errors += 1`, **every signature in the bucket** → own entity + `uncertain` (dedup/adjudicator.py:318-334) | same for the one signature (:456-466) | **both** sides of the pair → `uncertain` (:647-655) |
+| `call.error` set (retries exhausted) | `parsed=None` path: `stats.errors += 1`, **every signature in the bucket** → own entity + `uncertain` (dedup/clustering/adjudicator.py:318-334) | same for the one signature (:456-466) | **both** sides of the pair → `uncertain` (:647-655) |
 | Unparseable JSON | identical to above | identical | identical |
 | Entity references an **unknown** `signature_id` | filtered out by `if sid in by_id` (:340) — silently ignored | n/a | n/a |
 | `matched_entity_id` unknown/incompatible | n/a | logged WARNING, **treated as `"new"`** (:489-500) | falls to the `else` branch → both sides `uncertain` (:674-681) |
@@ -971,7 +971,7 @@ on anything non-numeric (dedup/adjudicator.py:121-133).
 | Unrecognised `decision` string | n/a | `else` → own entity + `uncertain` (:511-525) | `else` → both sides `uncertain` (:674-681) |
 | `uncertain_signature_ids` entry already assigned | ignored (`if sig is None or sid in assigned`, :367) | n/a | n/a |
 
-Mode A omission handling (dedup/adjudicator.py:377-386, verbatim):
+Mode A omission handling (dedup/clustering/adjudicator.py:377-386, verbatim):
 
 ```python
         # Any signature the LLM dropped from its partition: treat as uncertain
@@ -988,7 +988,7 @@ Mode A omission handling (dedup/adjudicator.py:377-386, verbatim):
 
 ### 4.7 `confidence`, `llm_flag`, and `manual_review` semantics
 
-`_emit_rows`, dedup/adjudicator.py:745-795 (verbatim core):
+`_emit_rows`, dedup/clustering/adjudicator.py:745-795 (verbatim core):
 
 ```python
         for sig in ent.signatures:
@@ -1032,11 +1032,11 @@ Mode A omission handling (dedup/adjudicator.py:377-386, verbatim):
 
 | Column | Rule | Cite |
 |---|---|---|
-| `routing` | `manual_review` iff **`sig.uncertain`** — checked **first**, so it wins over `cluster` | dedup/adjudicator.py:747-755 |
-| `llm_flag` | `ent.llm_merged` = `len(ent.signatures) >= 2`. **Per-entity, not per-row.** A 100-identical-row cluster is one signature → `llm_flag = False` even though `routing = "cluster"` | dedup/adjudicator.py:89-93, :788 |
-| `confidence` | `None` unless the entity has ≥2 signatures **or** the row is uncertain. Per-signature value preferred; entity value is the fallback | dedup/adjudicator.py:770-781 |
-| `reasoning` | Emitted iff `ent.adjudicated or sig.uncertain`. **An empty `Reasoning` means exactly "this signature was never nominated to the LLM"** | dedup/adjudicator.py:757-769 |
-| `cluster_id` | `cluster_hash(ent.row_ids)` iff the entity holds ≥2 **rows** (not signatures); else `None` | dedup/adjudicator.py:737-743 |
+| `routing` | `manual_review` iff **`sig.uncertain`** — checked **first**, so it wins over `cluster` | dedup/clustering/adjudicator.py:747-755 |
+| `llm_flag` | `ent.llm_merged` = `len(ent.signatures) >= 2`. **Per-entity, not per-row.** A 100-identical-row cluster is one signature → `llm_flag = False` even though `routing = "cluster"` | dedup/clustering/adjudicator.py:89-93, :788 |
+| `confidence` | `None` unless the entity has ≥2 signatures **or** the row is uncertain. Per-signature value preferred; entity value is the fallback | dedup/clustering/adjudicator.py:770-781 |
+| `reasoning` | Emitted iff `ent.adjudicated or sig.uncertain`. **An empty `Reasoning` means exactly "this signature was never nominated to the LLM"** | dedup/clustering/adjudicator.py:757-769 |
+| `cluster_id` | `cluster_hash(ent.row_ids)` iff the entity holds ≥2 **rows** (not signatures); else `None` | dedup/clustering/adjudicator.py:737-743 |
 
 **A block becomes `manual_review` when** any of:
 
@@ -1048,7 +1048,7 @@ Mode A omission handling (dedup/adjudicator.py:377-386, verbatim):
 6. **`_reasoning_disowns_membership` → the entire block** (:870-877).
 
 A row can carry a **non-null `Cluster ID` and `Routing = manual_review` simultaneously**
-(dedup/adjudicator.py:737-749) — the cluster id is computed from entity membership before
+(dedup/clustering/adjudicator.py:737-749) — the cluster id is computed from entity membership before
 routing is decided. `test_uncertain_signature_routes_manual_review_but_still_clusters`
 (tests/test_dedup.py:614) pins this.
 
@@ -1077,7 +1077,7 @@ Behaviour (tests/mocks/dedup_mock.py:23-66) — **it never merges anything**:
 
 | Surface | Signal |
 |---|---|
-| `/api/dedup/cluster-block` JSON | `model == "mock-dedup"` and `model_version == "mock-dedup"` (dedup/adjudicator.py:880, :792-793) |
+| `/api/dedup/cluster-block` JSON | `model == "mock-dedup"` and `model_version == "mock-dedup"` (dedup/clustering/adjudicator.py:880, :792-793) |
 | **`/api/dedup/file` XLSX** | **No model column is written at all** (`_DEDUP_RESULT_COLUMNS`, api/routes.py:1075; `_DEDUP_DEBUG_COLUMNS`, :1077). The only tell is the literal `Reasoning` string **`Mock: conservative no-merge default.`**, plus `Confidence = 0.5` everywhere and zero multi-signature clusters |
 | Logs | `Mock mode enabled — using mock dedup LLM` (api/routes.py:979) |
 
@@ -1088,7 +1088,7 @@ applies to a normal local run.
 
 ## 5. STEP C — EMISSION
 
-### 5.1 `cluster_hash` — dedup/cluster_key.py:13-23 (verbatim)
+### 5.1 `cluster_hash` — dedup/clustering/cluster_key.py:13-23 (verbatim)
 
 ```python
 CLUSTER_ID_PREFIX = "c_"
@@ -1104,7 +1104,7 @@ def cluster_hash(row_ids: Iterable[str]) -> str:
     return CLUSTER_ID_PREFIX + hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 ```
 
-Minted at dedup/adjudicator.py:736-743:
+Minted at dedup/clustering/adjudicator.py:736-743:
 
 ```python
     for ent in entities:
@@ -1117,7 +1117,7 @@ Minted at dedup/adjudicator.py:736-743:
             cluster_id = None
 ```
 
-`ent.row_ids` de-duplicates while preserving order (dedup/adjudicator.py:77-87); the hash
+`ent.row_ids` de-duplicates while preserving order (dedup/clustering/adjudicator.py:77-87); the hash
 then sorts, so **input order cannot change a cluster id** — pinned by
 `test_cluster_id_is_stable_hash_independent_of_input_order` (tests/test_dedup.py:250).
 
@@ -1151,8 +1151,8 @@ _DEDUP_DEBUG_COLUMNS = ["row_id", "Cluster ID", "Block ID", "Signature ID"]
 
 | Sheet column | `DedupResultRow` field | Type in the cell | Cite |
 |---|---|---|---|
-| `Cluster ID` | `cluster_id` | `c_<12 hex>` string, or **empty** for a unique/singleton row | api/routes.py:1117; dedup/models.py:74-77 |
-| `Routing` | `routing` | `"cluster"` / `"unique"` / `"manual_review"` | api/routes.py:1118; dedup/models.py:78 |
+| `Cluster ID` | `cluster_id` | `c_<12 hex>` string, or **empty** for a unique/singleton row | api/routes.py:1117; dedup/clustering/models.py:74-77 |
+| `Routing` | `routing` | `"cluster"` / `"unique"` / `"manual_review"` | api/routes.py:1118; dedup/clustering/models.py:78 |
 | `LLM Flag` | `llm_flag` | Python `bool` → `TRUE`/`FALSE` in Excel | api/routes.py:1119 |
 | `Confidence` | `confidence` | float or empty | api/routes.py:1120 |
 | `Reasoning` | `reasoning` | string or empty (empty ⇒ never nominated) | api/routes.py:1121 |
@@ -1160,8 +1160,8 @@ _DEDUP_DEBUG_COLUMNS = ["row_id", "Cluster ID", "Block ID", "Signature ID"]
 **Not written anywhere in the workbook:** `model`, `model_version`, `prompt_version`, and
 the whole `DedupSummary` (`blocks`, `distinct_signatures`, `llm_calls`, `errors`,
 `candidates_generated`, `rejected_with_reasoning`, `candidate_cap_exceeded_blocks`) —
-they exist only in the JSON response (dedup/models.py:86-106) and in the structured logs
-`dedup_llm_call` / `dedup_block` / `dedup_request` (dedup/adjudicator.py:811-824, :883-899,
+they exist only in the JSON response (dedup/clustering/models.py:86-106) and in the structured logs
+`dedup_llm_call` / `dedup_block` / `dedup_request` (dedup/clustering/adjudicator.py:811-824, :883-899,
 :996-1011). **For an external reviewer holding only the XLSX, the summary counters and the
 model identity are unrecoverable.**
 
@@ -1176,19 +1176,19 @@ Columns: `row_id`, `Cluster ID`, `Block ID`, `Signature ID` (api/routes.py:1077)
   get blank result cells on the main sheet and **no debug row at all**,
   api/routes.py:1112-1114).
 - `Signature ID` is `s1`, `s2`, … **block-local**: `s1` in one block is unrelated to `s1`
-  in another (dedup/signatures.py:171-172). **Always join `Block ID` + `Signature ID`
+  in another (dedup/clustering/signatures.py:171-172). **Always join `Block ID` + `Signature ID`
   together**; `Signature ID` alone is meaningless across blocks.
-- `Block ID` is `blk-<12 hex sha1>` when derived (dedup/signatures.py:62), or the caller's
-  verbatim trimmed value when supplied (dedup/signatures.py:122-123).
+- `Block ID` is `blk-<12 hex sha1>` when derived (dedup/clustering/signatures.py:62), or the caller's
+  verbatim trimmed value when supplied (dedup/clustering/signatures.py:122-123).
 
 ### 5.4 File-level vs block-level id restart caveats
 
 | Caveat | Detail | Cite |
 |---|---|---|
-| `cluster_id` — **no restart, no renumbering** | It is a content hash of member `row_id`s, globally unique by construction; `cluster_blocks` explicitly performs no cross-block renumbering | dedup/adjudicator.py:972-974, :731-733 |
-| `signature_id` — **restarts at `s1` per block** | `enumerate(signatures, start=1)` inside `build_signatures`, which is called once per block | dedup/signatures.py:171-172, dedup/adjudicator.py:841 |
-| `entity_id` (`e1`, `e2`, …) — **restarts per block, and is never emitted** | Mode A/B each start `next_index = 1`; `entity_id` appears in no output column and no log record | dedup/adjudicator.py:284, :414 |
-| Duplicate `row_id`s in the input | `result_by_id` is a dict keyed on `row_id` so the last result wins for every duplicate; `cluster_hash` sorts a list that may contain the id twice, changing the digest | api/routes.py:1100; dedup/cluster_key.py:22 |
+| `cluster_id` — **no restart, no renumbering** | It is a content hash of member `row_id`s, globally unique by construction; `cluster_blocks` explicitly performs no cross-block renumbering | dedup/clustering/adjudicator.py:972-974, :731-733 |
+| `signature_id` — **restarts at `s1` per block** | `enumerate(signatures, start=1)` inside `build_signatures`, which is called once per block | dedup/clustering/signatures.py:171-172, dedup/clustering/adjudicator.py:841 |
+| `entity_id` (`e1`, `e2`, …) — **restarts per block, and is never emitted** | Mode A/B each start `next_index = 1`; `entity_id` appears in no output column and no log record | dedup/clustering/adjudicator.py:284, :414 |
+| Duplicate `row_id`s in the input | `result_by_id` is a dict keyed on `row_id` so the last result wins for every duplicate; `cluster_hash` sorts a list that may contain the id twice, changing the digest | api/routes.py:1100; dedup/clustering/cluster_key.py:22 |
 | Re-running `/api/dedup/file` on its own output | The five result columns are unrecognised headers → re-appended a second time; `_copy_extra_sheets` (:331-353) copies the existing `Dedup Debug` sheet in, and because a sheet of that name was already created at :1106, openpyxl renames the copy to **`Dedup Debug1`** (verified) | api/routes.py:1104-1107, :1125-1126 |
 | Extra sheets | Every non-active sheet of the upload is copied values-only into the output, after the result sheets | api/routes.py:331-353 |
 
@@ -1200,16 +1200,16 @@ Columns: `row_id`, `Cluster ID`, `Block ID`, `Signature ID` (api/routes.py:1077)
 
 **No fixture layer, no response cache, and no replay mode exists for dedup LLM calls.**
 `DedupLLM.adjudicate` calls `client.chat.completions.create(**params)` directly
-(dedup/llm.py:239) with no cache lookup, no key derivation and no persistence. A grep for
+(dedup/clustering/llm.py:239) with no cache lookup, no key derivation and no persistence. A grep for
 `cache`/`fixture` across `dedup/*.py` returns exactly one hit, an unrelated docstring
-(dedup/scoring_xlsx.py:152). `EVIDENCE_CACHE_DIR` in `.env` belongs to the **Phase 1
+(dedup/scoring/scoring_xlsx.py:152). `EVIDENCE_CACHE_DIR` in `.env` belongs to the **Phase 1
 enrichment** evidence cache and is never consulted by Phase 2. **Every `/api/dedup/file`
 run makes fresh model calls.**
 
 The only stand-ins are test doubles: `ScriptedLLM` (tests/test_dedup.py:41-66) and
 `MockDedupLLM` (tests/mocks/dedup_mock.py:23) — neither is a recorder.
 
-### 6.2 Sampling parameters actually sent — dedup/llm.py:206-237 (verbatim)
+### 6.2 Sampling parameters actually sent — dedup/clustering/llm.py:206-237 (verbatim)
 
 ```python
         for attempt in range(self._max_retries):
@@ -1236,12 +1236,12 @@ The only stand-ins are test doubles: `ScriptedLLM` (tests/test_dedup.py:41-66) a
 
 | Parameter | Value | Sent? | Cite |
 |---|---|---|---|
-| `top_p` | `1.0` | **always** | dedup/llm.py:223; clients/llm/openai_client.py:103 |
-| `seed` | `42` | always, until the deployment rejects it once | dedup/llm.py:224-225; clients/llm/openai_client.py:108 |
-| `reasoning_effort` | `"low"` | when `DEDUP_REASONING_EFFORT` is non-empty (it defaults to `"low"`) | dedup/llm.py:148, :226-227 |
-| `temperature` | `0.0` | **only when `reasoning_effort` is inactive** — mutually exclusive | dedup/llm.py:138, :228-237 |
-| `max_completion_tokens` | 1000 at both application call sites; the method default 4000 is unreachable from the app | dedup/llm.py:195, :214; dedup/adjudicator.py:452, :638 |
-| `response_format` | `{"type": "json_object"}` | always | dedup/llm.py:215 |
+| `top_p` | `1.0` | **always** | dedup/clustering/llm.py:223; clients/llm/openai_client.py:103 |
+| `seed` | `42` | always, until the deployment rejects it once | dedup/clustering/llm.py:224-225; clients/llm/openai_client.py:108 |
+| `reasoning_effort` | `"low"` | when `DEDUP_REASONING_EFFORT` is non-empty (it defaults to `"low"`) | dedup/clustering/llm.py:148, :226-227 |
+| `temperature` | `0.0` | **only when `reasoning_effort` is inactive** — mutually exclusive | dedup/clustering/llm.py:138, :228-237 |
+| `max_completion_tokens` | 1000 at both application call sites; the method default 4000 is unreachable from the app | dedup/clustering/llm.py:195, :214; dedup/clustering/adjudicator.py:452, :638 |
+| `response_format` | `{"type": "json_object"}` | always | dedup/clustering/llm.py:215 |
 
 Because `DEDUP_REASONING_EFFORT` defaults to `"low"` and `.env` does not override it,
 **on the current configuration `temperature` is NOT sent** — the deployment's default
@@ -1250,7 +1250,7 @@ sampling temperature applies, with `top_p=1.0` and `seed=42` as the only pins.
 claim is **stale** — commits `3527585` (2026-08-18) and `55b9e33` (2026-08-25) added them.
 
 Each of the three parameters has a one-shot runtime disable on rejection
-(dedup/llm.py:255-280), and the flags live on the `DedupLLM` **instance** — a fresh
+(dedup/clustering/llm.py:255-280), and the flags live on the `DedupLLM` **instance** — a fresh
 instance is built per HTTP request (api/routes.py:1191), so a rejection is re-probed on
 every request.
 
@@ -1258,14 +1258,14 @@ every request.
 
 | Stage | Order | Deterministic? | Cite |
 |---|---|---|---|
-| Block iteration | `OrderedDict` first-seen | yes | dedup/signatures.py:129-133 |
-| Blocks executed | `asyncio.gather(...)` — results returned in submission order | yes (results); call interleaving is not, but blocks share no state | dedup/adjudicator.py:957-962 |
-| Signatures within a block | first appearance | yes | dedup/signatures.py:144, :170-172 |
-| Mode A buckets | `True` (populated Name 2) then `False` | yes | dedup/adjudicator.py:286-291 |
-| Mode B assignment | sequential `for` with `await` | yes, but **order-dependent and greedy** | dedup/adjudicator.py:416 |
-| Residue candidates | `sort_key = (rule_rank, -score, a, b)`; `id < name < token` | yes | dedup/candidates.py:115-120, :195 |
-| Union-find roots | lowest index stays root; groups emitted in `sorted(groups)` | yes | dedup/adjudicator.py:612-616, :689 |
-| Output rows | entity order within block, block order across the file | yes; the sheet re-imposes input order via the `row_id` join | dedup/adjudicator.py:736-746; api/routes.py:1109-1111 |
+| Block iteration | `OrderedDict` first-seen | yes | dedup/clustering/signatures.py:129-133 |
+| Blocks executed | `asyncio.gather(...)` — results returned in submission order | yes (results); call interleaving is not, but blocks share no state | dedup/clustering/adjudicator.py:957-962 |
+| Signatures within a block | first appearance | yes | dedup/clustering/signatures.py:144, :170-172 |
+| Mode A buckets | `True` (populated Name 2) then `False` | yes | dedup/clustering/adjudicator.py:286-291 |
+| Mode B assignment | sequential `for` with `await` | yes, but **order-dependent and greedy** | dedup/clustering/adjudicator.py:416 |
+| Residue candidates | `sort_key = (rule_rank, -score, a, b)`; `id < name < token` | yes | dedup/clustering/candidates.py:115-120, :195 |
+| Union-find roots | lowest index stays root; groups emitted in `sorted(groups)` | yes | dedup/clustering/adjudicator.py:612-616, :689 |
+| Output rows | entity order within block, block order across the file | yes; the sheet re-imposes input order via the `row_id` join | dedup/clustering/adjudicator.py:736-746; api/routes.py:1109-1111 |
 
 ### 6.4 Is a rerun on the same file byte-identical?
 
@@ -1286,13 +1286,13 @@ What would break byte-identity:
 2. **Free-text `Reasoning`.** Even with identical clustering, the model's prose differs
    between runs; it is written verbatim to the sheet (api/routes.py:1121).
 3. **Runtime parameter fallbacks.** A transient 400 on `seed`/`temperature`/`reasoning_effort`
-   disables that parameter for the remainder of the request only (dedup/llm.py:255-280),
+   disables that parameter for the remainder of the request only (dedup/clustering/llm.py:255-280),
    so run N and run N+1 can send different parameter sets.
-4. **Retries.** Up to 3 attempts with 0.5·2ⁿ backoff on 429/5xx (dedup/llm.py:281-288); an
+4. **Retries.** Up to 3 attempts with 0.5·2ⁿ backoff on 429/5xx (dedup/clustering/llm.py:281-288); an
    exhausted retry converts a decision into `uncertain` (:456-466), changing routing.
 5. **Cap tripping.** A block near `MAX_CANDIDATES_PER_BLOCK = 50` flips the entire block to
    `manual_review` if the nomination count crosses the cap — deterministic given identical
-   entities, but the entities themselves come from LLM verdicts (dedup/adjudicator.py:585-601).
+   entities, but the entities themselves come from LLM verdicts (dedup/clustering/adjudicator.py:585-601).
 6. **Input typing.** A `row_id` that changes string form between exports (`"12345"` vs
    `"12345.0"`, api/routes.py:282) changes both the join key and every `cluster_hash` it
    participates in.
@@ -1310,15 +1310,15 @@ grep). The hazards are stated as docstrings and log warnings instead:
 
 | Hazard | Behaviour | Cite |
 |---|---|---|
-| LLM mixes empty/populated Name 2 in Mode A | `logger.warning("Dedup: LLM merged empty- and populated-Name2 signatures…")`, deterministic split | dedup/adjudicator.py:150-153 |
-| Conflicting ROR/LEI in one entity | `logger.warning("Dedup: entity %s merged conflicting %s ids %s; splitting to manual_review")` | dedup/adjudicator.py:209-212 |
-| Candidate cap exceeded | `logger.warning("… routing the whole block to manual_review")` | dedup/adjudicator.py:587-590 |
-| Mode B match to unknown entity id | `logger.warning("… treating as new")` | dedup/adjudicator.py:490-493 |
-| Reasoning contradicts membership | `logger.warning("… routing the whole block to manual_review")` | dedup/adjudicator.py:871-874 |
-| Unusable LLM response (Mode A / B) | `logger.error(...)`, `stats.errors += 1` | dedup/adjudicator.py:323-327, :459-462 |
+| LLM mixes empty/populated Name 2 in Mode A | `logger.warning("Dedup: LLM merged empty- and populated-Name2 signatures…")`, deterministic split | dedup/clustering/adjudicator.py:150-153 |
+| Conflicting ROR/LEI in one entity | `logger.warning("Dedup: entity %s merged conflicting %s ids %s; splitting to manual_review")` | dedup/clustering/adjudicator.py:209-212 |
+| Candidate cap exceeded | `logger.warning("… routing the whole block to manual_review")` | dedup/clustering/adjudicator.py:587-590 |
+| Mode B match to unknown entity id | `logger.warning("… treating as new")` | dedup/clustering/adjudicator.py:490-493 |
+| Reasoning contradicts membership | `logger.warning("… routing the whole block to manual_review")` | dedup/clustering/adjudicator.py:871-874 |
+| Unusable LLM response (Mode A / B) | `logger.error(...)`, `stats.errors += 1` | dedup/clustering/adjudicator.py:323-327, :459-462 |
 | Unrecognised XLSX header | `logger.warning("dedup file: %d column header(s) matched no DedupRow field…")` | api/routes.py:1055-1061 |
-| Coarse phrase matching is deliberate | `"Read ONLY to demote toward manual_review — never to merge — so a coarse phrase match is the safe direction"` | dedup/adjudicator.py:237-240 |
-| `_resolve_candidate_config` env branch shadowed by `Settings` defaults | see §4.2 — env fallback unreachable on the HTTP paths | dedup/adjudicator.py:903-914; config.py:605-613 |
+| Coarse phrase matching is deliberate | `"Read ONLY to demote toward manual_review — never to merge — so a coarse phrase match is the safe direction"` | dedup/clustering/adjudicator.py:237-240 |
+| `_resolve_candidate_config` env branch shadowed by `Settings` defaults | see §4.2 — env fallback unreachable on the HTTP paths | dedup/clustering/adjudicator.py:903-914; config.py:605-613 |
 
 ### 7.2 Documented `⚠` items for the clustering path — and their current truth
 
@@ -1328,12 +1328,12 @@ From `docs/thesis/` (**verified against `HEAD = b8d62f8`**, since several are st
 |---|---|---|
 | 03_ALGORITHMS.md:5536 / OPEN_ITEMS #159 | `⚠ NO FIXTURE COVERAGE` — all-empty-address rows share one derived block | **Still true.** No test in tests/test_dedup.py exercises it |
 | 03_ALGORITHMS.md:5599 / OPEN_ITEMS #160 | `⚠` — `_DEDUP_HEADER_ALIASES` has no `leiid` key, so LEI is dropped on the file route | **STALE — fixed** by `7399df8` (2026-08-19); `"leiid"` and `"lei"` are present at api/routes.py:1017-1018. Fixture coverage for the file route is still absent |
-| 03_ALGORITHMS.md:6026 / OPEN_ITEMS #80 | `⚠` — the request sends no `temperature` and no `seed` | **STALE.** `top_p=1.0` and `seed=42` are now always sent (dedup/llm.py:223-225); `temperature=0.0` is sent only when `reasoning_effort` is inactive. The underlying concern — the *effective server-side* temperature is unmeasured — stands |
-| 03_ALGORITHMS.md:5710, :5996 / OPEN_ITEMS #161 | `⚠ UNVERIFIED` — no prompt clause restricts the model to supplied evidence; dedup/prompts.py:36 invites world knowledge | **Still true.** Verified absent across dedup/prompts.py:19-39 |
+| 03_ALGORITHMS.md:6026 / OPEN_ITEMS #80 | `⚠` — the request sends no `temperature` and no `seed` | **STALE.** `top_p=1.0` and `seed=42` are now always sent (dedup/clustering/llm.py:223-225); `temperature=0.0` is sent only when `reasoning_effort` is inactive. The underlying concern — the *effective server-side* temperature is unmeasured — stands |
+| 03_ALGORITHMS.md:5710, :5996 / OPEN_ITEMS #161 | `⚠ UNVERIFIED` — no prompt clause restricts the model to supplied evidence; dedup/clustering/prompts.py:36 invites world knowledge | **Still true.** Verified absent across dedup/clustering/prompts.py:19-39 |
 | 03_ALGORITHMS.md:5780 | `⚠ UNVERIFIED` — Mode B is greedy in signature order; an early wrong `"new"` can only be undone by the residue pass or the guards | **Still true.** No test exercises a Mode B ordering pathology |
-| 03_ALGORITHMS.md:5925 / OPEN_ITEMS #163 | `⚠ UNVERIFIED (no fixture)` — a non-merge phrasing outside `_NONMERGE_MARKERS` is missed | **Still true.** 7 markers, dedup/adjudicator.py:241-249; no fixture for a missed phrasing |
-| OPEN_ITEMS #79 | `⚠ UNVERIFIED` — whether the deployment honours `reasoning_effort="low"` | Still open; a rejection is caught at dedup/llm.py:255-261 but silence is not proof of honouring |
-| OPEN_ITEMS #7, #8 | `⚠ UNDOCUMENTED` — why `max_tokens` defaults to 4000 while both call sites pass 1000 | Confirmed: dedup/llm.py:195 vs dedup/adjudicator.py:452, :638. A verdict JSON exceeding 1000 completion tokens is truncated → unparseable → `uncertain` |
+| 03_ALGORITHMS.md:5925 / OPEN_ITEMS #163 | `⚠ UNVERIFIED (no fixture)` — a non-merge phrasing outside `_NONMERGE_MARKERS` is missed | **Still true.** 7 markers, dedup/clustering/adjudicator.py:241-249; no fixture for a missed phrasing |
+| OPEN_ITEMS #79 | `⚠ UNVERIFIED` — whether the deployment honours `reasoning_effort="low"` | Still open; a rejection is caught at dedup/clustering/llm.py:255-261 but silence is not proof of honouring |
+| OPEN_ITEMS #7, #8 | `⚠ UNDOCUMENTED` — why `max_tokens` defaults to 4000 while both call sites pass 1000 | Confirmed: dedup/clustering/llm.py:195 vs dedup/clustering/adjudicator.py:452, :638. A verdict JSON exceeding 1000 completion tokens is truncated → unparseable → `uncertain` |
 | OPEN_ITEMS #172 | `⚠ MEASUREMENT REQUIRED` — `expected_cluster` / `expected_routing` ground truth exists in no repository workbook, so `eval/dedup_eval.py` returns its zero-guard values | Still true for tracked workbooks; the untracked `docs/thesis/dedup_STRESS_200_v1-verified.xlsx` is not in git |
 | 03_ALGORITHMS.md:5442 | The upstream address gate that assigns `Block ID` is `⚠ NOT DOCUMENTABLE FROM THIS REPOSITORY` | Still true |
 
@@ -1342,15 +1342,15 @@ From `docs/thesis/` (**verified against `HEAD = b8d62f8`**, since several are st
 1. **The Name 2 asymmetry rule is bypassable by the residue pass** (§4.3). The strongest
    deterministic rule in the system does not survive Step B's widening.
 2. **A canonical entity is represented to the LLM by its first signature only**
-   (dedup/adjudicator.py:441-443, :546-553). In Mode B, once an entity has three members,
+   (dedup/clustering/adjudicator.py:441-443, :546-553). In Mode B, once an entity has three members,
    the model still judges against member #1 — a drift path for chained merges.
 3. **Residue merges are transitive without transitive verification**
-   (dedup/adjudicator.py:624-625): `A~B` + `B~C` yields `{A,B,C}` with no `A~C` call.
+   (dedup/clustering/adjudicator.py:624-625): `A~B` + `B~C` yields `{A,B,C}` with no `A~C` call.
 4. **Building/suite/floor columns never reach blocking** (§1.4), so a multi-tenant building
    with one street address is a single block.
-5. **`enriched_name` and `city` are accepted and never read** (dedup/models.py:48, :52).
+5. **`enriched_name` and `city` are accepted and never read** (dedup/clustering/models.py:48, :52).
 6. **Conflicting `ror_id`s among rows of one signature are silently dropped** — the first
-   non-empty wins (dedup/signatures.py:165-168), so `_enforce_identity_split` cannot see
+   non-empty wins (dedup/clustering/signatures.py:165-168), so `_enforce_identity_split` cannot see
    an intra-signature conflict.
 7. **Blank spreadsheet rows are dropped**, so the output row count can be lower than the
    input (api/routes.py:285-286).
@@ -1447,15 +1447,15 @@ f77080b Initial Enrichment Code
 | `96dd528` | 2026-09-03 | api/routes.py only (+75/−12) | No — `/issues` audit column |
 | `600d729` | 2026-09-03 | api/routes.py only | No — issues endpoint |
 | `0c057bc` | 2026-08-28 | api/routes.py only | No — G6/G7 suppression |
-| `55b9e33` | 2026-08-25 | **dedup/llm.py** (+32/−23) | **Yes** — added `top_p` and `seed` to the adjudication call |
+| `55b9e33` | 2026-08-25 | **dedup/clustering/llm.py** (+32/−23) | **Yes** — added `top_p` and `seed` to the adjudication call |
 | `8d5f5f9` | 2026-08-20 | api/routes.py only | No |
-| `b8ad102` | 2026-08-20 | **dedup/signatures.py** (+46/−10), **dedup/models.py** (+6), api/routes.py (+3) | **Yes** — `name3`/`name4`/`name5` added; `department_text` began reading the whole block |
+| `b8ad102` | 2026-08-20 | **dedup/clustering/signatures.py** (+46/−10), **dedup/clustering/models.py** (+6), api/routes.py (+3) | **Yes** — `name3`/`name4`/`name5` added; `department_text` began reading the whole block |
 | `5e423c2` | 2026-08-20 | api/routes.py only | No — flag model |
 | `7399df8` | 2026-08-19 | api/routes.py (+25/−1) | **Yes** — `"leiid"`/`"lei"` aliases on the file route |
-| `3527585` | 2026-08-18 | **dedup/llm.py** (+74/−11) | **Yes** — `temperature=0.0` with the mutual-exclusion rule |
+| `3527585` | 2026-08-18 | **dedup/clustering/llm.py** (+74/−11) | **Yes** — `temperature=0.0` with the mutual-exclusion rule |
 | `8f2bb6b` | 2026-08-03 | dedup/scoring* | No — Pass 3 |
-| `929492b` | 2026-07-23 | **dedup/adjudicator.py** (+327), **dedup/candidates.py** (+196, new) | **Yes** — the residue nomination + adjudication pass |
-| `efe1379` | 2026-07-22 | **dedup/adjudicator.py** (+184), **dedup/cluster_key.py** (new), models, signatures | **Yes** — content-hash `cluster_id`, confidence/manual-review semantics |
+| `929492b` | 2026-07-23 | **dedup/clustering/adjudicator.py** (+327), **dedup/clustering/candidates.py** (+196, new) | **Yes** — the residue nomination + adjudication pass |
+| `efe1379` | 2026-07-22 | **dedup/clustering/adjudicator.py** (+184), **dedup/clustering/cluster_key.py** (new), models, signatures | **Yes** — content-hash `cluster_id`, confidence/manual-review semantics |
 
 ### 8.3 What changed since the last evaluation run — summary
 
@@ -1480,23 +1480,23 @@ would each shift a `Cluster ID` distribution:
 
 1. **`929492b` (2026-07-23) — the residue pass.** The largest behavioural change in the
    module. It introduced cross-`has_name2` and singleton nomination
-   (dedup/candidates.py:159-168), pairwise adjudication, union-find merging
-   (dedup/adjudicator.py:603-714) and the per-block candidate cap. **It made the Name 2
+   (dedup/clustering/candidates.py:159-168), pairwise adjudication, union-find merging
+   (dedup/clustering/adjudicator.py:603-714) and the per-block candidate cap. **It made the Name 2
    asymmetry rule non-absolute** (§4.3) and made "empty `Reasoning` ⇒ never nominated" the
    contract.
 2. **`b8ad102` (2026-08-20) — five name slots.** `department_text` now joins Names 2-5 with
-   `" / "` (dedup/signatures.py:72-76). Rows whose unit text sits in Name 3 or Name 4
+   `" / "` (dedup/clustering/signatures.py:72-76). Rows whose unit text sits in Name 3 or Name 4
    previously read as `has_name2 == False` and now read as `True` — which changes the
    Mode A bucket a signature lands in, changes signature identity itself, and therefore
    changes both clustering and the `s<N>` ids on the debug sheet. **Any clustering
    baseline taken before 2026-08-20 is not comparable to a current run.**
 3. **`7399df8` (2026-08-19) — LEI binding on the file route.** Before it, `LEI ID` was
-   dropped from XLSX uploads, so `_ids_converge` (dedup/candidates.py:123-127) never fired
+   dropped from XLSX uploads, so `_ids_converge` (dedup/clustering/candidates.py:123-127) never fired
    on LEI and `_enforce_identity_split` never saw an LEI conflict on the file path. Both
    now fire — new merges *and* new `manual_review` splits relative to any pre-August file run.
 4. **`3527585` + `55b9e33` (2026-08-18 / 08-25) — sampling parameters.** `top_p=1.0` and
    `seed=42` are now always sent, `temperature=0.0` when `reasoning_effort` is inactive
-   (dedup/llm.py:223-237). Intended to tighten reproducibility; it also means verdicts
+   (dedup/clustering/llm.py:223-237). Intended to tighten reproducibility; it also means verdicts
    from before those commits were produced under a different sampling regime.
 
 ---
@@ -1510,10 +1510,10 @@ the 200-row stress batch.
 
 | Flag | Change | Module | Reader |
 |---|---|---|---|
-| `DEDUP_V2_BLOCKING` | delivery-point blocking | dedup/address.py (new) | dedup/flags.py:40 |
-| `DEDUP_V2_NAME2` | classify the text below Name 1 | dedup/name_slots.py (new) | dedup/flags.py:45 |
-| `DEDUP_V2_ID_CONFLICT` | route an ROR/LEI conflict | dedup/adjudicator.py:309 | dedup/flags.py:50 |
-| *(any of the three)* | the `Link ID` column | dedup/adjudicator.py:1026 | dedup/flags.py:55 |
+| `DEDUP_V2_BLOCKING` | delivery-point blocking | dedup/clustering/address.py (new) | dedup/clustering/flags.py:40 |
+| `DEDUP_V2_NAME2` | classify the text below Name 1 | dedup/clustering/name_slots.py (new) | dedup/clustering/flags.py:45 |
+| `DEDUP_V2_ID_CONFLICT` | route an ROR/LEI conflict | dedup/clustering/adjudicator.py:309 | dedup/clustering/flags.py:50 |
+| *(any of the three)* | the `Link ID` column | dedup/clustering/adjudicator.py:1026 | dedup/clustering/flags.py:55 |
 
 ---
 
@@ -1528,17 +1528,17 @@ of missed duplicates in the stress batch: 15 of the 35 MUST_MERGE groups were
 
 | Piece | Where | What it does |
 |---|---|---|
-| `parse_address` | dedup/address.py:160 | `(country, zip5, house, street_core, city_norm, house_hint)` |
-| `block_keys` | dedup/address.py:205 | `z:country\|zip5\|house`, `c:country\|city\|house`, `f:country\|zip5` |
-| `_v2_blocks` | dedup/signatures.py:193 | union-find over the keys; rows sorted by `Customer` |
-| `address_compatible` | dedup/address.py:276 | `exact` / `fuzzy` / `partial` / `incompatible` |
-| `streets_compatible` | dedup/address.py:233 | JW ≥ 0.85 **or** the token rule, with a numeric veto |
-| `street_match` | dedup/address.py:307 | the model-facing label: `exact\|fuzzy\|differs\|unknown` |
-| `_address_gate` | dedup/adjudicator.py:746 | residue eligibility (B.4) |
-| `_enforce_address_split` | dedup/adjudicator.py:367 | splits an entity spanning incompatible points |
+| `parse_address` | dedup/clustering/address.py:160 | `(country, zip5, house, street_core, city_norm, house_hint)` |
+| `block_keys` | dedup/clustering/address.py:205 | `z:country\|zip5\|house`, `c:country\|city\|house`, `f:country\|zip5` |
+| `_v2_blocks` | dedup/clustering/signatures.py:193 | union-find over the keys; rows sorted by `Customer` |
+| `address_compatible` | dedup/clustering/address.py:276 | `exact` / `fuzzy` / `partial` / `incompatible` |
+| `streets_compatible` | dedup/clustering/address.py:233 | JW ≥ 0.85 **or** the token rule, with a numeric veto |
+| `street_match` | dedup/clustering/address.py:307 | the model-facing label: `exact\|fuzzy\|differs\|unknown` |
+| `_address_gate` | dedup/clustering/adjudicator.py:746 | residue eligibility (B.4) |
+| `_enforce_address_split` | dedup/clustering/adjudicator.py:367 | splits an entity spanning incompatible points |
 
 **The house number is only a house number if a street survives beside it**
-(dedup/address.py:180-190). A `Street 1` of `38` leaves nothing once the number
+(dedup/clustering/address.py:180-190). A `Street 1` of `38` leaves nothing once the number
 is taken out, so the row is house-less and `38` is kept as `house_hint`.
 Treating it as a door would have blocked that PAVIR record against every real
 house 38 in 94304.
@@ -1546,7 +1546,7 @@ house 38 in 94304.
 **House-less rows never enter a house-bearing block.** They block only with
 each other, in the `f:` fallback space, and any cluster they form routes to
 `manual_review` with reason `unverified delivery point`
-(dedup/adjudicator.py:999). An address nobody can verify is not evidence that
+(dedup/clustering/adjudicator.py:999). An address nobody can verify is not evidence that
 two records share a door. Their relationship to the verified blocks is carried
 by the `Link ID`, never by the `Cluster ID` — which is what makes
 `13120409` (Name 1/2/3 byte-identical to `13036862`'s) stay out of that
@@ -1572,7 +1572,7 @@ sharing an entity with a bare one (§4.3). The rule is right. The premise was
 not: in this batch that slot also holds delivery desks, trading names, Name 1's
 own tail, the institution itself, and people.
 
-`classify_slots` (dedup/name_slots.py:345) returns
+`classify_slots` (dedup/clustering/name_slots.py:345) returns
 `(institution, department, aliases, kind, hints)` with `kind` one of
 `none / logistics / alias / overflow / institution / institution_split /
 contact / department`. Precedence is load-bearing and documented at the
@@ -1593,12 +1593,12 @@ function. Phase 1's detectors are imported, never re-implemented:
 
 The signature key becomes `(normalize_key(institution), normalize_key(department))`
 and `has_name2` becomes a statement about the department found
-(dedup/signatures.py:302, :131). Six columns the file route used to drop are now
+(dedup/clustering/signatures.py:302, :131). Six columns the file route used to drop are now
 bound (api/routes.py:1082); `Building` is bound as a **hint only** and reaches
 neither blocking nor the key.
 
 **`institution_split` selects the name from the block, never composes it**
-(dedup/name_slots.py:254). Concatenating two slots invents a third spelling that
+(dedup/clustering/name_slots.py:254). Concatenating two slots invents a third spelling that
 no record states and no registry holds. Both original slot values are kept as
 **hints** — not aliases: a fragment of a split name is not another name for the
 whole institution, and filing it as an alias let `EMD Serono, Inc.` (half of the
@@ -1608,11 +1608,11 @@ against that company.
 **Two thresholds are tighter than the change request stated**, both raised and
 each for one counterexample — see § C.5 similarity thresholds below.
 
-**Prompt.** `p2-dedup-v8` (dedup/prompts.py:22, :66). Per record the model sees
+**Prompt.** `p2-dedup-v8` (dedup/clustering/prompts.py:22, :66). Per record the model sees
 institution, department, aliases, operating_name, suggested_name, record_type,
-ror_id, lei_id, street_match and hints (dedup/adjudicator.py:763), plus an
+ror_id, lei_id, street_match and hints (dedup/clustering/adjudicator.py:763), plus an
 `evidence:` block of deterministic same-institution signals computed for every
-pair in the call (dedup/candidates.py:308, rendered at dedup/prompts.py:144).
+pair in the call (dedup/clustering/candidates.py:308, rendered at dedup/clustering/prompts.py:144).
 The response carries a required `institution_relation` per signature — a
 separate question from the entity decision, and the one the `Link ID` reads.
 
@@ -1626,10 +1626,10 @@ the records are the same and the split is wrong, or they are different and the
 ids did their job — and in both cases what a steward needs is the **pair**, with
 both ids named. Split apart they become two unremarkable unique rows.
 
-`_route_identity_conflict` (dedup/adjudicator.py:309) keeps the entity and its
+`_route_identity_conflict` (dedup/clustering/adjudicator.py:309) keeps the entity and its
 `Cluster ID`, marks every member uncertain, and writes
 `id conflict: ROR <a> vs <b>`. Two determinism traps were closed on the way:
-`_distinct_nonempty` (dedup/adjudicator.py:184) returns a **set**, so the ids
+`_distinct_nonempty` (dedup/clustering/adjudicator.py:184) returns a **set**, so the ids
 were rendered in hash order — `_ordered_distinct` (:250) preserves first
 appearance; and an entity's `signatures` list is in the order the model wrote
 the ids, so the pair is re-sorted off the block's signature ids (`_signature_order`,
@@ -1651,7 +1651,7 @@ The two are computed independently on purpose: deriving the link from the merge
 outcome would make it say nothing the cluster does not already say, and the
 pairs worth linking are exactly the ones that did NOT merge.
 
-Two signatures are one family when any of these holds (dedup/adjudicator.py:1026):
+Two signatures are one family when any of these holds (dedup/clustering/adjudicator.py:1026):
 
 1. they share a ROR or LEI — a registry says so;
 2. a deterministic `evidence` line fires and the model called the institutions
@@ -1661,12 +1661,12 @@ Two signatures are one family when any of these holds (dedup/adjudicator.py:1026
    sources that both have standing. It links *and* routes to review: a flag
    with no connection is useless to whoever opens the workbook.
 
-Families are joined across blocks (`_merge_link_maps`, dedup/adjudicator.py:1120)
+Families are joined across blocks (`_merge_link_maps`, dedup/clustering/adjudicator.py:1120)
 because an institution family is not a property of one delivery point. Within a
 block the model's verdicts apply; across blocks the shared registry id is the
 only evidence there is, and the within-block families join through it.
 
-**Derivation and stability.** `link_hash` (dedup/cluster_key.py) is
+**Derivation and stability.** `link_hash` (dedup/clustering/cluster_key.py) is
 `l_` + sha256 over the **sorted member row_ids** — membership-derived, exactly
 like `cluster_hash`, with a different prefix so a reader can tell the two apart
 at a glance. It is deliberately *not* keyed on `(institution, country)`: a
@@ -1734,13 +1734,13 @@ uncertainty — never "we did not look".**
 
 ## v2 (flagged) — C.5 similarity thresholds
 
-Two bounds in `dedup/candidates.py` are tighter than the change request stated. Both were
+Two bounds in `dedup/clustering/candidates.py` are tighter than the change request stated. Both were
 raised, never lowered, and each exists because of one counterexample in the stress batch.
 
 | Constant | Value | Cite | The counterexample |
 |---|---|---|---|
-| `ACRONYM_MIN_LEN` | **3** | dedup/candidates.py | `HP Inc` vs `Hewlett Packard Enterprise Company` |
-| `NAME_VARIANT_MAX_EXTRA_TOKENS` | **1** | dedup/candidates.py | `EMD Serono, Inc.` vs `EMD Serono Research and Development Institute, Inc.` |
+| `ACRONYM_MIN_LEN` | **3** | dedup/clustering/candidates.py | `HP Inc` vs `Hewlett Packard Enterprise Company` |
+| `NAME_VARIANT_MAX_EXTRA_TOKENS` | **1** | dedup/clustering/candidates.py | `EMD Serono, Inc.` vs `EMD Serono Research and Development Institute, Inc.` |
 
 **`ACRONYM_MIN_LEN = 3`.** The spec bounds an acronym only from above (`≤ 6` chars after
 suffix strip). Unbounded below, `initials("Hewlett Packard Enterprise Company")` = `hpec`
@@ -1775,24 +1775,24 @@ behaviour on real data is observable.
 Given a `/api/dedup/file` output workbook:
 
 1. **`Cluster ID` empty, `Routing = unique`, `Reasoning` empty** → the pair was *never
-   nominated*. Look at `_eligible` / `nominate` (dedup/candidates.py:159, :130): either
+   nominated*. Look at `_eligible` / `nominate` (dedup/clustering/candidates.py:159, :130): either
    both units were already adjudicated in the same bucket, or JW < 0.85 **and** Jaccard <
    0.6 **and** no shared ROR/LEI. Nomination reads `name1` only.
 2. **Two rows that should cluster sit in different `Block ID`s** (debug sheet) → the block
    key disagreed on one of `country`/`postal_code`/`street`/`house_no`
-   (dedup/signatures.py:59). Nothing downstream can merge across blocks.
+   (dedup/clustering/signatures.py:59). Nothing downstream can merge across blocks.
 3. **Rows that should NOT cluster share a `Block ID`** → check whether the address fields
    were empty (all-empty → one shared block, §2.4) or whether the distinguishing detail
    was in a dropped column (`Building`, `Suite`, `Floor`, §1.4).
 4. **Same `Block ID`, wrong merge, `Reasoning` starts `adjudicated vs …: merged`** → the
-   residue pass did it (dedup/adjudicator.py:663). Check whether the pair crossed the
+   residue pass did it (dedup/clustering/adjudicator.py:663). Check whether the pair crossed the
    Name 2 boundary; if so the deterministic rule was bypassed by design (§4.3).
 5. **`Routing = manual_review` for a whole block** → one of: candidate cap
    (`Reasoning` begins `candidate_cap_exceeded:`), the contradiction guard
-   (dedup/adjudicator.py:870), or an ROR/LEI split (`Reasoning` begins `Split: different
+   (dedup/clustering/adjudicator.py:870), or an ROR/LEI split (`Reasoning` begins `Split: different
    non-empty …`).
 6. **`LLM Flag = FALSE` on a large cluster** → expected: one signature, deterministic
-   collapse, no merge decision (dedup/adjudicator.py:89-93). `Confidence` will be empty too.
+   collapse, no merge decision (dedup/clustering/adjudicator.py:89-93). `Confidence` will be empty too.
 7. **Cross-check `Signature ID` on the debug sheet always together with `Block ID`** — it
    restarts at `s1` in every block (§5.4).
 8. **The workbook cannot tell you which model ran.** Model, model version, prompt version

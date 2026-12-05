@@ -63,7 +63,7 @@ ROR_RESEARCH_TYPES = {
 # in cache/evidence.py used to expose a get_ror/set_ror pair that nothing ever
 # called; it has been removed.) Keyed by
 # ``cache.evidence.lookup_key(name, country_code)``: the name normalised via
-# dedup.signatures.normalize_key (lowercase, trim, collapse whitespace, strip
+# dedup.clustering.signatures.normalize_key (lowercase, trim, collapse whitespace, strip
 # punctuation, fold accents) plus the country filter, so "Coastal Diagnostics,
 # Inc." and "Coastal Diagnostics Inc" resolve to one entry and one API call.
 #

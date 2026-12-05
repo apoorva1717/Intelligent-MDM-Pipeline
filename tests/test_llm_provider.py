@@ -110,7 +110,7 @@ class TestDedupModel:
         assert config.llm_model("dedup") == "gpt-dedup"
 
     def test_dedup_client_uses_it(self, env):
-        from dedup.llm import DedupLLM
+        from dedup.clustering.llm import DedupLLM
 
         env(**OPENAI)
         assert DedupLLM().model == "gpt-test-model"
@@ -266,7 +266,7 @@ class TestAnthropic:
         assert "fallbacks" not in client.sent[0] and "betas" not in client.sent[0]
 
     def test_dedup_adjudicates_on_claude(self, env, monkeypatch):
-        from dedup.llm import DedupLLM
+        from dedup.clustering.llm import DedupLLM
 
         env(**ANTHROPIC, ANTHROPIC_MODEL_DEDUP="claude-sonnet-5-5")
         llm = DedupLLM()

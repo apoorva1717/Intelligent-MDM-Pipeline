@@ -132,7 +132,7 @@ _PERSON_TITLE_RE = re.compile(
 
 
 def _legal_form_tokens() -> frozenset[str]:
-    from dedup.candidates import LEGAL_SUFFIXES
+    from dedup.clustering.candidates import LEGAL_SUFFIXES
 
     return frozenset(t.strip().strip(".,").lower() for t in LEGAL_SUFFIXES)
 

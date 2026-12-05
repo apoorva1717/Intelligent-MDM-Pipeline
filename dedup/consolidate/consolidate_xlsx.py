@@ -18,7 +18,7 @@ import io
 import logging
 from typing import Dict, List, Optional, Tuple
 
-from dedup.consolidate import (
+from dedup.consolidate.consolidate import (
     COMPANY_CODE_CONSOLIDATED_HEADER,
     COMPANY_CODE_HEADER,
     CUSTOMER_HEADER,
@@ -32,7 +32,7 @@ from dedup.consolidate import (
 
 # Reused verbatim from the scoring writeback rather than re-implemented: the
 # column this stage appends is the column that stage looks for.
-from dedup.scoring_xlsx import _ensure_column, _header_columns, _is_blank, _norm
+from dedup.scoring.scoring_xlsx import _ensure_column, _header_columns, _is_blank, _norm
 
 logger = logging.getLogger(__name__)
 

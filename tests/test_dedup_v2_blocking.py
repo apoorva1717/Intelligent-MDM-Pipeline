@@ -2,11 +2,11 @@
 
 Three layers, tested separately because they fail separately:
 
-1. :func:`dedup.address.parse_address` — a pure function over one row's
+1. :func:`dedup.clustering.address.parse_address` — a pure function over one row's
    address columns. Pinned on the exact street strings the change request
    names, so the parse is a stated contract rather than whatever the
    implementation happens to do.
-2. :func:`dedup.address.address_compatible` and the block keys — can these two
+2. :func:`dedup.clustering.address.address_compatible` and the block keys — can these two
    rows be at one door, and which blocks does a row join.
 3. The whole clustering pass over the 200-row fixture: which groups blocking
    makes comparable, which it keeps apart, and that it stays deterministic.
@@ -28,7 +28,7 @@ os.environ.setdefault("ENV", "local")
 os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
-from dedup.address import (  # noqa: E402
+from dedup.clustering.address import (  # noqa: E402
     ParsedAddress,
     address_compatible,
     block_keys,
@@ -36,8 +36,8 @@ from dedup.address import (  # noqa: E402
     street_match,
     streets_compatible,
 )
-from dedup.models import DedupRow  # noqa: E402
-from dedup.signatures import build_blocks  # noqa: E402
+from dedup.clustering.models import DedupRow  # noqa: E402
+from dedup.clustering.signatures import build_blocks  # noqa: E402
 from tests.dedup_v2_support import (  # noqa: E402
     V2_FLAGS,
     SpecOracleLLM,
@@ -434,7 +434,7 @@ def test_two_runs_produce_a_byte_identical_workbook(flags_on, fixture) -> None:
 
     from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
-    from dedup.adjudicator import cluster_blocks
+    from dedup.clustering.adjudicator import cluster_blocks
 
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]
@@ -462,7 +462,7 @@ def test_link_ids_do_not_collapse_across_unrelated_blocks(flags_on, fixture) -> 
 
     A regression test for a real bug: the cross-block pass keyed its union-find
     on ``signature_id``, and those restart at "s1" in every block
-    (dedup/signatures.py). Every block's first signature was therefore unioned
+    (dedup/clustering/signatures.py). Every block's first signature was therefore unioned
     with every other block's, and the whole 200-row file came out carrying ONE
     Link ID — which is not a wrong answer so much as no answer, and it made a
     failing expectation look green.

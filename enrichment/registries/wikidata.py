@@ -103,7 +103,7 @@ from typing import Any
 
 import httpx
 
-from dedup.signatures import normalize_key
+from dedup.clustering.signatures import normalize_key
 from enrichment.output.confidence import (
     PROVISIONAL,
     SOURCE_WIKIDATA,
@@ -820,7 +820,7 @@ class WikidataClient:
 
         ``wbsearchentities`` searches labels **and** aliases, which is why the
         lane needs no alias expansion of its own. The cache key is the
-        normalised query, through the same :func:`dedup.signatures.normalize_key`
+        normalised query, through the same :func:`dedup.clustering.signatures.normalize_key`
         every other cache namespace in this codebase uses; the **unnormalised**
         name is what is sent, exactly as in ``cache.evidence``'s contract.
         """

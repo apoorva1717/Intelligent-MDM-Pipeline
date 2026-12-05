@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from api.models import HealthResponse, TierConfigResponse
 from config import get_settings
-from dedup.llm import DedupLLM
+from dedup.clustering.llm import DedupLLM
 
 router = APIRouter()
 

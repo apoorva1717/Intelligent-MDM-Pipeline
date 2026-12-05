@@ -1,8 +1,8 @@
 """The stable cluster key — shared by the adjudicator (which mints it) and the
 scorer (which detects a partial cluster by re-deriving it).
 
-Kept in its own tiny, dependency-free module so ``dedup.scoring`` can import it
-without pulling in the LLM stack that ``dedup.adjudicator`` carries.
+Kept in its own tiny, dependency-free module so ``dedup.scoring.scoring`` can import it
+without pulling in the LLM stack that ``dedup.clustering.adjudicator`` carries.
 """
 
 from __future__ import annotations

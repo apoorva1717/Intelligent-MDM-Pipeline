@@ -6,14 +6,14 @@ outcome. Both sides are normalised the same way:
 
 1. German transliteration (ä→ae, ö→oe, ü→ue, ß→ss), so ``Universität`` and
    VIES's ``UNIVERSITAET`` agree;
-2. :func:`dedup.signatures.normalize_key` — accents folded, lowercase,
+2. :func:`dedup.clustering.signatures.normalize_key` — accents folded, lowercase,
    punctuation to spaces;
 3. runs of single letters re-joined, so the dotted forms ``S.à r.l.`` and
    ``S.C.A.`` become the tokens ``sarl`` / ``sca``;
 4. legal-form tokens dropped wherever they stand (VIES writes
    ``SA SANOFI …`` with the form in front): the GLEIF name guard's list
    (:data:`enrichment.registries.tier1_lei._LEGAL_FORM_TOKENS`), the dedup suffix list
-   (:data:`dedup.candidates.LEGAL_SUFFIXES`), and the few EU forms neither
+   (:data:`dedup.clustering.candidates.LEGAL_SUFFIXES`), and the few EU forms neither
    carries (:data:`_EXTRA_LEGAL_FORMS`).
 
 States, best first:
@@ -39,8 +39,8 @@ from dataclasses import dataclass
 
 from rapidfuzz import fuzz
 
-from dedup.candidates import LEGAL_SUFFIXES
-from dedup.signatures import normalize_key
+from dedup.clustering.candidates import LEGAL_SUFFIXES
+from dedup.clustering.signatures import normalize_key
 from enrichment.registries.tier1_lei import _LEGAL_FORM_TOKENS
 
 MATCH = "MATCH"

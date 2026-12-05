@@ -50,7 +50,7 @@ def _pin_scoring_year(on: dt.date) -> None:
     """Make the scoring module's ``datetime.date.today()`` return ``on``."""
     import types
 
-    import dedup.scoring as scoring
+    import dedup.scoring.scoring as scoring
 
     class _Pinned(dt.date):
         @classmethod
@@ -125,9 +125,9 @@ def main() -> int:
     ap.add_argument("--json", dest="json_out", required=True, help="Where to write the results.")
     args = ap.parse_args()
 
-    from dedup.consolidate import consolidate_rows
-    from dedup.consolidate_xlsx import consolidate_workbook
-    from dedup.scoring_xlsx import score_workbook
+    from dedup.consolidate.consolidate import consolidate_rows
+    from dedup.consolidate.consolidate_xlsx import consolidate_workbook
+    from dedup.scoring.scoring_xlsx import score_workbook
     from services.issues_service import (
         audit_rows,
         audit_workbook,

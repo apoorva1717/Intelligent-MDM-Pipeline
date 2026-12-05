@@ -2,7 +2,7 @@
 
 Separate from the LLM adjudicator on purpose: clustering and election have
 different inputs, cadences, and cost profiles. Election is pure arithmetic
-over an editable weights table (``dedup/weights.json``), so it can be re-run
+over an editable weights table (``dedup/scoring/weights.json``), so it can be re-run
 on retuned weights without paying for LLM adjudication again. No LLM, no
 network — ever.
 
@@ -38,7 +38,7 @@ from pydantic import (
     model_validator,
 )
 
-from dedup.cluster_key import CLUSTER_ID_PREFIX, cluster_hash
+from dedup.clustering.cluster_key import CLUSTER_ID_PREFIX, cluster_hash
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ Scalar = Union[int, float, str, datetime.datetime, datetime.date, None]
 
 # score_breakdown key -> flat output column header (the exact name the file
 # endpoint writes). Single source of truth shared by the JSON model (which
-# flattens score_breakdown into these columns) and dedup.scoring_xlsx (which
+# flattens score_breakdown into these columns) and dedup.scoring.scoring_xlsx (which
 # writes them). Keep in sync with nothing else — both consumers import THIS.
 SCORE_BREAKDOWN_COLUMNS: Dict[str, str] = {
     "sales_order_last_used": "score_SalesOrderLastUsed",
@@ -95,7 +95,7 @@ SF_HEADER_SPELLINGS: Tuple[Tuple[str, ...], ...] = (
 
 def _norm_header(name: object) -> str:
     """Lowercase alphanumerics only — the header tolerance of the file route
-    (dedup.scoring_xlsx._norm), applied to JSON keys too."""
+    (dedup.scoring.scoring_xlsx._norm), applied to JSON keys too."""
     return "".join(ch for ch in str(name).lower() if ch.isalnum())
 
 
@@ -314,11 +314,11 @@ class ScoringRequest(BaseModel):
     weights: Optional[dict] = Field(
         default=None,
         description=(
-            "Optional weights override (same structure as dedup/weights.json: "
+            "Optional weights override (same structure as dedup/scoring/weights.json: "
             "criterion -> {band label: points}). Applied wholesale when valid; "
             "a malformed override is ignored wholesale with a warning in "
             "summary.warnings — identical semantics to the /api/dedup/score/file "
-            "Weights sheet. Omit to use dedup/weights.json."
+            "Weights sheet. Omit to use dedup/scoring/weights.json."
         ),
     )
 
@@ -638,7 +638,7 @@ def coerce_weights(
     The single source of truth for the weights-override rule shared by BOTH
     the JSON ``/api/dedup/score`` body and the ``/api/dedup/score/file`` Weights
     sheet: all-or-nothing. Every (criterion, band) pair in ``expected``
-    (dedup/weights.json) must be present with a numeric Points value, else the
+    (dedup/scoring/weights.json) must be present with a numeric Points value, else the
     WHOLE candidate is rejected — a half-applied retune is worse than none.
     Returns ``(weights, None)`` on success or ``(None, reason)`` on rejection;
     ``source`` names the candidate in the reason string.
@@ -652,7 +652,7 @@ def coerce_weights(
             if band not in crit_map:
                 return None, (
                     f"{source} ignored: missing (criterion, band) pair "
-                    f"({criterion!r}, {band!r}); using dedup/weights.json"
+                    f"({criterion!r}, {band!r}); using dedup/scoring/weights.json"
                 )
             points = crit_map[band]
             if isinstance(points, bool) or not isinstance(points, (int, float)):
@@ -661,7 +661,7 @@ def coerce_weights(
                 except (TypeError, ValueError):
                     return None, (
                         f"{source} ignored: non-numeric Points for "
-                        f"({criterion!r}, {band!r}); using dedup/weights.json"
+                        f"({criterion!r}, {band!r}); using dedup/scoring/weights.json"
                     )
             parsed[criterion][band] = int(points)
     return parsed, None
@@ -758,7 +758,7 @@ def split_consolidated(value: Optional[str]) -> List[str]:
     """Non-empty parts of a ","- or ";"-delimited cell ("1003;1017;" -> 2).
 
     BOTH delimiters are accepted. The preprocess stage that produces these
-    cells joins on ``dedup.consolidate.CONSOLIDATED_DELIMITER`` (","), while
+    cells joins on ``dedup.consolidate.consolidate.CONSOLIDATED_DELIMITER`` (","), while
     every historic extract uses ";" — a splitter that knew only one of them
     would count a whole comma-joined list as a single value and silently
     flatten score_CompanyCodeCount and score_CombinedPresence across the run.

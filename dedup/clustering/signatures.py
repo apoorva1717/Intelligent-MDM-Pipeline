@@ -22,7 +22,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from dedup.models import DedupRow
+from dedup.clustering.models import DedupRow
 from enrichment.names.name_slots import DEPT_SLOTS
 
 # Strip anything that is not a letter, digit, or whitespace. We deliberately
@@ -85,7 +85,7 @@ class Signature:
     norm_name2: str
     # Original (un-normalized) names from the first row that produced this
     # signature — this is what the LLM sees. Under v2 these hold the CLASSIFIED
-    # institution and department (dedup/name_slots.py) rather than the raw
+    # institution and department (dedup/clustering/name_slots.py) rather than the raw
     # Name 1 and the Name 2..5 join; ``institution`` / ``department`` below are
     # the same two values under the names the v2 prompt uses.
     name1: str
@@ -167,7 +167,7 @@ class Block:
     """One address block: the rows in it, and whether its address is verified.
 
     ``unverified`` marks a block built from rows that name no usable house
-    number (dedup/address.py). Those rows still cluster with each other, but a
+    number (dedup/clustering/address.py). Those rows still cluster with each other, but a
     cluster they form is routed to manual review rather than asserted — the
     delivery point behind it was never established.
     """
@@ -202,7 +202,7 @@ def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
     address gate that has already decided the blocks is better evidence than
     anything re-derived from the columns here.
     """
-    from dedup.address import block_keys, parse_address
+    from dedup.clustering.address import block_keys, parse_address
 
     parent: dict[str, str] = {}
 
@@ -259,7 +259,7 @@ def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
 
 def build_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
     """Group rows into address blocks, v1 or v2 depending on the flag."""
-    from dedup.flags import v2_blocking
+    from dedup.clustering.flags import v2_blocking
 
     return _v2_blocks(rows) if v2_blocking() else _v1_blocks(rows)
 
@@ -274,13 +274,13 @@ def _resolve_slots(row: DedupRow, block_name1s: List[str]):
     """The (institution, department, aliases, kind, hints) this row states.
 
     v1 is the identity: Name 1 is the institution and everything below it is
-    the department. v2 asks dedup.name_slots what the text below Name 1
+    the department. v2 asks dedup.clustering.name_slots what the text below Name 1
     actually is first.
     """
-    from dedup.flags import v2_name2
+    from dedup.clustering.flags import v2_name2
 
     if not v2_name2():
-        from dedup.name_slots import SlotResult
+        from dedup.clustering.name_slots import SlotResult
 
         departments = department_text(row)
         return SlotResult(
@@ -289,7 +289,7 @@ def _resolve_slots(row: DedupRow, block_name1s: List[str]):
             kind="department" if departments else "none",
         )
 
-    from dedup.name_slots import classify_slots
+    from dedup.clustering.name_slots import classify_slots
 
     return classify_slots(
         row.name1,
@@ -309,7 +309,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
     row_ids that share its key and adopts the first non-empty ror_id / lei_id
     seen.
     """
-    from dedup.flags import v2_blocking, v2_name2
+    from dedup.clustering.flags import v2_blocking, v2_name2
 
     # Every Name 1 in the block, which is what lets the classifier tell a
     # truncated institution from a department: "Institute, Inc" is Name 1's
@@ -317,7 +317,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
     block_name1s = [(row.name1 or "").strip() for row in rows]
     parse_address = None
     if v2_blocking():
-        from dedup.address import parse_address
+        from dedup.clustering.address import parse_address
 
     by_key: "OrderedDict[tuple[str, str], Signature]" = OrderedDict()
     for row in rows:

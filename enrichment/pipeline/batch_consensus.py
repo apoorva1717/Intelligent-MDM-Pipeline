@@ -51,9 +51,9 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from rapidfuzz import fuzz
 
-from dedup.candidates import strip_legal_suffix
-from dedup.models import DedupRow
-from dedup.signatures import derive_block_id, normalize_key
+from dedup.clustering.candidates import strip_legal_suffix
+from dedup.clustering.models import DedupRow
+from dedup.clustering.signatures import derive_block_id, normalize_key
 from enrichment.output.flags import (
     NO_MATCH,
     UNVERIFIED_INFERENCE,
@@ -177,7 +177,7 @@ class _Group:
 def _address_block_id(result: "EnrichmentResult") -> Optional[str]:
     """The record's address block, derived by the SAME function Phase 2 uses.
 
-    `dedup.signatures.derive_block_id` is reused rather than reimplemented, so
+    `dedup.clustering.signatures.derive_block_id` is reused rather than reimplemented, so
     a batch and its later dedup pass can never disagree about what "the same
     address" means. Returns None when the record carries no address signal at
     all — a blank address would otherwise hash every such record into one block
@@ -204,14 +204,14 @@ def _name_parts(name: Optional[str]) -> tuple[str, str]:
     Three existing normalisers are composed, each for the one thing it does,
     rather than a fourth being written:
 
-    1. `dedup.signatures.normalize_key` — lowercase, trim, collapse whitespace,
+    1. `dedup.clustering.signatures.normalize_key` — lowercase, trim, collapse whitespace,
        strip punctuation, fold accents. It deliberately does not touch legal
        forms, which is why steps 2 and 3 exist.
     2. `tier1_ror._normalise_for_tokens` — canonicalises US legal-entity
        suffixes to their abbreviated form (Incorporated→inc, Corporation→corp,
        Company→co, Limited→ltd), so "Acme Co" and "Acme Company" carry the
        *same* legal form rather than two spellings of it.
-    3. `dedup.candidates.strip_legal_suffix` — removes the trailing legal-form
+    3. `dedup.clustering.candidates.strip_legal_suffix` — removes the trailing legal-form
        token run, using the `LEGAL_SUFFIXES` table that already exists there.
 
     The legal form is returned SEPARATELY, never folded into the base. Folding

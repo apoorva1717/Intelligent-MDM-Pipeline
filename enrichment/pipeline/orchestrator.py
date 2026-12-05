@@ -88,8 +88,8 @@ from enrichment.names.preprocess import (
     llm_classify_plain_names_async,
     preprocess_record,
 )
-from dedup.candidates import LEGAL_SUFFIXES, strip_legal_suffix
-from dedup.signatures import normalize_key
+from dedup.clustering.candidates import LEGAL_SUFFIXES, strip_legal_suffix
+from dedup.clustering.signatures import normalize_key
 from enrichment.names.classifier import TypeEvidence, classify
 from enrichment.output.flags import (
     OVERFLOW,

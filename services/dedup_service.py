@@ -10,11 +10,11 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from config import Settings
-from dedup.adjudicator import cluster_blocks
-from dedup.flags import v2_blocking, v2_id_conflict, v2_name2
-from dedup.llm import DedupLLM
-from dedup.models import DedupResponse, DedupRow
-from dedup.prompts import prompt_version
+from dedup.clustering.adjudicator import cluster_blocks
+from dedup.clustering.flags import v2_blocking, v2_id_conflict, v2_name2
+from dedup.clustering.llm import DedupLLM
+from dedup.clustering.models import DedupResponse, DedupRow
+from dedup.clustering.prompts import prompt_version
 from services.workbook import copy_extra_sheets, norm_header
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ def get_dedup_llm(settings: Settings):
     Mirrors ``get_orchestrator`` — when ``MOCK_EXTERNAL_CALLS`` is set the
     mock client is used so the endpoint runs offline.
     """
-    from dedup.cache import wrap_if_enabled
+    from dedup.clustering.cache import wrap_if_enabled
 
     if settings.mock_external_calls:
         from services.mock_clients import dedup_mock_llm
@@ -34,7 +34,7 @@ def get_dedup_llm(settings: Settings):
         logger.info("Mock mode enabled — using mock dedup LLM")
         return dedup_mock_llm()
     # Unwrapped unless DEDUP_FIXTURE_CACHE_DIR is set, so the shipped path is
-    # unchanged; set it to record or replay a run (see dedup/cache.py).
+    # unchanged; set it to record or replay a run (see dedup/clustering/cache.py).
     return wrap_if_enabled(DedupLLM(settings))
 
 
@@ -201,8 +201,8 @@ def dedup_run_metadata(response: DedupResponse) -> list[tuple[str, str]]:
     the sheet reports what the run DID rather than what the process was
     configured to do afterwards.
     """
-    from dedup.cache import current_mode
-    from dedup.flags import BLOCKING, ID_CONFLICT, NAME2, v2_any
+    from dedup.clustering.cache import current_mode
+    from dedup.clustering.flags import BLOCKING, ID_CONFLICT, NAME2, v2_any
 
     first = response.rows[0] if response.rows else None
     return [
@@ -243,7 +243,7 @@ def build_dedup_xlsx(
     """
     from openpyxl import Workbook
 
-    from dedup.flags import v2_any
+    from dedup.clustering.flags import v2_any
 
     linked = v2_any()
     result_columns = DEDUP_RESULT_COLUMNS_V2 if linked else DEDUP_RESULT_COLUMNS

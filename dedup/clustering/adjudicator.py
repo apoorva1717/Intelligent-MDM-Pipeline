@@ -1,6 +1,6 @@
 """Per-block dedup algorithm (STEP B/C) and the request-level entry point.
 
-STEP A (signature collapsing) lives in ``dedup.signatures``. This module groups
+STEP A (signature collapsing) lives in ``dedup.clustering.signatures``. This module groups
 signatures into entities — Mode A (one partition call) for small blocks, Mode B
 (incremental canonical assignment) for large ones — enforces the deterministic
 Name 2 asymmetry rule, emits clusters, and fans the decisions back out to rows.
@@ -19,9 +19,9 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import Any, List, Optional
 
-from dedup.llm import DedupLLM, parse_json_object
-from dedup.models import DedupResponse, DedupResultRow, DedupRow, DedupSummary
-from dedup.prompts import (
+from dedup.clustering.llm import DedupLLM, parse_json_object
+from dedup.clustering.models import DedupResponse, DedupResultRow, DedupRow, DedupSummary
+from dedup.clustering.prompts import (
     build_mode_a_user_prompt,
     build_mode_a_user_prompt_v2,
     build_mode_b_user_prompt,
@@ -29,10 +29,10 @@ from dedup.prompts import (
     prompt_version,
     system_prompt,
 )
-from dedup.candidates import CandidateUnit, generate_candidate_pairs, pair_evidence
-from dedup.flags import v2_any, v2_blocking, v2_id_conflict, v2_name2
-from dedup.cluster_key import cluster_hash, link_hash
-from dedup.signatures import Signature, build_blocks, build_signatures
+from dedup.clustering.candidates import CandidateUnit, generate_candidate_pairs, pair_evidence
+from dedup.clustering.flags import v2_any, v2_blocking, v2_id_conflict, v2_name2
+from dedup.clustering.cluster_key import cluster_hash, link_hash
+from dedup.clustering.signatures import Signature, build_blocks, build_signatures
 
 logger = logging.getLogger(__name__)
 
@@ -383,7 +383,7 @@ def _enforce_address_split(
     Splits off the members incompatible with the entity's FIRST signature, so
     the outcome does not depend on which member the LLM happened to name first.
     """
-    from dedup.address import address_compatible
+    from dedup.clustering.address import address_compatible
 
     def rows_of(sig: Signature) -> List[Any]:
         return [addresses[r] for r in sig.row_ids if r in addresses]
@@ -461,7 +461,7 @@ def _split_street_mismatch(
     review: a rule cannot tell "1818 S Hwy 441" from "1818 S Orange Blossom
     Trail" (one road) or "1000 Victors Way" from "1000 Wall St" (two).
     """
-    from dedup.address import address_compatible
+    from dedup.clustering.address import address_compatible
 
     result: List[Entity] = []
     for ent in entities:
@@ -868,7 +868,7 @@ def _address_gate(addresses: dict) -> Any:
     ``None`` when the flag is off, so ``generate_candidate_pairs`` takes the v1
     path untouched rather than one that merely happens to answer the same.
     """
-    from dedup.address import any_compatible
+    from dedup.clustering.address import any_compatible
 
     def gate(x: CandidateUnit, y: CandidateUnit) -> bool:
         return any_compatible(
@@ -903,7 +903,7 @@ def _signature_payload(sig: Signature, anchor: Optional[Signature] = None) -> di
 
     label = "unknown"
     if anchor is not None and sig.address is not None and anchor.address is not None:
-        from dedup.address import street_match
+        from dedup.clustering.address import street_match
 
         label = street_match(sig.address, anchor.address)
 
@@ -1194,7 +1194,7 @@ def _institution_links(
         return {}, []
 
     # Keyed on POSITION, never on signature_id: those restart at "s1" in every
-    # block (dedup/signatures.py), so across blocks they collide and every
+    # block (dedup/clustering/signatures.py), so across blocks they collide and every
     # block's first signature is unioned with every other block's — which
     # produced one Link ID for the entire file.
     parent = list(range(len(signatures)))
@@ -1462,7 +1462,7 @@ async def _process_block(
     # guard must read the same delivery points, and re-parsing in each would
     # be two places for them to drift apart.
     if v2_blocking():
-        from dedup.address import parse_address
+        from dedup.clustering.address import parse_address
 
         addresses = {row.row_id: parse_address(row) for row in rows}
         address_gate = _address_gate(addresses)

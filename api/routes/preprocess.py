@@ -10,14 +10,14 @@ from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
-from dedup.consolidate import (
+from dedup.consolidate.consolidate import (
     EXAMPLE_REQUEST as CONSOLIDATE_EXAMPLE_REQUEST,
     EXAMPLE_RESPONSE as CONSOLIDATE_EXAMPLE_RESPONSE,
     ConsolidateRequest,
     ConsolidateResponse,
     consolidate_rows,
 )
-from dedup.consolidate_xlsx import ConsolidateFileError, consolidate_workbook
+from dedup.consolidate.consolidate_xlsx import ConsolidateFileError, consolidate_workbook
 
 logger = logging.getLogger(__name__)
 

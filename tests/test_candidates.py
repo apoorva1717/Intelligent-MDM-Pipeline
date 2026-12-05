@@ -1,4 +1,4 @@
-"""Unit tests for the pure candidate-nomination logic (dedup/candidates.py).
+"""Unit tests for the pure candidate-nomination logic (dedup/clustering/candidates.py).
 
 No LLM, no network — deterministic string arithmetic only.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from dedup.candidates import (
+from dedup.clustering.candidates import (
     CandidateUnit,
     generate_candidate_pairs,
     nominate,

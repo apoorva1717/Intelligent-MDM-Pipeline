@@ -22,16 +22,16 @@ os.environ.setdefault("ENV", "local")
 os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
-from dedup.adjudicator import cluster_blocks
-from dedup.llm import (
+from dedup.clustering.adjudicator import cluster_blocks
+from dedup.clustering.llm import (
     DedupLLM,
     DedupLLMResult,
     _is_unsupported_reasoning_effort,
     _is_unsupported_temperature,
     parse_json_object,
 )
-from dedup.models import DedupRow
-from dedup.signatures import build_signatures, normalize_key
+from dedup.clustering.models import DedupRow
+from dedup.clustering.signatures import build_signatures, normalize_key
 
 
 # ---------------------------------------------------------------------------
@@ -454,8 +454,8 @@ async def test_name2_asymmetry_split_when_llm_violates_within_bucket():
     # and we force the LLM to wrongly fold the empty one in via a crafted
     # response is impossible here (empty is in its own bucket). Instead this
     # exercises _enforce_name2_split directly.
-    from dedup.adjudicator import Entity, _enforce_name2_split
-    from dedup.signatures import Signature
+    from dedup.clustering.adjudicator import Entity, _enforce_name2_split
+    from dedup.clustering.signatures import Signature
 
     empty = Signature("s1", "siemens ag", "", "Siemens AG", "", None, ["r1"])
     pop = Signature("s2", "siemens ag", "healthineers", "Siemens AG", "Healthineers", None, ["r2"])

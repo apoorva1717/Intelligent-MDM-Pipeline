@@ -2,7 +2,7 @@
 
 v1 treats every populated slot below Name 1 as a department: ``department_text``
 joins Names 2-5 and ``has_name2`` is true whenever the result is non-empty
-(dedup/signatures.py:65-76, :109-117). The deterministic asymmetry rule then
+(dedup/clustering/signatures.py:65-76, :109-117). The deterministic asymmetry rule then
 says a record with a department can never be the same entity as one without —
 which is right, and is exactly why the classification has to be right too.
 
@@ -43,7 +43,7 @@ from typing import Iterable, List, Literal, Optional, Sequence
 
 from rapidfuzz.distance import JaroWinkler
 
-from dedup.candidates import strip_legal_suffix
+from dedup.clustering.candidates import strip_legal_suffix
 
 # Phase 1 authorities. Imported, with thin adapters below where the signature
 # does not fit — never copied.

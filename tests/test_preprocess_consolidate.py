@@ -30,7 +30,7 @@ os.environ.setdefault("ENV", "local")
 os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
-from dedup.consolidate import (
+from dedup.consolidate.consolidate import (
     CONSOLIDATED_DELIMITER,
     EXAMPLE_REQUEST,
     EXAMPLE_RESPONSE,
@@ -45,8 +45,8 @@ from dedup.consolidate import (
     consolidate_values,
     customer_key,
 )
-from dedup.consolidate_xlsx import ConsolidateFileError, consolidate_workbook
-from dedup.scoring import ScoringRow, derived_counts, split_consolidated
+from dedup.consolidate.consolidate_xlsx import ConsolidateFileError, consolidate_workbook
+from dedup.scoring.scoring import ScoringRow, derived_counts, split_consolidated
 
 
 def row(customer, company_code=None, sales_org=None, **extra) -> dict:
@@ -693,7 +693,7 @@ class TestAcceptanceGate:
         assert so_count == len(sales_orgs.split(","))
 
     def test_merck_earns_the_combined_presence_bonus(self):
-        from dedup.scoring import load_weights, score_row
+        from dedup.scoring.scoring import load_weights, score_row
 
         index, rows, _ = self._consolidated()
         merck = next(r for r in rows if customer_key(r[index["Customer"]]) == "13118369")

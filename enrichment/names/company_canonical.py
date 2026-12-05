@@ -23,7 +23,7 @@ from enrichment.prompts import (
     COMPANY_CANONICAL_USER_PROMPT_TEMPLATE,
 )
 from enrichment.names.name_identity import DIFFERENT, SAME, classify_name_change
-from dedup.signatures import normalize_key
+from dedup.clustering.signatures import normalize_key
 
 logger = logging.getLogger(__name__)
 

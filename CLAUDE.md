@@ -221,7 +221,7 @@ records. The controls that followed:
 
 - **Sampling params are module constants, not env knobs** — `LLM_TEMPERATURE=0.0`,
   `LLM_TOP_P=1.0`, `LLM_SEED=42` in `clients/llm/openai_client.py` (and `TEMPERATURE` in
-  `dedup/llm.py`). A reproducibility control that varies per environment is not a
+  `dedup/clustering/llm.py`). A reproducibility control that varies per environment is not a
   control. Do not make them configurable.
 - **No prompt may interpolate a clock, run id or record id**, and every evidence
   list injected into a prompt must be sorted by a stable key before rendering.

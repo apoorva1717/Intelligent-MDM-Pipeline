@@ -45,9 +45,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from dedup.llm import DedupLLMResult
-from dedup.models import DedupRow
-from dedup.signatures import normalize_key
+from dedup.clustering.llm import DedupLLMResult
+from dedup.clustering.models import DedupRow
+from dedup.clustering.signatures import normalize_key
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "dedup_v2_stress_200.json"
 
@@ -519,7 +519,7 @@ class SignatureIndex:
         ``name1``/``name2`` are tried before ``institution``/``department``:
         the first pair is always the signature's verbatim strings, while the
         second is a short label the LLM itself wrote on a previous turn
-        (dedup/adjudicator.py:631-632) and so may be anything at all.
+        (dedup/clustering/adjudicator.py:631-632) and so may be anything at all.
 
         Raises rather than guessing: a double that answered about rows it had
         misidentified would produce a green test for the wrong reason.
@@ -946,8 +946,8 @@ async def run_clustering(rows: list[DedupRow], llm: Any) -> tuple[dict[str, Any]
     the LLM-call count the report compares across flag settings.
     """
     from config import Settings
-    from dedup.adjudicator import cluster_blocks
-    from dedup.signatures import group_rows_by_block
+    from dedup.clustering.adjudicator import cluster_blocks
+    from dedup.clustering.signatures import group_rows_by_block
 
     bind = getattr(llm, "bind_blocks", None)
     if bind is not None:

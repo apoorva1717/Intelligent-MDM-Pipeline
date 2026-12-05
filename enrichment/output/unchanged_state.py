@@ -56,7 +56,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from dedup.signatures import normalize_key
+from dedup.clustering.signatures import normalize_key
 from enrichment.web.page_corroborator import NAME_MISMATCH
 from enrichment.output.provenance import (
     INPUT_CORROBORATED,

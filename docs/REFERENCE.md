@@ -1193,8 +1193,8 @@ Address first, then name. Both halves are **internal grouping keys** under the s
 
 | Half | Derivation |
 |---|---|
-| **Address** | `dedup.signatures.derive_block_id` — the SHA-1 of the normalised `country\|postal_code\|street\|house_no`, [reused rather than reimplemented](#dedupsignaturespy--step-a-signature-collapsing). Fed the *finalised* address (`street_cleaned`, `house_number`, `postal_code`, `country_region_key`). A record with neither a street nor a postal code has no address signal and never groups — a blank address would otherwise hash every such record into one block and let a bare name match carry an identity across unrelated rows. |
-| **Name** | `dedup.signatures.normalize_key` (lowercase, trim, collapse whitespace, strip punctuation, fold accents) → `tier1_ror._normalise_for_tokens` (canonicalise US legal-entity suffixes: Incorporated→inc, Corporation→corp, Company→co, Limited→ltd) → `dedup.candidates.strip_legal_suffix` (remove the trailing legal-form token run, against the `LEGAL_SUFFIXES` table already there). Three existing normalisers composed, each for the one thing it does; a fourth is not written. |
+| **Address** | `dedup.clustering.signatures.derive_block_id` — the SHA-1 of the normalised `country\|postal_code\|street\|house_no`, [reused rather than reimplemented](#dedupsignaturespy--step-a-signature-collapsing). Fed the *finalised* address (`street_cleaned`, `house_number`, `postal_code`, `country_region_key`). A record with neither a street nor a postal code has no address signal and never groups — a blank address would otherwise hash every such record into one block and let a bare name match carry an identity across unrelated rows. |
+| **Name** | `dedup.clustering.signatures.normalize_key` (lowercase, trim, collapse whitespace, strip punctuation, fold accents) → `tier1_ror._normalise_for_tokens` (canonicalise US legal-entity suffixes: Incorporated→inc, Corporation→corp, Company→co, Limited→ltd) → `dedup.clustering.candidates.strip_legal_suffix` (remove the trailing legal-form token run, against the `LEGAL_SUFFIXES` table already there). Three existing normalisers composed, each for the one thing it does; a fourth is not written. |
 
 #### The legal-form compatibility rule
 
@@ -1339,7 +1339,7 @@ Tier gating reads `routing_type` everywhere. No tier decides `record_type`.
 
 `unknown` means **"no tier resolved the type with confidence"**. It does not mean "not yet computed", "error", or "empty". It is a legitimate terminal outcome, and deliberately preferred over the old `company` default, which asserted something the pipeline does not know.
 
-> ⚠️ **Phase 2 scoring consumes `record_type` and needs a weight assigned for `unknown`.** `dedup/weights.json` is untouched here — that decision belongs to the scoring model owner.
+> ⚠️ **Phase 2 scoring consumes `record_type` and needs a weight assigned for `unknown`.** `dedup/scoring/weights.json` is untouched here — that decision belongs to the scoring model owner.
 
 ### The LEI guard
 
@@ -1885,7 +1885,7 @@ So every Phase 1 call and the Phase 2 adjudication call now send all three of:
 
 > These three are necessary and **not sufficient**. Measured on this deployment (`gpt-5.4-2026-03-05`, seed accepted on every API version probed, no `system_fingerprint` returned): two warm runs still differed on 10 of 100 rows. `seed` is a best-effort request. The `llm` cache namespace below is what closes the remaining gap.
 
-They are module constants, not env knobs: a reproducibility control that can be changed per environment is not a control. (`dedup/llm.py` makes the same argument for its own `TEMPERATURE`.) The seed's *value* is arbitrary; only its fixity matters, and it is recorded in [`04_PARAMETERS.md`](docs/thesis/04_PARAMETERS.md) so a re-run can be reproduced from the parameter table alone.
+They are module constants, not env knobs: a reproducibility control that can be changed per environment is not a control. (`dedup/clustering/llm.py` makes the same argument for its own `TEMPERATURE`.) The seed's *value* is arbitrary; only its fixity matters, and it is recorded in [`04_PARAMETERS.md`](docs/thesis/04_PARAMETERS.md) so a re-run can be reproduced from the parameter table alone.
 
 If the deployment rejects `seed`, that is caught **once, process-wide** — logged, and the call retried without it. Every later call goes straight out without it. A per-call probe would pay a guaranteed 400 on every record; `seed_supported()` reports the state and the person-affiliation provenance event records which way it went.
 
@@ -1913,7 +1913,7 @@ Four properties:
 - **Entries are immutable and dated.** An entry is written once, by the live fetch that produced it, and carries `fetched_at`. That date used to be stamped into `Operating Name Provenance`, which is what made the string reproduce on a warm re-run; the provenance migration then removed it from the column altogether, so the column is now reproducible by construction rather than by care. The date is still on the entry and is emitted on the `operating_name_extracted` trace line, which is where a reviewer can act on it. A legacy entry with no `fetched_at` falls back to the file's own modification date, which is still the day the fetch happened and still stable.
 - **The model is a source too.** `temperature=0` + `top_p=1` + an *accepted* `seed` still left **10 of 100 rows** differing between two warm runs — every one an LLM decision. `seed` is documented as best-effort, and this deployment returns no `system_fingerprint` to detect a backend change with, so the last of the nondeterminism cannot be closed from the client side. An LLM answer is evidence the pipeline reads, on exactly the argument `PAGE_FIXTURE_DIR` already makes about a page, so `OpenAIClient.extract_json` records it under a digest of everything that could change it. Editing a prompt template invalidates every entry that used it, which is correct: the recorded answer answered a different question.
 - **A failed search is not an empty one.** `clients.search.base.SearchUnavailable` separates "the provider could not execute this query" from "this query has no results". The providers used to swallow a reset connection and return `[]`; a durable cache would have made one dropped TLS handshake permanent, recorded as "this organisation has no web presence". Callers still see `[]` and behave exactly as before, and nothing is recorded.
-- **`CACHE_FROZEN` is the evaluation freeze switch** — the direct analogue of freezing `dedup/weights.json` before a measurement. With it on, a cache miss is an **error**, not a call: the miss is recorded per record as `evidence-unavailable-frozen` on the `enrichment.trace.cache` logger, counted in the batch summary as `evidence_frozen_misses`, and the record proceeds without that piece of evidence. It applies to every namespace at once — freezing three of five sources would not freeze the run.
+- **`CACHE_FROZEN` is the evaluation freeze switch** — the direct analogue of freezing `dedup/scoring/weights.json` before a measurement. With it on, a cache miss is an **error**, not a call: the miss is recorded per record as `evidence-unavailable-frozen` on the `enrichment.trace.cache` logger, counted in the batch summary as `evidence_frozen_misses`, and the record proceeds without that piece of evidence. It applies to every namespace at once — freezing three of five sources would not freeze the run.
 
 The batch summary reports `evidence_network_calls` (answers this run had to go and get), `evidence_cache_hits`, `evidence_frozen_misses` and `evidence_cache_frozen`. `evidence_network_calls == 0` on a warm second run is the reproducibility gate's precondition: a run that called out is not comparing the same evidence the first one saw.
 
@@ -2388,7 +2388,7 @@ Four things that example demonstrates: `0013119338` and `13119338` are **one** c
 
 #### The delimiter, and the downstream contract
 
-The delimiter is **`,`**, defined once as `CONSOLIDATED_DELIMITER` in `dedup/consolidate.py` and used by every writer. `split_consolidated` (`dedup/scoring.py`), which turns these cells back into counts, used to split on `;` **only** — a comma-delimited value would have counted as **1** and silently flattened `score_CompanyCodeCount` and `score_CombinedPresence` across the whole run. It now splits on **both** `,` and `;`, stripping each part and dropping empties. The widening is purely additive: every existing semicolon-delimited extract keeps its current count (`"1140;1207"` → 2, `"1140,1207"` → 2, `"1140, 1207 ,,"` → 2). Reversing the delimiter decision means changing the constant and nothing else.
+The delimiter is **`,`**, defined once as `CONSOLIDATED_DELIMITER` in `dedup/consolidate/consolidate.py` and used by every writer. `split_consolidated` (`dedup/scoring/scoring.py`), which turns these cells back into counts, used to split on `;` **only** — a comma-delimited value would have counted as **1** and silently flattened `score_CompanyCodeCount` and `score_CombinedPresence` across the whole run. It now splits on **both** `,` and `;`, stripping each part and dropping empties. The widening is purely additive: every existing semicolon-delimited extract keeps its current count (`"1140;1207"` → 2, `"1140,1207"` → 2, `"1140, 1207 ,,"` → 2). Reversing the delimiter decision means changing the constant and nothing else.
 
 #### The batching invariant
 
@@ -2425,7 +2425,7 @@ Deterministic golden-record election over the clustered rows (no LLM). Each dupl
 
 - **Input columns** (both) — `Customer`, `Cluster ID`, `Routing`, `Confidence`, `Reasoning`, `Sales_Order_Last_Used`, `Sales_Order_Total_Count`, `Sales_Order_Partner_Last_Used`, `Sales_Order_Partner_Total_Count`, `Equipment_Total_Count`, `SleepingCustomer`, `CustomerStatus`, `Account group`, `Company_Code_Consolidated`, `Sales_Org_Consolidated`, and the eight flat Salesforce id columns `sf1`…`sf8` (`sf1` = Biosystems, `sf2` = AXS, `sf3`…`sf8`). The JSON body accepts these exact keys; snake_case names (`row_id`, `last_order_year`, …) and a legacy `salesforce_ids` list still validate for backward compatibility (`populate_by_name`).
 - **Output columns** (both) — `score_final` (total) and the eleven per-criterion point columns (`score_SalesOrderLastUsed`, `score_SalesOrderCount`, `score_SalesOrderPartnerLastUsed`, `score_SalesOrderPartnerCount`, `score_EquipmentCount`, `score_SleepingCustomer`, `score_CustomerStatus`, `score_AccountGroup`, `score_CompanyCodeCount`, `score_CombinedPresence`, `score_SalesforceInstances`), the derived counts `Company_Code_Count` / `Sales_Org_Count` / `Salesforce_Instance_Count`, and the election columns `is_golden_record`, `golden_record_id`, `election_status` (`cluster` | `unique`), `scored_with_weights_version`. The JSON serializes these exact keys (the per-criterion points, exposed as a `score_breakdown` dict internally, are flattened to the `score_*` columns on output).
-- **Weights override** (both) — a caller may supply a custom weights table (same structure as `dedup/weights.json`): the file endpoint reads it from an optional `Weights` sheet, and the JSON endpoint accepts an optional `weights` object in the request body. Both use the same all-or-nothing rule (`coerce_weights`): a valid override applies wholesale; a malformed one is ignored wholesale with a warning in `summary.warnings` (never a hard error). Omit it to use `dedup/weights.json`.
+- **Weights override** (both) — a caller may supply a custom weights table (same structure as `dedup/scoring/weights.json`): the file endpoint reads it from an optional `Weights` sheet, and the JSON endpoint accepts an optional `weights` object in the request body. Both use the same all-or-nothing rule (`coerce_weights`): a valid override applies wholesale; a malformed one is ignored wholesale with a warning in `summary.warnings` (never a hard error). Omit it to use `dedup/scoring/weights.json`.
 
 Both endpoints emit a **potential-inconsistency list** (the reviewer feedback loop): the file gets a second `Issues` sheet (`row_id, cluster_id, issue_type, detail`; the `Weights` sheet and all originals are preserved), and the JSON response returns the same list under `issues`. Issue types: `low_confidence_merge`, `verdict_contradiction`, `all_blocked_cluster`, `tiebreak_decided`, `empty_scoring_payload`, `count_suppressed_by_recency` (a sales-order count zeroed by the G1 recency gate), `candidate_cap_exceeded` (a block routed to manual_review for blowing the residue-candidate cap), and a reserved `missing_building_inconsistency`.
 
@@ -2487,7 +2487,7 @@ These rules are enforced consistently by the algorithm (some deterministically i
 **Auth:** inherited from the Azure Function App (same key/function-auth pattern as every other endpoint — there is no per-route auth).
 **Body:** one or more address blocks in a single call; each block is processed independently.
 
-**Input schema** (`dedup/models.py::DedupRow`):
+**Input schema** (`dedup/clustering/models.py::DedupRow`):
 
 ```json
 {
@@ -2512,7 +2512,7 @@ These rules are enforced consistently by the algorithm (some deterministically i
 
 Unknown extra keys are silently ignored (Pydantic default), so you can pass through additional columns without error — but only the fields above influence the decision.
 
-**Output schema** (`dedup/models.py::DedupResponse`):
+**Output schema** (`dedup/clustering/models.py::DedupResponse`):
 
 ```json
 {
@@ -2587,7 +2587,7 @@ This is an institution-level vs department-level distinction and is **never dele
 
 ### Residue Candidate Nomination
 
-Mode A/B only compare signatures *within* a `has_name2` bucket. Two kinds of pair therefore slip through untouched and default to `unique` with no reasoning: an **empty-Name 2** signature vs a **populated-Name 2** one, and a signature **alone in its bucket**. After Mode A/B, `_adjudicate_residue` (backed by `dedup/candidates.py`) widens coverage over exactly this residue:
+Mode A/B only compare signatures *within* a `has_name2` bucket. Two kinds of pair therefore slip through untouched and default to `unique` with no reasoning: an **empty-Name 2** signature vs a **populated-Name 2** one, and a signature **alone in its bucket**. After Mode A/B, `_adjudicate_residue` (backed by `dedup/clustering/candidates.py`) widens coverage over exactly this residue:
 
 1. **Nominate** each residue pair that carries a same-entity signal, in priority order — converging **ROR/LEI id**, then suffix-stripped **name similarity** (Jaro-Winkler ≥ `NAME_CANDIDATE_THRESHOLD`, default `0.85`), then **token-set overlap** (Jaccard ≥ `TOKEN_CANDIDATE_THRESHOLD`, default `0.6`). Legal-form suffixes (AG/GmbH/Inc/…) are stripped for the similarity math only, never from the signature. Nomination is deterministic and pure — same units in any order yield the same ordered candidate list.
 2. **Adjudicate** each nominated pair with a pairwise LLM call. Nomination never merges — the verdict + the two-level identity rule decide, and the residue pass runs **before** the identity guard so a bad name/token merge across conflicting ROR/LEI is still split. Every nominated pair records reasoning on both sides, including rejects.
@@ -2719,7 +2719,7 @@ Copy `.env.example` to `.env` and configure:
 | `PAGE_NAME_MATCH_THRESHOLD` | `88` | rapidfuzz `token_sort_ratio` (0-100) an extracted page name must reach against Name 1. Uses GLEIF's own scorer (`tier1_lei._name_match_score`) and inherits `LEI_NAME_MATCH_THRESHOLD`'s derivation — same comparison, same default, separate knob so retuning one does not silently retune the other |
 | `PAGE_READ_TIMEOUT_SECONDS` | `8` | Hard per-request timeout for a corroboration fetch. Shorter than `PAGE_FETCH_TIMEOUT_SECONDS`: this is optional evidence on a path that already has an answer, and up to five requests may be issued per domain |
 | `EVIDENCE_CACHE_DIR` | `tests/fixtures` | Root of the [shared evidence cache](#determinism-and-reproducibility). One subdirectory per source (`page_reads/`, `wikidata/`, `serp/`, `fetch/`, `registry/`), one JSON file per key, every key a pure function of the request. Empty string disables the disk layer everywhere (memory-only) |
-| `CACHE_FROZEN` | `false` | The **evaluation freeze switch**, the analogue of freezing `dedup/weights.json`. When true a cache miss is an ERROR rather than a network call: it is recorded per record as `evidence-unavailable-frozen` on `enrichment.trace.cache`, counted in the summary as `evidence_frozen_misses`, and the record proceeds without that evidence. Applies to every namespace at once |
+| `CACHE_FROZEN` | `false` | The **evaluation freeze switch**, the analogue of freezing `dedup/scoring/weights.json`. When true a cache miss is an ERROR rather than a network call: it is recorded per record as `evidence-unavailable-frozen` on `enrichment.trace.cache`, counted in the summary as `evidence_frozen_misses`, and the record proceeds without that evidence. Applies to every namespace at once |
 | `PAGE_FIXTURE_DIR` | `<EVIDENCE_CACHE_DIR>/page_reads` | Where page reads are recorded, one JSON file per domain, so a re-run reproduces its corroboration decisions. An explicit override of the shared root. Empty string disables the disk layer (memory-only) |
 | `PAGE_FIXTURE_REPLAY_ONLY` | `false` | Refuse to fetch anything not already recorded — a missing fixture surfaces as `fetch_unavailable` rather than a silent network call. For CI and offline re-analysis |
 | `PAGE_EXTRACT_FEEDS_RETRY` | `false` | Offer a page-extracted legal name to the Stage 5 retry as a lookup candidate, spending its own once-per-record budget. Off by default: Stage 5's trace shows its yield is bounded by GLEIF's coverage of private US SMBs, not by the supply of candidate names |

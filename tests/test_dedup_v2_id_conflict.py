@@ -1,7 +1,7 @@
 """ROR/LEI conflict routing — ``DEDUP_V2_ID_CONFLICT`` (change D).
 
 v1 answers a hard-identifier conflict by exploding the entity into singletons
-and flagging each one (dedup/adjudicator.py `_enforce_identity_split`). That is
+and flagging each one (dedup/clustering/adjudicator.py `_enforce_identity_split`). That is
 the one outcome that cannot be right. Two records at one delivery point
 carrying two different ROR ids is a finding — either they are the same
 organisation and Phase 1 resolved one of them wrong, or they are different and
@@ -27,8 +27,8 @@ os.environ.setdefault("ENV", "local")
 os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
-from dedup.adjudicator import Entity, _enforce_identity_split  # noqa: E402
-from dedup.signatures import Signature  # noqa: E402
+from dedup.clustering.adjudicator import Entity, _enforce_identity_split  # noqa: E402
+from dedup.clustering.signatures import Signature  # noqa: E402
 from tests.dedup_v2_support import (  # noqa: E402
     V2_FLAGS,
     SpecOracleLLM,
@@ -185,7 +185,7 @@ def test_scripps_activity_end_to_end(flags_on, fixture) -> None:
 
 def test_the_contradiction_guard_is_untouched(flags_on) -> None:
     """§4.4's whole-block demotion is not D's to change."""
-    from dedup.adjudicator import _reasoning_disowns_membership
+    from dedup.clustering.adjudicator import _reasoning_disowns_membership
 
     entity = Entity(
         entity_id="e1",

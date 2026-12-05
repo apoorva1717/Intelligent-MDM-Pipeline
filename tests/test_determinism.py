@@ -585,7 +585,7 @@ class TestTheCacheHoldsEvidenceNotConclusions:
     ):
         """A frozen cache must fix the EVIDENCE, not the code's conclusion.
 
-        Freezing `dedup/weights.json` fixes the inputs so a change to the
+        Freezing `dedup/scoring/weights.json` fixes the inputs so a change to the
         logic can be measured against them; a cache that stored the finished
         match dict would fix the logic instead, and a change to the selection
         rules would have no effect on a warm run. So the registry's raw body

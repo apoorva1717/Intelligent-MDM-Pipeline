@@ -110,14 +110,14 @@ If you cannot decide with reasonable confidence, return uncertain. Do not guess 
 
 def system_prompt() -> str:
     """The system prompt for the flag setting in force."""
-    from dedup.flags import v2_name2
+    from dedup.clustering.flags import v2_name2
 
     return SYSTEM_PROMPT_V2 if v2_name2() else SYSTEM_PROMPT
 
 
 def prompt_version() -> str:
     """The prompt version for the flag setting in force."""
-    from dedup.flags import v2_name2
+    from dedup.clustering.flags import v2_name2
 
     return PROMPT_VERSION_V2 if v2_name2() else PROMPT_VERSION
 

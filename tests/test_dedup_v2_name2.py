@@ -25,11 +25,11 @@ os.environ.setdefault("ENV", "local")
 os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
-from dedup.candidates import CandidateUnit, generate_candidate_pairs  # noqa: E402
-from dedup.models import DedupRow  # noqa: E402
-from dedup.name_slots import classify_slots  # noqa: E402
-from dedup.prompts import PROMPT_VERSION, PROMPT_VERSION_V2  # noqa: E402
-from dedup.signatures import build_signatures  # noqa: E402
+from dedup.clustering.candidates import CandidateUnit, generate_candidate_pairs  # noqa: E402
+from dedup.clustering.models import DedupRow  # noqa: E402
+from dedup.clustering.name_slots import classify_slots  # noqa: E402
+from dedup.clustering.prompts import PROMPT_VERSION, PROMPT_VERSION_V2  # noqa: E402
+from dedup.clustering.signatures import build_signatures  # noqa: E402
 from tests.dedup_v2_support import (  # noqa: E402
     V2_FLAGS,
     SpecOracleLLM,
@@ -342,7 +342,7 @@ def test_a_split_names_fragments_are_hints_and_never_aliases(name2_only) -> None
 
 def test_a_split_fragment_is_not_cross_slot_evidence(name2_only) -> None:
     """The regression this rule exists to prevent, asserted at the rule."""
-    from dedup.candidates import pair_evidence
+    from dedup.clustering.candidates import pair_evidence
 
     class Unit:
         def __init__(self, institution, aliases=(), ror=None):
@@ -437,7 +437,7 @@ def test_building_reaches_neither_the_key_nor_the_block(flags_on) -> None:
     test: the same address with different Building values is one block and one
     signature.
     """
-    from dedup.signatures import build_blocks
+    from dedup.clustering.signatures import build_blocks
 
     rows = [
         DedupRow(
@@ -469,13 +469,13 @@ def test_building_reaches_neither_the_key_nor_the_block(flags_on) -> None:
 
 
 def test_the_prompt_version_moves_with_the_flag(flags_on, name2_only) -> None:
-    from dedup.prompts import prompt_version
+    from dedup.clustering.prompts import prompt_version
 
     assert prompt_version() == PROMPT_VERSION_V2
 
 
 def test_the_v1_prompt_version_is_untouched(monkeypatch: pytest.MonkeyPatch) -> None:
-    from dedup.prompts import prompt_version
+    from dedup.clustering.prompts import prompt_version
 
     for flag in V2_FLAGS:
         monkeypatch.setenv(flag, "false")
@@ -518,7 +518,7 @@ def test_the_department_rule_is_stated_in_both_directions(flags_on) -> None:
     One record with a department and one without, at one door, is the single
     most common shape in this batch; the prompt has to answer it outright.
     """
-    from dedup.prompts import system_prompt
+    from dedup.clustering.prompts import system_prompt
 
     text = system_prompt()
     assert "SAME ENTITY when" in text and "DIFFERENT ENTITY when" in text
@@ -667,7 +667,7 @@ def test_an_uncertain_pair_with_evidence_shares_a_link_id(flags_on, fixture) -> 
 
 
 def _sig(sid, name, relation=None, ror=None):
-    from dedup.signatures import Signature
+    from dedup.clustering.signatures import Signature
 
     return Signature(
         signature_id=sid,
@@ -683,7 +683,7 @@ def _sig(sid, name, relation=None, ror=None):
 
 
 def _entities(*signatures):
-    from dedup.adjudicator import Entity
+    from dedup.clustering.adjudicator import Entity
 
     return [
         Entity(entity_id=f"e{i}", signatures=[sig]) for i, sig in enumerate(signatures, start=1)
@@ -692,7 +692,7 @@ def _entities(*signatures):
 
 def test_two_unrelated_institutions_are_not_linked() -> None:
     """A link needs a reason to exist, and sharing a block is not one."""
-    from dedup.adjudicator import _institution_links
+    from dedup.clustering.adjudicator import _institution_links
 
     links, conflicts = _institution_links(
         _entities(
@@ -704,7 +704,7 @@ def test_two_unrelated_institutions_are_not_linked() -> None:
 
 def test_a_shared_registry_id_links_regardless_of_the_model() -> None:
     """The registry has standing of its own; a link is not the model's to veto."""
-    from dedup.adjudicator import _institution_links
+    from dedup.clustering.adjudicator import _institution_links
 
     links, conflicts = _institution_links(
         _entities(
@@ -719,7 +719,7 @@ def test_a_shared_registry_id_links_regardless_of_the_model() -> None:
 
 
 def test_evidence_plus_a_same_verdict_links_without_review() -> None:
-    from dedup.adjudicator import _flag_institution_conflicts, _institution_links
+    from dedup.clustering.adjudicator import _flag_institution_conflicts, _institution_links
 
     entities = _entities(
         _sig("r1", "Stanford University", "same"),
@@ -734,7 +734,7 @@ def test_evidence_plus_a_same_verdict_links_without_review() -> None:
 
 
 def test_an_uncertain_verdict_with_evidence_links_and_asks() -> None:
-    from dedup.adjudicator import _institution_links
+    from dedup.clustering.adjudicator import _institution_links
 
     links, _conflicts = _institution_links(
         _entities(
@@ -752,7 +752,7 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
     """The v1 workbook keeps exactly v1's columns."""
     from services.dedup_service import DEDUP_RESULT_COLUMNS, build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
-    from dedup.adjudicator import cluster_blocks
+    from dedup.clustering.adjudicator import cluster_blocks
     from tests.dedup_v2_support import V1ReplayLLM, fixture_row_dicts
 
     import io
@@ -775,7 +775,7 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
 def test_the_link_id_column_is_written_with_the_flags_on(flags_on, fixture) -> None:
     from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
-    from dedup.adjudicator import cluster_blocks
+    from dedup.clustering.adjudicator import cluster_blocks
     from tests.dedup_v2_support import fixture_row_dicts
 
     import io
@@ -805,7 +805,7 @@ def _run_sheet(fixture, llm_cls) -> dict[str, str]:
 
     from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
-    from dedup.adjudicator import cluster_blocks
+    from dedup.clustering.adjudicator import cluster_blocks
     from tests.dedup_v2_support import fixture_row_dicts
 
     row_dicts = fixture_row_dicts(fixture)
@@ -867,7 +867,7 @@ def test_the_run_sheet_does_not_disturb_the_data_sheets(
         rows_to_dedup_rows,
     )
     from config import Settings
-    from dedup.adjudicator import cluster_blocks
+    from dedup.clustering.adjudicator import cluster_blocks
     from tests.dedup_v2_support import V1ReplayLLM, fixture_row_dicts
 
     for flag in V2_FLAGS:

@@ -7,7 +7,7 @@ only the sales-area fields vary.
 
 The scorer needs two CUSTOMER-level columns the extract does not carry —
 ``Company_Code_Consolidated`` and ``Sales_Org_Consolidated`` — because
-``derived_counts`` (dedup/scoring.py) turns them into ``Company_Code_Count``,
+``derived_counts`` (dedup/scoring/scoring.py) turns them into ``Company_Code_Count``,
 ``Sales_Org_Count``, ``score_CompanyCodeCount`` and ``score_CombinedPresence``.
 They used to be produced by filtering the extract down to one arbitrary row
 per customer, which keeps ONE of a customer's company codes and, when the
@@ -19,7 +19,7 @@ same order, with two strings computed per customer and written onto every row
 of that customer. Collapsing the extract to one row per customer is a
 separate, downstream concern and deliberately not done here.
 
-Permissive in the same way as the scorer (see dedup/scoring.py): a blank
+Permissive in the same way as the scorer (see dedup/scoring/scoring.py): a blank
 Customer is counted as an error and the row is passed through untouched with
 both columns empty — never a raised exception, never a dropped row.
 """
@@ -35,12 +35,12 @@ from pydantic import BaseModel, ConfigDict, Field
 # The scorer's tolerant header matcher, imported rather than re-spelled: the
 # writer here and the reader downstream (dedup/scoring_xlsx.INPUT_HEADERS) must
 # never disagree about which spelling of a header is "Company Code".
-from dedup.scoring_xlsx import _norm as norm_header
+from dedup.scoring.scoring_xlsx import _norm as norm_header
 
 logger = logging.getLogger(__name__)
 
 # The delimiter joining the consolidated values. ONE constant, used by every
-# writer here; ``split_consolidated`` in dedup/scoring.py reads both "," and
+# writer here; ``split_consolidated`` in dedup/scoring/scoring.py reads both "," and
 # ";" so reversing this decision means changing this line and nothing else.
 CONSOLIDATED_DELIMITER = ","
 

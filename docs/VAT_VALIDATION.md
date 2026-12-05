@@ -213,7 +213,7 @@ The VIES error code, if any, goes to flags as `VIES:<code>`. A frozen-cache miss
 and the better result is kept. Both sides are normalised the same way, in this order:
 
 1. German transliteration (ä→ae …).
-2. `dedup.signatures.normalize_key`.
+2. `dedup.clustering.signatures.normalize_key`.
 3. Dotted single letters re-joined (`S.à r.l.` → `sarl`).
 4. Legal forms dropped wherever they stand. The lists come from the GLEIF name check and the
    dedup suffix list, plus a few EU forms neither has.

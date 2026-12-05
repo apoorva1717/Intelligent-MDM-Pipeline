@@ -3,7 +3,7 @@
 Three independent switches, all default-false, each gating one change:
 
 ``DEDUP_V2_BLOCKING``
-    Delivery-point blocking (dedup/address.py) in place of the raw
+    Delivery-point blocking (dedup/clustering/address.py) in place of the raw
     ``country|postal|street|house`` hash.
 ``DEDUP_V2_NAME2``
     Classifying the text below Name 1 before it is treated as a department.

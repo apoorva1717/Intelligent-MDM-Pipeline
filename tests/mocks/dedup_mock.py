@@ -13,7 +13,7 @@ import logging
 import re
 from typing import Any
 
-from dedup.llm import DedupLLMResult
+from dedup.clustering.llm import DedupLLMResult
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ _SIG_ID_RE = re.compile(r'"signature_id"\s*:\s*"([^"]+)"')
 
 
 class MockDedupLLM:
-    """Duck-typed stand-in for ``dedup.llm.DedupLLM``."""
+    """Duck-typed stand-in for ``dedup.clustering.llm.DedupLLM``."""
 
     model = "mock-dedup"
 

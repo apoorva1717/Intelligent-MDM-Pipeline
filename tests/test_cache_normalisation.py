@@ -7,7 +7,7 @@ on how the input happened to be spelled.
   ``Coastal Diagnostics, Inc.`` against ``Coastal Diagnostics Inc``, so one
   organisation was looked up under several keys inside a single batch, got
   several outcomes, and the batch emitted contradictory records for it. Keys
-  now run through :func:`dedup.signatures.normalize_key` plus the country.
+  now run through :func:`dedup.clustering.signatures.normalize_key` plus the country.
 * **Tier 1 re-lookup** — ROR missed on the input spelling, a later tier worked
   out the real name, and nothing ever looked *that* name up.
 

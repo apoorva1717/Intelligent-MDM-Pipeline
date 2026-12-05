@@ -406,9 +406,9 @@ class TestAddressBoundary:
         assert rows[1].ror_id is None
 
     def test_the_block_id_is_the_phase_2_derivation(self):
-        """Reused from dedup/signatures.py, not a second address key."""
-        from dedup.models import DedupRow
-        from dedup.signatures import derive_block_id
+        """Reused from dedup/clustering/signatures.py, not a second address key."""
+        from dedup.clustering.models import DedupRow
+        from dedup.clustering.signatures import derive_block_id
 
         row = _result("a", "Coastal Diagnostics Inc")
         assert _address_block_id(row) == derive_block_id(

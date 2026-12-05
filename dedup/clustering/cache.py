@@ -42,7 +42,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from dedup.llm import DedupLLMResult
+from dedup.clustering.llm import DedupLLMResult
 
 logger = logging.getLogger(__name__)
 
@@ -86,7 +86,7 @@ class CachedDedupLLM:
         inner = self._inner
         # Everything that can change the answer. The sampling flags are read
         # off the client because it disables them one at a time when the
-        # deployment rejects one (dedup/llm.py:255-280) — a recording made
+        # deployment rejects one (dedup/clustering/llm.py:255-280) — a recording made
         # with seed suppressed answers a different question from one made with
         # it sent, and the key has to say so.
         return _digest(

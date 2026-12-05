@@ -56,7 +56,7 @@ from config import Settings
 # model's "correction" is punctuation and not a new name. Imported, not
 # reimplemented — the two decisions have to agree or a proposal is a
 # confirmation to one of them and a rewrite to the other.
-from dedup.signatures import normalize_key
+from dedup.clustering.signatures import normalize_key
 from enrichment.address.locality import normalise_country
 from enrichment.web.search_terms import clean_name2_phrase
 

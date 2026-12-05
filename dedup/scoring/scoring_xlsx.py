@@ -12,7 +12,7 @@ import io
 import logging
 from typing import Dict, List, Optional, Tuple
 
-from dedup.scoring import (
+from dedup.scoring.scoring import (
     SCORE_BREAKDOWN_COLUMNS as BREAKDOWN_COLUMNS,
     SF_HEADER_SPELLINGS,
     ScoringRow,
@@ -68,7 +68,7 @@ ROW_ID_HEADERS: Tuple[str, ...] = INPUT_HEADERS["row_id"]
 # with the JSON route, which binds the same spellings the same way.
 SF_ID_HEADERS: Tuple[Tuple[str, ...], ...] = SF_HEADER_SPELLINGS
 
-# score_breakdown key -> output column header: imported from dedup.scoring as
+# score_breakdown key -> output column header: imported from dedup.scoring.scoring as
 # BREAKDOWN_COLUMNS (single source of truth shared with the JSON model).
 
 DERIVED_COLUMNS = ("Company_Code_Count", "Sales_Org_Count", "Salesforce_Instance_Count")
@@ -98,7 +98,7 @@ def _parse_weights_sheet(ws, expected: dict) -> Tuple[Optional[dict], Optional[s
     """Parse a Weights sheet into a weights dict, or explain why not.
 
     Matched by EXACT (Criterion, Band) label pairs against ``expected``
-    (dedup/weights.json). All-or-nothing: any missing pair or non-numeric
+    (dedup/scoring/weights.json). All-or-nothing: any missing pair or non-numeric
     Points cell rejects the WHOLE sheet — a half-applied retune is worse
     than none. Returns (weights, None) or (None, reason).
     """

@@ -98,7 +98,7 @@ DEFAULT_AZURE_OPENAI_API_VERSION = "2024-08-01-preview"
 # Every Phase 1 LLM call gates a decision or writes a field, so every one of
 # them is pinned to the same three sampling parameters. They are module
 # constants rather than env knobs on purpose: a reproducibility control that
-# can be changed per environment is not a control. (`dedup/llm.py` makes the
+# can be changed per environment is not a control. (`dedup/clustering/llm.py` makes the
 # same argument for its own `TEMPERATURE`.)
 #
 # `temperature=0` alone is NOT determinism. It makes the sampler pick the
@@ -139,10 +139,10 @@ def _is_unsupported_param(exc: Exception, *names: str) -> bool:
     """True when an error looks like the deployment/API rejecting one of
     ``names`` (a 400 about an unknown/unsupported/out-of-range arg).
 
-    Lives here rather than in ``dedup/llm.py`` (where it was written) because
+    Lives here rather than in ``dedup/clustering/llm.py`` (where it was written) because
     both phases talk to the same Azure resource: a parameter either exists on
     that deployment or does not, and two copies of the phrase list would drift.
-    ``dedup.llm`` imports it from here.
+    ``dedup.clustering.llm`` imports it from here.
     """
     text = str(exc).lower()
     status = getattr(exc, "status_code", None) or getattr(exc, "status", None)
