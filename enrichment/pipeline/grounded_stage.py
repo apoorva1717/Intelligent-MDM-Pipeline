@@ -319,6 +319,42 @@ class GroundedStageMixin:
         prompt_version = prompt_version or GROUNDED_RESOLVER_PROMPT_VERSION
         wrote: list[GroundedProposal] = []
 
+        self._write_grounded_proposals(deployment, grounded, prompt_version, result, wrote)
+
+        self._apply_grounded_confirmations(grounded, result)
+
+        if self._grounded_wrote_nothing(grounded, result, wrote):
+            return
+
+        # The strongest thing that backed any written field decides how the
+        # record as a whole is described.
+        rank = {ORIGIN_ROR: 3, ORIGIN_LEI: 3, ORIGIN_SERP: 2, ORIGIN_LLM: 1}
+        best = max(wrote, key=lambda p: rank.get(p.origin, 0))
+        result["source"] = {
+            ORIGIN_ROR: "ROR",
+            ORIGIN_LEI: "gleif",
+            ORIGIN_SERP: "SERP+LLM",
+            ORIGIN_LLM: "LLM",
+        }[best.origin]
+        if best.from_registry:
+            result["confidence"] = "high"
+            result["enrichment_status"] = "enriched"
+        else:
+            result["confidence"] = best.self_reported
+            # A value a page supports is an enrichment a reviewer can check;
+            # a value only the model supports is still an open question, and
+            # `unresolved` is what says so.
+            result["enrichment_status"] = "enriched" if best.origin == ORIGIN_SERP else "unresolved"
+
+    def _write_grounded_proposals(
+        self,
+        deployment: str | None,
+        grounded: GroundedResult,
+        prompt_version: str | None,
+        result: dict[str, Any],
+        wrote,
+    ):
+        """Write the grounded lane's Name 1 and department proposals, each through its gates."""
         for proposal in (grounded.name1, grounded.name2):
             if proposal is None:
                 continue
@@ -499,6 +535,8 @@ class GroundedStageMixin:
 
             wrote.append(proposal)
 
+    def _apply_grounded_confirmations(self, grounded: GroundedResult, result: dict[str, Any]):
+        """A cleared Name 2, and the page reads that confirmed the record's own values."""
         if grounded.clear_name2:
             # `alias_of_name1` or `noise`. The slot named nothing the record
             # did not already say, or nothing at all.
@@ -566,6 +604,8 @@ class GroundedStageMixin:
                 }
             )
 
+    def _grounded_wrote_nothing(self, grounded: GroundedResult, result: dict[str, Any], wrote):
+        """What to record when the grounded lane wrote nothing."""
         if not wrote:
             if grounded.confirmed:
                 # Nothing was rewritten because nothing needed rewriting. The
@@ -575,7 +615,7 @@ class GroundedStageMixin:
                 # Deliberately no `source` / `confidence` / status write: this
                 # lane established that the record was already right, and
                 # relabelling it would be the same loss as the write was.
-                return
+                return True
             if grounded.suggestions:
                 # The lane HELD a proposal and the gate refused it. Stamping
                 # `passthrough / low / unresolved` here is what produced the
@@ -603,7 +643,7 @@ class GroundedStageMixin:
                         "fields": sorted(grounded.suggestions),
                     }
                 )
-                return
+                return True
             # The lane ran and established nothing — every field null. The
             # record ends exactly where the passthrough it came from would
             # have left it.
@@ -613,27 +653,8 @@ class GroundedStageMixin:
             result.setdefault("_ev_low_conf_unchanged", set()).update(
                 DEPT_SLOTS,
             )
-            return
-
-        # The strongest thing that backed any written field decides how the
-        # record as a whole is described.
-        rank = {ORIGIN_ROR: 3, ORIGIN_LEI: 3, ORIGIN_SERP: 2, ORIGIN_LLM: 1}
-        best = max(wrote, key=lambda p: rank.get(p.origin, 0))
-        result["source"] = {
-            ORIGIN_ROR: "ROR",
-            ORIGIN_LEI: "gleif",
-            ORIGIN_SERP: "SERP+LLM",
-            ORIGIN_LLM: "LLM",
-        }[best.origin]
-        if best.from_registry:
-            result["confidence"] = "high"
-            result["enrichment_status"] = "enriched"
-        else:
-            result["confidence"] = best.self_reported
-            # A value a page supports is an enrichment a reviewer can check;
-            # a value only the model supports is still an open question, and
-            # `unresolved` is what says so.
-            result["enrichment_status"] = "enriched" if best.origin == ORIGIN_SERP else "unresolved"
+            return True
+        return False
 
     def _dept_slots_needing_search(
         self,
