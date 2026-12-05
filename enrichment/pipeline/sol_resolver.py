@@ -42,11 +42,11 @@ import json
 import logging
 import re
 import time
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
-from collections.abc import Mapping
 
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOTS
 

@@ -18,12 +18,12 @@ import logging
 from dataclasses import dataclass
 
 from clients.llm.openai_client import OpenAIClient
+from dedup.clustering.signatures import normalize_key
+from enrichment.names.name_identity import DIFFERENT, SAME, classify_name_change
 from enrichment.prompts import (
     COMPANY_CANONICAL_SYSTEM_PROMPT,
     COMPANY_CANONICAL_USER_PROMPT_TEMPLATE,
 )
-from enrichment.names.name_identity import DIFFERENT, SAME, classify_name_change
-from dedup.clustering.signatures import normalize_key
 
 logger = logging.getLogger(__name__)
 

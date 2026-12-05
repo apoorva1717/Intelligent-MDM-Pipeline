@@ -11,11 +11,11 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from api import vat_routes
-from config import get_settings
 from api.app import app
+from cache.evidence import EvidenceCache
+from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
-from cache.evidence import EvidenceCache
 from vat.lookup import FOUND_VERIFIED, LOOKUP_INCOMPLETE, NOT_FOUND, FoundResult, LookupInput
 from vat.lookup_engines import (
     GROUNDED_FALLBACK,

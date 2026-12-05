@@ -41,10 +41,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
-from collections.abc import Iterable
 
 from dedup.clustering.llm import DedupLLMResult
 from dedup.clustering.models import DedupRow

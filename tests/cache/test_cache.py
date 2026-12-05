@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from clients.search.base import SearchResult
 from cache.evidence import BatchCache, SerpCache, cached_serp
+from clients.search.base import SearchResult
 
 
 def _results():

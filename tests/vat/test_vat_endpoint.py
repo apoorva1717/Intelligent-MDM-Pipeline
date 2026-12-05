@@ -13,10 +13,10 @@ from openpyxl import Workbook, load_workbook
 
 from api import vat_routes
 from api.app import app
+from cache.evidence import EvidenceCache
 from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
-from cache.evidence import EvidenceCache
 from vat.validate import CUSTOMER_VAT_CONFLICT, VAT_COLUMNS
 from vat.vies_client import VIESClient
 

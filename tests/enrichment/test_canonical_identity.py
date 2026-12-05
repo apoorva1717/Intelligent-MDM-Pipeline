@@ -174,8 +174,8 @@ def test_company_canonical_surfaces_typo_proposal_for_reverify():
         async def extract_json(self, system, user):
             return {"official_name": "Bayer AG", "confidence": "high"}
 
-    from enrichment.names.company_canonical import run_company_canonical
     from enrichment.names.canonical_checks import canonical_is_spelling_variant
+    from enrichment.names.company_canonical import run_company_canonical
 
     res = asyncio.run(
         run_company_canonical(

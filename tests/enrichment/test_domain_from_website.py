@@ -17,11 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from config import Settings
-from tests.conftest import seed
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result
 from api.models.enrichment import EnrichmentRecord
 from cache.evidence import BatchCache
+from config import Settings
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result
+from tests.conftest import seed
 
 
 def _orch():

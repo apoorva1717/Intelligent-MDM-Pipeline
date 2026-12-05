@@ -35,17 +35,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from tests.conftest import seed
+from enrichment.names.casing import normalise_case
 from enrichment.pipeline.orchestrator import (
     Orchestrator,
     _init_result,
     finalise,
     normalise_output_fields,
 )
+from tests.conftest import seed
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
-from enrichment.names.casing import normalise_case
-
 
 # ---------------------------------------------------------------------------
 # Harness

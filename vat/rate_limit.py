@@ -30,8 +30,8 @@ import logging
 import os
 import re
 import time
-from typing import Any
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 logger = logging.getLogger(__name__)
 

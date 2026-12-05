@@ -28,16 +28,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
+from enrichment.output.provenance import registry_evidence
 from enrichment.pipeline.orchestrator import (
     RETRY_SKIP_ALREADY_ATTEMPTED,
     RETRY_SKIP_ALREADY_HAS_ID,
+    RETRY_SKIP_NO_TIER1_QUERY,
     RETRY_SKIP_NORMALIZE_KEY_EQUAL,
     RETRY_SKIP_NOT_CALLED,
-    RETRY_SKIP_NO_TIER1_QUERY,
     Orchestrator,
     _init_result,
 )
-from enrichment.output.provenance import registry_evidence
 from tests.conftest import tier3_evidence
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient

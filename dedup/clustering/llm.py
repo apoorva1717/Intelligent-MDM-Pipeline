@@ -25,8 +25,6 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from config import ANTHROPIC, llm_model, llm_provider
-
 from clients.llm.openai_client import (
     _FENCE_RE,
     LLM_SEED,
@@ -34,6 +32,7 @@ from clients.llm.openai_client import (
     _is_unsupported_param,
     get_openai_client,
 )
+from config import ANTHROPIC, llm_model, llm_provider
 
 logger = logging.getLogger(__name__)
 

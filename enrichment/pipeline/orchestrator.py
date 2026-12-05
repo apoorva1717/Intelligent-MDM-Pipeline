@@ -33,97 +33,112 @@ from api.models.enrichment import (
     EnrichmentSummary,
     echo_result,
 )
+from cache.evidence import (
+    BatchCache,
+    SerpCache,
+    build_evidence_cache,
+    cached_serp,
+    current_record_id,
+)
+from clients.llm.openai_client import (
+    LLM_SEED,
+    LLM_TEMPERATURE,
+    OpenAIClient,
+    install_httpx_aclose_noise_filter,
+    seed_supported,
+)
+from clients.search.base import SearchClient
+from clients.search.duckduckgo_client import DuckDuckGoClient
+from clients.search.page_fetcher import PageFetcher
+from clients.search.serpapi_client import SerpAPIClient
 from config import Settings
-from enrichment.address.normalise import _normalise_street_value
-from enrichment.address.residual_llm import _residual_may_relocate, residual_memo_key
+from dedup.clustering.candidates import LEGAL_SUFFIXES, strip_legal_suffix
+from dedup.clustering.signatures import normalize_key
+from enrichment.address.address_processing import process_address
 from enrichment.address.extractors import _trim_fragment
 from enrichment.address.merge import merge_into_result as merge_address_into_result
-from enrichment.address.address_processing import process_address
-from enrichment.pipeline.batch_consensus import apply_batch_consensus
+from enrichment.address.normalise import _normalise_street_value
+from enrichment.address.residual_llm import _residual_may_relocate, residual_memo_key
+from enrichment.names import dept_block, name_gate
+from enrichment.names.canonical_checks import canonical_is_spelling_variant, collapse_legal_suffix
+from enrichment.names.casing import normalise_case
+from enrichment.names.classifier import TypeEvidence, classify
+from enrichment.names.cleanup import (
+    clean_passthrough_org_name,
+    strip_address_fragments,
+    strip_name_punctuation,
+    strip_parentheticals,
+)
 from enrichment.names.company_canonical import (
     CompanyCanonicalResult,
     run_company_canonical,
 )
 from enrichment.names.lab_resolver import run_lab_resolver
+from enrichment.names.name_identity import (
+    DIFFERENT as VERDICT_DIFFERENT,
+)
+from enrichment.names.name_identity import (
+    SAME as VERDICT_SAME,
+)
+from enrichment.names.name_identity import (
+    UNDECIDABLE as VERDICT_UNDECIDABLE,
+)
+from enrichment.names.name_identity import (
+    classify_name_change,
+    introduces_nothing_new,
+    is_additive_completion,
+    is_pure_repair,
+)
 from enrichment.names.name_repack import (
     NAME_FIELD_WIDTH,
     classify_slots,
     merge_split_runs,
     repack_name_block,
 )
-from enrichment.pipeline import locks as name_locks
-from enrichment.pipeline import sol_resolver as sol
-from enrichment.output.overflow_check import (
-    RULE_SPLIT,
-    RULE_UNDECIDED,
-    block_from_decisions,
-    rule_gate,
-    run_overflow_check_block,
+from enrichment.names.name_slots import (
+    DEPT_ENRICHED_FIELDS,
+    DEPT_SLOTS,
+    ENRICHED_NAME_FIELDS,
+    NAME_SLOTS,
+    RECORD_NAME_FIELDS,
 )
-from enrichment.web.person_affiliation import (
-    PersonAffiliation,
-    run_person_affiliation,
-)
-from enrichment.names.units import complete_unit_construction  # noqa: E402
-from enrichment.web.search_terms import (
-    clean_name2_phrase,
-    derive_acronym,
-    derive_search_terms,
-    extract_dept_core,
-    has_no_canonical_form,
-    identifies_nothing,
-)
-from enrichment.names.rules.common import _extract_addresses, _is_ap_reference
-from enrichment.names.rules.dba import dba_payload
+from enrichment.names.preprocess import preprocess_record
 from enrichment.names.rules.care_of import _location_fragment
+from enrichment.names.rules.common import _extract_addresses, _is_ap_reference
+from enrichment.names.rules.contacts import has_multiple_contacts
+from enrichment.names.rules.dba import dba_payload
 from enrichment.names.rules.desk_lines import _split_ap_suffix, _trailing_ap_phrase
 from enrichment.names.rules.person_screen import (
     find_suspicious_plain_names,
     llm_classify_plain_names_async,
 )
-from enrichment.names.rules.contacts import has_multiple_contacts
-from enrichment.names.preprocess import preprocess_record
-from dedup.clustering.candidates import LEGAL_SUFFIXES, strip_legal_suffix
-from dedup.clustering.signatures import normalize_key
-from enrichment.names.classifier import TypeEvidence, classify
-from enrichment.output.flags import (
-    OVERFLOW,
-    compute_flags,
-    raise_after,
-    resettle_slots,
+from enrichment.names.text_utils import (
+    country_to_iso_code,
+    expand_abbreviations,
+    extract_domain,
+    is_blank,
 )
-from enrichment.web.liveness import (
-    gleif_verdict as liveness_gleif_verdict,
-    probe_ror_status as liveness_probe_ror_status,
-    redirect_verdict as liveness_redirect_verdict,
-    render_detail as liveness_render_detail,
+from enrichment.names.tier2_canonical import run_tier2_canonical, subject_preserved
+from enrichment.names.tier3_llm import Tier3Result, run_tier3
+from enrichment.names.title_case import PARENT_ORG_ACRONYMS, acronym_matches_name, smart_title_case
+from enrichment.names.units import (
+    canonicalise_unit_name,
+    complete_unit_construction,  # noqa: E402
+    is_admin_unit,
+    is_granular_unit,
+    is_lab_unit,
+    looks_like_research_institution,
+    looks_like_university_or_research_institute,
 )
 from enrichment.output.confidence import (
     SOURCE_INPUT,
     ProvenanceGrammarError,
-    parse as parse_provenance,
-    validate_all as validate_provenance_strings,
 )
-from enrichment.output.provenance import (
-    DERIVED_SCALAR_FIELDS,
-    EnrichedRecord,
-    Evidence,
-    FUZZY_RATIO,
-    GUARD_DOMAIN_OWNERSHIP,
-    GUARD_PAGE_IDENTITY,
-    NO_SCALE,
-    ROR_LOCAL,
-    UNATTRIBUTED_CODE,
-    UNATTRIBUTED_REASON,
-    DOMAIN_WITNESS_REVOKED_RULE,
-    FIELD_LABELS,
-    SCOPED_FIELDS,
-    UNVERIFIED_DOMAIN_RULE,
-    deterministic_evidence,
-    derived_scalar,
-    enforce_admissibility,
-    llm_evidence,
-    registry_evidence,
+from enrichment.output.confidence import (
+    parse as parse_provenance,
+)
+from enrichment.output.confidence import (
+    validate_all as validate_provenance_strings,
 )
 from enrichment.output.consistency import (
     SOURCE_KEYS,
@@ -134,28 +149,65 @@ from enrichment.output.consistency import (
     registry_location_unconfirmed_count,
     reset_consistency_counters,
 )
-from enrichment.names import dept_block, name_gate
-from enrichment.names.tier2_canonical import subject_preserved
-from enrichment.names.name_identity import (
-    DIFFERENT as VERDICT_DIFFERENT,
-    SAME as VERDICT_SAME,
-    UNDECIDABLE as VERDICT_UNDECIDABLE,
-    classify_name_change,
-    introduces_nothing_new,
-    is_additive_completion,
-    is_pure_repair,
+from enrichment.output.flags import (
+    OVERFLOW,
+    compute_flags,
+    raise_after,
+    resettle_slots,
 )
-from enrichment.web.grounded_resolver import (
-    ORIGIN_LEI,
-    ORIGIN_LLM,
-    ORIGIN_ROR,
-    ORIGIN_SERP,
-    EvidenceItem,
-    GroundedProposal,
-    GroundedResult,
-    _appears_in as _grounded_appears_in,
-    _flatten_for_containment as _grounded_flatten,
-    run_grounded_resolver,
+from enrichment.output.overflow_check import (
+    RULE_SPLIT,
+    RULE_UNDECIDED,
+    block_from_decisions,
+    rule_gate,
+    run_overflow_check_block,
+)
+from enrichment.output.provenance import (
+    DERIVED_SCALAR_FIELDS,
+    DOMAIN_WITNESS_REVOKED_RULE,
+    FIELD_LABELS,
+    FUZZY_RATIO,
+    GUARD_DOMAIN_OWNERSHIP,
+    GUARD_PAGE_IDENTITY,
+    NO_SCALE,
+    ROR_LOCAL,
+    SCOPED_FIELDS,
+    UNATTRIBUTED_CODE,
+    UNATTRIBUTED_REASON,
+    UNVERIFIED_DOMAIN_RULE,
+    EnrichedRecord,
+    Evidence,
+    derived_scalar,
+    deterministic_evidence,
+    enforce_admissibility,
+    llm_evidence,
+    registry_evidence,
+)
+from enrichment.output.unchanged_state import (
+    UNCHANGED_CONFIRMED,
+    UNCHANGED_UNRESOLVED,
+    UNCHANGED_VERIFIED,
+)
+from enrichment.output.unchanged_state import (
+    enrichment_status_for as unchanged_status,
+)
+from enrichment.output.unchanged_state import (
+    evidence_for as unchanged_evidence,
+)
+from enrichment.output.unchanged_state import (
+    resolve as resolve_unchanged_name1,
+)
+from enrichment.pipeline import locks as name_locks
+from enrichment.pipeline import sol_resolver as sol
+from enrichment.pipeline.batch_consensus import apply_batch_consensus
+from enrichment.prompts import (
+    COMPANY_CANONICAL_PROMPT_VERSION,
+    GROUNDED_RESOLVER_PROMPT_VERSION,
+    LAB_PARENT_PROMPT_VERSION,
+    PERSON_AFFILIATION_PROMPT_VERSION,
+    TIER2_CANONICAL_PROMPT_VERSION,
+    TIER2A_PROMPT_VERSION,
+    TIER3_PROMPT_VERSION,
 )
 from enrichment.registries.registry_match import (
     distinctive_tokens,
@@ -169,6 +221,67 @@ from enrichment.registries.tier1_lei import (
     lei_normalised_hits,
 )
 from enrichment.registries.tier1_ror import RORClient, clear_ror_cache, ror_normalised_hits
+from enrichment.registries.wikidata import (
+    AMBIGUOUS as WIKIDATA_AMBIGUOUS,
+)
+from enrichment.registries.wikidata import (
+    COUNTRY_REJECTED as WIKIDATA_COUNTRY_REJECTED,
+)
+from enrichment.registries.wikidata import (
+    TYPE_REJECTED as WIKIDATA_TYPE_REJECTED,
+)
+from enrichment.registries.wikidata import (
+    UNAVAILABLE as WIKIDATA_UNAVAILABLE,
+)
+from enrichment.registries.wikidata import (
+    WITNESS_PROVENANCE as WIKIDATA_WITNESS_PROVENANCE,
+)
+from enrichment.registries.wikidata import (
+    WikidataClient,
+    WikidataOutcome,
+)
+from enrichment.registries.wikidata import (
+    resolve as resolve_wikidata,
+)
+from enrichment.registries.wikidata import (
+    website_agrees as wikidata_website_agrees,
+)
+from enrichment.web.domain_resolver import (
+    DomainDecision,
+    DomainEvidence,
+    canonicalise_domain,
+    canonicalise_host,
+    first_email,
+    write_domain,
+)
+from enrichment.web.grounded_resolver import (
+    ORIGIN_LEI,
+    ORIGIN_LLM,
+    ORIGIN_ROR,
+    ORIGIN_SERP,
+    EvidenceItem,
+    GroundedProposal,
+    GroundedResult,
+    run_grounded_resolver,
+)
+from enrichment.web.grounded_resolver import (
+    _appears_in as _grounded_appears_in,
+)
+from enrichment.web.grounded_resolver import (
+    _flatten_for_containment as _grounded_flatten,
+)
+from enrichment.web.liveness import (
+    gleif_verdict as liveness_gleif_verdict,
+)
+from enrichment.web.liveness import (
+    probe_ror_status as liveness_probe_ror_status,
+)
+from enrichment.web.liveness import (
+    redirect_verdict as liveness_redirect_verdict,
+)
+from enrichment.web.liveness import (
+    render_detail as liveness_render_detail,
+)
 from enrichment.web.page_corroborator import (
     ACTIONABLE_LOCATION_SCOPES,
     CONTRADICTED,
@@ -183,97 +296,23 @@ from enrichment.web.page_corroborator import (
     operating_name_provenance,
     page_identifies_record,
 )
-from enrichment.registries.wikidata import (
-    AMBIGUOUS as WIKIDATA_AMBIGUOUS,
-    COUNTRY_REJECTED as WIKIDATA_COUNTRY_REJECTED,
-    TYPE_REJECTED as WIKIDATA_TYPE_REJECTED,
-    UNAVAILABLE as WIKIDATA_UNAVAILABLE,
-    WITNESS_PROVENANCE as WIKIDATA_WITNESS_PROVENANCE,
-    WikidataClient,
-    WikidataOutcome,
-    resolve as resolve_wikidata,
-    website_agrees as wikidata_website_agrees,
+from enrichment.web.person_affiliation import (
+    PersonAffiliation,
+    run_person_affiliation,
 )
-from enrichment.names.tier2_canonical import run_tier2_canonical
+from enrichment.web.search_terms import (
+    clean_name2_phrase,
+    derive_acronym,
+    derive_search_terms,
+    extract_dept_core,
+    has_no_canonical_form,
+    identifies_nothing,
+)
 from enrichment.web.tier2a_contact import Tier2AResult, run_tier2a
-from enrichment.names.tier3_llm import Tier3Result, run_tier3
-from enrichment.output.unchanged_state import (
-    UNCHANGED_CONFIRMED,
-    UNCHANGED_UNRESOLVED,
-    UNCHANGED_VERIFIED,
-    enrichment_status_for as unchanged_status,
-    evidence_for as unchanged_evidence,
-    resolve as resolve_unchanged_name1,
-)
 from enrichment.web.website_resolver import (
     infer_website_via_llm,
     resolve_website_via_serp,
 )
-from clients.llm.openai_client import (
-    LLM_SEED,
-    LLM_TEMPERATURE,
-    OpenAIClient,
-    install_httpx_aclose_noise_filter,
-    seed_supported,
-)
-from enrichment.prompts import (
-    COMPANY_CANONICAL_PROMPT_VERSION,
-    GROUNDED_RESOLVER_PROMPT_VERSION,
-    LAB_PARENT_PROMPT_VERSION,
-    PERSON_AFFILIATION_PROMPT_VERSION,
-    TIER2A_PROMPT_VERSION,
-    TIER2_CANONICAL_PROMPT_VERSION,
-    TIER3_PROMPT_VERSION,
-)
-from clients.search.base import SearchClient
-from clients.search.duckduckgo_client import DuckDuckGoClient
-from clients.search.page_fetcher import PageFetcher
-from clients.search.serpapi_client import SerpAPIClient
-from cache.evidence import (
-    BatchCache,
-    SerpCache,
-    build_evidence_cache,
-    cached_serp,
-    current_record_id,
-)
-from enrichment.names.name_slots import (
-    DEPT_ENRICHED_FIELDS,
-    DEPT_SLOTS,
-    ENRICHED_NAME_FIELDS,
-    NAME_SLOTS,
-    RECORD_NAME_FIELDS,
-)
-from enrichment.web.domain_resolver import (
-    DomainDecision,
-    DomainEvidence,
-    canonicalise_host,
-    first_email,
-    write_domain,
-    canonicalise_domain,
-)
-from enrichment.names.title_case import PARENT_ORG_ACRONYMS, acronym_matches_name, smart_title_case
-from enrichment.names.canonical_checks import canonical_is_spelling_variant, collapse_legal_suffix
-from enrichment.names.units import (
-    canonicalise_unit_name,
-    is_admin_unit,
-    is_granular_unit,
-    is_lab_unit,
-    looks_like_research_institution,
-    looks_like_university_or_research_institute,
-)
-from enrichment.names.cleanup import (
-    clean_passthrough_org_name,
-    strip_name_punctuation,
-    strip_address_fragments,
-    strip_parentheticals,
-)
-from enrichment.names.text_utils import (
-    country_to_iso_code,
-    expand_abbreviations,
-    extract_domain,
-    is_blank,
-)
-from enrichment.names.casing import normalise_case
 
 logger = logging.getLogger(__name__)
 

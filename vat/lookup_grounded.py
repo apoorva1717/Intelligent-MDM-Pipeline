@@ -101,20 +101,19 @@ import io
 import logging
 import os
 import re
+from collections.abc import Awaitable
 from dataclasses import dataclass, replace
 from typing import Any
-from collections.abc import Awaitable
 from urllib.parse import urlparse
 
 import requests
 
-from enrichment.web.page_corroborator import _readable_text
+from cache.evidence import BatchCache, SerpCache, cached_serp, serp_disk_key
 from clients.llm.openai_client import LLMUnavailableFrozen
 from clients.search.page_fetcher import REMOVE_TAGS, PageContent, PageFetcher, PageFetchResult
 from clients.search.serpapi_client import SerpAPIClient
-
 from config import llm_model
-from cache.evidence import BatchCache, SerpCache, cached_serp, serp_disk_key
+from enrichment.web.page_corroborator import _readable_text
 from vat.entity_match import (
     AGGREGATOR_LABELS,
     BRANCH,
@@ -124,7 +123,6 @@ from vat.entity_match import (
     EVIDENCE_NOT_VERIFIED,
     NAME_EXACT,
     NAME_PARTIAL,
-    OTHER_VAT_IDS_ON_PAGE as ISSUE_OTHER_VAT_IDS,
     REGISTER_MATCH,
     REGISTER_MISMATCH,
     SISTER_ENTITY_ON_PAGE,
@@ -150,12 +148,15 @@ from vat.entity_match import (
     town_match,
     vat_candidates,
 )
+from vat.entity_match import (
+    OTHER_VAT_IDS_ON_PAGE as ISSUE_OTHER_VAT_IDS,
+)
 from vat.llm_cache import VatLLM
 from vat.lookup import (
     AMBIGUOUS_SAME_NAME,
     CONFLICTING_SOURCES,
-    FOUND_UNVERIFIED,
     FOUND_PENDING,
+    FOUND_UNVERIFIED,
     FOUND_VERIFIED,
     GROUNDED,
     LOOKUP_INCOMPLETE,

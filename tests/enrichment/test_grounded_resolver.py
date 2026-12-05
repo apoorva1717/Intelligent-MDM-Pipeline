@@ -26,6 +26,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
+from enrichment.pipeline.orchestrator import Orchestrator
 from enrichment.web.grounded_resolver import (
     ORIGIN_LLM,
     ORIGIN_ROR,
@@ -33,7 +34,6 @@ from enrichment.web.grounded_resolver import (
     build_query,
     run_grounded_resolver,
 )
-from enrichment.pipeline.orchestrator import Orchestrator
 from tests.mocks.openai_mock import MockOpenAIClient
 
 # The one string that identifies the grounded lane's user prompt. Asserting on
@@ -267,9 +267,9 @@ class TestGroundedResolver:
         thing under test is what the lane PROPOSES: a dropped proposal leaves
         no trace downstream, which is the point of dropping it.
         """
-        from tests.mocks.serp_mock import MockSearchClient
-        from tests.mocks.page_mock import MockPageFetcher
         from cache.evidence import BatchCache
+        from tests.mocks.page_mock import MockPageFetcher
+        from tests.mocks.serp_mock import MockSearchClient
 
         llm = StubLLM(
             {
@@ -393,10 +393,10 @@ class TestGroundedResolver:
         exists to do better than that. So it degrades rather than dressing a
         snippet up as page evidence.
         """
-        from tests.mocks.serp_mock import MockSearchClient
+        from cache.evidence import BatchCache
         from clients.search.base import SearchResult
         from tests.mocks.page_mock import MockPageFetcher
-        from cache.evidence import BatchCache
+        from tests.mocks.serp_mock import MockSearchClient
 
         class NoPages(MockSearchClient):
             async def search(self, query, num_results=5, *, country=None):
@@ -500,9 +500,9 @@ class TestConfirmationRatherThanRewrite:
         test_settings,
         mock_clients,
     ):
-        from tests.mocks.serp_mock import MockSearchClient
-        from tests.mocks.page_mock import MockPageFetcher
         from cache.evidence import BatchCache
+        from tests.mocks.page_mock import MockPageFetcher
+        from tests.mocks.serp_mock import MockSearchClient
 
         llm = StubLLM(
             {
@@ -591,9 +591,9 @@ class TestConfirmationRatherThanRewrite:
         still adopted. `ror:verified` outranks `input:verified+web`, so this
         is the one case where writing over a retained name is an upgrade.
         """
-        from tests.mocks.serp_mock import MockSearchClient
-        from tests.mocks.page_mock import MockPageFetcher
         from cache.evidence import BatchCache
+        from tests.mocks.page_mock import MockPageFetcher
+        from tests.mocks.serp_mock import MockSearchClient
 
         llm = StubLLM(
             {
@@ -730,8 +730,8 @@ class TestGuardsAtTheLane:
 
     @pytest.fixture
     def clients(self, mock_clients):
-        from tests.mocks.serp_mock import MockSearchClient
         from tests.mocks.page_mock import MockPageFetcher
+        from tests.mocks.serp_mock import MockSearchClient
 
         return {
             "search": MockSearchClient(),

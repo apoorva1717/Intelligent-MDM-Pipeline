@@ -31,9 +31,8 @@ import certifi
 import httpx
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
-from config import ANTHROPIC, OPENAI, llm_model, llm_provider
-
 from cache.evidence import active_evidence_cache, llm_disk_key, note_network_call
+from config import ANTHROPIC, OPENAI, llm_model, llm_provider
 
 logger = logging.getLogger(__name__)
 

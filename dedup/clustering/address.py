@@ -39,9 +39,9 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
-from collections.abc import Iterable, Sequence
 
 from rapidfuzz.distance import DamerauLevenshtein, JaroWinkler
 

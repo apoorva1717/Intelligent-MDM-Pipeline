@@ -12,19 +12,19 @@ from dataclasses import dataclass, field
 
 from rapidfuzz import fuzz
 
-from config import Settings
+from cache.evidence import BatchCache, cached_serp
 from clients.llm.openai_client import OpenAIClient
+from clients.search.base import SearchClient, SearchResult
+from clients.search.page_fetcher import PageFetcher
+from config import Settings
+from enrichment.names.name_slots import DEPT_SLOTS, slot_label
+from enrichment.names.text_utils import is_blank, score_search_result
+from enrichment.names.units import is_granular_unit
 from enrichment.prompts import (
     TIER2A_DEPARTMENT_USER_PROMPT_TEMPLATE,
     TIER2A_SYSTEM_PROMPT,
     TIER2A_USER_PROMPT_TEMPLATE,
 )
-from enrichment.names.name_slots import DEPT_SLOTS, slot_label
-from clients.search.base import SearchClient, SearchResult
-from clients.search.page_fetcher import PageFetcher
-from cache.evidence import BatchCache, cached_serp
-from enrichment.names.text_utils import is_blank, score_search_result
-from enrichment.names.units import is_granular_unit
 
 logger = logging.getLogger(__name__)
 

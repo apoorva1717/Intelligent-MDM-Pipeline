@@ -16,8 +16,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.address.address_processing import process_address
-from enrichment.names.rules.care_of import _site_fragment
 from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.care_of import _site_fragment
 
 
 @pytest.mark.parametrize(

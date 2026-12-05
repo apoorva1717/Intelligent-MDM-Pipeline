@@ -26,6 +26,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentRecord
+from cache.evidence import BatchCache
 from config import Settings
 from enrichment.names.classifier import (
     COMPANY,
@@ -34,10 +35,9 @@ from enrichment.names.classifier import (
     TypeEvidence,
     classify,
 )
-from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
 from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
 from tests.conftest import seed
-from cache.evidence import BatchCache
 
 # Real ISO 20275 codes, verified against api.gleif.org.
 ELF_NONPROFIT_CORP = "9I4Y"  # Mayo Clinic — "Non-Profit Corporation"

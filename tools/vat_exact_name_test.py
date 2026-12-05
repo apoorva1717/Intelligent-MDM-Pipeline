@@ -124,10 +124,9 @@ def main() -> int:
     from config import get_settings
     from vat import costs
     from vat.lookup import reject_invalid_number, run_lookups
-    from vat.lookup_web import WebSearchLookup
+    from vat.lookup_web import WebSearchLookup, exact_name_query
     from vat.name_prep import prepare
     from vat.vies_client import VIESClient
-    from vat.lookup_web import exact_name_query
 
     sample = random.Random(args.seed).sample(rows, min(SAMPLE, len(rows)))
     inputs = lookup_inputs(sample)

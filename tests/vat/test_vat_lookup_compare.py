@@ -14,11 +14,11 @@ import pytest
 import pytest_asyncio
 from openpyxl import load_workbook
 
+from cache.evidence import EvidenceCache
 from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
 from tools import vat_lookup_compare as compare_tool
-from cache.evidence import EvidenceCache
 from vat.lookup import FoundResult
 from vat.vies_client import VIESClient
 

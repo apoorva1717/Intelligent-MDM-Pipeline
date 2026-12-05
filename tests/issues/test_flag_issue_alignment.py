@@ -43,14 +43,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentRecord, EnrichmentResult
 from api.output_columns import RESPONSE_COLUMNS
-from services.issues_service import audit_rows
 from enrichment.output import flags
-from enrichment.pipeline.batch_consensus import apply_batch_consensus
-from issues.flag_codes import FLAG_CODE_ISSUES, UNMAPPED_FLAG_CODES
-from enrichment.pipeline.orchestrator import _init_result, finalise
 from enrichment.output.provenance import deterministic_evidence, registry_evidence
+from enrichment.pipeline.batch_consensus import apply_batch_consensus
+from enrichment.pipeline.orchestrator import _init_result, finalise
+from issues.flag_codes import FLAG_CODE_ISSUES, UNMAPPED_FLAG_CODES
+from services.issues_service import audit_rows
 from tests.conftest import seed
-
 
 # ---------------------------------------------------------------------------
 # Harness

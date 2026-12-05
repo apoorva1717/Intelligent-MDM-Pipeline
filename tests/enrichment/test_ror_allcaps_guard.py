@@ -32,6 +32,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
+from ror_repro import diagnose_score, fixture_handler, load_fixtures  # noqa: E402
+
 from enrichment.registries import tier1_ror  # noqa: E402
 from enrichment.registries.tier1_ror import (  # noqa: E402
     _compute_name_score,
@@ -41,7 +43,6 @@ from enrichment.registries.tier1_ror import (  # noqa: E402
     call_ror,
     clear_ror_cache,
 )
-from ror_repro import diagnose_score, fixture_handler, load_fixtures  # noqa: E402
 
 BWH = "https://ror.org/04b6nzv94"
 FSU = "https://ror.org/05g3dte14"

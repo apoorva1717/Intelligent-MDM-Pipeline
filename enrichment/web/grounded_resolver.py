@@ -47,10 +47,15 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass, field as dc_field
-from typing import Any
 from collections.abc import Sequence
+from dataclasses import dataclass
+from dataclasses import field as dc_field
+from typing import Any
 
+from cache.evidence import BatchCache, cached_serp
+from clients.llm.openai_client import OpenAIClient
+from clients.search.base import SearchClient, SearchResult
+from clients.search.page_fetcher import PageContent, PageFetcher
 from config import Settings
 
 # The same equality Fix 2's `unchanged-confirmed` uses to decide that a
@@ -59,22 +64,18 @@ from config import Settings
 # confirmation to one of them and a rewrite to the other.
 from dedup.clustering.signatures import normalize_key
 from enrichment.address.locality import normalise_country
-from enrichment.web.search_terms import clean_name2_phrase
+from enrichment.names.name_identity import DIFFERENT, classify_name_change
+from enrichment.names.text_utils import expand_abbreviations
 
 # The Tier 3 address-like-name guard. Imported, never reimplemented: a NAME
 # slot holding street content is one rule, and two copies of it would drift.
 from enrichment.names.tier3_llm import _is_address_like_name
-from clients.llm.openai_client import OpenAIClient
+from enrichment.names.units import looks_like_research_institution
 from enrichment.prompts import (
     GROUNDED_RESOLVER_SYSTEM_PROMPT,
     GROUNDED_RESOLVER_USER_PROMPT_TEMPLATE,
 )
-from clients.search.base import SearchClient, SearchResult
-from clients.search.page_fetcher import PageContent, PageFetcher
-from cache.evidence import BatchCache, cached_serp
-from enrichment.names.name_identity import DIFFERENT, classify_name_change
-from enrichment.names.text_utils import expand_abbreviations
-from enrichment.names.units import looks_like_research_institution
+from enrichment.web.search_terms import clean_name2_phrase
 
 logger = logging.getLogger(__name__)
 

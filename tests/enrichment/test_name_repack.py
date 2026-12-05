@@ -34,7 +34,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from issues.issue_detection import detect_issues
 from enrichment.names.name_repack import (
     NAME_FIELD_WIDTH,
     chunk_name,
@@ -43,17 +42,17 @@ from enrichment.names.name_repack import (
     repack_name_block,
 )
 from enrichment.output.flags import resettle_slots
-from enrichment.registries.registry_match import FUZZY_TIER
 from enrichment.pipeline.orchestrator import (
     Orchestrator,
     _init_result,
     _stated_name,
     _write_registry_name,
 )
+from enrichment.registries.registry_match import FUZZY_TIER
+from issues.issue_detection import detect_issues
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.ror_mock import MockRORClient
-
 
 # ---------------------------------------------------------------------------
 # Harness

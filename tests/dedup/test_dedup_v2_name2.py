@@ -750,13 +750,14 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
     fixture,
 ) -> None:
     """The v1 workbook keeps exactly v1's columns."""
-    from services.dedup_service import DEDUP_RESULT_COLUMNS, build_dedup_xlsx, rows_to_dedup_rows
+    import io
+
+    import openpyxl
+
     from config import Settings
     from dedup.clustering.adjudicator import cluster_blocks
+    from services.dedup_service import DEDUP_RESULT_COLUMNS, build_dedup_xlsx, rows_to_dedup_rows
     from tests.dedup_v2_support import V1ReplayLLM, fixture_row_dicts
-
-    import io
-    import openpyxl
 
     for flag in V2_FLAGS:
         monkeypatch.setenv(flag, "false")
@@ -773,13 +774,14 @@ def test_the_link_id_column_is_absent_with_the_flags_off(
 
 
 def test_the_link_id_column_is_written_with_the_flags_on(flags_on, fixture) -> None:
-    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
+    import io
+
+    import openpyxl
+
     from config import Settings
     from dedup.clustering.adjudicator import cluster_blocks
+    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from tests.dedup_v2_support import fixture_row_dicts
-
-    import io
-    import openpyxl
 
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]
@@ -803,9 +805,9 @@ def _run_sheet(fixture, llm_cls) -> dict[str, str]:
 
     import openpyxl
 
-    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
     from dedup.clustering.adjudicator import cluster_blocks
+    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from tests.dedup_v2_support import fixture_row_dicts
 
     row_dicts = fixture_row_dicts(fixture)
@@ -860,14 +862,14 @@ def test_the_run_sheet_does_not_disturb_the_data_sheets(
 
     import openpyxl
 
+    from config import Settings
+    from dedup.clustering.adjudicator import cluster_blocks
     from services.dedup_service import (
         DEDUP_DEBUG_COLUMNS,
         DEDUP_RESULT_COLUMNS,
         build_dedup_xlsx,
         rows_to_dedup_rows,
     )
-    from config import Settings
-    from dedup.clustering.adjudicator import cluster_blocks
     from tests.dedup_v2_support import V1ReplayLLM, fixture_row_dicts
 
     for flag in V2_FLAGS:

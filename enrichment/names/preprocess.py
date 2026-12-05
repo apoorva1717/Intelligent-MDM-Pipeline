@@ -31,6 +31,7 @@ from rapidfuzz import fuzz
 
 from enrichment.address.locality import split_site_suffix
 from enrichment.names import dept_block
+from enrichment.names.cleanup import strip_parentheticals
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOTS
 from enrichment.names.preprocess_result import STREET_SLOTS, PreprocessResult
 from enrichment.names.rules.address_in_name import (
@@ -99,7 +100,6 @@ from enrichment.names.rules.street_lines import (
     _street_is_department,
 )
 from enrichment.names.units import canonicalise_unit_name, is_unit_construction
-from enrichment.names.cleanup import strip_parentheticals
 from enrichment.web.domain_resolver import split_emails
 
 

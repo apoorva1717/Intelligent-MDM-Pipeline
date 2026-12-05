@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from openpyxl import Workbook
 
+from cache.evidence import EvidenceCache
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
@@ -24,7 +25,7 @@ from tests.vat.test_vat_hybrid import (
     read,
     run,
 )
-from cache.evidence import EvidenceCache
+from vat.llm_cache import VatLLM
 from vat.lookup import (
     AUTO_ACCEPT,
     CONF_HIGH,
@@ -44,7 +45,6 @@ from vat.lookup import (
     sap_update_eligible,
     vies_pending,
 )
-from vat.llm_cache import VatLLM
 from vat.lookup_web import WebSearchLookup
 from vat.peppol import PeppolDirectory
 from vat.prompts import LLM_WEB_RANK_USER_PROMPT_TEMPLATE

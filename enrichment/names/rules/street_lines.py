@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from enrichment.names.canonical_checks import is_logistics_location
 from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.preprocess_result import STREET_SLOTS, PreprocessResult
 from enrichment.names.rules.common import (
@@ -18,9 +19,8 @@ from enrichment.names.rules.common import (
     _segment_is_org,
 )
 from enrichment.names.rules.opaque_codes import _strip_redundant_acronym
-from enrichment.names.units import is_granular_unit, is_unit_construction
-from enrichment.names.canonical_checks import is_logistics_location
 from enrichment.names.title_case import smart_title_case
+from enrichment.names.units import is_granular_unit, is_unit_construction
 
 
 def _first_empty_street_slot(res: PreprocessResult) -> str | None:

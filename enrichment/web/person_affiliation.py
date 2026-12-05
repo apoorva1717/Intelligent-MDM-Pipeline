@@ -20,14 +20,14 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from config import Settings
+from cache.evidence import BatchCache, cached_serp
 from clients.llm.openai_client import OpenAIClient
+from clients.search.base import SearchClient
+from config import Settings
 from enrichment.prompts import (
     PERSON_AFFILIATION_SYSTEM_PROMPT,
     PERSON_AFFILIATION_USER_PROMPT_TEMPLATE,
 )
-from clients.search.base import SearchClient
-from cache.evidence import BatchCache, cached_serp
 from enrichment.web.domain_resolver import first_email
 
 logger = logging.getLogger(__name__)

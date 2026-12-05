@@ -952,8 +952,8 @@ class TestRoutes:
         import time
 
         from api.models.enrichment import EnrichmentRecord, EnrichmentResult
-        from services.enrichment_service import build_output_xlsx
         from enrichment.pipeline.orchestrator import _init_result, finalise
+        from services.enrichment_service import build_output_xlsx
 
         result = _init_result(
             EnrichmentRecord(

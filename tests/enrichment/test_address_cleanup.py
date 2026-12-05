@@ -10,10 +10,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.address.address_result import AddressResult
-from enrichment.address.residual_llm import _residual_may_relocate
-from enrichment.address.merge import merge_into_result
 from enrichment.address.address_processing import process_address
+from enrichment.address.address_result import AddressResult
+from enrichment.address.merge import merge_into_result
+from enrichment.address.residual_llm import _residual_may_relocate
 
 
 async def _street2(value):

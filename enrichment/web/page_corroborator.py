@@ -50,22 +50,26 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urljoin
 
-from enrichment.address.locality import compare_locality
-from enrichment.registries.registry_match import names_agree
-from enrichment.registries.tier1_lei import _name_match_score
+from cache.evidence import PageCache
 from clients.llm.openai_client import OpenAIClient
+from clients.search.page_fetcher import PageFetcher
+from enrichment.address.locality import compare_locality
 from enrichment.prompts import (
     PAGE_READ_SYSTEM_PROMPT,
     PAGE_READ_USER_PROMPT_TEMPLATE,
 )
-from clients.search.page_fetcher import PageFetcher
-from cache.evidence import PageCache
+from enrichment.registries.registry_match import names_agree
+from enrichment.registries.tier1_lei import _name_match_score
 
 logger = logging.getLogger(__name__)
 
 from enrichment.output.confidence import (
     PROVISIONAL,
+)
+from enrichment.output.confidence import (
     render as confidence_render,
+)
+from enrichment.output.confidence import (
     web_source as confidence_web_source,
 )
 

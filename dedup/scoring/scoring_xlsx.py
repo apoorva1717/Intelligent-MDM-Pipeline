@@ -13,6 +13,8 @@ import logging
 
 from dedup.scoring.scoring import (
     SCORE_BREAKDOWN_COLUMNS as BREAKDOWN_COLUMNS,
+)
+from dedup.scoring.scoring import (
     SF_HEADER_SPELLINGS,
     ScoringRow,
     ScoringSummary,

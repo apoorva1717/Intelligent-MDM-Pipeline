@@ -86,7 +86,8 @@ from vat.lookup_web import (
 )
 from vat.name_prep import NamePlan, prepare
 from vat.normalize import assess_format
-from vat.peppol import peppol_result, search_name as peppol_name
+from vat.peppol import peppol_result
+from vat.peppol import search_name as peppol_name
 from vat.prompts import LLM_WEB_RUN_SYSTEM_PROMPT, LLM_WEB_RUN_USER_PROMPT_TEMPLATE
 from vat.web_pages import (
     CANDIDATE,

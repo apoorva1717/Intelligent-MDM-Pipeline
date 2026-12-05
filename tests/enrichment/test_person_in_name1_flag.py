@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.pipeline.orchestrator import Orchestrator
-from tests.mocks.ror_mock import MockRORClient
-from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.lei_mock import MockLEIClient
+from tests.mocks.page_mock import MockPageFetcher
+from tests.mocks.ror_mock import MockRORClient
 
 
 class _NoMatchROR(MockRORClient):

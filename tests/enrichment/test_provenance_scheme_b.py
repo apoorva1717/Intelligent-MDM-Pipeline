@@ -48,20 +48,19 @@ from enrichment.output.confidence import (
     validate_all,
     web_source,
 )
-from enrichment.web.page_corroborator import operating_name_provenance
 from enrichment.output.provenance import (
     INPUT_CORROBORATED,
     INPUT_SELF_CONSISTENT,
-    Evidence,
     EnrichedRecord,
+    Evidence,
     derived_scalar,
     deterministic_evidence,
     llm_evidence,
     registry_evidence,
 )
-from enrichment.registries.wikidata import WITNESS_PROVENANCE
 from enrichment.prompts import TIER3_PROMPT_VERSION
-
+from enrichment.registries.wikidata import WITNESS_PROVENANCE
+from enrichment.web.page_corroborator import operating_name_provenance
 
 # ═════════════════════════════════════════════════════════════════════════════
 # 1 · compute_confidence — the confidence table, row by row
@@ -716,6 +715,7 @@ class TestTheDerivedCode:
         codes can see the doubt; and no tier can put it there, so the token
         and the provenance cannot drift apart the way they once did."""
         import pytest
+
         from enrichment.output.flags import (
             ALL_CODES,
             LOW_CONFIDENCE_UNCHANGED,
@@ -732,9 +732,9 @@ class TestTheDerivedCode:
         same position in a multi-part reason, whether or not the token ships
         beside it."""
         from enrichment.output.flags import (
-            LOW_CONFIDENCE_UNCHANGED,
             _CODE_ORDER,
             _REASONS,
+            LOW_CONFIDENCE_UNCHANGED,
             render,
         )
 

@@ -11,7 +11,11 @@ from fastapi.responses import StreamingResponse
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
 from dedup.consolidate.consolidate import (
     EXAMPLE_REQUEST as CONSOLIDATE_EXAMPLE_REQUEST,
+)
+from dedup.consolidate.consolidate import (
     EXAMPLE_RESPONSE as CONSOLIDATE_EXAMPLE_RESPONSE,
+)
+from dedup.consolidate.consolidate import (
     ConsolidateRequest,
     ConsolidateResponse,
     consolidate_rows,

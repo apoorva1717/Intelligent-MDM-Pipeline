@@ -41,6 +41,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
+from ror_repro import fixture_handler  # noqa: E402
+
+from enrichment.names.text_utils import expand_abbreviations  # noqa: E402
 from enrichment.registries import tier1_ror  # noqa: E402
 from enrichment.registries.tier1_ror import (  # noqa: E402
     _COMMON_DOMAIN_WORDS,
@@ -50,9 +53,6 @@ from enrichment.registries.tier1_ror import (  # noqa: E402
     call_ror,
     clear_ror_cache,
 )
-from enrichment.names.text_utils import expand_abbreviations  # noqa: E402
-
-from ror_repro import fixture_handler  # noqa: E402
 
 AUM = "https://ror.org/0106fnq84"
 

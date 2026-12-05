@@ -19,6 +19,9 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from dedup.clustering.candidates import CandidateUnit, generate_candidate_pairs, pair_evidence
+from dedup.clustering.cluster_key import cluster_hash, link_hash
+from dedup.clustering.flags import v2_any, v2_blocking, v2_id_conflict, v2_name2
 from dedup.clustering.llm import DedupLLM, parse_json_object
 from dedup.clustering.models import DedupResponse, DedupResultRow, DedupRow, DedupSummary
 from dedup.clustering.prompts import (
@@ -29,9 +32,6 @@ from dedup.clustering.prompts import (
     prompt_version,
     system_prompt,
 )
-from dedup.clustering.candidates import CandidateUnit, generate_candidate_pairs, pair_evidence
-from dedup.clustering.flags import v2_any, v2_blocking, v2_id_conflict, v2_name2
-from dedup.clustering.cluster_key import cluster_hash, link_hash
 from dedup.clustering.signatures import Signature, build_blocks, build_signatures
 
 logger = logging.getLogger(__name__)

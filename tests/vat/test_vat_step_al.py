@@ -10,12 +10,13 @@ from dataclasses import replace
 
 import pytest
 
+from cache.evidence import EvidenceCache
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
 from tests.vat.test_vat_hybrid import (
-    BOSCH,
     BODY,
+    BOSCH,
     IMPRESSUM,
     QUOTE,
     Model,
@@ -24,7 +25,6 @@ from tests.vat.test_vat_hybrid import (
     read,
     run,
 )
-from cache.evidence import EvidenceCache
 from vat.llm_cache import VatLLM
 from vat.lookup import (
     AUTO_ACCEPT,

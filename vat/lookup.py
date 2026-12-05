@@ -61,7 +61,6 @@ from vat.entity_match import (
     ADDRESS_NOT_EXACT,
     ADDRESS_NOT_ON_PAGE,
     CLASS_C,
-    CONFLICTING_SOURCES as ISSUE_CONFLICTING_SOURCES,
     DEPARTMENT,
     EVIDENCE_NOT_VERIFIED,
     EXTRACTED_BY_PATTERN,
@@ -83,13 +82,18 @@ from vat.entity_match import (
     VIES_INVALID,
     VIES_PENDING,
     VIES_UNAVAILABLE,
-    address_match as _address_match,
     fold,
     has_department,
     is_blocking,
     issue_code,
     parse_name,
     sort_issues,
+)
+from vat.entity_match import (
+    CONFLICTING_SOURCES as ISSUE_CONFLICTING_SOURCES,
+)
+from vat.entity_match import (
+    address_match as _address_match,
 )
 from vat.normalize import (
     FORMAT_OK,

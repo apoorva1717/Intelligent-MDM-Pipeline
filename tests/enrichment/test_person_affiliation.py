@@ -14,13 +14,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from clients.search.base import SearchResult
 from config import Settings
 from enrichment.web.person_affiliation import (
     _build_queries,
     _email_domain,
     run_person_affiliation,
 )
-from clients.search.base import SearchResult
 
 
 class _FakeSearch:

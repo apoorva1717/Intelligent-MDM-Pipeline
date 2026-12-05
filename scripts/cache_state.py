@@ -7,7 +7,10 @@ not change what the gate could replay.
 """
 
 from __future__ import annotations
-import hashlib, os, sys
+
+import hashlib
+import os
+import sys
 from pathlib import Path
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "logs/cache")

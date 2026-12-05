@@ -47,12 +47,11 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-from enrichment.output.confidence import LOW
 from enrichment.address.locality import US_REGION_CODES
-from enrichment.output.provenance import derived_scalar, log_from_dicts
 from enrichment.names.title_case import acronym_matches_name, seg_matches_needle
 from enrichment.names.units import is_admin_unit, is_granular_unit, looks_like_research_institution
-
+from enrichment.output.confidence import LOW
+from enrichment.output.provenance import derived_scalar, log_from_dicts
 
 # Stopwords excluded from acronym derivation (search_term_1 only).
 _ACRONYM_STOPWORDS = {

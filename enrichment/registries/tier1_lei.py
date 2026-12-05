@@ -47,6 +47,14 @@ from typing import Any
 import httpx
 from rapidfuzz import fuzz
 
+from cache.evidence import (
+    CacheKey,
+    RegistryUnavailableFrozen,
+    cached_registry_get,
+    legacy_lookup_key,
+    lookup_key,
+)
+from clients.llm.openai_client import resolve_tls_verify
 from enrichment.address.locality import (
     CONSISTENT,
     compare_registry_addresses,
@@ -60,14 +68,6 @@ from enrichment.registries.registry_match import (
     name_match_tier,
     rank_key,
     second_signal,
-)
-from clients.llm.openai_client import resolve_tls_verify
-from cache.evidence import (
-    CacheKey,
-    RegistryUnavailableFrozen,
-    cached_registry_get,
-    legacy_lookup_key,
-    lookup_key,
 )
 
 logger = logging.getLogger(__name__)

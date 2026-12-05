@@ -48,7 +48,6 @@ from dedup.scoring.scoring_xlsx import (
     score_workbook,
 )
 
-
 WEIGHTS = load_weights()
 
 # The two *_last_used ladders are banded on the OFFSET from the election's

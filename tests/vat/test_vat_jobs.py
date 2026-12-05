@@ -16,11 +16,11 @@ from openpyxl import Workbook, load_workbook
 
 from api import vat_routes
 from api.app import app
+from cache.evidence import EvidenceCache
 from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vies_mock import ViesStub
 from tests.vat.test_vat_agent import _Hybrid
-from cache.evidence import EvidenceCache
 from vat import jobs
 from vat.jobs import (
     CANCELLED,

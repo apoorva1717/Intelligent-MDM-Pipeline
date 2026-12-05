@@ -21,10 +21,10 @@ from dedup.consolidate.consolidate import (
     COMPANY_CODE_CONSOLIDATED_HEADER,
     COMPANY_CODE_HEADER,
     CUSTOMER_HEADER,
-    Consolidation,
-    ConsolidationSummary,
     SALES_ORG_CONSOLIDATED_HEADER,
     SALES_ORG_HEADER,
+    Consolidation,
+    ConsolidationSummary,
     blank_customer_warning,
     missing_column_warnings,
 )

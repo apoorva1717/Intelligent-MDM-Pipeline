@@ -44,8 +44,14 @@ sys.path.insert(0, str(_ROOT))
 
 from api.models.enrichment import EnrichmentRecord  # noqa: E402
 from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
-from services.issues_service import audit_rows  # noqa: E402
-from services.workbook import cell_value, parse_xlsx  # noqa: E402
+from enrichment.names.name_slots import RECORD_NAME_FIELDS  # noqa: E402
+from enrichment.names.text_utils import is_blank  # noqa: E402
+from eval.dedup_eval import (  # noqa: E402
+    business_risk_metrics,
+    election_metrics,
+    load_scored_rows,
+    pairwise_metrics,
+)
 from issues.catalogue import (
     EMITTED_CODES,
     ISSUE_CATALOGUE,
@@ -53,14 +59,8 @@ from issues.catalogue import (
     VERIFICATION_GROUPS,
     issue_group,
 )
-from eval.dedup_eval import (  # noqa: E402
-    business_risk_metrics,
-    election_metrics,
-    load_scored_rows,
-    pairwise_metrics,
-)
-from enrichment.names.name_slots import RECORD_NAME_FIELDS  # noqa: E402
-from enrichment.names.text_utils import is_blank  # noqa: E402
+from services.issues_service import audit_rows  # noqa: E402
+from services.workbook import cell_value, parse_xlsx  # noqa: E402
 
 EVAL = _ROOT / "data" / "eval"
 STRATA = ("S1", "S2", "S3", "S4", "S5")

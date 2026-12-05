@@ -279,7 +279,6 @@ class TestFinaliseEmitsCanonicalFields:
         import time
 
         from enrichment.pipeline.orchestrator import finalise
-
         from tests.conftest import make_record
 
         fields = {

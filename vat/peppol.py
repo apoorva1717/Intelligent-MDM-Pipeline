@@ -41,8 +41,8 @@ from vat.entity_match import (
     parse_name,
 )
 from vat.lookup import (
-    FOUND_UNVERIFIED,
     FOUND_PENDING,
+    FOUND_UNVERIFIED,
     FOUND_VERIFIED,
     VALIDATION_PENDING,
     VALIDATION_UNAVAILABLE,

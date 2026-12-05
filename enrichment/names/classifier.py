@@ -47,8 +47,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
 from enrichment.names.units import looks_like_research_institution
+from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
 
 RESEARCH = "research_institution"
 COMPANY = "company"

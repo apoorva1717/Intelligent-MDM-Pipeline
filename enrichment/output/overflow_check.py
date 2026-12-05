@@ -29,11 +29,11 @@ import re
 from dataclasses import dataclass, field
 
 from clients.llm.openai_client import OpenAIClient
+from enrichment.names.name_slots import ADJACENT_NAME_PAIRS, slot_label
 from enrichment.prompts import (
     OVERFLOW_CHECK_SYSTEM_PROMPT,
     OVERFLOW_CHECK_USER_PROMPT_TEMPLATE,
 )
-from enrichment.names.name_slots import ADJACENT_NAME_PAIRS, slot_label
 
 logger = logging.getLogger(__name__)
 
@@ -161,11 +161,11 @@ def rule_verdict(upper: str | None, lower: str | None) -> str:
     ``RULE_SPLIT``, ``RULE_NOT_SPLIT`` or ``RULE_UNDECIDED``. A blank or
     duplicate pair is ``RULE_NOT_SPLIT`` (there is nothing to join).
     """
-    from enrichment.pipeline.locks import reads_as_unit
-    from enrichment.names.rules.opaque_codes import _is_opaque_code
     from enrichment.names.rules.care_of import _strip_co_attn_prefix
     from enrichment.names.rules.dba import dba_payload
+    from enrichment.names.rules.opaque_codes import _is_opaque_code
     from enrichment.names.units import is_admin_unit
+    from enrichment.pipeline.locks import reads_as_unit
 
     up = (upper or "").strip()
     low = (lower or "").strip()

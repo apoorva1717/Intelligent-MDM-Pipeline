@@ -33,25 +33,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.output.flags import ENTITY_SUPERSEDED, compute_flags
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result
 from enrichment.output.provenance import GUARD_GLEIF_NAME, deterministic_evidence
-from enrichment.output.unchanged_state import UNCHANGED_VERIFIED, resolve as resolve_unchanged
+from enrichment.output.unchanged_state import UNCHANGED_VERIFIED
+from enrichment.output.unchanged_state import resolve as resolve_unchanged
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result
 from enrichment.registries.wikidata import (
     AMBIGUOUS,
     COUNTRY_REJECTED,
     MATCHED,
     NO_MATCH,
     P279_ONE_STEP,
-    TYPE_WHITELIST,
     TYPE_REJECTED,
+    TYPE_WHITELIST,
     WITNESS_PROVENANCE,
     WikidataClient,
     WikidataItem,
     WikidataUnavailable,
     parse_entity,
-    resolve as resolve_wikidata,
     type_allowed,
     website_agrees,
+)
+from enrichment.registries.wikidata import (
+    resolve as resolve_wikidata,
 )
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient

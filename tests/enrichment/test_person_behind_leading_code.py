@@ -8,9 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.rules.person_screen import find_suspicious_plain_names
 from enrichment.names.preprocess import preprocess_record
-
+from enrichment.names.rules.person_screen import find_suspicious_plain_names
 
 _EMPTY = dict(name3=None, contact=None, email=None, street1=None, street2=None, street3=None)
 

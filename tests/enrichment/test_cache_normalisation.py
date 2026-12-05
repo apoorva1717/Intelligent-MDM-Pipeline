@@ -28,13 +28,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentRecord
+from cache.evidence import BatchCache, lookup_key, serp_key
 from config import Settings
-from enrichment.registries import tier1_lei, tier1_ror
-from tests.conftest import make_record, seed
 from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.registries import tier1_lei, tier1_ror
 from enrichment.registries.tier1_lei import call_lei, clear_lei_cache, lei_normalised_hits
 from enrichment.registries.tier1_ror import call_ror, clear_ror_cache, ror_normalised_hits
-from cache.evidence import BatchCache, lookup_key, serp_key
+from tests.conftest import make_record, seed
 
 STUTTGART = "https://ror.org/04vnq7t77"
 

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import re
 
+from enrichment.names.canonical_checks import is_logistics_location
 from enrichment.names.units import (
     is_granular_unit,
     is_unit_construction,
     looks_like_research_institution,
 )
-from enrichment.names.canonical_checks import is_logistics_location
 
 _AP_PATTERNS = [
     re.compile(r"\baccounts?\s+payable\b", re.IGNORECASE),

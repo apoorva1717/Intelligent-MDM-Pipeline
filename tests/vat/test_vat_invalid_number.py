@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from cache.evidence import EvidenceCache
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import page
 from tests.mocks.vies_mock import ViesStub
@@ -18,7 +19,6 @@ from tests.vat.test_vat_agent import (
     agent_answer,
 )
 from tests.vat.test_vat_hybrid import found
-from cache.evidence import EvidenceCache
 from vat.lookup import FOUND_PENDING, NOT_FOUND, FoundResult, reject_invalid_number
 from vat.lookup_agent import AGENT_TRIED, agent_eligible
 from vat.validate import validate_rows

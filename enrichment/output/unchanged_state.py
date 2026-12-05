@@ -57,12 +57,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from dedup.clustering.signatures import normalize_key
-from enrichment.web.page_corroborator import NAME_MISMATCH
 from enrichment.output.provenance import (
     INPUT_CORROBORATED,
     INPUT_SELF_CONSISTENT,
     Evidence,
 )
+from enrichment.web.page_corroborator import NAME_MISMATCH
 
 logger = logging.getLogger(__name__)
 

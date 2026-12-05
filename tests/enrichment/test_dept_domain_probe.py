@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from enrichment.pipeline.orchestrator import _seg_matches_needle, _score_dept_candidate
+from enrichment.pipeline.orchestrator import _score_dept_candidate, _seg_matches_needle
 
 
 @pytest.mark.parametrize(
@@ -59,8 +59,8 @@ def test_unrelated_subdomain_scores_zero():
 # ---------------------------------------------------------------------------
 
 from enrichment.pipeline.orchestrator import (  # noqa: E402
-    _path_is_generic,
     _path_canonicality_penalty,
+    _path_is_generic,
     _score_dept_candidate,
 )
 
@@ -95,17 +95,20 @@ class TestPathGenericAndCanonicality:
 # §5e/§5f probe base resolution (subdomain-aware + redirect-resolved)
 # ---------------------------------------------------------------------------
 
+import time  # noqa: E402
+
 import pytest as _pytest  # noqa: E402
 
-from config import Settings  # noqa: E402
-from enrichment.pipeline.orchestrator import Orchestrator  # noqa: E402
 from cache.evidence import BatchCache  # noqa: E402
-from tests.mocks.ror_mock import MockRORClient  # noqa: E402
+from config import Settings  # noqa: E402
+from enrichment.pipeline.orchestrator import (
+    Orchestrator,  # noqa: E402
+    finalise,  # noqa: E402
+)
+from tests.conftest import make_record  # noqa: E402
 from tests.mocks.lei_mock import MockLEIClient  # noqa: E402
 from tests.mocks.page_mock import MockPageFetcher  # noqa: E402
-import time  # noqa: E402
-from enrichment.pipeline.orchestrator import finalise  # noqa: E402
-from tests.conftest import make_record  # noqa: E402
+from tests.mocks.ror_mock import MockRORClient  # noqa: E402
 
 
 class _RedirectPF(MockPageFetcher):
@@ -190,9 +193,9 @@ class TestProbeBaseResolution:
 # Newsroom / administrative subdomains are never a department home
 # ---------------------------------------------------------------------------
 
-from enrichment.pipeline.orchestrator import _host_prefix_is_generic  # noqa: E402
 from clients.search.base import SearchResult  # noqa: E402
 from clients.search.page_fetcher import PageContent  # noqa: E402
+from enrichment.pipeline.orchestrator import _host_prefix_is_generic  # noqa: E402
 
 
 class TestHostPrefixIsGeneric:

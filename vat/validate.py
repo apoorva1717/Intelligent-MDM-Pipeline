@@ -21,40 +21,43 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any
-from collections.abc import Iterable, Mapping
 
 from pydantic import AliasChoices
 
 from api.models.enrichment import EnrichmentRecord
 from services.workbook import norm_header
-from vat.lookup import AGREEMENT_COLUMN, BLANK_COLUMNS, agreement, grounded_compare_columns
+from vat.costs import COST_COLUMNS, cost_columns
+from vat.entity_match import NAME_EXACT, SAP_VAT_OUTDATED, TRUSTED_CLASSES
 from vat.lookup import (
+    AGREEMENT_COLUMN,
+    BLANK_COLUMNS,
     COMPARE_COLUMNS,
+    DIFFERS_FROM_SAP,
     FOUND_VS_SAP,
     GROUNDED_VS_SAP,
     LOOKUP_COLUMNS,
     SCOPE_ALL,
     SCOPE_MISSING,
-    vs_sap,
-)
-from vat.costs import COST_COLUMNS, cost_columns
-from vat.lookup_log import LOG_COLUMNS, log_columns as research_log
-from vat.review_columns import REVIEW_COLUMNS, review_columns
-from vat.entity_match import NAME_EXACT, SAP_VAT_OUTDATED, TRUSTED_CLASSES
-from vat.lookup import DIFFERS_FROM_SAP, FoundResult
-from vat.lookup import (
+    FoundResult,
     LookupEngine,
     LookupInput,
+    agreement,
+    grounded_compare_columns,
     in_scope,
     lookup_kpis,
     reject_invalid_number,
     reject_other_name_other_town,
     run_lookups,
+    vs_sap,
 )
+from vat.lookup_log import LOG_COLUMNS
+from vat.lookup_log import log_columns as research_log
 from vat.name_match import NameMatch, match_name
 from vat.normalize import VatFormat, assess_format
+from vat.review_columns import REVIEW_COLUMNS, review_columns
 
 #: VAT_VIES_Status for a row VIES was not asked about (not FORMAT_OK, or VIES
 #: switched off). Defined in vies_client; re-exported here for its importers.

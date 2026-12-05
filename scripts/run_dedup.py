@@ -50,6 +50,7 @@ def main() -> int:
         os.environ["DEDUP_FIXTURE_CACHE_DIR"] = args.cache_dir
         os.environ["DEDUP_FIXTURE_CACHE_MODE"] = "replay" if args.replay else "record"
 
+    from config import get_settings
     from services.dedup_service import (
         build_dedup_xlsx,
         cluster_rows,
@@ -58,7 +59,6 @@ def main() -> int:
         rows_to_dedup_rows,
     )
     from services.workbook import parse_xlsx
-    from config import get_settings
 
     contents = Path(args.input).read_bytes()
     headers, row_dicts = parse_xlsx(contents)

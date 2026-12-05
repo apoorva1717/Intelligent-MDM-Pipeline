@@ -35,15 +35,15 @@ from dataclasses import dataclass
 from typing import Any
 
 from enrichment.address.locality import split_site_suffix
-from enrichment.names.rules.dba import dba_payload
-from enrichment.names.tier2_canonical import subject_preserved
-from enrichment.names.tier3_llm import _is_address_like_name
 from enrichment.names.name_identity import (
     DIFFERENT,
     SAME,
     UNDECIDABLE,
     classify_name_change,
 )
+from enrichment.names.rules.dba import dba_payload
+from enrichment.names.tier2_canonical import subject_preserved
+from enrichment.names.tier3_llm import _is_address_like_name
 
 logger = logging.getLogger(__name__)
 

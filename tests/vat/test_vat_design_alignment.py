@@ -16,11 +16,11 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
+from cache.evidence import EvidenceCache
 from config import get_settings
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeReader, FakeSearch, FakeWeb, page, reading
 from tests.mocks.vies_mock import ViesStub
-from cache.evidence import EvidenceCache
 from vat.entity_match import (
     ADDRESS_DIFFERENT_TOWN,
     ADDRESS_EXACT,
@@ -54,9 +54,9 @@ from vat.llm_cache import VatLLM
 from vat.lookup import (
     AUTO_ACCEPT,
     CONF_HIGH,
+    CONF_LOW,
     CONF_MEDIUM,
     CONF_NOT_FOUND,
-    CONF_LOW,
     CONF_VERIFIED,
     CONFLICT,
     DECISION_NOT_FOUND,

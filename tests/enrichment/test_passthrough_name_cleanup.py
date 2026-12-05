@@ -19,7 +19,6 @@ from enrichment.names.cleanup import clean_passthrough_org_name
 from enrichment.names.text_utils import expand_abbreviations
 from enrichment.names.title_case import smart_title_case
 
-
 # ---------------------------------------------------------------------------
 # smart_title_case
 # ---------------------------------------------------------------------------

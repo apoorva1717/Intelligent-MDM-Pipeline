@@ -23,8 +23,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
+from cache.evidence import PageCache
+from clients.search.page_fetcher import PageContent, PageFetcher, PageFetchResult
 from config import Settings
+from enrichment.output.provenance import GUARD_PAGE_IDENTITY, deterministic_evidence
 from enrichment.pipeline.orchestrator import Orchestrator, _init_result
+from enrichment.prompts import PAGE_READ_USER_PROMPT_TEMPLATE
 from enrichment.web.page_corroborator import (
     CONTRADICTED,
     CORROBORATED,
@@ -38,14 +42,10 @@ from enrichment.web.page_corroborator import (
     fetch_pages,
     operating_name_provenance,
 )
-from enrichment.output.provenance import GUARD_PAGE_IDENTITY, deterministic_evidence
-from enrichment.prompts import PAGE_READ_USER_PROMPT_TEMPLATE
-from clients.search.page_fetcher import PageContent, PageFetcher, PageFetchResult
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.ror_mock import MockRORClient
 from tests.mocks.serp_mock import MockSearchClient
-from cache.evidence import PageCache
 
 THRESHOLD = 88.0
 

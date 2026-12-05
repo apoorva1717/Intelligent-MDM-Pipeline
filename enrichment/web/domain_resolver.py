@@ -39,6 +39,7 @@ from urllib.parse import urlparse
 
 from rapidfuzz import fuzz
 
+from enrichment.names.text_utils import country_to_iso_code, extract_domain
 from enrichment.output.provenance import (
     DETERMINISTIC,
     FUZZY_RATIO,
@@ -47,7 +48,6 @@ from enrichment.output.provenance import (
     Evidence,
 )
 from enrichment.registries.tier1_ror import _normalise_for_tokens
-from enrichment.names.text_utils import country_to_iso_code, extract_domain
 
 # Flag code raised when a candidate domain fails every ownership condition.
 DOMAIN_UNVERIFIED_CODE = "domain-unverified"

@@ -26,11 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.names.dept_block import (
     ORIGIN_INPUT,
-    is_truncation_of,
     ORIGIN_LLM,
     ORIGIN_REGISTRY,
     RESOLVED_ORIGINS,
     classify,
+    is_truncation_of,
     normalise,
     same_unit,
 )
@@ -554,8 +554,8 @@ class TestDbaPayload:
     def test_the_comparison_reads_the_payload_not_the_marker(self):
         # `classify_name_change` is the Name 1 arm of the gate. The marker made
         # a name the record itself states read as an unresolved question.
-        from enrichment.names.rules.dba import dba_payload
         from enrichment.names.name_identity import classify_name_change
+        from enrichment.names.rules.dba import dba_payload
 
         marked = "DBA Coastal Marine"
         assert classify_name_change(marked, "Coastal Marine LLC") == "undecidable"
@@ -799,8 +799,8 @@ class TestComparisonIncumbentForRelocatedSlots:
         naming an unrelated organisation is refused exactly as before — the
         comparison is the same one, asked of the right value.
         """
-        from enrichment.names.tier2_canonical import subject_preserved
         from enrichment.names.name_identity import classify_name_change
+        from enrichment.names.tier2_canonical import subject_preserved
 
         held = "W A FOOTE MEM HOSPITAL"
         assert subject_preserved(held, "Henry Ford Health System") is False
@@ -933,8 +933,8 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         return result
 
     def test_an_unchanged_write_does_not_re_attribute_the_slot(self):
-        from enrichment.pipeline.orchestrator import _write
         from enrichment.output.provenance import deterministic_evidence
+        from enrichment.pipeline.orchestrator import _write
 
         result = self._slot()
         _write(
@@ -950,8 +950,8 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         assert result["_slot_origin"]["name2"] == "preprocess:street"
 
     def test_case_and_whitespace_alone_are_not_a_change(self):
-        from enrichment.pipeline.orchestrator import _write
         from enrichment.output.provenance import deterministic_evidence
+        from enrichment.pipeline.orchestrator import _write
 
         result = self._slot()
         _write(
@@ -965,8 +965,8 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
     def test_a_genuinely_new_value_still_re_attributes(self):
         """The other half — this is not a freeze. A lane that ESTABLISHES
         something owns what it wrote."""
-        from enrichment.pipeline.orchestrator import _write
         from enrichment.output.provenance import llm_evidence
+        from enrichment.pipeline.orchestrator import _write
 
         result = self._slot()
         _write(

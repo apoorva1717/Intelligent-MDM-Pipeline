@@ -26,17 +26,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord, EnrichmentResult
 from config import Settings
-from enrichment.pipeline.batch_consensus import (
-    _donor_derived,
-    _donor_scale,
-    apply_batch_consensus,
-)
-from enrichment.pipeline.orchestrator import (
-    Orchestrator,
-    _apply_domain,
-    _init_result,
-    finalise,
-)
 from enrichment.output.provenance import (
     DERIVED_SCALAR_FIELDS,
     GUARD_DOMAIN_OWNERSHIP,
@@ -50,14 +39,23 @@ from enrichment.output.provenance import (
     assert_admissible,
     comparable,
     confidence_band,
-    deterministic_evidence,
-    log_from_dicts,
     derived_scalar,
     deterministic_evidence,
     inherited_evidence,
     llm_evidence,
     log_from_dicts,
     registry_evidence,
+)
+from enrichment.pipeline.batch_consensus import (
+    _donor_derived,
+    _donor_scale,
+    apply_batch_consensus,
+)
+from enrichment.pipeline.orchestrator import (
+    Orchestrator,
+    _apply_domain,
+    _init_result,
+    finalise,
 )
 from enrichment.prompts import TIER2A_PROMPT_VERSION, TIER3_PROMPT_VERSION
 from tests.conftest import seed, tier3_evidence
@@ -66,7 +64,6 @@ from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.ror_mock import MockRORClient
 from tests.mocks.serp_mock import MockSearchClient
-
 
 # ---------------------------------------------------------------------------
 # Harness

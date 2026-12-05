@@ -13,9 +13,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from config import Settings
-from enrichment.pipeline import locks
-from enrichment.pipeline import sol_resolver as sol
-from enrichment.web.grounded_resolver import build_site_query, run_grounded_resolver
 from enrichment.output.overflow_check import (
     RULE_NOT_SPLIT,
     RULE_SPLIT,
@@ -24,6 +21,9 @@ from enrichment.output.overflow_check import (
     rule_gate,
     rule_verdict,
 )
+from enrichment.pipeline import locks
+from enrichment.pipeline import sol_resolver as sol
+from enrichment.web.grounded_resolver import build_site_query, run_grounded_resolver
 from tests.mocks.sol_mock import RecordingSearch, TableLEI, TableROR, make_sol, sol_answer
 
 
@@ -38,7 +38,6 @@ def test_trailing_article_is_put_back_in_reading_order():
 
 
 from cache.evidence import BatchCache
-
 
 # ── Locks ───────────────────────────────────────────────────────────────────
 

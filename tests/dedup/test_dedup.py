@@ -33,7 +33,6 @@ from dedup.clustering.llm import (
 from dedup.clustering.models import DedupRow
 from dedup.clustering.signatures import build_signatures, normalize_key
 
-
 # ---------------------------------------------------------------------------
 # Scripted fake LLM
 # ---------------------------------------------------------------------------

@@ -19,7 +19,6 @@ sys.path.insert(0, str(_ROOT))
 
 from vat import costs  # noqa: E402
 
-
 #: What the ledger leaves out, printed with every summary.
 NOT_IN_LEDGER = (
     "runs before Step X (before 2026-11-02, cache logs/cache/run_fluffy_please_19, 184 answers): "

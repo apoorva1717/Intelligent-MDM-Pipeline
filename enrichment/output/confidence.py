@@ -45,8 +45,8 @@ situations, not about lanes, which is what lets every lane share it.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 # ── The vocabulary ────────────────────────────────────────────────────────────
 

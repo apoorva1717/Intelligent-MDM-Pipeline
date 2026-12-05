@@ -31,8 +31,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from config import llm_model
 from clients.llm.openai_client import LLMUnavailableFrozen
+from config import llm_model
 from vat.llm_cache import VatLLM
 from vat.lookup import LLM_ONLY, LOOKUP_INCOMPLETE, FoundResult, LookupInput, today
 from vat.normalize import FORMAT_OK, assess_format

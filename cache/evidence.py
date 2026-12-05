@@ -94,8 +94,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from dedup.clustering.signatures import normalize_key
 from clients.search.base import SearchUnavailable
+from dedup.clustering.signatures import normalize_key
 from enrichment.names.text_utils import country_to_iso_code
 
 logger = logging.getLogger(__name__)

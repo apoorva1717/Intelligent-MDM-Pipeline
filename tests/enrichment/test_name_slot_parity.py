@@ -12,15 +12,15 @@ import pytest
 
 from api.models.enrichment import EnrichmentRecord
 from api.output_columns import RESPONSE_COLUMNS
-from enrichment.output.flags import compute_flags
-from issues.issue_detection import detect_issues
-from enrichment.names.preprocess import preprocess_record
 from enrichment.names.name_slots import (
     ADJACENT_NAME_PAIRS,
     DEPT_SLOTS,
     NAME_SLOTS,
     RECORD_NAME_FIELDS,
 )
+from enrichment.names.preprocess import preprocess_record
+from enrichment.output.flags import compute_flags
+from issues.issue_detection import detect_issues
 
 
 def _pp(**kw):

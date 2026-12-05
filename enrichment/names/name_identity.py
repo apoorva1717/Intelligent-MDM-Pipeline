@@ -57,8 +57,8 @@ from enrichment.names.canonical_checks import (
     _SPELLING_VARIANT_TOKEN_RATIO,
     collapse_legal_suffix,
 )
-from enrichment.names.title_case import PARENT_ORG_ACRONYMS
 from enrichment.names.text_utils import expand_abbreviations
+from enrichment.names.title_case import PARENT_ORG_ACRONYMS
 
 # The three verdicts. Plain strings so they survive a trip through a result
 # dict, a log line and a flag detail without a custom encoder.

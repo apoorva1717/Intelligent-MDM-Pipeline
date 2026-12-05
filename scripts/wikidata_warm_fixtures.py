@@ -41,12 +41,12 @@ async def _main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args()
 
+    from cache.evidence import PageCache  # noqa: E402
+    from config import Settings  # noqa: E402
+    from enrichment.names.cleanup import strip_address_fragments  # noqa: E402
+    from enrichment.registries.wikidata import WikidataClient, resolve  # noqa: E402
     from services.enrichment_service import rows_to_records  # noqa: E402
     from services.workbook import parse_xlsx  # noqa: E402
-    from config import Settings  # noqa: E402
-    from enrichment.registries.wikidata import WikidataClient, resolve  # noqa: E402
-    from cache.evidence import PageCache  # noqa: E402
-    from enrichment.names.cleanup import strip_address_fragments  # noqa: E402
 
     settings = Settings()
     cache = PageCache(

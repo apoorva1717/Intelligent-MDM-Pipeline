@@ -278,6 +278,7 @@ class TestAnthropic:
 
     def test_web_search_continues_a_paused_turn_and_reports_visited_urls(self, env):
         from types import SimpleNamespace as NS
+
         from clients.llm import anthropic_client
 
         env(**ANTHROPIC)

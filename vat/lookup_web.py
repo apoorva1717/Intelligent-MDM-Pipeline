@@ -52,14 +52,17 @@ import asyncio
 import logging
 import re
 import time
-
-import httpx
 from dataclasses import replace
 from typing import Any
 from urllib.parse import urlparse
 
-from config import llm_model
+import httpx
+
 from clients.llm.openai_client import LLMUnavailableFrozen
+from config import llm_model
+from enrichment.web.page_corroborator import _readable_text
+from vat import name2_classifier
+from vat.costs import LINES, NEW_SPEND, TOTAL, entity_costs, run_costs, run_stamp
 from vat.entity_match import (
     ACCEPTED_ADDRESS,
     CONFLICTING_SOURCES,
@@ -69,11 +72,15 @@ from vat.entity_match import (
     TRUSTED_CLASSES,
     company_domain,
     domain_match,
+    domain_resembles,
+    entity_name_on_page,
+    has_address,
+    is_third_party_host,
     parse_name,
     source_type,
     vat_candidates,
 )
-from vat.llm_cache import VatLLM
+from vat.llm_cache import CostMeter, MalformedOutput, SearchLimits, VatLLM
 from vat.lookup import (
     AGGREGATOR_FALLBACK,
     AMBIGUOUS_SAME_NAME,
@@ -82,9 +89,9 @@ from vat.lookup import (
     GROUNDED,
     LLM_WEB,
     LOOKUP_INCOMPLETE,
-    NOT_FOUND,
     NO_VAT_INFERRED,
     NO_VAT_STATED,
+    NOT_FOUND,
     NOT_RUN,
     SOURCE_NOT_VISITED,
     TIER_REVIEW,
@@ -92,34 +99,32 @@ from vat.lookup import (
     LookupInput,
     today,
 )
-from enrichment.web.page_corroborator import _readable_text
-from vat.entity_match import (
-    domain_resembles,
-    entity_name_on_page,
-    has_address,
-    is_third_party_host,
-)
 from vat.lookup_grounded import (
     _VAT_KEYWORD_RE as _VAT_WORD_RE,
+)
+from vat.lookup_grounded import (
     FROZEN_CACHE_MISS,
     LLM_UNAVAILABLE,
     GroundedLookup,
     Reading,
+    _ws,
     deterministic_reading,
     id_on_page,
     is_pdf_url,
     section_first_text,
     unusable_source,
-    _ws,
 )
-from vat.peppol import PeppolDirectory, peppol_result, search_name as peppol_name
-from vat.costs import LINES, NEW_SPEND, TOTAL, entity_costs, run_costs, run_stamp
-from vat.llm_cache import CostMeter, MalformedOutput, SearchLimits
+from vat.name_prep import GENERIC_NAME, NamePlan, distinctive_tokens, prepare
 from vat.normalize import assess_format
+from vat.peppol import PeppolDirectory, peppol_result
+from vat.peppol import search_name as peppol_name
 from vat.prompts import (
     LLM_WEB_ANSWER_SCHEMA,
     LLM_WEB_HYBRID_PROMPT_VERSION,
     LLM_WEB_PROMPT_VERSION,
+    LLM_WEB_RANK_SCHEMA,
+    LLM_WEB_RANK_SYSTEM_PROMPT,
+    LLM_WEB_RANK_USER_PROMPT_TEMPLATE,
     LLM_WEB_READ_SCHEMA,
     LLM_WEB_READ_SYSTEM_PROMPT,
     LLM_WEB_READ_USER_PROMPT_TEMPLATE,
@@ -130,17 +135,10 @@ from vat.prompts import (
     LLM_WEB_SECOND_SYSTEM_PROMPT,
     LLM_WEB_SECOND_USER_PROMPT_TEMPLATE,
     LLM_WEB_SYSTEM_PROMPT,
-    LLM_WEB_ZERO_RESULTS_RULE,
     LLM_WEB_USER_PROMPT_TEMPLATE,
-)
-from vat.prompts import (
-    LLM_WEB_RANK_SCHEMA,
-    LLM_WEB_RANK_SYSTEM_PROMPT,
-    LLM_WEB_RANK_USER_PROMPT_TEMPLATE,
+    LLM_WEB_ZERO_RESULTS_RULE,
 )
 from vat.vies_client import NOT_CHECKED, VIESClient
-from vat import name2_classifier
-from vat.name_prep import GENERIC_NAME, NamePlan, distinctive_tokens, prepare
 from vat.web_pages import (
     CANDIDATE,
     INSTITUTION,
@@ -151,6 +149,7 @@ from vat.web_pages import (
     UNVERIFIED,
     VERIFY,
     block_numbers,
+    defunct_statement,
     follow_targets,
     form_difference,
     host_check,
@@ -163,10 +162,9 @@ from vat.web_pages import (
     is_gate_page,
     is_university,
     name_on_page,
+    never_fetch,
     number_holder,
     number_snippet,
-    defunct_statement,
-    never_fetch,
     operator_host_matches,
     operator_link,
     page_key,
@@ -1529,8 +1527,12 @@ class WebSearchLookup:
         from vat.entity_match import (
             EXTRACTED_BY_PATTERN,
             LEGAL_FORM_DIFFERS,
-            OTHER_VAT_IDS_ON_PAGE as _OTHERS,
             PARENT_ENTITY,
+        )
+        from vat.entity_match import (
+            OTHER_VAT_IDS_ON_PAGE as _OTHERS,
+        )
+        from vat.entity_match import (
             PARENT_ENTITY_CANDIDATE as _PARENT_CAND,
         )
 
@@ -1623,11 +1625,15 @@ class WebSearchLookup:
             LEGAL_FORM_DIFFERS,
             LEGAL_FORM_MISSING_IN_SAP,
             NAME_CONTAINED,
-            NAME_MISMATCH as _MISMATCH,
             PARENT_ENTITY,
             PARENT_ENTITY_CANDIDATE,
             leading_acronym,
             name_match,
+        )
+        from vat.entity_match import (
+            NAME_MISMATCH as _MISMATCH,
+        )
+        from vat.entity_match import (
             parse_name as _pn,
         )
 
@@ -2389,13 +2395,21 @@ class WebSearchLookup:
         (vat.lookup.run_lookups)."""
         from vat.entity_match import (
             ISSUE_NAME_PARTIAL,
-            NAME_MISMATCH as _MISMATCH,
-            NAME_PARTIAL as _PARTIAL,
             SECONDARY_SOURCE,
-            SUCCESSOR_CANDIDATE as _SUCCESSOR,
             entity_name_on_page,
-            fold as _fold,
             name_match,
+        )
+        from vat.entity_match import (
+            NAME_MISMATCH as _MISMATCH,
+        )
+        from vat.entity_match import (
+            NAME_PARTIAL as _PARTIAL,
+        )
+        from vat.entity_match import (
+            SUCCESSOR_CANDIDATE as _SUCCESSOR,
+        )
+        from vat.entity_match import (
+            fold as _fold,
         )
         from vat.web_query import search_city
 

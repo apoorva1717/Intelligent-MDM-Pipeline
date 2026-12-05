@@ -36,12 +36,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from enrichment.names.preprocess import preprocess_record
 from enrichment.names.rules.opaque_codes import (
     _parent_org_split,
     _strip_redundant_acronym,
     _syllabic_dash_abbrev,
 )
-from enrichment.names.preprocess import preprocess_record
 from enrichment.names.title_case import PARENT_ORG_ACRONYMS, smart_title_case
 
 

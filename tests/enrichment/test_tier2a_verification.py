@@ -10,12 +10,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from cache.evidence import BatchCache
 from config import Settings
 from enrichment.web.tier2a_contact import run_tier2a
 from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.page_mock import MockPageFetcher
 from tests.mocks.serp_mock import MockSearchClient
-from cache.evidence import BatchCache
 
 
 @pytest.fixture

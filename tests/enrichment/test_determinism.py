@@ -38,19 +38,19 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
-from config import Settings
-from enrichment.registries import tier1_lei, tier1_ror
-from enrichment.names.company_canonical import run_company_canonical
-from enrichment.output.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
-from enrichment.pipeline.orchestrator import Orchestrator
-from enrichment.web.page_corroborator import operating_name_provenance
-from enrichment.registries.registry_match import (
-    REGISTRY_AMBIGUITY_MARGIN,
-    is_collision_prone,
+from cache.evidence import (
+    BatchCache,
+    DiskCache,
+    EvidenceCache,
+    SerpCache,
+    cached_serp,
+    http_disk_key,
+    llm_disk_key,
+    lookup_key,
+    serp_disk_key,
+    serp_key,
+    set_active_evidence_cache,
 )
-from enrichment.registries.tier1_lei import call_lei, clear_lei_cache
-from enrichment.registries.tier1_ror import call_ror, clear_ror_cache
-from enrichment.names.tier3_llm import run_tier3
 from clients.llm import openai_client
 from clients.llm.openai_client import (
     LLM_SEED,
@@ -60,23 +60,22 @@ from clients.llm.openai_client import (
     reset_seed_support,
     seed_supported,
 )
+from config import Settings
+from enrichment.names.company_canonical import run_company_canonical
+from enrichment.names.tier3_llm import run_tier3
+from enrichment.output.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.registries import tier1_lei, tier1_ror
+from enrichment.registries.registry_match import (
+    REGISTRY_AMBIGUITY_MARGIN,
+    is_collision_prone,
+)
+from enrichment.registries.tier1_lei import call_lei, clear_lei_cache
+from enrichment.registries.tier1_ror import call_ror, clear_ror_cache
+from enrichment.web.page_corroborator import operating_name_provenance
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.openai_mock import MockOpenAIClient
 from tests.mocks.page_mock import MockPageFetcher
-from cache.evidence import (
-    BatchCache,
-    DiskCache,
-    EvidenceCache,
-    SerpCache,
-    cached_serp,
-    lookup_key,
-    http_disk_key,
-    llm_disk_key,
-    serp_disk_key,
-    serp_key,
-    set_active_evidence_cache,
-)
-
 
 # ---------------------------------------------------------------------------
 # Harness
@@ -320,8 +319,8 @@ class TestPromptsCarryNothingNondeterministic:
         """Fix A(3). The person-affiliation lane injects SERP snippets into its
         prompt. Two runs that retrieve the same five results in a different
         order must build the SAME prompt, or temperature 0 buys nothing."""
-        from enrichment.web.person_affiliation import run_person_affiliation
         from clients.search.base import SearchResult
+        from enrichment.web.person_affiliation import run_person_affiliation
 
         hits = [
             SearchResult(title="C", url="https://c.example/p", snippet="c"),
@@ -1104,9 +1103,9 @@ class TestATITradingRejectsTheWrongOwnerDomain:
 
     @staticmethod
     def _fixture():
-        from enrichment.pipeline.orchestrator import _init_result
         from enrichment.output.provenance import deterministic_evidence
-        from tests.enrichment.test_page_corroborator import _Fetcher, _Reader, _page
+        from enrichment.pipeline.orchestrator import _init_result
+        from tests.enrichment.test_page_corroborator import _Fetcher, _page, _Reader
 
         settings = Settings()
         object.__setattr__(settings, "page_fixture_dir", "")

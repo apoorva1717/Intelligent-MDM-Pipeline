@@ -23,8 +23,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.output.flags import LOW_CONFIDENCE_UNCHANGED, _REASONS
-from enrichment.pipeline.orchestrator import finalise
+from enrichment.output.flags import _REASONS, LOW_CONFIDENCE_UNCHANGED
 from enrichment.output.provenance import (
     INPUT_CORROBORATED,
     INPUT_SELF_CONSISTENT,
@@ -37,6 +36,7 @@ from enrichment.output.unchanged_state import (
     UNCHANGED_VERIFIED,
     resolve,
 )
+from enrichment.pipeline.orchestrator import finalise
 from enrichment.prompts import COMPANY_CANONICAL_PROMPT_VERSION
 from tests.conftest import make_record
 

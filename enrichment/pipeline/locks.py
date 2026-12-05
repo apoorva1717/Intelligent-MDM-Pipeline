@@ -23,12 +23,12 @@ rules cannot drift apart.
 from __future__ import annotations
 
 import re
-from typing import Any
 from collections.abc import Mapping
+from typing import Any
 
+from enrichment.names.name_slots import DEPT_SLOTS
 from enrichment.names.rules.dba import dba_payload
 from enrichment.web.search_terms import has_no_canonical_form
-from enrichment.names.name_slots import DEPT_SLOTS
 
 #: A back-office desk or a phrase that names no unit ("Accounts Payable",
 #: "Office of Purchasing", "Central Warehouse"). It has no canonical form.

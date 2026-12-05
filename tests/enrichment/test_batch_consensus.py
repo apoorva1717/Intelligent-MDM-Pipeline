@@ -26,24 +26,26 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentResult
-from enrichment.output.provenance import deterministic_evidence, llm_evidence
-from enrichment.pipeline.batch_consensus import (
-    NEVER_PROPAGATED,
-    PROPAGATED_FIELDS,
-    _address_block_id,
-    _input_affinity,
-    _supplied_name,
-    _name_parts,
-    _supplied_names,
-    apply_batch_consensus,
-)
 from enrichment.output.flags import (
     ADVISORY_CODES,
     DOMAIN_UNVERIFIED,
     LOW_CONFIDENCE_UNCHANGED,
     NO_MATCH,
     UNVERIFIED_INFERENCE,
+)
+from enrichment.output.flags import (
     render as render_flags,
+)
+from enrichment.output.provenance import deterministic_evidence, llm_evidence
+from enrichment.pipeline.batch_consensus import (
+    NEVER_PROPAGATED,
+    PROPAGATED_FIELDS,
+    _address_block_id,
+    _input_affinity,
+    _name_parts,
+    _supplied_name,
+    _supplied_names,
+    apply_batch_consensus,
 )
 
 # The demo batch's Coastal trio address (rows 15-17).
@@ -577,8 +579,8 @@ class TestWiredIntoTheBatch:
     async def test_no_tier_used_changes_as_a_result_of_the_pass(self, mock_clients):
         from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
         from config import Settings
-        from enrichment.pipeline.orchestrator import Orchestrator
         from enrichment.pipeline import batch_consensus
+        from enrichment.pipeline.orchestrator import Orchestrator
 
         orchestrator = Orchestrator(Settings(), mock_clients=mock_clients)
         records = [

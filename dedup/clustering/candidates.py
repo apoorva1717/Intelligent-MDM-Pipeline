@@ -18,9 +18,9 @@ in any order yield the same candidate list, so the LLM call sequence is stable.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
-from collections.abc import Callable, Sequence
 
 from rapidfuzz.distance import JaroWinkler
 

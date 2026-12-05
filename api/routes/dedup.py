@@ -18,9 +18,11 @@ from dedup.scoring.scoring import (
     ScoringResponse,
     build_summary,
     coerce_weights,
-    detect_issues as detect_dedup_issues,
     elect_golden_records,
     load_weights,
+)
+from dedup.scoring.scoring import (
+    detect_issues as detect_dedup_issues,
 )
 from dedup.scoring.scoring_xlsx import ScoringFileError, score_workbook
 from services.dedup_service import (

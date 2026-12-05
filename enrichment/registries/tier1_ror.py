@@ -21,7 +21,19 @@ from typing import Any
 import httpx
 from rapidfuzz import fuzz
 
+from cache.evidence import (
+    CacheKey,
+    RegistryUnavailableFrozen,
+    cached_registry_get,
+    legacy_lookup_key,
+    lookup_key,
+)
+from clients.llm.openai_client import resolve_tls_verify
 from enrichment.address.locality import US_REGION_CODES, compare_registry_addresses
+from enrichment.names.canonical_checks import _fuzzy_token_covers
+from enrichment.names.cleanup import strip_parentheticals
+from enrichment.names.text_utils import expand_abbreviations, extract_domain
+from enrichment.names.title_case import acronym_matches_name
 from enrichment.registries.registry_match import (
     CROSSWALK_TIER,
     ambiguity_verdict,
@@ -30,18 +42,6 @@ from enrichment.registries.registry_match import (
     rank_key,
     second_signal,
 )
-from clients.llm.openai_client import resolve_tls_verify
-from cache.evidence import (
-    CacheKey,
-    RegistryUnavailableFrozen,
-    cached_registry_get,
-    legacy_lookup_key,
-    lookup_key,
-)
-from enrichment.names.canonical_checks import _fuzzy_token_covers
-from enrichment.names.title_case import acronym_matches_name
-from enrichment.names.text_utils import expand_abbreviations, extract_domain
-from enrichment.names.cleanup import strip_parentheticals
 
 logger = logging.getLogger(__name__)
 

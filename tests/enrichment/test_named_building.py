@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from enrichment.names.preprocess import preprocess_record
-from enrichment.names.rules.common import _named_building
 from enrichment.names.rules.care_of import _location_fragment
+from enrichment.names.rules.common import _named_building
 
 
 def _run(name2, name3=None, name4=None):

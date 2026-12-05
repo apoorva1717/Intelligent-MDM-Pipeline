@@ -33,7 +33,6 @@ from enrichment.registries.tier1_ror import _extract_org_fields, _ror_name_varia
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
 
-
 # ---------------------------------------------------------------------------
 # Harness — a ROR client returning one canned org for a named query
 # ---------------------------------------------------------------------------

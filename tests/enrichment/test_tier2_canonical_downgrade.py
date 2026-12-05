@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.tier2_canonical import run_tier2_canonical, _is_prefix_downgrade
+from enrichment.names.tier2_canonical import _is_prefix_downgrade, run_tier2_canonical
 
 
 class _FakeLLM:

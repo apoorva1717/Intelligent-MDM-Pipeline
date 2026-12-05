@@ -18,10 +18,10 @@ import pytest
 import pytest_asyncio
 from openpyxl import Workbook, load_workbook
 
+from cache.evidence import EvidenceCache
 from config import get_settings
 from tests.mocks.vies_mock import ViesStub, echo_valid_undisclosed, error
 from tools import vat_validate_xlsx
-from cache.evidence import EvidenceCache
 from vat.validate import CUSTOMER_VAT_CONFLICT, VAT_COLUMNS
 from vat.vies_client import VIESClient
 

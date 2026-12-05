@@ -30,6 +30,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from enrichment.output.flags import ENTITY_SUPERSEDED, compute_flags
+from enrichment.registries.tier1_lei import _record_fields
 from enrichment.web.liveness import (
     SOURCE_GLEIF,
     SOURCE_REDIRECT,
@@ -41,7 +42,6 @@ from enrichment.web.liveness import (
     render_detail,
     ror_verdict,
 )
-from enrichment.registries.tier1_lei import _record_fields
 
 
 def _ror_org(qid: str, name: str, status: str) -> dict:

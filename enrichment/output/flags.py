@@ -68,17 +68,20 @@ import logging
 from collections.abc import Iterable
 from typing import Any
 
-from enrichment.output.confidence import LOW, parse as parse_provenance
+from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOT_LABELS, NAME_SLOTS
 from enrichment.names.rules.opaque_codes import _is_opaque_code
+from enrichment.output.confidence import LOW
+from enrichment.output.confidence import parse as parse_provenance
+from enrichment.output.provenance import (
+    FIELD_LABELS as PROV_FIELD_LABELS,
+)
 from enrichment.output.provenance import (
     SCOPED_FIELDS,
-    FIELD_LABELS as PROV_FIELD_LABELS,
     derived_scalar,
     log_from_dicts,
     weak_fields,
 )
 from enrichment.output.unchanged_state import UNCHANGED_CONFIRMED, UNCHANGED_VERIFIED
-from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOT_LABELS, NAME_SLOTS
 from enrichment.web.search_terms import has_no_canonical_form
 
 logger = logging.getLogger(__name__)

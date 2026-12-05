@@ -54,9 +54,12 @@ from rapidfuzz import fuzz
 from dedup.clustering.candidates import strip_legal_suffix
 from dedup.clustering.models import DedupRow
 from dedup.clustering.signatures import derive_block_id, normalize_key
+from enrichment.names.name_slots import DEPT_ENRICHED_FIELDS
 from enrichment.output.flags import (
     NO_MATCH,
     UNVERIFIED_INFERENCE,
+)
+from enrichment.output.flags import (
     retract as retract_flags,
 )
 from enrichment.output.provenance import (
@@ -66,7 +69,6 @@ from enrichment.output.provenance import (
     log_from_dicts,
 )
 from enrichment.registries.tier1_ror import _normalise_for_tokens
-from enrichment.names.name_slots import DEPT_ENRICHED_FIELDS
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from api.models.enrichment import EnrichmentResult

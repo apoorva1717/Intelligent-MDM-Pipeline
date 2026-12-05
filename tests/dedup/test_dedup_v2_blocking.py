@@ -432,9 +432,9 @@ def test_two_runs_produce_a_byte_identical_workbook(flags_on, fixture) -> None:
     import io
     import zipfile
 
-    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
     from config import Settings
     from dedup.clustering.adjudicator import cluster_blocks
+    from services.dedup_service import build_dedup_xlsx, rows_to_dedup_rows
 
     row_dicts = fixture_row_dicts(fixture)
     headers = fixture["input_columns"]

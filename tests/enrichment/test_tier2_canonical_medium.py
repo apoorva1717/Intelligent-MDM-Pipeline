@@ -116,7 +116,7 @@ class TestMediumConfidenceGate:
         Purchasing" is not "Procurement Services", and the proposal reaches the
         reviewer in the flag detail instead of vanishing.
         """
-        from enrichment.names.name_gate import evaluate, REASON_DIFFERENT_ENTITY
+        from enrichment.names.name_gate import REASON_DIFFERENT_ENTITY, evaluate
         from enrichment.names.name_identity import DIFFERENT
 
         llm = _FakeLLM(

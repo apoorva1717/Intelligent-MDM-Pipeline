@@ -33,26 +33,25 @@ import json
 import logging
 import random
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
-from collections.abc import Awaitable, Callable
 
+from cache.evidence import DiskCache, llm_disk_key
 from clients.llm import openai_client
-from config import ANTHROPIC, llm_model, llm_provider
 from clients.llm.openai_client import (
+    _FENCE_RE,
     LLM_SEED,
     LLM_TEMPERATURE,
     LLM_TOP_P,
     LLMUnavailableFrozen,
-    _FENCE_RE,
     _is_unsupported_param,
     call_openai,
     get_openai_client,
     llm_cache_api_version,
 )
-from cache.evidence import DiskCache, llm_disk_key
+from config import ANTHROPIC, llm_model, llm_provider
 from vat.cache_guard import WriteFailures
-from vat.rate_limit import estimate_tokens, limiter_for, retry_after
 from vat.costs import (
     DEFAULT_DEPLOYMENT,
     TOTAL,
@@ -63,6 +62,7 @@ from vat.costs import (
     call_lines,
     raw_counts,
 )
+from vat.rate_limit import estimate_tokens, limiter_for, retry_after
 
 logger = logging.getLogger(__name__)
 

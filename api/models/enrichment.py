@@ -2,24 +2,29 @@
 
 from __future__ import annotations
 
-from api.output_columns import RESPONSE_COLUMNS
-from enrichment.output.provenance import DERIVED_SCALAR_FIELDS
-from enrichment.output.provenance import Evidence
-from enrichment.output.provenance import MissingEvidenceError
-from enrichment.output.provenance import SCOPED_FIELDS
-from enrichment.output.provenance import UnattributedWriteError
-from enrichment.output.provenance import derived_scalar
-from enrichment.output.provenance import log_from_dicts
 from functools import lru_cache
-from pydantic import AliasChoices
-from pydantic import AliasGenerator
-from pydantic import BaseModel
-from pydantic import ConfigDict
-from pydantic import Field
-from pydantic import field_validator
-from pydantic import model_validator
-from typing import Any
-from typing import Literal
+from typing import Any, Literal
+
+from pydantic import (
+    AliasChoices,
+    AliasGenerator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+from api.output_columns import RESPONSE_COLUMNS
+from enrichment.output.provenance import (
+    DERIVED_SCALAR_FIELDS,
+    SCOPED_FIELDS,
+    Evidence,
+    MissingEvidenceError,
+    UnattributedWriteError,
+    derived_scalar,
+    log_from_dicts,
+)
 
 _TRUE_WORDS = frozenset({"true", "1", "yes", "y", "x"})
 

@@ -18,8 +18,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.names.rules.care_of import _normalise_legal_suffix
 from enrichment.names.preprocess import preprocess_record
+from enrichment.names.rules.care_of import _normalise_legal_suffix
 
 
 def _run(name1):

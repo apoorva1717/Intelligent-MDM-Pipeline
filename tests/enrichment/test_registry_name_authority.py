@@ -38,13 +38,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
+from enrichment.names.text_utils import _ABBREV_MAP, expand_abbreviations
 from enrichment.pipeline.orchestrator import (
     Orchestrator,
     _init_result,
     _write_registry_name,
     finalise,
 )
-from tests.conftest import seed
 from enrichment.registries.tier1_ror import (
     _INSTITUTION_ACRONYMS,
     _US_POSTAL_CODES,
@@ -52,10 +52,9 @@ from enrichment.registries.tier1_ror import (
     _expand_institution_acronyms,
     _expand_state_abbrevs,
 )
+from tests.conftest import seed
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
-from enrichment.names.text_utils import _ABBREV_MAP, expand_abbreviations
-
 
 # ---------------------------------------------------------------------------
 # Harness

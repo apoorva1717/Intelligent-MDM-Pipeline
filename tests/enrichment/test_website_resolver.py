@@ -15,9 +15,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
+from cache.evidence import BatchCache
+from clients.search.base import SearchResult
 from config import Settings
-from enrichment.pipeline.orchestrator import Orchestrator
 from enrichment.output.provenance import UNVERIFIED_DOMAIN_RULE
+from enrichment.pipeline.orchestrator import Orchestrator
 from enrichment.registries.tier1_ror import extract_website_from_ror
 from enrichment.web.website_resolver import (
     DOMAIN_BLACKLIST,
@@ -26,10 +28,7 @@ from enrichment.web.website_resolver import (
     resolve_website_via_serp,
     select_website_from_serp,
 )
-from clients.search.base import SearchResult
 from tests.conftest import seed
-from cache.evidence import BatchCache
-
 
 # ---------------------------------------------------------------------------
 # Path A — extract_website_from_ror
@@ -1399,8 +1398,8 @@ class TestTheRetryAddsAttemptsNotAcceptances:
     def _attempts(monkeypatch, decisions):
         """Drive the lane's loop with a scripted `_apply_domain`, recording the
         candidates it was asked about."""
-        from enrichment.web.domain_resolver import DomainDecision
         import enrichment.pipeline.orchestrator as O
+        from enrichment.web.domain_resolver import DomainDecision
 
         seen: list[str] = []
         answers = list(decisions)
@@ -1420,8 +1419,8 @@ class TestTheRetryAddsAttemptsNotAcceptances:
         return seen
 
     def test_every_candidate_refused_leaves_no_domain(self, monkeypatch):
-        from enrichment.web.domain_resolver import DomainDecision
         import enrichment.pipeline.orchestrator as O
+        from enrichment.web.domain_resolver import DomainDecision
 
         seen = self._attempts(monkeypatch, [False, False, False])
         result: dict = {}

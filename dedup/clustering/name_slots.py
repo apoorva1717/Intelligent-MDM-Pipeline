@@ -38,9 +38,9 @@ is one answer too many.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
-from collections.abc import Iterable, Sequence
 
 from rapidfuzz.distance import JaroWinkler
 
@@ -49,8 +49,8 @@ from dedup.clustering.candidates import strip_legal_suffix
 # Phase 1 authorities. Imported, with thin adapters below where the signature
 # does not fit — never copied.
 from enrichment.names.rules.common import _CO_ATTN_PREFIX_RE
-from enrichment.names.rules.dba import _normalise_dba
 from enrichment.names.rules.contacts import _person_candidate
+from enrichment.names.rules.dba import _normalise_dba
 from enrichment.web.search_terms import has_no_canonical_form
 
 SlotKind = Literal[

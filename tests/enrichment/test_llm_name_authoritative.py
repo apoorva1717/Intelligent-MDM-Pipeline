@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
 
 from config import Settings
-from enrichment.names import name_gate
 from enrichment.address.locality import CONTRADICTED
+from enrichment.names import name_gate
 from enrichment.names.name_identity import DIFFERENT, SAME, UNDECIDABLE
 
 

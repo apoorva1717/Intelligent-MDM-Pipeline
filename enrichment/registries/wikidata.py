@@ -103,16 +103,18 @@ from typing import Any
 
 import httpx
 
+from cache.evidence import PageCache, note_network_call
+from clients.llm.openai_client import resolve_tls_verify
 from dedup.clustering.signatures import normalize_key
+from enrichment.address.locality import normalise_region
 from enrichment.output.confidence import (
     PROVISIONAL,
     SOURCE_WIKIDATA,
+)
+from enrichment.output.confidence import (
     render as render_provenance,
 )
-from enrichment.address.locality import normalise_region
 from enrichment.registries.tier1_lei import _name_match_score
-from clients.llm.openai_client import resolve_tls_verify
-from cache.evidence import PageCache, note_network_call
 from enrichment.web.domain_resolver import canonicalise_domain
 
 logger = logging.getLogger(__name__)

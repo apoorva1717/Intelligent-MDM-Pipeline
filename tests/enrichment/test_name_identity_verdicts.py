@@ -23,7 +23,6 @@ from enrichment.names.name_identity import (
     is_pure_repair,
 )
 
-
 # ── The five verdicts named in the specification ─────────────────────────────
 
 

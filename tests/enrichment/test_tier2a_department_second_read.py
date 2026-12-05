@@ -10,11 +10,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from config import Settings
-from enrichment.web.tier2a_contact import run_tier2a
+from cache.evidence import BatchCache
 from clients.search.base import SearchResult
 from clients.search.page_fetcher import PageContent
-from cache.evidence import BatchCache
+from config import Settings
+from enrichment.web.tier2a_contact import run_tier2a
 
 CENTER = "Donna and Benjamin M. Rosen Bioengineering Center"
 DIVISION = "Division of Chemistry and Chemical Engineering"

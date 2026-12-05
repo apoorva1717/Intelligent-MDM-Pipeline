@@ -40,13 +40,13 @@ writes to Application Insights — App Insights stays operational monitoring.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field as dc_field
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from datetime import datetime, timezone
 from typing import Any
-from collections.abc import Iterable, Mapping, Sequence
 
 from enrichment.output.confidence import (
-    EvidenceSituation,
     LOW,
     SOURCE_GLEIF,
     SOURCE_INPUT,
@@ -56,8 +56,13 @@ from enrichment.output.confidence import (
     WITNESS_REGISTRY,
     WITNESS_WEB,
     WITNESS_WIKIDATA,
+    EvidenceSituation,
     compute_confidence,
+)
+from enrichment.output.confidence import (
     render as confidence_render,
+)
+from enrichment.output.confidence import (
     web_source as confidence_web_source,
 )
 

@@ -4,13 +4,13 @@ registries that match exactly what a test says they match."""
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 from collections.abc import Callable
+from typing import Any
 from urllib.parse import urlparse
 
-from enrichment.pipeline.sol_resolver import SolOrgStore, SolResolver
 from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageContent
+from enrichment.pipeline.sol_resolver import SolOrgStore, SolResolver
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.ror_mock import MockRORClient
 from vat.llm_cache import SearchAnswer

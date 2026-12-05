@@ -81,9 +81,9 @@ import re
 import sys
 import time
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from collections.abc import Callable
 
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
@@ -217,12 +217,11 @@ async def compare(
 ) -> dict[str, Any]:
     """Run the comparison on *wb* in place (adds the result sheets). Returns
     the totals and costs. *make_client* / *make_engine* are injectable."""
+    from vat.lookup import LOOKUP_COLUMNS
     from vat.lookup_engines import make_lookup
-    from vat.validate import resolve_columns, validate_rows
+    from vat.validate import VAT_COLUMNS, resolve_columns, validate_rows
     from vat.vies_client import VIESClient
     from vat.xlsx import _data_sheet, _read
-    from vat.lookup import LOOKUP_COLUMNS
-    from vat.validate import VAT_COLUMNS
 
     make_client = make_client or (lambda: VIESClient(settings))
     make_engine = make_engine or make_lookup

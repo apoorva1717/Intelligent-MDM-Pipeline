@@ -37,6 +37,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from enrichment.address.locality import compare_registry_addresses
 from enrichment.output.consistency import (
     apply_cross_source_gate,
     apply_registry_location_check,
@@ -45,7 +46,6 @@ from enrichment.output.consistency import (
     reset_consistency_counters,
 )
 from enrichment.output.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
-from enrichment.address.locality import compare_registry_addresses
 from enrichment.registries.registry_match import (
     CROSSWALK_TIER,
     EXACT_TIER,
@@ -506,10 +506,10 @@ class TestContainmentInThePageReader:
         `contradicted`, and the domain decision reads that."""
         from enrichment.web.page_corroborator import (
             CONTRADICTED,
+            Corroboration,
             compare,
             page_identifies_record,
         )
-        from enrichment.web.page_corroborator import Corroboration
 
         outcome, score, location, detail, scope = compare(
             self._statement("Stryker", stated_region="Michigan"),

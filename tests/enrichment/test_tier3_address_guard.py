@@ -11,9 +11,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from enrichment.names.tier3_llm import _is_address_like_name, run_tier3
 from enrichment.pipeline.orchestrator import finalise
 from tests.conftest import make_record
-from enrichment.names.tier3_llm import run_tier3, _is_address_like_name
 
 
 class _FakeLLM:

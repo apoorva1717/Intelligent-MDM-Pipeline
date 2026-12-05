@@ -41,14 +41,14 @@ import asyncio
 import logging
 import re
 import time
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import Any
-from collections.abc import Awaitable, Callable, Iterable
 
 import httpx
 
-from clients.llm.openai_client import resolve_tls_verify
 from cache.evidence import DiskCache, EvidenceCache
+from clients.llm.openai_client import resolve_tls_verify
 from vat.cache_guard import WriteFailures
 from vat.normalize import VatFormat
 

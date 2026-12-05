@@ -31,6 +31,9 @@ os.environ.setdefault("MOCK_EXTERNAL_CALLS", "true")
 os.environ.setdefault("OPENAI_API_KEY", "test-key-for-mocks")
 
 from dedup.consolidate.consolidate import (
+    COMPANY_CODE_CONSOLIDATED_HEADER as CC_OUT,
+)
+from dedup.consolidate.consolidate import (
     CONSOLIDATED_DELIMITER,
     EXAMPLE_REQUEST,
     EXAMPLE_RESPONSE,
@@ -39,11 +42,12 @@ from dedup.consolidate.consolidate import (
     EXAMPLE_SUMMARY,
     ConsolidateRequest,
     ConsolidateResponse,
-    COMPANY_CODE_CONSOLIDATED_HEADER as CC_OUT,
-    SALES_ORG_CONSOLIDATED_HEADER as SO_OUT,
     consolidate_rows,
     consolidate_values,
     customer_key,
+)
+from dedup.consolidate.consolidate import (
+    SALES_ORG_CONSOLIDATED_HEADER as SO_OUT,
 )
 from dedup.consolidate.consolidate_xlsx import ConsolidateFileError, consolidate_workbook
 from dedup.scoring.scoring import ScoringRow, derived_counts, split_consolidated

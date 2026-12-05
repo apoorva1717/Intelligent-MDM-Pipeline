@@ -19,12 +19,12 @@ import re
 from dataclasses import dataclass
 
 from clients.llm.openai_client import OpenAIClient
+from enrichment.names.canonical_checks import _token_covers
+from enrichment.names.text_utils import expand_abbreviations
 from enrichment.prompts import (
     TIER2_CANONICAL_SYSTEM_PROMPT,
     TIER2_CANONICAL_USER_PROMPT_TEMPLATE,
 )
-from enrichment.names.canonical_checks import _token_covers
-from enrichment.names.text_utils import expand_abbreviations
 
 logger = logging.getLogger(__name__)
 

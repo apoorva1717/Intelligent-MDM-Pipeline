@@ -8,13 +8,14 @@ from dataclasses import replace
 
 import pytest
 
+from cache.evidence import EvidenceCache
+from clients.search.page_fetcher import PageFetchResult
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
-from clients.search.page_fetcher import PageFetchResult
 from tests.vat.test_vat_hybrid import (
-    BOSCH,
     BODY,
+    BOSCH,
     IMPRESSUM,
     QUOTE,
     Model,
@@ -23,13 +24,12 @@ from tests.vat.test_vat_hybrid import (
     read,
     run,
 )
-from cache.evidence import EvidenceCache
 from vat.email_domain import own_domain, shared_domains, why_not
 from vat.email_look import EmailLook, row_outcome
 from vat.llm_cache import VatLLM
 from vat.lookup import AUTO_ACCEPT
 from vat.peppol import PeppolDirectory
-from vat.step_al import CANDIDATE_OUTCOME, NOTHING_PASSES, NOT_RECHECKED
+from vat.step_al import CANDIDATE_OUTCOME, NOT_RECHECKED, NOTHING_PASSES
 from vat.vies_client import VIESClient
 
 

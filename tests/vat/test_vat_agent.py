@@ -9,11 +9,11 @@ from dataclasses import replace
 
 import pytest
 
+from cache.evidence import EvidenceCache
 from tests.mocks import vies_mock
 from tests.mocks.vat_lookup_mock import FakeWeb, page
 from tests.mocks.vies_mock import ViesStub
 from tests.vat.test_vat_hybrid import BOSCH, IMPRESSUM, QUOTE, READ_USAGE, _settings, found
-from cache.evidence import EvidenceCache
 from vat.llm_cache import VatLLM
 from vat.lookup import (
     AUTO_ACCEPT,
@@ -198,7 +198,8 @@ class TestAgent:
 
 # ── The agent pass after the lookup (validate_rows, the endpoints) ──────────
 
-from vat.lookup import NO_VAT_INFERRED, FoundResult as _FR  # noqa: E402
+from vat.lookup import NO_VAT_INFERRED  # noqa: E402
+from vat.lookup import FoundResult as _FR
 from vat.lookup_agent import AGENT_TRIED, agent_eligible  # noqa: E402
 from vat.validate import validate_rows  # noqa: E402
 
