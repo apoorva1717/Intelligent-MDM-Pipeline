@@ -36,7 +36,8 @@ from enrichment.output.flags import ENTITY_SUPERSEDED, compute_flags
 from enrichment.output.provenance import GUARD_GLEIF_NAME, deterministic_evidence
 from enrichment.output.unchanged_state import UNCHANGED_VERIFIED
 from enrichment.output.unchanged_state import resolve as resolve_unchanged
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result
 from enrichment.registries.wikidata import (
     AMBIGUOUS,
     COUNTRY_REJECTED,

@@ -34,7 +34,9 @@ from config import Settings
 from enrichment.names.cleanup import strip_parentheticals
 from enrichment.names.name_slots import ENRICHED_NAME_FIELDS
 from enrichment.names.preprocess import preprocess_record
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result
+from enrichment.pipeline.finalise import finalise
 from enrichment.registries.tier1_ror import _extract_org_fields
 from tests.conftest import seed
 from tests.mocks.lei_mock import MockLEIClient

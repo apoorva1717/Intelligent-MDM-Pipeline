@@ -39,12 +39,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.names.text_utils import _ABBREV_MAP, expand_abbreviations
-from enrichment.pipeline.orchestrator import (
-    Orchestrator,
-    _init_result,
-    _write_registry_name,
-    finalise,
-)
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result
+from enrichment.pipeline.registry_writes import _write_registry_name
+from enrichment.pipeline.finalise import finalise
 from enrichment.registries.tier1_ror import (
     _INSTITUTION_ACRONYMS,
     _US_POSTAL_CODES,

@@ -28,7 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.pipeline.orchestrator import Orchestrator, _preferred_registry_variant
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.registry_writes import _preferred_registry_variant
 from enrichment.registries.tier1_ror import _extract_org_fields, _ror_name_variants
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher

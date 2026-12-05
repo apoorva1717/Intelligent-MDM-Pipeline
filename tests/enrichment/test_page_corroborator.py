@@ -26,7 +26,8 @@ from cache.evidence import PageCache
 from clients.search.page_fetcher import PageContent, PageFetcher, PageFetchResult
 from config import Settings
 from enrichment.output.provenance import GUARD_PAGE_IDENTITY, deterministic_evidence
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result
 from enrichment.prompts import PAGE_READ_USER_PROMPT_TEMPLATE
 from enrichment.web.page_corroborator import (
     CONTRADICTED,
@@ -801,7 +802,7 @@ class TestProvenanceString:
         """This column is written directly rather than derived from a
         provenance event, so it is the one that could drift out of the scheme
         without anything noticing. The finalisation assertion covers it — see
-        `enrichment.pipeline.orchestrator.PROVENANCE_COLUMNS` — and so does this."""
+        `enrichment.pipeline.finalise.PROVENANCE_COLUMNS` — and so does this."""
         from enrichment.output.confidence import validate
 
         validate(operating_name_provenance("acme.com"))

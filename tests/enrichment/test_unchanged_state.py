@@ -36,7 +36,7 @@ from enrichment.output.unchanged_state import (
     UNCHANGED_VERIFIED,
     resolve,
 )
-from enrichment.pipeline.orchestrator import finalise
+from enrichment.pipeline.finalise import finalise
 from enrichment.prompts import COMPANY_CANONICAL_PROMPT_VERSION
 from tests.conftest import make_record
 

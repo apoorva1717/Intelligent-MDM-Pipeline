@@ -35,7 +35,9 @@ from enrichment.names.classifier import (
     TypeEvidence,
     classify,
 )
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result
+from enrichment.pipeline.finalise import finalise
 from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
 from tests.conftest import seed
 

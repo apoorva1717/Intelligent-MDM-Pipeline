@@ -278,7 +278,7 @@ class TestFinaliseEmitsCanonicalFields:
     def _finalise(**overrides):
         import time
 
-        from enrichment.pipeline.orchestrator import finalise
+        from enrichment.pipeline.finalise import finalise
         from tests.conftest import make_record
 
         fields = {

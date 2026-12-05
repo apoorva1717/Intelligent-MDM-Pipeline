@@ -42,12 +42,9 @@ from enrichment.names.name_repack import (
     repack_name_block,
 )
 from enrichment.output.flags import resettle_slots
-from enrichment.pipeline.orchestrator import (
-    Orchestrator,
-    _init_result,
-    _stated_name,
-    _write_registry_name,
-)
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result, _stated_name
+from enrichment.pipeline.registry_writes import _write_registry_name
 from enrichment.registries.registry_match import FUZZY_TIER
 from issues.issue_detection import detect_issues
 from tests.mocks.lei_mock import MockLEIClient

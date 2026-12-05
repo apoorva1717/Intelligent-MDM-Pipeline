@@ -698,7 +698,7 @@ class TestBehaviourInvariance:
     def test_every_shipped_provenance_string_is_in_the_grammar(self):
         """The finalisation assertion, verified against a real batch rather
         than against constructed records."""
-        from enrichment.pipeline.orchestrator import PROVENANCE_COLUMNS
+        from enrichment.pipeline.finalise import PROVENANCE_COLUMNS
 
         rows = json.loads(_AFTER.read_text(encoding="utf-8"))["results"]
         assert len(rows) == 100

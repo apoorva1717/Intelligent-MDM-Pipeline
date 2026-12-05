@@ -61,7 +61,7 @@ from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
 from enrichment.output.confidence import (  # noqa: E402
     PROVENANCE_RE,
 )
-from enrichment.pipeline.orchestrator import PROVENANCE_COLUMNS  # noqa: E402
+from enrichment.pipeline.finalise import PROVENANCE_COLUMNS  # noqa: E402
 
 # Windows consoles default to cp1252, and registry names carry accents and
 # em-dashes. A diff that crashes on the character set of its own evidence is

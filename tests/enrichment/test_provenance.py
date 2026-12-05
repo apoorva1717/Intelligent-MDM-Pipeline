@@ -50,12 +50,10 @@ from enrichment.pipeline.batch_consensus import (
     _donor_scale,
     apply_batch_consensus,
 )
-from enrichment.pipeline.orchestrator import (
-    Orchestrator,
-    _apply_domain,
-    _init_result,
-    finalise,
-)
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.domain_writes import _apply_domain
+from enrichment.pipeline.record import _init_result
+from enrichment.pipeline.finalise import finalise
 from enrichment.prompts import TIER2A_PROMPT_VERSION, TIER3_PROMPT_VERSION
 from tests.conftest import seed, tier3_evidence
 from tests.mocks.lei_mock import MockLEIClient

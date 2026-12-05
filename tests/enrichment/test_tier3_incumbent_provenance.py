@@ -30,11 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.models.enrichment import EnrichmentRecord
 from enrichment.names.tier3_llm import Tier3Result
-from enrichment.pipeline.orchestrator import (
-    _apply_tier3,
-    _init_result,
-    _write_registry_name,
-)
+from enrichment.pipeline.tier_results import _apply_tier3
+from enrichment.pipeline.record import _init_result
+from enrichment.pipeline.registry_writes import _write_registry_name
 
 GLEIF_NAME = "Merck Sharp & Dohme Corp."
 

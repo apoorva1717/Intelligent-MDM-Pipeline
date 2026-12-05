@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
 
-from enrichment.pipeline.orchestrator import _score_dept_candidate, _seg_matches_needle
+from enrichment.pipeline.dept_url import _score_dept_candidate, _seg_matches_needle
 
 
 @pytest.mark.parametrize(
@@ -58,10 +58,7 @@ def test_unrelated_subdomain_scores_zero():
 # §5b / §5c path helpers (generic path segments, canonicality penalty)
 # ---------------------------------------------------------------------------
 
-from enrichment.pipeline.orchestrator import (  # noqa: E402
-    _path_canonicality_penalty,
-    _path_is_generic,
-)
+from enrichment.pipeline.dept_url import _path_canonicality_penalty, _path_is_generic
 
 
 class TestPathGenericAndCanonicality:
@@ -100,10 +97,8 @@ import pytest as _pytest  # noqa: E402
 
 from cache.evidence import BatchCache  # noqa: E402
 from config import Settings  # noqa: E402
-from enrichment.pipeline.orchestrator import (
-    Orchestrator,  # noqa: E402
-    finalise,  # noqa: E402
-)
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.finalise import finalise
 from tests.conftest import make_record  # noqa: E402
 from tests.mocks.lei_mock import MockLEIClient  # noqa: E402
 from tests.mocks.page_mock import MockPageFetcher  # noqa: E402
@@ -194,7 +189,7 @@ class TestProbeBaseResolution:
 
 from clients.search.base import SearchResult  # noqa: E402
 from clients.search.page_fetcher import PageContent  # noqa: E402
-from enrichment.pipeline.orchestrator import _host_prefix_is_generic  # noqa: E402
+from enrichment.pipeline.dept_url import _host_prefix_is_generic  # noqa: E402
 
 
 class TestHostPrefixIsGeneric:
@@ -496,11 +491,7 @@ class TestNeverDuplicatesTheOrgDomain:
 # §5i — the host that ships must name the unit
 # ---------------------------------------------------------------------------
 
-from enrichment.pipeline.orchestrator import (  # noqa: E402
-    _dept_needles,
-    _host_names_the_unit,
-    _is_third_party_host,
-)
+from enrichment.pipeline.dept_url import _dept_needles, _host_names_the_unit, _is_third_party_host
 
 
 class TestHostNamesTheUnit:
@@ -690,7 +681,7 @@ class TestAdminWordThatAlsoNamesAUnit:
         ],
     )
     def test_the_unit_it_names_still_claims_it(self, host, name2, domain):
-        from enrichment.pipeline.orchestrator import _dept_host_is_admissible
+        from enrichment.pipeline.dept_url import _dept_host_is_admissible
 
         assert (
             _dept_host_is_admissible(
@@ -711,7 +702,7 @@ class TestAdminWordThatAlsoNamesAUnit:
         ],
     )
     def test_every_other_record_is_refused(self, host):
-        from enrichment.pipeline.orchestrator import _dept_host_is_admissible
+        from enrichment.pipeline.dept_url import _dept_host_is_admissible
 
         assert (
             _dept_host_is_admissible(
@@ -728,7 +719,7 @@ class TestAdminWordThatAlsoNamesAUnit:
 # Any organisation type; a legal entity in Name 2 is not a unit
 # ---------------------------------------------------------------------------
 
-from enrichment.pipeline.orchestrator import _names_a_legal_entity  # noqa: E402
+from enrichment.pipeline.suggestions import _names_a_legal_entity  # noqa: E402
 
 
 def _stub_orch(pf, serp):

@@ -1103,7 +1103,7 @@ class TestATITradingRejectsTheWrongOwnerDomain:
     @staticmethod
     def _fixture():
         from enrichment.output.provenance import deterministic_evidence
-        from enrichment.pipeline.orchestrator import _init_result
+        from enrichment.pipeline.record import _init_result
         from tests.enrichment.test_page_corroborator import _Fetcher, _page, _Reader
 
         settings = Settings()
@@ -1173,7 +1173,7 @@ class TestATITradingRejectsTheWrongOwnerDomain:
     async def test_the_reason_survives_into_the_shipped_flag(self):
         import time
 
-        from enrichment.pipeline.orchestrator import finalise
+        from enrichment.pipeline.finalise import finalise
 
         orch, result, record = self._fixture()
         await orch._corroborate_domain(record, result)
@@ -1191,7 +1191,7 @@ class TestATITradingRejectsTheWrongOwnerDomain:
         A domain the page read refuted must corroborate nothing."""
         import time
 
-        from enrichment.pipeline.orchestrator import finalise
+        from enrichment.pipeline.finalise import finalise
 
         orch, result, record = self._fixture()
         await orch._corroborate_domain(record, result)

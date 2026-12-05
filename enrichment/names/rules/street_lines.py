@@ -45,7 +45,7 @@ def mark_from_street(res: PreprocessResult, value: str | None) -> None:
     through one of the street→name routers is only there because the pipeline
     put it there, and it still carries the address line's own wording and
     casing. Downstream that difference decides how the value may be rewritten —
-    see :func:`enrichment.pipeline.orchestrator.finalise`, which canonicalises a
+    see :func:`enrichment.pipeline.finalise.finalise`, which canonicalises a
     street-sourced unit name that UC 5 would otherwise leave exactly as
     supplied.
     """

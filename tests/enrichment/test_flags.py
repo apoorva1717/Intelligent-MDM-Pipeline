@@ -31,7 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.output import flags
-from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.pipeline.record import _init_result
+from enrichment.pipeline.finalise import finalise
 from tests.conftest import seed, tier3_evidence
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher

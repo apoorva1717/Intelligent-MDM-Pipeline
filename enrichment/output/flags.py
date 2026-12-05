@@ -134,7 +134,7 @@ OPAQUE_CODE = "opaque-code"
 #: against the batch most of them are the right site, and blanking the column
 #: made a reviewer go and find a value the pipeline already had. The code
 #: says the column's value is uncorroborated, not that a value is missing.
-#: See `enrichment.pipeline.orchestrator._ship_unverified_domain` for the three cases
+#: See `enrichment.pipeline.domain_writes._ship_unverified_domain` for the three cases
 #: that do NOT ship, of which the substantive one is a page read refuting the
 #: site outright.
 DOMAIN_UNVERIFIED = "domain-unverified"
@@ -239,7 +239,7 @@ ALL_CODES: tuple[str, ...] = (
 #:
 #: `domain-unverified` is here for the same reason, reached from the domain
 #: side. The candidate now SHIPS in the column (see
-#: `enrichment.pipeline.orchestrator._ship_unverified_domain`) because checked against
+#: `enrichment.pipeline.domain_writes._ship_unverified_domain`) because checked against
 #: the batch most of them are the right site — `fishersci.com` really is
 #: Fisher Scientific's, and "fishersci" is simply a contraction the name
 #: comparator cannot reach. A queue entry per row would ask a reviewer to

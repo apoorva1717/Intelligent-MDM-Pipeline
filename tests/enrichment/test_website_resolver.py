@@ -1197,7 +1197,7 @@ class TestShippingTheUnverifiedDomain:
 
     @staticmethod
     def _record(**overrides):
-        from enrichment.pipeline.orchestrator import _init_result
+        from enrichment.pipeline.record import _init_result
 
         result = _init_result(
             EnrichmentRecord(
@@ -1214,7 +1214,7 @@ class TestShippingTheUnverifiedDomain:
         return result
 
     def _ship(self, **overrides):
-        from enrichment.pipeline.orchestrator import _ship_unverified_domain
+        from enrichment.pipeline.domain_writes import _ship_unverified_domain
 
         result = self._record(**overrides)
         _ship_unverified_domain(result)
@@ -1359,7 +1359,7 @@ class TestTheLaneRetriesTheNextCandidate:
     def test_the_attempt_bound_is_three(self):
         """A ten-candidate result set offers at most two runners-up, so the
         lane makes at most three attempts."""
-        from enrichment.pipeline.orchestrator import _DOMAIN_MAX_ATTEMPTS
+        from enrichment.pipeline.domain_writes import _DOMAIN_MAX_ATTEMPTS
 
         results = [
             _sr(f"Orchard Laboratories {i}", f"https://orchard-labs-{i}.com/") for i in range(10)
@@ -1493,7 +1493,7 @@ class TestThePageRefutationHasThreeEscapes:
 
     @staticmethod
     def _refutes(name1, stated, domain):
-        from enrichment.pipeline.orchestrator import _page_refutes_candidate
+        from enrichment.pipeline.domain_writes import _page_refutes_candidate
 
         return _page_refutes_candidate(
             {
@@ -1602,7 +1602,7 @@ class TestARegistryMatchNeedsOneAnchor:
         """One disagreement. An exact-fold name whose region contradicts is a
         company that moved states — the advisory's legitimate case, and the
         reason the advisory exists."""
-        from enrichment.pipeline.orchestrator import _refuse_region_contradicted_registry_match
+        from enrichment.pipeline.registry_writes import _refuse_region_contradicted_registry_match
 
         result = {
             "name1_supplied": "Bio-Rad Laboratories",
@@ -1624,7 +1624,7 @@ class TestARegistryMatchNeedsOneAnchor:
     def test_a_city_contradiction_is_not_a_region_contradiction(self):
         """A plant against a head office inside one state — Houston/Baytown,
         the advisory's own worked example."""
-        from enrichment.pipeline.orchestrator import _refuse_region_contradicted_registry_match
+        from enrichment.pipeline.registry_writes import _refuse_region_contradicted_registry_match
 
         result = {
             "name1_supplied": "Adam Technologies",
@@ -1645,7 +1645,7 @@ class TestARegistryMatchNeedsOneAnchor:
 
     def test_a_name_near_miss_alone_does_not_refuse(self):
         """The other single disagreement: no location line at all."""
-        from enrichment.pipeline.orchestrator import _refuse_region_contradicted_registry_match
+        from enrichment.pipeline.registry_writes import _refuse_region_contradicted_registry_match
 
         result = {
             "name1_supplied": "Adam Technologies",
@@ -1686,13 +1686,13 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         )
 
     def test_a_write_naming_the_registry_as_producer_cites_it(self):
-        from enrichment.pipeline.orchestrator import _event_cites_registry
+        from enrichment.pipeline.registry_writes import _event_cites_registry
 
         ev = self._event("domain", "aws.org", ("ror",))
         assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
 
     def test_a_write_quoting_the_identifier_cites_it(self):
-        from enrichment.pipeline.orchestrator import _event_cites_registry
+        from enrichment.pipeline.registry_writes import _event_cites_registry
 
         ev = self._event(
             "domain",
@@ -1703,7 +1703,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
 
     def test_the_ownership_guards_registry_condition_cites_it(self):
-        from enrichment.pipeline.orchestrator import _event_cites_registry
+        from enrichment.pipeline.registry_writes import _event_cites_registry
 
         ev = self._event(
             "domain",
@@ -1716,7 +1716,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
     def test_an_independent_write_does_not_cite_it(self):
         """13338646's domain came from the web lane on its own evidence, so
         nothing cascades to it when GLEIF's match is withdrawn."""
-        from enrichment.pipeline.orchestrator import _event_cites_registry
+        from enrichment.pipeline.registry_writes import _event_cites_registry
 
         ev = self._event(
             "domain",
@@ -1731,7 +1731,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         runs later in `finalise` and is its only writer, so removing the
         registry's own inputs is all the cascade has to do. Existing
         machinery, not a second opinion."""
-        from enrichment.pipeline.orchestrator import _REGISTRY_DERIVED_INPUTS
+        from enrichment.pipeline.registry_writes import _REGISTRY_DERIVED_INPUTS
 
         assert "_ror_is_research" in _REGISTRY_DERIVED_INPUTS
         assert "_gleif_category" in _REGISTRY_DERIVED_INPUTS

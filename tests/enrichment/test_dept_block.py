@@ -686,7 +686,7 @@ class TestSiteQualifierHead:
         ],
     )
     def test_the_head_is_what_a_registry_indexes(self, name, head):
-        from enrichment.pipeline.orchestrator import _site_qualifier_head
+        from enrichment.pipeline.suggestions import _site_qualifier_head
 
         assert _site_qualifier_head(name) == head
 
@@ -710,7 +710,7 @@ class TestSiteQualifierHead:
         ],
     )
     def test_what_is_not_a_site_qualifier(self, name):
-        from enrichment.pipeline.orchestrator import _site_qualifier_head
+        from enrichment.pipeline.suggestions import _site_qualifier_head
 
         assert _site_qualifier_head(name) is None
 
@@ -722,7 +722,7 @@ class TestSiteQualifierHead:
         trigger, not the splitter: `_site_qualifier_retry` returns immediately
         when the record already holds a registry identity.
         """
-        from enrichment.pipeline.orchestrator import _site_qualifier_head
+        from enrichment.pipeline.suggestions import _site_qualifier_head
 
         assert _site_qualifier_head("University of Texas at Austin") == ("University of Texas")
 
@@ -741,7 +741,7 @@ class TestComparisonIncumbentForRelocatedSlots:
     @staticmethod
     def _result(*, name1=None, name2=None, held=None, origin=None):
         from api.models.enrichment import EnrichmentRecord
-        from enrichment.pipeline.orchestrator import _init_result
+        from enrichment.pipeline.record import _init_result
         from tests.conftest import seed
 
         r = _init_result(
@@ -759,7 +759,7 @@ class TestComparisonIncumbentForRelocatedSlots:
         return r
 
     def test_a_relocated_slot_is_compared_against_what_it_holds(self):
-        from enrichment.pipeline.orchestrator import _comparison_incumbent
+        from enrichment.pipeline.record import _comparison_incumbent
 
         r = self._result(
             name1="ALLEGIANCE HEALTH",
@@ -772,7 +772,7 @@ class TestComparisonIncumbentForRelocatedSlots:
     def test_an_ordinary_slot_keeps_the_supplied_text(self):
         # The record put this value here itself; a candidate is a rewrite of
         # what the record said, and that is what it must reconcile with.
-        from enrichment.pipeline.orchestrator import _comparison_incumbent
+        from enrichment.pipeline.record import _comparison_incumbent
 
         r = self._result(
             name1="Acme Corp",
@@ -783,7 +783,7 @@ class TestComparisonIncumbentForRelocatedSlots:
         assert _comparison_incumbent(r, "name2") == "Chemistry Dept"
 
     def test_no_origin_recorded_keeps_the_supplied_text(self):
-        from enrichment.pipeline.orchestrator import _comparison_incumbent
+        from enrichment.pipeline.record import _comparison_incumbent
 
         r = self._result(
             name1="Acme Corp",
@@ -918,7 +918,7 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
     @staticmethod
     def _slot(value="JFK Medical Center", origin="preprocess:street"):
         from api.models.enrichment import EnrichmentRecord
-        from enrichment.pipeline.orchestrator import _init_result
+        from enrichment.pipeline.record import _init_result
         from tests.conftest import seed
 
         result = _init_result(
@@ -934,7 +934,7 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
 
     def test_an_unchanged_write_does_not_re_attribute_the_slot(self):
         from enrichment.output.provenance import deterministic_evidence
-        from enrichment.pipeline.orchestrator import _write
+        from enrichment.pipeline.record import _write
 
         result = self._slot()
         _write(
@@ -951,7 +951,7 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
 
     def test_case_and_whitespace_alone_are_not_a_change(self):
         from enrichment.output.provenance import deterministic_evidence
-        from enrichment.pipeline.orchestrator import _write
+        from enrichment.pipeline.record import _write
 
         result = self._slot()
         _write(
@@ -966,7 +966,7 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         """The other half — this is not a freeze. A lane that ESTABLISHES
         something owns what it wrote."""
         from enrichment.output.provenance import llm_evidence
-        from enrichment.pipeline.orchestrator import _write
+        from enrichment.pipeline.record import _write
 
         result = self._slot()
         _write(
@@ -999,6 +999,6 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         ],
     )
     def test_the_fold_is_whitespace_and_case_only(self, a, b, same):
-        from enrichment.pipeline.orchestrator import _same_value_folded
+        from enrichment.pipeline.record import _same_value_folded
 
         assert _same_value_folded(a, b) is same
