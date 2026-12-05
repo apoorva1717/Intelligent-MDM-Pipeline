@@ -92,7 +92,7 @@ import re
 from contextvars import ContextVar
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Optional, Tuple
+from typing import Any
 
 from dedup.clustering.signatures import normalize_key
 from clients.search.base import SearchUnavailable
@@ -114,7 +114,7 @@ FROZEN_MISS = "evidence-unavailable-frozen"
 #: asyncio gives each concurrently-enriched record its own value for free, and
 #: the alternative is a ``record_id`` argument on every cache read in the
 #: codebase for the sake of one diagnostic line.
-current_record_id: ContextVar[Optional[str]] = ContextVar(
+current_record_id: ContextVar[str | None] = ContextVar(
     "current_record_id",
     default=None,
 )
@@ -122,7 +122,7 @@ current_record_id: ContextVar[Optional[str]] = ContextVar(
 # Key type shared by the ROR and LEI namespaces. Spelled with typing.Tuple
 # because this alias is evaluated at runtime (the `annotations` future import
 # only defers real annotations).
-CacheKey = Tuple[str, Optional[str]]
+CacheKey = tuple[str, str | None]
 
 
 def _country_part(country_code: str | None) -> str | None:
@@ -172,7 +172,7 @@ def serp_disk_key(query: str, country: str | None = None) -> str:
     return f"serp:{country_part or '-'}:{'q' if quoted else 'u'}:{normalised}"
 
 
-def http_disk_key(url: str, params: "dict[str, str] | None" = None) -> str:
+def http_disk_key(url: str, params: dict[str, str] | None = None) -> str:
     """Cache key for one HTTP GET: the URL plus its query parameters.
 
     Parameters are sorted, so two requests that differ only in the order a
@@ -267,7 +267,7 @@ class DiskCache:
 
     def __init__(
         self,
-        fixture_dir: "str | Path | None" = None,
+        fixture_dir: str | Path | None = None,
         *,
         replay_only: bool = False,
         prefix: str = "page",
@@ -297,7 +297,7 @@ class DiskCache:
     def _key(domain: str | None) -> str:
         return (domain or "").strip().lower().rstrip(".")
 
-    def _path(self, key: str) -> "Path":
+    def _path(self, key: str) -> Path:
         # The key itself, sanitised — a fixture directory a human can read is
         # worth more here than an opaque digest, and the file records the key
         # it was written under so a sanitisation collision cannot be missed.
@@ -588,7 +588,7 @@ class RegistryUnavailableFrozen(RuntimeError):
 async def cached_registry_get(
     registry: str,
     url: str,
-    params: "dict[str, str] | None",
+    params: dict[str, str] | None,
     fetch: Any,
 ) -> Any:
     """One registry HTTP GET, through the evidence cache. Returns the JSON body.
@@ -714,7 +714,7 @@ def _serp_geo_enabled() -> bool:
 
 
 async def cached_serp(
-    cache: "BatchCache | None",
+    cache: BatchCache | None,
     search_client: Any,
     query: str,
     *,

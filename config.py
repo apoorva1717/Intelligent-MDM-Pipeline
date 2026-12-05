@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass, field
-from typing import Optional
 
 import certifi
 from dotenv import load_dotenv
@@ -1032,7 +1031,7 @@ class Settings:
     )
     # Log file path. None => configure_logging uses its default
     # (logs/enrichment_api.log); set LOG_FILE="" to disable file logging.
-    log_file: Optional[str] = field(default_factory=lambda: os.getenv("LOG_FILE"))
+    log_file: str | None = field(default_factory=lambda: os.getenv("LOG_FILE"))
 
     # ── VAT ID validation against VIES (vat/vies_client.py) ──────────────────
     # The European Commission's VIES REST API. Responses are cached in the

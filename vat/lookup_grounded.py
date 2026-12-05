@@ -102,7 +102,8 @@ import logging
 import os
 import re
 from dataclasses import dataclass, replace
-from typing import Any, Awaitable
+from typing import Any
+from collections.abc import Awaitable
 from urllib.parse import urlparse
 
 import requests
@@ -445,7 +446,7 @@ def section_first_text(text: str, limit: int) -> str:
     return " … ".join(text[s:e] for s, e in sorted(kept))
 
 
-def deterministic_reading(text: str, names: tuple[str | None, ...]) -> "Reading | None":
+def deterministic_reading(text: str, names: tuple[str | None, ...]) -> Reading | None:
     """A page read without a model (the llm_web code-side fetch): the one
     German VAT ID on the page, the passage that states it as the quote, and
     the record's entity as the page names it. None when the page states no
@@ -803,8 +804,8 @@ class GroundedLookup:
         self,
         url: str,
         flags: set[str],
-        budget: "_Budget | None" = None,
-        prefetched: "Awaitable[Any] | None" = None,
+        budget: _Budget | None = None,
+        prefetched: Awaitable[Any] | None = None,
     ) -> PageFetchResult | None:
         """One page attempt through ``vat_pages``. None when nothing usable.
         *prefetched*: the network answer, already requested (the same

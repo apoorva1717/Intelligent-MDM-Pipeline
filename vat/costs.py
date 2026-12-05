@@ -27,7 +27,8 @@ import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
+from collections.abc import Iterable
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ class PriceTable:
     path: str = ""
 
     @classmethod
-    def load(cls, path: str | Path | None = None) -> "PriceTable":
+    def load(cls, path: str | Path | None = None) -> PriceTable:
         import yaml
 
         p = Path(path or PRICES_FILE)
@@ -111,7 +112,7 @@ class PriceTable:
         return cls.from_dict(data, digest=hashlib.sha256(raw).hexdigest()[:12], path=str(p))
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any], *, digest: str = "", path: str = "") -> "PriceTable":
+    def from_dict(cls, data: dict[str, Any], *, digest: str = "", path: str = "") -> PriceTable:
         def number(where: str, value: Any) -> float:
             if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
                 raise PriceTableError(

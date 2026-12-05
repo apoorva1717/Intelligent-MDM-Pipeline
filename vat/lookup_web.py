@@ -653,7 +653,7 @@ class WebSearchLookup:
         return await self._with_peppol(inp, web)
 
     async def _with_peppol(
-        self, inp: LookupInput, web: FoundResult, started: "asyncio.Task[Any] | None" = None
+        self, inp: LookupInput, web: FoundResult, started: asyncio.Task[Any] | None = None
     ) -> FoundResult:
         """One Peppol query per entity ("model" mode: only when the web result
         is not AUTO_ACCEPT; "hybrid": always, and whether it had a hit is
@@ -1018,7 +1018,7 @@ class WebSearchLookup:
 
     def _prefetch(
         self, picked: list[tuple[str, str]], usage: dict[str, Any], hosts: dict[str, dict[str, Any]]
-    ) -> dict[str, "asyncio.Task[Any]"]:
+    ) -> dict[str, asyncio.Task[Any]]:
         """The first page of each picked host that :meth:`_fetch_hosts` may
         fetch (within the fetch budget left, not cached, not on a refused or
         rejected host), requested at once instead of one after another. Only
@@ -1056,7 +1056,7 @@ class WebSearchLookup:
         inp: LookupInput,
         usage: dict[str, Any],
         pages: dict[str, dict[str, Any]],
-        prefetch: dict[str, "asyncio.Task[Any]"] | None = None,
+        prefetch: dict[str, asyncio.Task[Any]] | None = None,
     ) -> dict[str, Any] | None:
         """One page: fetched (``vat_pages``), its full text, its sections, the
         VAT-ID-shaped strings on the whole page and a no-VAT statement.
@@ -1197,7 +1197,7 @@ class WebSearchLookup:
         plan: NamePlan,
         university: bool,
         read: list[dict[str, Any]],
-        prefetch: dict[str, "asyncio.Task[Any]"],
+        prefetch: dict[str, asyncio.Task[Any]],
     ) -> None:
         """:meth:`_fetch_hosts`' loop over the picked hosts; the pages kept
         are appended to *read*."""

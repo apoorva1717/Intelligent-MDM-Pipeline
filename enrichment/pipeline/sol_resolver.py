@@ -45,7 +45,8 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 from enrichment.names.name_slots import DEPT_SLOTS, NAME_SLOTS
 
@@ -393,7 +394,7 @@ class SolOrg:
         return data
 
     @classmethod
-    def from_json(cls, raw: Mapping[str, Any]) -> "SolOrg":
+    def from_json(cls, raw: Mapping[str, Any]) -> SolOrg:
         relation = str(raw.get("relation") or "unknown")
         return cls(
             official_name=_clean(raw.get("official_name")),
@@ -693,7 +694,7 @@ class SolResolver:
         self.counts = self.new_counts()
 
     @classmethod
-    def from_settings(cls, settings: Any, evidence_cache: Any) -> "SolResolver":
+    def from_settings(cls, settings: Any, evidence_cache: Any) -> SolResolver:
         """The production resolver: the web-search client on the ``sol``
         namespace of the evidence cache, the organisation store beside it."""
         from vat.llm_cache import VatLLM

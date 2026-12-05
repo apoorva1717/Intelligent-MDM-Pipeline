@@ -20,7 +20,6 @@ import re
 import unicodedata
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import List, Optional
 
 from dedup.clustering.models import DedupRow
 from enrichment.names.name_slots import DEPT_SLOTS
@@ -32,7 +31,7 @@ _NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
 _WHITESPACE = re.compile(r"\s+")
 
 
-def normalize_key(value: Optional[str]) -> str:
+def normalize_key(value: str | None) -> str:
     """Conservative normalized key: lowercase, trim, collapse internal
     whitespace, strip punctuation. Unicode-aware (accents folded to base
     letters so ``Universität`` and ``Universitat`` collapse together)."""
@@ -90,38 +89,38 @@ class Signature:
     # the same two values under the names the v2 prompt uses.
     name1: str
     name2: str
-    ror_id: Optional[str]
-    row_ids: List[str] = field(default_factory=list)
+    ror_id: str | None
+    row_ids: list[str] = field(default_factory=list)
     # Set when the LLM leaves this signature's merge unresolved.
     uncertain: bool = False
     # GLEIF LEI hint (companies). Like ror_id, a soft same-entity signal for
     # the LLM — never a deterministic cluster key. Defaulted last to keep
     # positional construction stable.
-    lei_id: Optional[str] = None
+    lei_id: str | None = None
     # The adjudication reasoning/confidence for THIS signature's membership
     # (the merge that brought it into its entity). Set per-signature so the
     # output row carries the rationale for its own membership, never a blob
     # copied across the block. None => fall back to the entity-level value.
-    merge_reasoning: Optional[str] = None
-    merge_confidence: Optional[float] = None
+    merge_reasoning: str | None = None
+    merge_confidence: float | None = None
     # --- v2 (DEDUP_V2_NAME2). All defaulted, so v1 construction is unchanged.
     #: The classified institution and department. Equal to name1 / name2.
     institution: str = ""
     department: str = ""
     #: Other names for the SAME institution — a trading name, an opaque code
     #: that sat in Name 1. Shown to the model; never part of the key.
-    aliases: List[str] = field(default_factory=list)
+    aliases: list[str] = field(default_factory=list)
     #: Text shown to the model for context and never matched on: a person, a
     #: place, a word left beside a delivery desk, or a fragment of a name this
     #: record split across two slots. Distinct from ``aliases``, which are
     #: other names for the whole institution and ARE matched on.
-    hints: List[str] = field(default_factory=list)
+    hints: list[str] = field(default_factory=list)
     #: Phase 1 columns the file route used to drop (C.4).
-    operating_name: Optional[str] = None
-    suggested_name: Optional[str] = None
-    record_type: Optional[str] = None
-    ror_provenance: Optional[str] = None
-    lei_provenance: Optional[str] = None
+    operating_name: str | None = None
+    suggested_name: str | None = None
+    record_type: str | None = None
+    ror_provenance: str | None = None
+    lei_provenance: str | None = None
     #: How this signature's slot text was read. Reported, never keyed on.
     slot_kind: str = "none"
     #: The model's verdict on whether this signature's INSTITUTION is the same
@@ -130,13 +129,13 @@ class Signature:
     #: decision on purpose: two records can be one institution and two
     #: entities, and the Link ID needs the first answer while the Cluster ID
     #: needs the second.
-    institution_relation: Optional[str] = None
+    institution_relation: str | None = None
     #: The first member row's parsed delivery point, for the street label.
-    address: Optional[object] = None
+    address: object | None = None
     #: Set on every part of a signature that was split because its rows name
     #: different streets (see ``adjudicator._split_street_mismatch``). The
     #: parts share the value, which is what links them.
-    street_split_of: Optional[str] = None
+    street_split_of: str | None = None
 
     @property
     def has_name2(self) -> bool:
@@ -173,13 +172,13 @@ class Block:
     """
 
     block_id: str
-    rows: List[DedupRow]
+    rows: list[DedupRow]
     unverified: bool = False
 
 
-def _v1_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
+def _v1_blocks(rows: list[DedupRow]) -> OrderedDict[str, Block]:
     """v1 blocking: one key per row, first-seen order, nothing unverified."""
-    blocks: "OrderedDict[str, Block]" = OrderedDict()
+    blocks: OrderedDict[str, Block] = OrderedDict()
     for row in rows:
         block_id = resolve_block_id(row)
         block = blocks.get(block_id)
@@ -190,7 +189,7 @@ def _v1_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
     return blocks
 
 
-def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
+def _v2_blocks(rows: list[DedupRow]) -> OrderedDict[str, Block]:
     """Delivery-point blocking: union the blocks a row's keys connect.
 
     A row can carry more than one key (zip+house and city+house), so the keys
@@ -220,7 +219,7 @@ def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
             lo, hi = (a, b) if a < b else (b, a)
             parent[hi] = lo
 
-    keys_per_row: List[List[str]] = []
+    keys_per_row: list[list[str]] = []
     for row in rows:
         if row.block_id and row.block_id.strip():
             keys = [f"g:{row.block_id.strip()}"]
@@ -234,7 +233,7 @@ def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
         for key in keys[1:]:
             union(keys[0], key)
 
-    members: dict[str, List[DedupRow]] = {}
+    members: dict[str, list[DedupRow]] = {}
     verified: dict[str, bool] = {}
     for row, keys in zip(rows, keys_per_row):
         root = find(keys[0])
@@ -244,7 +243,7 @@ def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
         # not a vote among its members.
         verified[root] = verified.get(root, True) and not keys[0].startswith("f:")
 
-    blocks: "OrderedDict[str, Block]" = OrderedDict()
+    blocks: OrderedDict[str, Block] = OrderedDict()
     for root in sorted(members):
         digest = hashlib.sha1(root.encode("utf-8")).hexdigest()[:12]
         blocks[f"blk-{digest}"] = Block(
@@ -257,20 +256,20 @@ def _v2_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
     return blocks
 
 
-def build_blocks(rows: List[DedupRow]) -> "OrderedDict[str, Block]":
+def build_blocks(rows: list[DedupRow]) -> OrderedDict[str, Block]:
     """Group rows into address blocks, v1 or v2 depending on the flag."""
     from dedup.clustering.flags import v2_blocking
 
     return _v2_blocks(rows) if v2_blocking() else _v1_blocks(rows)
 
 
-def group_rows_by_block(rows: List[DedupRow]) -> "OrderedDict[str, List[DedupRow]]":
+def group_rows_by_block(rows: list[DedupRow]) -> OrderedDict[str, list[DedupRow]]:
     """Group rows by block id. Kept as the plain-mapping view of
     :func:`build_blocks` for callers that do not care about verification."""
     return OrderedDict((block_id, block.rows) for block_id, block in build_blocks(rows).items())
 
 
-def _resolve_slots(row: DedupRow, block_name1s: List[str]):
+def _resolve_slots(row: DedupRow, block_name1s: list[str]):
     """The (institution, department, aliases, kind, hints) this row states.
 
     v1 is the identity: Name 1 is the institution and everything below it is
@@ -301,7 +300,7 @@ def _resolve_slots(row: DedupRow, block_name1s: List[str]):
     )
 
 
-def build_signatures(rows: List[DedupRow]) -> List[Signature]:
+def build_signatures(rows: list[DedupRow]) -> list[Signature]:
     """Collapse a block's rows into distinct signatures (STEP A).
 
     Signatures are returned in first-appearance order; their ids are
@@ -319,7 +318,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
     if v2_blocking():
         from dedup.clustering.address import parse_address
 
-    by_key: "OrderedDict[tuple[str, str], Signature]" = OrderedDict()
+    by_key: OrderedDict[tuple[str, str], Signature] = OrderedDict()
     for row in rows:
         slots = _resolve_slots(row, block_name1s)
         n1 = normalize_key(slots.institution)

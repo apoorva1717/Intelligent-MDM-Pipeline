@@ -7,7 +7,6 @@ logged on every decision and echoed in every output row.
 from __future__ import annotations
 
 import json
-from typing import List
 
 # Bumped whenever the prompt wording changes in a way that could shift
 # decisions. Logged per LLM call and emitted in every result row.
@@ -122,7 +121,7 @@ def prompt_version() -> str:
     return PROMPT_VERSION_V2 if v2_name2() else PROMPT_VERSION
 
 
-def build_mode_a_user_prompt(signatures: List[dict]) -> str:
+def build_mode_a_user_prompt(signatures: list[dict]) -> str:
     """Mode A (partition) user message.
 
     ``signatures`` is a list of dicts with keys: signature_id, name1, name2,
@@ -141,7 +140,7 @@ def build_mode_a_user_prompt(signatures: List[dict]) -> str:
     )
 
 
-def render_evidence(lines: List[tuple]) -> str:
+def render_evidence(lines: list[tuple]) -> str:
     """The ``evidence:`` block, or "" when nothing fired.
 
     ``lines`` is a list of ``(left_id, right_id, rules)``. Pairs with no rules
@@ -160,8 +159,8 @@ def render_evidence(lines: List[tuple]) -> str:
 
 
 def build_mode_a_user_prompt_v2(
-    signatures: List[dict],
-    evidence: List[tuple] = (),
+    signatures: list[dict],
+    evidence: list[tuple] = (),
 ) -> str:
     """Mode A (partition) user message, v2.
 
@@ -189,7 +188,7 @@ def build_mode_a_user_prompt_v2(
     )
 
 
-def build_mode_b_user_prompt(candidate: dict, canonicals: List[dict]) -> str:
+def build_mode_b_user_prompt(candidate: dict, canonicals: list[dict]) -> str:
     """Mode B (incremental assignment) user message.
 
     ``candidate`` is a dict with keys signature_id, name1, name2, ror_id, lei_id.
@@ -212,8 +211,8 @@ def build_mode_b_user_prompt(candidate: dict, canonicals: List[dict]) -> str:
 
 def build_mode_b_user_prompt_v2(
     candidate: dict,
-    canonicals: List[dict],
-    evidence: List[tuple] = (),
+    canonicals: list[dict],
+    evidence: list[tuple] = (),
 ) -> str:
     """Mode B / residue user message, v2. Same contract, richer records."""
     payload = json.dumps(

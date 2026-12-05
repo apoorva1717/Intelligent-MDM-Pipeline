@@ -738,7 +738,7 @@ def _token_key(token: str) -> str:
 
 def is_identifying_token(
     token: str,
-    geo: "frozenset[str] | None" = None,
+    geo: frozenset[str] | None = None,
     *,
     after_connector: bool = False,
 ) -> bool:
@@ -775,7 +775,7 @@ def is_identifying_token(
 
 def has_identifying_token(
     text: str | None,
-    geo: "frozenset[str] | None" = None,
+    geo: frozenset[str] | None = None,
 ) -> bool:
     """True when *text* contains at least one token that names something.
 
@@ -799,7 +799,7 @@ def has_identifying_token(
 
 def identifies_nothing(
     text: str | None,
-    result: "dict[str, Any] | None" = None,
+    result: dict[str, Any] | None = None,
 ) -> bool:
     """True when *text* names nothing at all — every token is a qualifier, a
     facility function, a function word, or a repeat of the record's own
@@ -824,7 +824,7 @@ def identifies_nothing(
 
 def has_no_canonical_form(
     text: str | None,
-    result: "dict[str, Any] | None" = None,
+    result: dict[str, Any] | None = None,
 ) -> bool:
     """True when *text* names something that HAS no official spelling.
 
@@ -856,7 +856,7 @@ def has_no_canonical_form(
 
 def _cap_to_two_terms(
     text: str,
-    geo: "frozenset[str] | None" = None,
+    geo: frozenset[str] | None = None,
 ) -> str | None:
     """Reduce *text* to at most two terms: the head, plus the first token after
     it that identifies something.
@@ -913,7 +913,7 @@ def _cap_to_two_terms(
 
 def _normalise_term(
     term: str | None,
-    geo: "frozenset[str] | None" = None,
+    geo: frozenset[str] | None = None,
 ) -> str | None:
     """Terminal normalisation applied to BOTH search terms: strip, collapse
     internal whitespace, **cap at two terms**, uppercase, truncate to 32 chars

@@ -39,7 +39,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Iterable, List, Literal, Optional, Sequence
+from typing import Literal
+from collections.abc import Iterable, Sequence
 
 from rapidfuzz.distance import JaroWinkler
 
@@ -174,9 +175,9 @@ class SlotResult:
 
     institution: str
     department: str = ""
-    aliases: List[str] = field(default_factory=list)
+    aliases: list[str] = field(default_factory=list)
     kind: SlotKind = "none"
-    hints: List[str] = field(default_factory=list)
+    hints: list[str] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -195,7 +196,7 @@ def _is_dba(value: str) -> bool:
     return changed
 
 
-def _is_contact(name1: str, value: str) -> Optional[str]:
+def _is_contact(name1: str, value: str) -> str | None:
     """The person *value* names, or None.
 
     Two shapes, and only two: a c/o or ATTN prefix (Phase 1 owns the marker),
@@ -294,7 +295,7 @@ def _tokens(value: str) -> set:
     return set(strip_legal_suffix(value).split())
 
 
-def _institution_split(name1: str, name2: str, block_name1s: Sequence[str]) -> Optional[str]:
+def _institution_split(name1: str, name2: str, block_name1s: Sequence[str]) -> str | None:
     """The rebuilt institution when Name 2 is part of Name 1's OWN name.
 
     Distinct from overflow, which completes a Name 1 that was cut off. Here
@@ -332,7 +333,7 @@ def _institution_split(name1: str, name2: str, block_name1s: Sequence[str]) -> O
     if not name1 or not name2:
         return None
     rebuilds = [f"{name1} {name2}".strip(), f"{name2} {name1}".strip()]
-    best: Optional[tuple[float, int, str]] = None
+    best: tuple[float, int, str] | None = None
 
     def offer(score: float, matched: str) -> None:
         nonlocal best
@@ -381,11 +382,11 @@ def _is_alias(name1: str, name2: str) -> bool:
 
 
 def classify_slots(
-    name1: Optional[str],
-    name2: Optional[str] = None,
-    name3: Optional[str] = None,
-    name4: Optional[str] = None,
-    name5: Optional[str] = None,
+    name1: str | None,
+    name2: str | None = None,
+    name3: str | None = None,
+    name4: str | None = None,
+    name5: str | None = None,
     block_name1s: Sequence[str] = (),
 ) -> SlotResult:
     """Resolve one row's name block into (institution, department, aliases).
@@ -414,8 +415,8 @@ def classify_slots(
         return SlotResult(institution=name1, kind="none")
 
     head, tail = slots[0], slots[1:]
-    aliases: List[str] = []
-    hints: List[str] = []
+    aliases: list[str] = []
+    hints: list[str] = []
 
     if _is_institution(name1, head, block_name1s):
         # Name 1 was a customer code. The institution is in Name 2, and the
@@ -460,7 +461,7 @@ def classify_slots(
             hints=hints,
         )
 
-    department_parts: List[str] = []
+    department_parts: list[str] = []
     head_kind: SlotKind = "department"
 
     for index, value in enumerate(slots):
@@ -501,9 +502,9 @@ def _slot_kind(name1: str, value: str) -> SlotKind:
     return "department"
 
 
-def _department_of(values: Sequence[str], hints: List[str], aliases: List[str]) -> str:
+def _department_of(values: Sequence[str], hints: list[str], aliases: list[str]) -> str:
     """The department text in *values*, routing the rest to hints / aliases."""
-    parts: List[str] = []
+    parts: list[str] = []
     for value in values:
         kind = _slot_kind("", value)
         if kind == "alias":

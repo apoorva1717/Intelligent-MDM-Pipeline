@@ -169,8 +169,8 @@ def _normalise_legal_name(s: str) -> str:
 #
 # Cache key only: `name` reaches GLEIF unnormalised, and _name_match_score()
 # — the name-verification guard — never sees the key.
-_lei_cache: "dict[CacheKey, dict[str, Any]]" = {}
-_lei_legacy_seen: "set[CacheKey]" = set()
+_lei_cache: dict[CacheKey, dict[str, Any]] = {}
+_lei_legacy_seen: set[CacheKey] = set()
 _lei_normalised_hits = 0
 
 

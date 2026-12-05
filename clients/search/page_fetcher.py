@@ -106,7 +106,7 @@ class PageFetchResult:
 
     url: str
     status: int | None = None
-    content: "PageContent | None" = None
+    content: PageContent | None = None
     error: str | None = None
 
     @property
@@ -140,8 +140,8 @@ class PageFetcher:
         self,
         timeout: int = 10,
         max_chars: int = 1500,
-        store: "DiskCache | None" = None,
-        remove_tags: "frozenset[str] | set[str]" = frozenset(REMOVE_TAGS),
+        store: DiskCache | None = None,
+        remove_tags: frozenset[str] | set[str] = frozenset(REMOVE_TAGS),
         keep_links: bool = False,
     ) -> None:
         self._timeout = timeout

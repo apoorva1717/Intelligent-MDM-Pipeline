@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -23,7 +23,7 @@ class IssueDetectionRequest(BaseModel):
     missing it), and a typed model cannot distinguish "absent" from "null".
     """
 
-    records: List[Dict[str, Any]] = Field(
+    records: list[dict[str, Any]] = Field(
         ...,
         min_length=1,
         description="One object per record; keys are the file's column headers.",
@@ -36,7 +36,7 @@ class IssueDetectionResult(BaseModel):
     record_id: str = Field(
         description="The record's Customer / ECC Customer Number; empty when the record carries neither.",
     )
-    issues: List[str] = Field(
+    issues: list[str] = Field(
         default_factory=list,
         description="Issue-Catalogue codes in catalogue order; empty when clean.",
     )
@@ -48,4 +48,4 @@ class IssueDetectionResponse(BaseModel):
     One result per request record, in request order.
     """
 
-    results: List[IssueDetectionResult]
+    results: list[IssueDetectionResult]

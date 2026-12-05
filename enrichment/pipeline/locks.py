@@ -23,7 +23,8 @@ rules cannot drift apart.
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 from enrichment.names.rules.dba import dba_payload
 from enrichment.web.search_terms import has_no_canonical_form

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Optional
 
 from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -90,7 +89,7 @@ async def preprocess_consolidate(
 @router.post("/api/preprocess/consolidate/file")
 async def preprocess_consolidate_file(
     file: UploadFile = File(..., description="SAP row-grain extract (.xlsx/.xlsm)"),
-    sheet: Optional[str] = Query(
+    sheet: str | None = Query(
         default=None,
         description="Worksheet to consolidate. Defaults to the first worksheet.",
     ),

@@ -23,7 +23,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from config import ANTHROPIC, llm_model, llm_provider
 
@@ -91,10 +91,10 @@ class DedupLLMResult:
     completion_tokens: int = 0
     latency_ms: int = 0
     model_version: str = ""
-    error: Optional[str] = None
+    error: str | None = None
 
 
-def parse_json_object(raw: str) -> Optional[dict[str, Any]]:
+def parse_json_object(raw: str) -> dict[str, Any] | None:
     """Defensively parse a model response as a JSON object.
 
     Handles plain JSON, fenced ```json blocks, and surrounding prose.
@@ -203,7 +203,7 @@ class DedupLLM:
         continue (one bad call never fails a whole block).
         """
         client = self._get_client()
-        last_error: Optional[str] = None
+        last_error: str | None = None
         if llm_provider() == ANTHROPIC:
             return await self._adjudicate_anthropic(client, system_prompt, user_prompt, max_tokens)
 

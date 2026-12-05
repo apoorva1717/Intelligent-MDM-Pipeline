@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -78,7 +78,7 @@ _SCOPE_MISSING_DEFAULT = Query(
 )
 
 
-def _scope(scope: Optional[str]) -> str:
+def _scope(scope: str | None) -> str:
     from vat.lookup import default_scope
 
     return scope or default_scope(get_settings())
@@ -100,7 +100,7 @@ class VatValidationRequest(BaseModel):
     rows: list[dict[str, Any]] = Field(..., min_length=1)
     #: Step AG: the agentic pass on the rows the lookup left without a number
     #: (NOT_FOUND / LOOKUP_INCOMPLETE). None: VAT_AGENT_PASS (off by default).
-    agent_pass: Optional[bool] = None
+    agent_pass: bool | None = None
     #: Propose VAT IDs for rows with an empty VAT Registration No. and key DE.
     #: ``llm_only`` runs ``llm_web`` (web search; never from memory).
     lookup_missing: LookupMode = "llm_web"
@@ -154,7 +154,7 @@ _AGENT_PASS = Query(
 
 
 def _agent_or_none(
-    agent_pass: Optional[bool], mode: str | None, lookup: LookupEngine | None, client: VIESClient
+    agent_pass: bool | None, mode: str | None, lookup: LookupEngine | None, client: VIESClient
 ):
     """The agent engine when the pass is asked for (and there is an llm_web lookup to follow)."""
     from vat.lookup import LLM_WEB
@@ -180,7 +180,7 @@ async def _validate_json(
     mode: str,
     compare_mode: str | None = None,
     scope: str = "missing",
-    agent_pass: Optional[bool] = None,
+    agent_pass: bool | None = None,
 ) -> VatValidationResponse:
     client = _client_or_500()
     mode = _endpoint_mode(mode)
@@ -214,12 +214,12 @@ async def _validate_json(
 @router.post("/api/validate/vat", response_model=VatValidationResponse)
 async def validate_vat(
     request: VatValidationRequest,
-    lookup_missing: Optional[LookupMode] = Query(
+    lookup_missing: LookupMode | None = Query(
         default=None,
         description="Overrides the body's lookup_missing (default llm_web). none: no lookup.",
     ),
-    scope: Optional[LookupScope] = _SCOPE_MISSING_DEFAULT,
-    agent_pass: Optional[bool] = _AGENT_PASS,
+    scope: LookupScope | None = _SCOPE_MISSING_DEFAULT,
+    agent_pass: bool | None = _AGENT_PASS,
 ) -> VatValidationResponse:
     """Normalise and format-check every row's VAT Registration No., ask VIES
     once per unique valid-format number, and fan the answer out to every row
@@ -274,8 +274,8 @@ async def validate_vat_file(
         default="llm_web",
         description="Missing-VAT lookup mode (default llm_web). none: no lookup.",
     ),
-    scope: Optional[LookupScope] = _SCOPE_MISSING_DEFAULT,
-    agent_pass: Optional[bool] = _AGENT_PASS,
+    scope: LookupScope | None = _SCOPE_MISSING_DEFAULT,
+    agent_pass: bool | None = _AGENT_PASS,
 ) -> StreamingResponse:
     """VAT validation for an uploaded workbook; returns the workbook.
 
@@ -356,7 +356,7 @@ def _job_or_404(job_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"No VAT job {job_id}.") from None
 
 
-def resume_vat_jobs() -> Optional[str]:
+def resume_vat_jobs() -> str | None:
     """The Function's timer trigger (function_app.py): continue a waiting job,
     or one whose worker is gone, in the background. The job id, or None."""
     from vat.jobs import resume_jobs
@@ -373,9 +373,9 @@ async def create_vat_file_job(
         default="llm_web",
         description="Missing-VAT lookup mode (default llm_web). none: no lookup.",
     ),
-    scope: Optional[LookupScope] = _SCOPE_MISSING_DEFAULT,
-    agent_pass: Optional[bool] = _AGENT_PASS,
-    max_cost_usd: Optional[float] = Query(
+    scope: LookupScope | None = _SCOPE_MISSING_DEFAULT,
+    agent_pass: bool | None = _AGENT_PASS,
+    max_cost_usd: float | None = Query(
         default=None,
         ge=0,
         description="Stop the job once its new spend reaches this (USD), checked between chunks; resume with "
@@ -483,7 +483,7 @@ async def get_vat_file_job_result(
 @router.post("/api/validate/vat/file/jobs/{job_id}/resume", status_code=202)
 async def resume_vat_file_job(
     job_id: str,
-    max_cost_usd: Optional[float] = Query(
+    max_cost_usd: float | None = Query(
         default=None, ge=0, description="A new cap (USD); 0 = none."
     ),
 ) -> dict[str, Any]:
@@ -543,7 +543,7 @@ async def _validate_upload(
     compare_mode: str | None = None,
     scope: str = "missing",
     vies: bool = True,
-    agent_pass: Optional[bool] = None,
+    agent_pass: bool | None = None,
 ) -> StreamingResponse:
     """The shared body of both file endpoints."""
     from openpyxl import load_workbook

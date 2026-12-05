@@ -34,7 +34,8 @@ import logging
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
+from collections.abc import Iterable
 
 from vat.entity_match import VIES_INVALID, VIES_PENDING, VIES_UNAVAILABLE, sort_issues
 from vat.lookup import (
@@ -98,7 +99,7 @@ class ViesRetryQueue:
                 logger.warning("VIES retry queue %s unreadable, starting empty: %s", path, exc)
 
     @classmethod
-    def for_client(cls, client: VIESClient) -> "ViesRetryQueue":
+    def for_client(cls, client: VIESClient) -> ViesRetryQueue:
         root = client.evidence_cache.root
         return cls(Path(root) / "vies_retry" / "queue.json" if root else None)
 

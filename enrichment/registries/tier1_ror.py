@@ -66,10 +66,10 @@ ROR_RESEARCH_TYPES = {
 #
 # The key is a dictionary key and nothing else: ``name`` — unnormalised — is
 # what is sent to ROR below and what every scoring path sees.
-_ror_cache: "dict[CacheKey, dict[str, Any]]" = {}
+_ror_cache: dict[CacheKey, dict[str, Any]] = {}
 # Legacy lowercase-only keys already queried, and the count of lookups the
 # normalised key served that the legacy key would have missed. Telemetry only.
-_ror_legacy_seen: "set[CacheKey]" = set()
+_ror_legacy_seen: set[CacheKey] = set()
 _ror_normalised_hits = 0
 
 
@@ -124,7 +124,7 @@ def _expand_institution_acronyms(name: str) -> str:
     Unknown tokens are left untouched.
     """
 
-    def _sub(m: "re.Match[str]") -> str:
+    def _sub(m: re.Match[str]) -> str:
         key = _WS_RE.sub(" ", m.group(1).lower()).strip()
         return _INSTITUTION_ACRONYMS.get(key, m.group(0))
 
@@ -198,10 +198,10 @@ def _expand_state_abbrevs(name: str) -> str:
     :data:`_TWO_LETTER_CONTEXT` ("FL State Univ" → "Florida State Univ").
     """
 
-    def _sub(m: "re.Match[str]") -> str:
+    def _sub(m: re.Match[str]) -> str:
         return _US_STATE_ABBREVS.get(m.group(1).lower(), m.group(0))
 
-    def _sub_two(m: "re.Match[str]") -> str:
+    def _sub_two(m: re.Match[str]) -> str:
         code = m.group(1).lower()
         context = _WS_RE.sub(" ", m.group(2).lower()).strip()
         # A phrase the institution-acronym map owns is left for its retry,

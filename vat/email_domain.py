@@ -22,7 +22,7 @@ passes is used.
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Iterable
+from collections.abc import Iterable
 
 from vat.entity_match import _MAIL_PROVIDERS, registrable_domain
 

@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Sequence, Set, Tuple
+from collections.abc import Iterable, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -57,12 +57,12 @@ SALES_ORG_HEADER = "Sales Organization"
 COMPANY_CODE_CONSOLIDATED_HEADER = "Company_Code_Consolidated"
 SALES_ORG_CONSOLIDATED_HEADER = "Sales_Org_Consolidated"
 
-INPUT_HEADERS: Tuple[str, ...] = (
+INPUT_HEADERS: tuple[str, ...] = (
     CUSTOMER_HEADER,
     COMPANY_CODE_HEADER,
     SALES_ORG_HEADER,
 )
-OUTPUT_HEADERS: Tuple[str, ...] = (
+OUTPUT_HEADERS: tuple[str, ...] = (
     COMPANY_CODE_CONSOLIDATED_HEADER,
     SALES_ORG_CONSOLIDATED_HEADER,
 )
@@ -102,7 +102,7 @@ def customer_key(value: object) -> str:
     return text.lstrip("0") or "0"
 
 
-def _value_sort_key(value: str) -> Tuple[int, object]:
+def _value_sort_key(value: str) -> tuple[int, object]:
     """Numeric codes sort numerically; non-numeric sort after them, by text."""
     return (0, int(value)) if value.isdigit() else (1, value)
 
@@ -114,7 +114,7 @@ def consolidate_values(values: Iterable[object]) -> str:
     carrying one sales org yields "2401", not ",,2401,,,,". A value appearing
     on six rows appears once. Same input → byte-identical output.
     """
-    distinct: Set[str] = set()
+    distinct: set[str] = set()
     for value in values:
         text = cell_text(value)
         if text:
@@ -180,7 +180,7 @@ class ConsolidationSummary(BaseModel):
             "unchanged with both consolidated columns empty — never dropped."
         ),
     )
-    warnings: List[str] = Field(
+    warnings: list[str] = Field(
         default_factory=list,
         description=(
             "Non-fatal notes: a missing Company Code / Sales Organization "
@@ -202,8 +202,8 @@ class _Group:
     between them (the nth company code does not pair with the nth sales org).
     """
 
-    company_codes: Set[str] = field(default_factory=set)
-    sales_orgs: Set[str] = field(default_factory=set)
+    company_codes: set[str] = field(default_factory=set)
+    sales_orgs: set[str] = field(default_factory=set)
     rows: int = 0
 
 
@@ -215,8 +215,8 @@ class Consolidation:
     """
 
     def __init__(self) -> None:
-        self._groups: Dict[str, _Group] = {}
-        self._resolved: Dict[str, Tuple[str, str]] = {}
+        self._groups: dict[str, _Group] = {}
+        self._resolved: dict[str, tuple[str, str]] = {}
         self.rows_in = 0
         self.errors = 0
 
@@ -239,7 +239,7 @@ class Consolidation:
             group.sales_orgs.add(text)
         return key
 
-    def resolve(self, key: str) -> Tuple[str, str]:
+    def resolve(self, key: str) -> tuple[str, str]:
         """(company codes, sales orgs) for a key, as delimited strings.
 
         An unknown key — a row whose Customer was blank — and a customer with
@@ -277,7 +277,7 @@ class Consolidation:
         )
 
 
-def blank_customer_warning(errors: int) -> List[str]:
+def blank_customer_warning(errors: int) -> list[str]:
     if not errors:
         return []
     return [
@@ -286,10 +286,10 @@ def blank_customer_warning(errors: int) -> List[str]:
     ]
 
 
-def missing_column_warnings(*, has_company_code: bool, has_sales_org: bool) -> List[str]:
+def missing_column_warnings(*, has_company_code: bool, has_sales_org: bool) -> list[str]:
     """A missing INPUT column is a warning, not an error: the corresponding
     consolidated column is written empty for every row."""
-    warnings: List[str] = []
+    warnings: list[str] = []
     if not has_company_code:
         warnings.append(
             f"No '{COMPANY_CODE_HEADER}' column found — "
@@ -303,7 +303,7 @@ def missing_column_warnings(*, has_company_code: bool, has_sales_org: bool) -> L
     return warnings
 
 
-def batch_boundary_warning(first_key: str, last_key: str) -> List[str]:
+def batch_boundary_warning(first_key: str, last_key: str) -> list[str]:
     """The §4 heuristic. NOT a guarantee — see ``consolidate_rows``."""
     keys = [k for k in dict.fromkeys([first_key, last_key]) if k]
     if not keys:
@@ -325,13 +325,13 @@ def batch_boundary_warning(first_key: str, last_key: str) -> List[str]:
 # ---------------------------------------------------------------------------
 
 
-def _row_lookup(row: dict) -> Dict[str, str]:
+def _row_lookup(row: dict) -> dict[str, str]:
     """Normalised key → the row's own spelling of it (first occurrence wins).
 
     This is what makes the snake_case aliases work: "company_code",
     "Company Code" and "COMPANY CODE" all normalise to "companycode".
     """
-    lookup: Dict[str, str] = {}
+    lookup: dict[str, str] = {}
     for key in row:
         norm = norm_header(key)
         if norm and norm not in lookup:
@@ -339,12 +339,12 @@ def _row_lookup(row: dict) -> Dict[str, str]:
     return lookup
 
 
-def _read(row: dict, lookup: Dict[str, str], header: str) -> object:
+def _read(row: dict, lookup: dict[str, str], header: str) -> object:
     key = lookup.get(norm_header(header))
     return row.get(key) if key is not None else None
 
 
-def _write(row: dict, lookup: Dict[str, str], header: str, value: str) -> None:
+def _write(row: dict, lookup: dict[str, str], header: str, value: str) -> None:
     """Write into the row's existing spelling of the column when it has one,
     so a second run overwrites in place instead of appending a near-duplicate
     key — that is what makes re-running idempotent rather than additive."""
@@ -353,7 +353,7 @@ def _write(row: dict, lookup: Dict[str, str], header: str, value: str) -> None:
 
 def consolidate_rows(
     rows: Sequence[dict], *, warn_batch_boundary: bool = False
-) -> Tuple[List[dict], ConsolidationSummary]:
+) -> tuple[list[dict], ConsolidationSummary]:
     """Append the two consolidated columns to every row. Rows in == rows out.
 
     Rows are shallow-copied, not mutated; original columns, their values and
@@ -376,7 +376,7 @@ def consolidate_rows(
         has_sales_org |= norm_header(SALES_ORG_HEADER) in lookup
 
     state = Consolidation()
-    keys: List[str] = []
+    keys: list[str] = []
     for row, lookup in zip(rows, lookups):
         keys.append(
             state.observe(
@@ -386,7 +386,7 @@ def consolidate_rows(
             )
         )
 
-    out_rows: List[dict] = []
+    out_rows: list[dict] = []
     for row, lookup, key in zip(rows, lookups, keys):
         company_codes, sales_orgs = state.resolve(key)
         out = dict(row)
@@ -477,7 +477,7 @@ class ConsolidateRequest(BaseModel):
 
     model_config = ConfigDict(json_schema_extra={"examples": [EXAMPLE_REQUEST]})
 
-    rows: List[dict] = Field(
+    rows: list[dict] = Field(
         default_factory=list,
         description=(
             "The row-grain extract rows, one JSON object per row, in file "
@@ -498,7 +498,7 @@ class ConsolidateResponse(BaseModel):
 
     model_config = ConfigDict(json_schema_extra={"examples": [EXAMPLE_RESPONSE]})
 
-    rows: List[dict] = Field(
+    rows: list[dict] = Field(
         default_factory=list,
         description=(
             "The request's rows, same count and same order, each with "

@@ -43,7 +43,8 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
+from collections.abc import Iterable
 
 from dedup.clustering.llm import DedupLLMResult
 from dedup.clustering.models import DedupRow
@@ -129,7 +130,7 @@ class LinkGroup:
     #: (an unverifiable address, an id conflict) and is asserted elsewhere.
     #: A link is normally just a statement of relationship; it becomes a
     #: steward's question only when the evidence and the model disagree.
-    review: Optional[bool] = None
+    review: bool | None = None
 
 
 #: Same organisation, different delivery points. Every one of these is a real
@@ -401,7 +402,7 @@ def forbidden_pairs() -> set[frozenset[str]]:
     return pairs
 
 
-def expected_group_of(row_id: str) -> Optional[str]:
+def expected_group_of(row_id: str) -> str | None:
     """The expectation-table group a row belongs to, if the tables name one."""
     for table in (MUST_MERGE, XFAIL):
         for name, ids in table.items():
@@ -545,7 +546,7 @@ class SignatureIndex:
         raw = [self.resolve(entry) for entry in entries]
         if not self._blocks:
             return raw
-        best: Optional[tuple[int, int, str]] = None
+        best: tuple[int, int, str] | None = None
         for block_id, members in self._blocks.items():
             explained = sum(1 for rows in raw if rows & members)
             if explained == 0:
@@ -665,7 +666,7 @@ class SpecOracleLLM(_RecordingLLM):
                 return True
         return False
 
-    def _institution_relation(self, left: Iterable[str], right: Iterable[str]) -> Optional[str]:
+    def _institution_relation(self, left: Iterable[str], right: Iterable[str]) -> str | None:
         """What a correct adjudicator says about these two INSTITUTIONS.
 
         Separate from ``_same_entity`` on purpose — that is the question the
@@ -962,7 +963,7 @@ async def run_clustering(rows: list[DedupRow], llm: Any) -> tuple[dict[str, Any]
     return {row.row_id: row for row in response.rows}, response.summary
 
 
-def cluster_of(results: dict[str, Any], row_id: str) -> Optional[str]:
+def cluster_of(results: dict[str, Any], row_id: str) -> str | None:
     result = results.get(row_id)
     return None if result is None else result.cluster_id
 

@@ -37,7 +37,6 @@ import json
 import sys
 from itertools import combinations
 from pathlib import Path
-from typing import Dict, List, Optional
 
 # Normalised header -> canonical field name. Same tolerant matching as the
 # scoring/route readers (case / whitespace / punctuation insensitive).
@@ -62,14 +61,14 @@ def _norm(name: object) -> str:
     return "".join(ch for ch in str(name).lower() if ch.isalnum())
 
 
-def _clean(value: object) -> Optional[str]:
+def _clean(value: object) -> str | None:
     if value is None:
         return None
     text = str(value).strip()
     return text or None
 
 
-def _as_bool(value: object) -> Optional[bool]:
+def _as_bool(value: object) -> bool | None:
     """Excel booleans arrive native; a blank cell is None."""
     if isinstance(value, bool):
         return value
@@ -84,7 +83,7 @@ def _as_bool(value: object) -> Optional[bool]:
     return None
 
 
-def _as_float(value: object) -> Optional[float]:
+def _as_float(value: object) -> float | None:
     text = _clean(value)
     if text is None:
         return None
@@ -94,7 +93,7 @@ def _as_float(value: object) -> Optional[float]:
         return None
 
 
-def load_scored_rows(path: str | Path) -> List[dict]:
+def load_scored_rows(path: str | Path) -> list[dict]:
     """Read a scored workbook into a list of plain dicts (one per data row)."""
     from openpyxl import load_workbook
 
@@ -110,13 +109,13 @@ def load_scored_rows(path: str | Path) -> List[dict]:
         raise ValueError("No sheet with a 'Customer'/'row_id' column found.")
 
     header_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
-    col_field: Dict[int, str] = {}
+    col_field: dict[int, str] = {}
     for idx, header in enumerate(header_row):
         field = _FIELD_BY_HEADER.get(_norm(header))
         if field and idx not in col_field:
             col_field[idx] = field
 
-    rows: List[dict] = []
+    rows: list[dict] = []
     for raw in ws.iter_rows(min_row=2, values_only=True):
         if all(cell is None or str(cell).strip() == "" for cell in raw):
             continue
@@ -138,9 +137,9 @@ def load_scored_rows(path: str | Path) -> List[dict]:
     return rows
 
 
-def _pairs_by_key(rows: List[dict], key: str) -> set:
+def _pairs_by_key(rows: list[dict], key: str) -> set:
     """Unordered same-``key`` row_id pairs (blank keys form no pairs)."""
-    groups: Dict[str, List[str]] = {}
+    groups: dict[str, list[str]] = {}
     for r in rows:
         value = r.get(key)
         if value is None:
@@ -153,7 +152,7 @@ def _pairs_by_key(rows: List[dict], key: str) -> set:
     return pairs
 
 
-def pairwise_metrics(rows: List[dict]) -> dict:
+def pairwise_metrics(rows: list[dict]) -> dict:
     """TP/FP/FN + precision/recall/F1 for predicted vs ground-truth pairs."""
     truth_rows = [r for r in rows if r["expected_routing"] in _CLUSTER_ROUTINGS]
     gt = _pairs_by_key(truth_rows, "expected_cluster")
@@ -177,7 +176,7 @@ def pairwise_metrics(rows: List[dict]) -> dict:
     }
 
 
-def business_risk_metrics(rows: List[dict]) -> dict:
+def business_risk_metrics(rows: list[dict]) -> dict:
     """The three named, auditable failure counts — each with offending ids."""
     wrongful_block = [
         r["row_id"]
@@ -193,7 +192,7 @@ def business_risk_metrics(rows: List[dict]) -> dict:
         if r["expected_routing"] == "manual_review" and r["routing"] == "cluster"
     ]
 
-    def _entry(ids: List[str]) -> dict:
+    def _entry(ids: list[str]) -> dict:
         return {"count": len(ids), "row_ids": sorted(ids)}
 
     return {
@@ -203,9 +202,9 @@ def business_risk_metrics(rows: List[dict]) -> dict:
     }
 
 
-def election_metrics(rows: List[dict]) -> dict:
+def election_metrics(rows: list[dict]) -> dict:
     """Cluster / election counts and tie-break invocations."""
-    clusters: Dict[str, List[dict]] = {}
+    clusters: dict[str, list[dict]] = {}
     for r in rows:
         if r["cluster_id"] is not None:
             clusters.setdefault(r["cluster_id"], []).append(r)
@@ -274,7 +273,7 @@ def _format_report(report: dict) -> str:
     return "\n".join(lines)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)

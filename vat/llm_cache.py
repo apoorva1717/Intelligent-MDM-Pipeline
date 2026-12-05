@@ -34,7 +34,8 @@ import logging
 import random
 import time
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from clients.llm import openai_client
 from config import ANTHROPIC, llm_model, llm_provider
@@ -237,7 +238,7 @@ class CostMeter:
         self._stop_logged = False
 
     @classmethod
-    def from_settings(cls, settings: Any) -> "CostMeter":
+    def from_settings(cls, settings: Any) -> CostMeter:
         """The table at ``vat_prices_file``, priced as ``vat_price_deployment``
         (the LLM deployment). A deployment the table has no price for is an
         error, except under MOCK_EXTERNAL_CALLS, where nothing is billed."""
@@ -441,7 +442,7 @@ class VatLLM:
         system: str,
         user: str,
         effort: str,
-        limits: "SearchLimits | None" = None,
+        limits: SearchLimits | None = None,
     ) -> tuple[str, list[str], dict[str, Any]]:
         if self._client is None:
             self._client = get_openai_client()
@@ -506,7 +507,7 @@ class VatLLM:
         return response.output_text or "", visited_urls(response.output), response_usage(response)
 
     def _search_key(
-        self, system: str, user: str, effort: str, limits: "SearchLimits | None" = None
+        self, system: str, user: str, effort: str, limits: SearchLimits | None = None
     ) -> str:
         tag = f"[responses web_search reasoning={effort}]"
         if limits is not None:
@@ -549,7 +550,7 @@ class VatLLM:
         return answer.response, answer.visited
 
     @staticmethod
-    def _backoff(exc: BaseException, limits: "SearchLimits | None", attempt: int) -> float:
+    def _backoff(exc: BaseException, limits: SearchLimits | None, attempt: int) -> float:
         """Seconds before retry *attempt* + 1: Azure's Retry-After, else the
         doubling backoff with ±20% jitter (so waiting callers spread out)."""
         asked = retry_after(exc)
@@ -564,8 +565,8 @@ class VatLLM:
         user: str,
         *,
         reasoning_effort: str,
-        limits: "SearchLimits | None" = None,
-    ) -> "SearchAnswer":
+        limits: SearchLimits | None = None,
+    ) -> SearchAnswer:
         """One web-search call: the model's JSON answer, the URLs its search
         visited and the API usage. Raises ``LLMUnavailableFrozen`` on a frozen
         miss, ``RuntimeError`` when the call fails, ``ValueError`` when the

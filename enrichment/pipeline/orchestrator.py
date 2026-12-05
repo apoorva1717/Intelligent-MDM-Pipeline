@@ -4828,7 +4828,7 @@ class _SolContext:
     """What the Sol resolver knows about one record, across both passes."""
 
     #: The one record call's answer, once it has been asked.
-    answer: "sol.SolAnswer | None" = None
+    answer: sol.SolAnswer | None = None
     #: A call with web search has been made for this record.
     search_asked: bool = False
     #: The record is on its second pass (decisions injected, no restart).
@@ -4961,7 +4961,7 @@ class Orchestrator:
         # one record call. `None` is the previous design, unchanged. With
         # injected clients (tests, MOCK_EXTERNAL_CALLS) it is on only when a
         # resolver is injected too, so no test reaches the model by accident.
-        self._sol: "sol.SolResolver | None" = None
+        self._sol: sol.SolResolver | None = None
         if (settings.enrichment_resolver or "").lower() == "sol":
             if mock_clients:
                 self._sol = mock_clients.get("sol")
@@ -8608,7 +8608,7 @@ class Orchestrator:
         *,
         identify: bool,
         affiliation: bool = False,
-    ) -> "sol.RecordView":
+    ) -> sol.RecordView:
         """The record as the call is shown it: the name block and address as
         the rules left them, which lines are open, and which are locked."""
         pre = result.get("_sol_pre")
@@ -8663,8 +8663,8 @@ class Orchestrator:
         self,
         record: EnrichmentRecord,
         result: dict[str, Any],
-        view: "sol.RecordView",
-    ) -> "sol.SolAnswer":
+        view: sol.RecordView,
+    ) -> sol.SolAnswer:
         """Make the record call and keep its answer on the record's context."""
         ctx: _SolContext = result["_sol_ctx"]
         answer = await self._sol.ask(view)  # type: ignore[union-attr]
@@ -8894,7 +8894,7 @@ class Orchestrator:
         record: EnrichmentRecord,
         result: dict[str, Any],
         ctx: _SolContext,
-        answer: "sol.SolAnswer",
+        answer: sol.SolAnswer,
         names: dict[str, str | None],
     ) -> bool:
         """Read the two decisions the rules left to the record call, and say
@@ -8956,7 +8956,7 @@ class Orchestrator:
         record: EnrichmentRecord,
         result: dict[str, Any],
         cache: BatchCache,
-        org: "sol.SolOrg",
+        org: sol.SolOrg,
         name1: str,
     ) -> None:
         """Check the organisation the record call named, then write it.
@@ -9306,7 +9306,7 @@ class Orchestrator:
         record: EnrichmentRecord,
         result: dict[str, Any],
         pre: Any,
-        answer: "sol.SolAnswer",
+        answer: sol.SolAnswer,
     ) -> None:
         """Act on what the record call said a name line is.
 
@@ -9679,7 +9679,7 @@ class Orchestrator:
         self,
         record: EnrichmentRecord,
         result: dict[str, Any],
-        corroboration: "Corroboration",
+        corroboration: Corroboration,
     ) -> None:
         """Offer a page-extracted legal name to Stage 5 as a lookup candidate.
 
@@ -9782,7 +9782,7 @@ class Orchestrator:
     def _withdraw_domain(
         result: dict[str, Any],
         domain: str,
-        corroboration: "Corroboration",
+        corroboration: Corroboration,
         name1: str,
     ) -> None:
         """Take back a domain the ownership guard accepted and the page read
@@ -10145,7 +10145,7 @@ class Orchestrator:
         record: EnrichmentRecord,
         options: EnrichmentOptions,
         cache: BatchCache,
-        sol_ctx: "_SolContext | None",
+        sol_ctx: _SolContext | None,
     ) -> EnrichmentResult:
         """One pass of the tier-escalation pipeline for one record."""
         result = _init_result(record)

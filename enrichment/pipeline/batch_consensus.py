@@ -47,7 +47,7 @@ from __future__ import annotations
 import logging
 from collections import OrderedDict, defaultdict
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from rapidfuzz import fuzz
 
@@ -174,7 +174,7 @@ class _Group:
 # ---------------------------------------------------------------------------
 
 
-def _address_block_id(result: "EnrichmentResult") -> Optional[str]:
+def _address_block_id(result: EnrichmentResult) -> str | None:
     """The record's address block, derived by the SAME function Phase 2 uses.
 
     `dedup.clustering.signatures.derive_block_id` is reused rather than reimplemented, so
@@ -198,7 +198,7 @@ def _address_block_id(result: "EnrichmentResult") -> Optional[str]:
     return derive_block_id(row)
 
 
-def _name_parts(name: Optional[str]) -> tuple[str, str]:
+def _name_parts(name: str | None) -> tuple[str, str]:
     """Split a Name 1 into ``(base, legal_form)`` for grouping.
 
     Three existing normalisers are composed, each for the one thing it does,
@@ -232,7 +232,7 @@ def _name_parts(name: Optional[str]) -> tuple[str, str]:
     return (base, canon[len(base) :].strip())
 
 
-def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
+def _build_groups(results: list[EnrichmentResult]) -> list[_Group]:
     """Group by address block first, then by name + legal form.
 
     Within one address block two rows group together when their names are equal
@@ -257,7 +257,7 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
     # Both keys go through `_name_parts`, so the supplied side is normalised
     # exactly as the enriched side is and no third notion of "same name"
     # enters the pass.
-    by_block: "OrderedDict[str, list[tuple[int, frozenset, str, str]]]" = OrderedDict()
+    by_block: OrderedDict[str, list[tuple[int, frozenset, str, str]]] = OrderedDict()
     for index, result in enumerate(results):
         block_id = _address_block_id(result)
         if not block_id:
@@ -276,7 +276,7 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
     # single key would have joined. The bridged buckets are unioned rather
     # than the record being assigned to one of them — picking a side would be
     # the guess this pass exists to avoid.
-    buckets: "OrderedDict[tuple[str, str], list[tuple[int, str]]]" = OrderedDict()
+    buckets: OrderedDict[tuple[str, str], list[tuple[int, str]]] = OrderedDict()
     for block_id, entries in by_block.items():
         merged: list[dict] = []
         for index, keys, legal_form, base in entries:
@@ -329,20 +329,20 @@ def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:
 # ---------------------------------------------------------------------------
 
 
-def _sole(values: list[Any]) -> Optional[Any]:
+def _sole(values: list[Any]) -> Any | None:
     """The single distinct non-null value in *values*, else None."""
     distinct = {v for v in values if v is not None and str(v).strip()}
     return next(iter(distinct)) if len(distinct) == 1 else None
 
 
-def _donor_rank(index: int, result: "EnrichmentResult") -> tuple[int, int, int]:
+def _donor_rank(index: int, result: EnrichmentResult) -> tuple[int, int, int]:
     """Order registry-carrying members: most ids, then earliest tier, then
     batch order. Deterministic, so the same batch always elects the same donor."""
     id_count = (1 if result.ror_id else 0) + (1 if result.lei_id else 0)
     return (-id_count, int(result.tier_used or 3), index)
 
 
-def _supplied_name(member: "EnrichmentResult") -> str:
+def _supplied_name(member: EnrichmentResult) -> str:
     """The Name 1 *member* arrived with, or "".
 
     `name1_supplied` is carried on the result from the top of `_enrich_single`,
@@ -366,7 +366,7 @@ def _supplied_name(member: "EnrichmentResult") -> str:
     return str(original) if original and str(original).strip() else ""
 
 
-def _supplied_names(members: list["EnrichmentResult"]) -> list[str]:
+def _supplied_names(members: list[EnrichmentResult]) -> list[str]:
     """Every Name 1 the group's records actually arrived with.
 
     Read back out of each record's provenance log, which is where the input
@@ -394,9 +394,9 @@ def _input_affinity(form: str, supplied: list[str]) -> int:
 
 
 def _consensus_name_form(
-    members: list["EnrichmentResult"],
+    members: list[EnrichmentResult],
     indices: list[int],
-) -> Optional[str]:
+) -> str | None:
     """The group's modal Name 1 surface form, for NAME-FORM consensus.
 
     Used only when a group holds no registry identity at all. Every member
@@ -446,9 +446,9 @@ def _consensus_name_form(
 
 
 def _consensus_values(
-    members: list["EnrichmentResult"],
+    members: list[EnrichmentResult],
     indices: list[int],
-) -> Optional[tuple[dict[str, Any], str]]:
+) -> tuple[dict[str, Any], str] | None:
     """The values this group agrees on plus the mode that produced them, or
     None when the group holds conflicting registry identities.
 
@@ -481,7 +481,7 @@ def _consensus_values(
         return None
 
     registry_backed = bool(rors or leis)
-    donor: Optional["EnrichmentResult"] = None
+    donor: EnrichmentResult | None = None
     if registry_backed:
         donors = [(i, m) for i, m in zip(indices, members) if m.ror_id or m.lei_id]
         donor = min(donors, key=lambda pair: _donor_rank(*pair))[1]
@@ -508,7 +508,7 @@ def _consensus_values(
     # domain, if it has exactly one, is used. A null donor value never erases a
     # domain another member resolved, and a group holding two domains
     # propagates neither.
-    domain_source: Optional["EnrichmentResult"] = None
+    domain_source: EnrichmentResult | None = None
     if donor is not None and donor.domain:
         domain_source = donor
     else:
@@ -529,7 +529,7 @@ def _consensus_values(
 
 
 def _snapshot(
-    members: list["EnrichmentResult"],
+    members: list[EnrichmentResult],
 ) -> dict[int, dict[str, Any]]:
     """The members' propagated-field values BEFORE this pass writes any.
 
@@ -542,12 +542,12 @@ def _snapshot(
 
 
 def _donor_for(
-    members: list["EnrichmentResult"],
+    members: list[EnrichmentResult],
     before: dict[int, dict[str, Any]],
-    receiver: "EnrichmentResult",
+    receiver: EnrichmentResult,
     field: str,
     value: Any,
-) -> Optional["EnrichmentResult"]:
+) -> EnrichmentResult | None:
     """The record this ONE field's value is being copied from.
 
     Per field, not per group: a group can hold its Name 1 in one record and its
@@ -565,9 +565,9 @@ def _donor_for(
 
 
 def _donor_scale(
-    donor: Optional["EnrichmentResult"],
+    donor: EnrichmentResult | None,
     field: str,
-) -> Optional[str]:
+) -> str | None:
     """The confidence scale the DONOR's own write was on.
 
     An inherited value is only as good as the evidence behind it, and that
@@ -581,9 +581,9 @@ def _donor_scale(
 
 
 def _donor_derived(
-    donor: Optional["EnrichmentResult"],
+    donor: EnrichmentResult | None,
     field: str,
-) -> Optional[str]:
+) -> str | None:
     """The donor's DERIVED ``source:confidence`` for *field*.
 
     What the donor actually ships, which is not the same question as what kind
@@ -602,7 +602,7 @@ def _donor_derived(
 
 
 def apply_batch_consensus(
-    results: list["EnrichmentResult"],
+    results: list[EnrichmentResult],
 ) -> ConsensusTelemetry:
     """Converge organisation-level fields across a finalised batch, in place.
 

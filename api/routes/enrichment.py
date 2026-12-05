@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Literal, Optional
+from typing import Literal
 
 from fastapi import APIRouter, File, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -46,7 +46,7 @@ async def enrich_file(
     file: UploadFile = File(..., description="XLSX file of customer master data records"),
     max_concurrency: int = Query(default=5, ge=1, le=20),
     serp_provider: Literal["serpapi", "duckduckgo"] = Query(default="serpapi"),
-    skip_tier: Optional[int] = Query(default=None),
+    skip_tier: int | None = Query(default=None),
 ) -> StreamingResponse:
     """Enrichment endpoint that takes an XLSX upload and returns an XLSX.
 

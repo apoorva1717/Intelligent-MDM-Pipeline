@@ -19,7 +19,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any
+from collections.abc import Callable, Sequence
 
 from rapidfuzz.distance import JaroWinkler
 
@@ -27,7 +28,7 @@ from rapidfuzz.distance import JaroWinkler
 # candidate-similarity computation — never from the canonical signature itself.
 # Multi-token / punctuated forms (G.m.b.H., & Co., S.p.A.) are normalised the
 # same way as names before matching, so they match as trailing token runs.
-LEGAL_SUFFIXES: Tuple[str, ...] = (
+LEGAL_SUFFIXES: tuple[str, ...] = (
     "AG",
     "Aktiengesellschaft",
     "GmbH",
@@ -69,7 +70,7 @@ LEGAL_SUFFIXES: Tuple[str, ...] = (
 )
 
 
-def _normalize_tokens(text: Optional[str]) -> List[str]:
+def _normalize_tokens(text: str | None) -> list[str]:
     """Lowercase, drop punctuation, split on whitespace → token list.
 
     Punctuation-tolerant: "G.m.b.H." → [g, m, b, h], "A/S" → [a, s],
@@ -83,7 +84,7 @@ def _normalize_tokens(text: Optional[str]) -> List[str]:
 
 # Suffix token-tuples, longest first so greedy stripping removes the longest
 # trailing match (e.g. "Aktiengesellschaft" before a bare token).
-_SUFFIX_TUPLES: Tuple[Tuple[str, ...], ...] = tuple(
+_SUFFIX_TUPLES: tuple[tuple[str, ...], ...] = tuple(
     sorted(
         {tuple(toks) for s in LEGAL_SUFFIXES if (toks := _normalize_tokens(s))},
         key=lambda t: (-len(t), t),
@@ -91,7 +92,7 @@ _SUFFIX_TUPLES: Tuple[Tuple[str, ...], ...] = tuple(
 )
 
 
-def strip_legal_suffix(name: Optional[str]) -> str:
+def strip_legal_suffix(name: str | None) -> str:
     """Normalised name with trailing legal-form suffix token(s) removed.
 
     Trailing-only and repeated ("GmbH & Co. KG" → all three go); a suffix word
@@ -132,20 +133,20 @@ class CandidateUnit:
 
     index: int
     name: str
-    ror_id: Optional[str]
-    lei_id: Optional[str]
+    ror_id: str | None
+    lei_id: str | None
     has_name2: bool
     adjudicated: bool  # already went through the LLM in Mode A/B
     # The rows behind this unit. Only the v2 address gate reads them, and it is
     # passed in by the caller, so this stays a plain tag on the unit rather
     # than a second address parser living here. Defaulted last so every
     # existing construction is unchanged.
-    row_ids: Tuple[str, ...] = ()
+    row_ids: tuple[str, ...] = ()
     # Other names for the same institution (v2). Read only by the cross_slot
     # rule, which is off unless the block is large enough for Mode B.
-    aliases: Tuple[str, ...] = ()
-    operating_name: Optional[str] = None
-    suggested_name: Optional[str] = None
+    aliases: tuple[str, ...] = ()
+    operating_name: str | None = None
+    suggested_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -256,7 +257,7 @@ def nominate(
     name_threshold: float,
     token_threshold: float,
     extra_rules: bool = False,
-) -> Optional[Candidate]:
+) -> Candidate | None:
     """Nominate the pair (x, y) if any rule fires, else None.
 
     Priority when several fire: id-convergence > name similarity > acronym >
@@ -357,7 +358,7 @@ def _name_variant(left: str, right: str) -> bool:
     return False
 
 
-def pair_evidence(x: Any, y: Any) -> Tuple[str, ...]:
+def pair_evidence(x: Any, y: Any) -> tuple[str, ...]:
     """Which deterministic same-institution signals fire for this pair.
 
     Computed for every pair in a prompt, ungated by block size, and shown to
@@ -372,7 +373,7 @@ def pair_evidence(x: Any, y: Any) -> Tuple[str, ...]:
     about the departments, and none of them is a merge.
     """
     name_x, name_y = _evidence_name(x), _evidence_name(y)
-    fired: List[str] = []
+    fired: list[str] = []
 
     if _ids_converge(x, y):
         fired.append("id")
@@ -399,7 +400,7 @@ def pair_evidence(x: Any, y: Any) -> Tuple[str, ...]:
 def _eligible(
     x: CandidateUnit,
     y: CandidateUnit,
-    address_gate: Optional[Callable[[CandidateUnit, CandidateUnit], bool]] = None,
+    address_gate: Callable[[CandidateUnit, CandidateUnit], bool] | None = None,
 ) -> bool:
     """A residue pair worth considering: one the bucketed adjudication skipped.
 
@@ -427,16 +428,16 @@ def generate_candidate_pairs(
     *,
     name_threshold: float,
     token_threshold: float,
-    address_gate: Optional[Callable[[CandidateUnit, CandidateUnit], bool]] = None,
+    address_gate: Callable[[CandidateUnit, CandidateUnit], bool] | None = None,
     extra_rules: bool = False,
-) -> List[Candidate]:
+) -> list[Candidate]:
     """All nominated residue pairs, deterministically ordered (priority first).
 
     O(n^2) over units — cheap string ops only; the LLM-call cap is applied by
     the caller against this ordered list, so id-convergence pairs are retained
     before name/token pairs when the cap trips.
     """
-    candidates: List[Candidate] = []
+    candidates: list[Candidate] = []
     n = len(units)
     for i in range(n):
         for j in range(i + 1, n):

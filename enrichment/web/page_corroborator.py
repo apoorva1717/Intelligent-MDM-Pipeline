@@ -514,7 +514,7 @@ def compare(
 ACTIONABLE_LOCATION_SCOPES: frozenset[str] = frozenset({"region", "country"})
 
 
-def location_decides(corroboration: "Corroboration") -> bool:
+def location_decides(corroboration: Corroboration) -> bool:
     """True when the page's stated place disagrees at an actionable
     granularity — the single predicate both the accept and the withdraw rule
     in ``Orchestrator._corroborate_domain`` are written against."""
@@ -524,7 +524,7 @@ def location_decides(corroboration: "Corroboration") -> bool:
     )
 
 
-def page_identifies_record(corroboration: "Corroboration") -> bool:
+def page_identifies_record(corroboration: Corroboration) -> bool:
     """True when the page at the candidate domain states THIS organisation.
 
     The page-identity ownership condition, in one place: the reader extracted

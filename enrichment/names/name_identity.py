@@ -48,7 +48,7 @@ question really is binary.
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
 from rapidfuzz import fuzz
 

@@ -163,7 +163,7 @@ def _split_pipe_street(value: str | None) -> tuple[str | None, list[str]] | None
     return street_remainder, org_parts
 
 
-def _route_org_parts_to_names(res: "PreprocessResult", parts: list[str], slot: str) -> None:
+def _route_org_parts_to_names(res: PreprocessResult, parts: list[str], slot: str) -> None:
     """Route org/department segments to the Name block. The institution (if any)
     always takes Name 1 when Name 1 is empty; the remaining segments fill the
     next empty Name slots in order. Overflow past the last slot is dropped

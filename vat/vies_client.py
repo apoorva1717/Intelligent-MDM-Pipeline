@@ -42,7 +42,8 @@ import logging
 import re
 import time
 from dataclasses import dataclass, replace
-from typing import Any, Awaitable, Callable, Iterable
+from typing import Any
+from collections.abc import Awaitable, Callable, Iterable
 
 import httpx
 

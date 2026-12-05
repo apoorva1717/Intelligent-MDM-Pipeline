@@ -675,7 +675,7 @@ GROUNDED_ONLY = "GROUNDED_ONLY"  # only the grounded lookup proposed one
 NEITHER = "NEITHER"  # neither proposed one
 
 
-def grounded_compare_columns(result: "FoundResult | None") -> dict[str, Any]:
+def grounded_compare_columns(result: FoundResult | None) -> dict[str, Any]:
     if result is None:
         return dict.fromkeys(GROUNDED_COMPARE_COLUMNS)
     return {

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List
 
 from pydantic import BaseModel, Field
 
@@ -14,7 +13,7 @@ class HealthResponse(BaseModel):
     version: str = "1.0.0"
     env: str = "production"
     mock_mode: bool = False
-    tiers_available: List[int] = Field(default_factory=lambda: [1, 2, 3])
+    tiers_available: list[int] = Field(default_factory=lambda: [1, 2, 3])
 
 
 class TierConfigResponse(BaseModel):

@@ -26,7 +26,7 @@ import os
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Literal, Optional, Tuple, Union
+from typing import Literal, Union
 
 from pydantic import (
     AliasChoices,
@@ -64,7 +64,7 @@ Scalar = Union[int, float, str, datetime.datetime, datetime.date, None]
 # endpoint writes). Single source of truth shared by the JSON model (which
 # flattens score_breakdown into these columns) and dedup.scoring.scoring_xlsx (which
 # writes them). Keep in sync with nothing else — both consumers import THIS.
-SCORE_BREAKDOWN_COLUMNS: Dict[str, str] = {
+SCORE_BREAKDOWN_COLUMNS: dict[str, str] = {
     "sales_order_last_used": "score_SalesOrderLastUsed",
     "sales_order_count": "score_SalesOrderCount",
     "sales_order_partner_last_used": "score_SalesOrderPartnerLastUsed",
@@ -80,13 +80,13 @@ SCORE_BREAKDOWN_COLUMNS: Dict[str, str] = {
 
 # The 8 flat Salesforce id fields, in slot order (sf1 = Biosystems, sf2 = AXS,
 # sf3..sf8). Each is its own scalar column — no list/object on the wire.
-SF_FIELDS: Tuple[str, ...] = ("sf1", "sf2", "sf3", "sf4", "sf5", "sf6", "sf7", "sf8")
+SF_FIELDS: tuple[str, ...] = ("sf1", "sf2", "sf3", "sf4", "sf5", "sf6", "sf7", "sf8")
 # Every accepted spelling of each slot, same order as SF_FIELDS, preference
 # order within a slot (first present wins). Both routes match them through
 # _norm_header, so case, "_" and spaces never matter: sf1 / SF1 / SF_ID_1 /
 # SF_ID_Biosystems all bind slot 1. An unbound slot is silently blank, which
 # zeroes Salesforce_Instance_Count for every row — hence the wide net.
-SF_HEADER_SPELLINGS: Tuple[Tuple[str, ...], ...] = (
+SF_HEADER_SPELLINGS: tuple[tuple[str, ...], ...] = (
     ("SF_ID_Biosystems", "SF_ID_1", "sf1"),
     ("SF_ID_AXS", "SF_ID_2", "sf2"),
     *((f"SF_ID_{i}", f"sf{i}") for i in range(3, 9)),
@@ -102,7 +102,7 @@ def _norm_header(name: object) -> str:
 class DuplicateRowIdError(ValueError):
     """A row_id appeared more than once in one request (broken upstream join)."""
 
-    def __init__(self, row_ids: List[str]):
+    def __init__(self, row_ids: list[str]):
         self.row_ids = row_ids
         super().__init__(f"Duplicate row_id(s): {', '.join(row_ids)}")
 
@@ -140,12 +140,12 @@ class ScoringRow(BaseModel):
         serialization_alias="Customer",
         description="SAP Customer / BP number, join key.",
     )
-    cluster_id: Optional[str] = Field(
+    cluster_id: str | None = Field(
         default=None,
         alias="Cluster ID",
         description="Stable cluster key from the adjudicator. None => no cluster.",
     )
-    confidence: Optional[float] = Field(
+    confidence: float | None = Field(
         default=None,
         alias="Confidence",
         description=(
@@ -155,7 +155,7 @@ class ScoringRow(BaseModel):
             "identical-collapse, or a unique row) never flags."
         ),
     )
-    routing: Optional[str] = Field(
+    routing: str | None = Field(
         default=None,
         alias="Routing",
         description=(
@@ -164,7 +164,7 @@ class ScoringRow(BaseModel):
             "groups on cluster_id alone and never changes its outcome on it."
         ),
     )
-    reasoning: Optional[str] = Field(
+    reasoning: str | None = Field(
         default=None,
         alias="Reasoning",
         description=(
@@ -199,20 +199,20 @@ class ScoringRow(BaseModel):
     )
     equipment_count: Scalar = Field(default=None, alias="Equipment_Total_Count")
     # expected "No" | "Yes" (both carry an explicit band in weights.json)
-    sleeping_band: Optional[str] = Field(default=None, alias="SleepingCustomer")
+    sleeping_band: str | None = Field(default=None, alias="SleepingCustomer")
     # expected "active" | "blocked"
-    customer_status: Optional[str] = Field(default=None, alias="CustomerStatus")
+    customer_status: str | None = Field(default=None, alias="CustomerStatus")
     # "Customer Account Group" is the click report's spelling.
-    account_group: Optional[str] = Field(
+    account_group: str | None = Field(
         default=None,
         validation_alias=AliasChoices("Account group", "Customer Account Group", "account_group"),
         serialization_alias="Account group",
     )
-    company_code_consolidated: Optional[str] = Field(
+    company_code_consolidated: str | None = Field(
         default=None,
         alias="Company_Code_Consolidated",  # "," or ";"-delimited
     )
-    sales_org_consolidated: Optional[str] = Field(
+    sales_org_consolidated: str | None = Field(
         default=None,
         alias="Sales_Org_Consolidated",  # "," or ";"-delimited
     )
@@ -220,14 +220,14 @@ class ScoringRow(BaseModel):
     # Only non-empty ids count toward Salesforce_Instance_Count. Any
     # SF_HEADER_SPELLINGS key binds (see _unpack_salesforce_ids); the slots
     # always serialize as sf1..sf8.
-    sf1: Optional[str] = Field(default=None, description="Salesforce id slot 1 (Biosystems).")
-    sf2: Optional[str] = Field(default=None, description="Salesforce id slot 2 (AXS).")
-    sf3: Optional[str] = None
-    sf4: Optional[str] = None
-    sf5: Optional[str] = None
-    sf6: Optional[str] = None
-    sf7: Optional[str] = None
-    sf8: Optional[str] = None
+    sf1: str | None = Field(default=None, description="Salesforce id slot 1 (Biosystems).")
+    sf2: str | None = Field(default=None, description="Salesforce id slot 2 (AXS).")
+    sf3: str | None = None
+    sf4: str | None = None
+    sf5: str | None = None
+    sf6: str | None = None
+    sf7: str | None = None
+    sf8: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -240,7 +240,7 @@ class ScoringRow(BaseModel):
         when no explicit slot key is present — explicit keys win."""
         if not isinstance(data, dict):
             return data
-        present: Dict[str, str] = {}
+        present: dict[str, str] = {}
         for key in data:
             if isinstance(key, str):
                 present.setdefault(_norm_header(key), key)
@@ -310,8 +310,8 @@ class ScoringRequest(BaseModel):
     empty result with a zeroed summary.
     """
 
-    rows: List[ScoringRow] = Field(default_factory=list)
-    weights: Optional[dict] = Field(
+    rows: list[ScoringRow] = Field(default_factory=list)
+    weights: dict | None = Field(
         default=None,
         description=(
             "Optional weights override (same structure as dedup/scoring/weights.json: "
@@ -341,7 +341,7 @@ class ScoringResultRow(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     row_id: str = Field(alias="Customer")
-    cluster_id: Optional[str] = Field(default=None, alias="Cluster ID")
+    cluster_id: str | None = Field(default=None, alias="Cluster ID")
     score: int = Field(alias="score_final")
     # Raw derived counts (from the consolidated fields / SF id slots), mirroring
     # the Company_Code_Count / Sales_Org_Count / Salesforce_Instance_Count
@@ -351,24 +351,24 @@ class ScoringResultRow(BaseModel):
     sales_org_count: int = Field(default=0, alias="Sales_Org_Count")
     salesforce_instance_count: int = Field(default=0, alias="Salesforce_Instance_Count")
     is_golden_record: bool
-    golden_record_id: Optional[str] = None
+    golden_record_id: str | None = None
     # "cluster" for a member of a cluster of >= 2 rows, "unique" otherwise.
     election_status: Literal["cluster", "unique"]
     # 12-hex fingerprint of the weights the row was scored with — detects score
     # drift between two runs when weights were retuned in between.
-    scored_with_weights_version: Optional[str] = None
+    scored_with_weights_version: str | None = None
     # The reference year the two *_last_used ladders were anchored to. The
     # ladders are relative (offset-banded), so the same weights table scores
     # differently either side of New Year; this stamps the anchor so two runs
     # can be checked for LADDER drift the same way
     # scored_with_weights_version checks for weights drift.
-    scored_with_reference_year: Optional[int] = None
+    scored_with_reference_year: int | None = None
     # Internal only: the per-criterion points. Flattened into the score_*
     # columns below for output (so excluded here); still read by the file
     # writeback and internal callers.
-    score_breakdown: Dict[str, int] = Field(default_factory=dict, exclude=True)
+    score_breakdown: dict[str, int] = Field(default_factory=dict, exclude=True)
     # Not a file column — kept internal for summary.rows_with_warnings only.
-    warnings: List[str] = Field(default_factory=list, exclude=True)
+    warnings: list[str] = Field(default_factory=list, exclude=True)
 
     # Flattened per-criterion points — one computed field per file score column,
     # read from score_breakdown so the serialized output is exactly the file's
@@ -439,7 +439,7 @@ class ScoringSummary(BaseModel):
     rows_unique: int = 0
     rows_with_warnings: int = 0
     errors: int = 0
-    warnings: List[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 # Recognised issue types (thesis "potential inconsistency" list). Cluster-level
@@ -478,8 +478,8 @@ _CONTRADICTION_MARKERS = (
 class DedupIssue(BaseModel):
     """One 'potential inconsistency' for the reviewer feedback loop."""
 
-    row_id: Optional[str] = None
-    cluster_id: Optional[str] = None
+    row_id: str | None = None
+    cluster_id: str | None = None
     issue_type: str
     detail: str
 
@@ -487,12 +487,12 @@ class DedupIssue(BaseModel):
 class ScoringResponse(BaseModel):
     """Top-level POST /api/dedup/score response body."""
 
-    rows: List[ScoringResultRow]
+    rows: list[ScoringResultRow]
     summary: ScoringSummary
-    issues: List[DedupIssue] = Field(default_factory=list)
+    issues: list[DedupIssue] = Field(default_factory=list)
 
 
-def _reasoning_is_contradiction(text: Optional[str]) -> bool:
+def _reasoning_is_contradiction(text: str | None) -> bool:
     """A reasoning string that disowns a merge (an explicit non-merge assertion,
     or the deterministic identity-split marker) — the Q1 verdict-contradiction
     signal, surfaced downstream from the persisted Reasoning column."""
@@ -503,11 +503,11 @@ def _reasoning_is_contradiction(text: Optional[str]) -> bool:
 
 
 def detect_issues(
-    rows: List[ScoringRow],
-    results: List[ScoringResultRow],
+    rows: list[ScoringRow],
+    results: list[ScoringResultRow],
     *,
-    confidence_threshold: Optional[float] = None,
-) -> List[DedupIssue]:
+    confidence_threshold: float | None = None,
+) -> list[DedupIssue]:
     """Derive the potential-inconsistency list from scored rows + results.
 
     Row-level: verdict_contradiction, count_suppressed_by_recency. Cluster-level
@@ -516,7 +516,7 @@ def detect_issues(
     """
     threshold = _resolve_confidence_threshold(confidence_threshold)
     by_id = {r.row_id: r for r in rows}
-    issues: List[DedupIssue] = []
+    issues: list[DedupIssue] = []
 
     # Row-level — a persisted reasoning that argues against its own merge, or a
     # block routed to manual_review because it blew the candidate cap.
@@ -558,7 +558,7 @@ def detect_issues(
                     )
                 )
 
-    clusters: Dict[str, List[ScoringResultRow]] = {}
+    clusters: dict[str, list[ScoringResultRow]] = {}
     for res in results:
         if res.cluster_id is not None:
             clusters.setdefault(res.cluster_id, []).append(res)
@@ -622,7 +622,7 @@ def weights_version(weights: dict) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 
 
-def load_weights(path: Union[str, Path, None] = None) -> dict:
+def load_weights(path: str | Path | None = None) -> dict:
     """Load the scoring weights table (criterion -> {band label: points})."""
     with open(path or WEIGHTS_PATH, encoding="utf-8") as f:
         weights = json.load(f)
@@ -632,7 +632,7 @@ def load_weights(path: Union[str, Path, None] = None) -> dict:
 
 def coerce_weights(
     candidate: dict, expected: dict, *, source: str = "Weights"
-) -> Tuple[Optional[dict], Optional[str]]:
+) -> tuple[dict | None, str | None]:
     """Validate a candidate weights mapping against ``expected``'s structure.
 
     The single source of truth for the weights-override rule shared by BOTH
@@ -672,7 +672,7 @@ def coerce_weights(
 # ---------------------------------------------------------------------------
 
 
-def _iso_year(text: str) -> Optional[int]:
+def _iso_year(text: str) -> int | None:
     """Year of an ISO-ish date string ("2026-07-28", "2026-07-28 00:00:00").
 
     Only the leading four characters are read, and only when they parse as a
@@ -691,10 +691,10 @@ def _iso_year(text: str) -> Optional[int]:
 def _coerce_int(
     value: Scalar,
     field_name: str,
-    warnings: List[str],
+    warnings: list[str],
     *,
     allow_date: bool = False,
-) -> Optional[int]:
+) -> int | None:
     """Coerce a raw cell/JSON value to int.
 
     Excel numerics arrive as floats (2026.0). Blank or non-numeric values
@@ -737,7 +737,7 @@ def _coerce_int(
     return None
 
 
-def _year_offset(year: Optional[int], current_year: int) -> Optional[int]:
+def _year_offset(year: int | None, current_year: int) -> int | None:
     """Offset of ``year`` behind ``current_year`` (0 = this year, 1 = last).
 
     The two *_last_used ladders are banded on this, never on the absolute
@@ -747,14 +747,14 @@ def _year_offset(year: Optional[int], current_year: int) -> Optional[int]:
     return None if year is None else current_year - year
 
 
-def _clean_str(value: Optional[str]) -> Optional[str]:
+def _clean_str(value: str | None) -> str | None:
     if value is None:
         return None
     text = value.strip()
     return text or None
 
 
-def split_consolidated(value: Optional[str]) -> List[str]:
+def split_consolidated(value: str | None) -> list[str]:
     """Non-empty parts of a ","- or ";"-delimited cell ("1003;1017;" -> 2).
 
     BOTH delimiters are accepted. The preprocess stage that produces these
@@ -769,7 +769,7 @@ def split_consolidated(value: Optional[str]) -> List[str]:
     return [part.strip() for part in re.split(r"[,;]", str(value)) if part.strip()]
 
 
-def derived_counts(row: ScoringRow) -> Tuple[int, int, int]:
+def derived_counts(row: ScoringRow) -> tuple[int, int, int]:
     """(company_code_count, sales_org_count, salesforce_instance_count).
 
     Always derived from the consolidated fields / id slots, never read from
@@ -788,7 +788,7 @@ def derived_counts(row: ScoringRow) -> Tuple[int, int, int]:
 # ---------------------------------------------------------------------------
 
 
-def _match_numeric_band(value: Optional[int], bands: Dict[str, int]) -> int:
+def _match_numeric_band(value: int | None, bands: dict[str, int]) -> int:
     """Points for a numeric value against band labels.
 
     Labels: "a-b" inclusive range, ">n" strictly greater, "n+" greater-or-
@@ -818,10 +818,10 @@ def _match_numeric_band(value: Optional[int], bands: Dict[str, int]) -> int:
 
 
 def _match_label_band(
-    value: Optional[str],
-    bands: Dict[str, int],
+    value: str | None,
+    bands: dict[str, int],
     field_name: str,
-    warnings: List[str],
+    warnings: list[str],
     *,
     warn_unknown: bool,
 ) -> int:
@@ -846,7 +846,7 @@ def _match_label_band(
     return 0
 
 
-def _single_band_value(bands: Dict[str, int]) -> int:
+def _single_band_value(bands: dict[str, int]) -> int:
     """The points of a single-band criterion (bonus / per-instance)."""
     return int(next(iter(bands.values()), 0))
 
@@ -856,7 +856,7 @@ def _single_band_value(bands: Dict[str, int]) -> int:
 # ---------------------------------------------------------------------------
 
 
-def _award_count(row_year: Optional[int], cluster_max_year: Optional[int]) -> bool:
+def _award_count(row_year: int | None, cluster_max_year: int | None) -> bool:
     """G1 recency-dominance gate for a sales-order count component.
 
     Bernd's rule: the count is always "in relation to the year" — it only
@@ -880,11 +880,11 @@ def _award_count(row_year: Optional[int], cluster_max_year: Optional[int]) -> bo
 def score_row(
     row: ScoringRow,
     weights: dict,
-    cluster_max_year: Optional[int] = None,
-    cluster_max_partner_year: Optional[int] = None,
+    cluster_max_year: int | None = None,
+    cluster_max_partner_year: int | None = None,
     *,
     current_year: int,
-) -> Tuple[Dict[str, int], List[str]]:
+) -> tuple[dict[str, int], list[str]]:
     """Per-criterion points + warnings for one row.
 
     The breakdown always carries every criterion key (0 where nothing matched)
@@ -910,8 +910,8 @@ def score_row(
     stays an absolute year everywhere else — the G1 gate, the cluster maxima
     and the tie-break all compare years, and an offset would invert them.
     """
-    warnings: List[str] = []
-    breakdown: Dict[str, int] = {}
+    warnings: list[str] = []
+    breakdown: dict[str, int] = {}
 
     last_year = _coerce_int(row.last_order_year, "last_order_year", warnings, allow_date=True)
     order_count = _coerce_int(row.orders_in_last_used_year, "orders_in_last_used_year", warnings)
@@ -1017,12 +1017,12 @@ def score_row(
 # ---------------------------------------------------------------------------
 
 
-def _normalized_status(row: ScoringRow) -> Optional[str]:
+def _normalized_status(row: ScoringRow) -> str | None:
     status = _clean_str(row.customer_status)
     return status.casefold() if status else None
 
 
-def _tiebreak_key(scored: "_Scored", numeric_ids: bool):
+def _tiebreak_key(scored: _Scored, numeric_ids: bool):
     """Sort key: best candidate first, deterministic and order-independent.
 
     UNCONFIRMED ordering (confirm with Bernd): total score, most recent
@@ -1050,8 +1050,8 @@ class _Scored:
         self,
         row: ScoringRow,
         weights: dict,
-        cluster_max_year: Optional[int] = None,
-        cluster_max_partner_year: Optional[int] = None,
+        cluster_max_year: int | None = None,
+        cluster_max_partner_year: int | None = None,
         *,
         current_year: int,
     ):
@@ -1064,7 +1064,7 @@ class _Scored:
             current_year=current_year,
         )
         self.total = sum(self.breakdown.values())
-        silent: List[str] = []  # coercion warnings already captured by score_row
+        silent: list[str] = []  # coercion warnings already captured by score_row
         # ABSOLUTE year — this feeds the tie-break, which orders by recency.
         self.last_year = _coerce_int(
             row.last_order_year, "last_order_year", silent, allow_date=True
@@ -1074,11 +1074,11 @@ class _Scored:
 
 
 def _cluster_year_maxima(
-    members: List[ScoringRow],
-) -> Tuple[Optional[int], Optional[int]]:
+    members: list[ScoringRow],
+) -> tuple[int | None, int | None]:
     """(max last_order_year, max partner_last_order_year) over a cluster's rows,
     ignoring None. Both None when no member carries the respective year."""
-    silent: List[str] = []
+    silent: list[str] = []
     # ABSOLUTE years — the G1 gate compares a row's year against these.
     years = [
         y
@@ -1101,7 +1101,7 @@ def _cluster_year_maxima(
     return (max(years) if years else None, max(partner_years) if partner_years else None)
 
 
-def _resolve_confidence_threshold(explicit: Optional[float]) -> float:
+def _resolve_confidence_threshold(explicit: float | None) -> float:
     """Election confidence threshold: explicit arg > env > default."""
     if explicit is not None:
         return explicit
@@ -1119,9 +1119,9 @@ def _resolve_confidence_threshold(explicit: Optional[float]) -> float:
 
 
 def elect_golden_records(
-    rows: List[ScoringRow],
-    weights: Optional[dict] = None,
-) -> List[ScoringResultRow]:
+    rows: list[ScoringRow],
+    weights: dict | None = None,
+) -> list[ScoringResultRow]:
     """Score every row and elect one golden record per cluster.
 
     Semantics (the output is Phase 3's mapping table):
@@ -1155,11 +1155,11 @@ def elect_golden_records(
     # cluster's most-recent year BEFORE scoring, then score every row against
     # its cluster's maxima. Single-member clusters (which degrade to unique) and
     # uncluster rows are scored context-free (their own year is the max).
-    rows_by_cluster: Dict[str, List[ScoringRow]] = {}
+    rows_by_cluster: dict[str, list[ScoringRow]] = {}
     for row in rows:
         if row.cluster_id is not None:
             rows_by_cluster.setdefault(row.cluster_id, []).append(row)
-    cluster_maxima: Dict[str, Tuple[Optional[int], Optional[int]]] = {
+    cluster_maxima: dict[str, tuple[int | None, int | None]] = {
         cid: _cluster_year_maxima(members)
         for cid, members in rows_by_cluster.items()
         if len(members) >= 2
@@ -1175,7 +1175,7 @@ def elect_golden_records(
         for row in rows
     ]
 
-    clusters: Dict[str, List[_Scored]] = {}
+    clusters: dict[str, list[_Scored]] = {}
     for s in scored:
         if s.row.cluster_id is not None:
             clusters.setdefault(s.row.cluster_id, []).append(s)
@@ -1189,7 +1189,7 @@ def elect_golden_records(
         if cid.startswith(CLUSTER_ID_PREFIX) and cluster_hash(m.row.row_id for m in members) != cid:
             partial_clusters.add(cid)
 
-    winner_by_cluster: Dict[str, str] = {}
+    winner_by_cluster: dict[str, str] = {}
     for cluster_id, members in clusters.items():
         if len(members) < 2:
             continue  # single-member cluster degrades to unique below
@@ -1197,7 +1197,7 @@ def elect_golden_records(
         winner = min(members, key=lambda m: _tiebreak_key(m, numeric_ids))
         winner_by_cluster[cluster_id] = winner.row.row_id
 
-    results: List[ScoringResultRow] = []
+    results: list[ScoringResultRow] = []
     for s in scored:
         cluster_id = s.row.cluster_id
         # None for no cluster, or a degraded single-member cluster (unique).
@@ -1213,10 +1213,10 @@ def elect_golden_records(
 
 
 def _build_result(
-    s: "_Scored",
-    winner_id: Optional[str],
-    wv: Optional[str] = None,
-    ref_year: Optional[int] = None,
+    s: _Scored,
+    winner_id: str | None,
+    wv: str | None = None,
+    ref_year: int | None = None,
 ) -> ScoringResultRow:
     """Assemble one result row with the golden fields.
 
@@ -1253,10 +1253,10 @@ def _parses_as_int(value: str) -> bool:
 
 
 def build_summary(
-    results: List[ScoringResultRow],
+    results: list[ScoringResultRow],
     *,
     errors: int = 0,
-    warnings: Optional[List[str]] = None,
+    warnings: list[str] | None = None,
 ) -> ScoringSummary:
     """Aggregate a result list into the response summary."""
     summary = ScoringSummary(

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import Dict, List, Optional, Tuple
 
 from dedup.consolidate.consolidate import (
     COMPANY_CODE_CONSOLIDATED_HEADER,
@@ -41,7 +40,7 @@ class ConsolidateFileError(ValueError):
     """The uploaded workbook cannot be consolidated (maps to HTTP 400)."""
 
 
-def _select_sheet(wb, sheet: Optional[str]):
+def _select_sheet(wb, sheet: str | None):
     """The named sheet, or the first worksheet."""
     if sheet:
         for ws in wb.worksheets:
@@ -54,8 +53,8 @@ def _select_sheet(wb, sheet: Optional[str]):
 
 
 def consolidate_workbook(
-    contents: bytes, sheet: Optional[str] = None
-) -> Tuple[bytes, ConsolidationSummary]:
+    contents: bytes, sheet: str | None = None
+) -> tuple[bytes, ConsolidationSummary]:
     """Append the two consolidated columns to one sheet of a workbook.
 
     Returns (workbook bytes, summary). Row count is preserved: a data row is
@@ -77,7 +76,7 @@ def consolidate_workbook(
         raise ConsolidateFileError(f"Could not read uploaded file as XLSX: {exc}") from exc
 
     ws = _select_sheet(wb, sheet)
-    columns: Dict[str, int] = _header_columns(ws)
+    columns: dict[str, int] = _header_columns(ws)
 
     customer_col = columns.get(_norm(CUSTOMER_HEADER))
     if customer_col is None:
@@ -87,7 +86,7 @@ def consolidate_workbook(
 
     # Pass 1 — fold every data row into the per-customer value sets.
     state = Consolidation()
-    row_keys: List[Tuple[int, str]] = []
+    row_keys: list[tuple[int, str]] = []
     for ws_row, values in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         if all(_is_blank(v) for v in values):
             continue  # fully blank (or formula-only) trailing row

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import Dict, List, Optional, Tuple
 
 from dedup.scoring.scoring import (
     SCORE_BREAKDOWN_COLUMNS as BREAKDOWN_COLUMNS,
@@ -39,7 +38,7 @@ ISSUES_COLUMNS = ("row_id", "cluster_id", "issue_type", "detail")
 # gap — "Customer Account Group" normalises to "customeraccountgroup", not
 # "accountgroup", and "Customer No." to "customerno", not "customer". Every
 # other scoring header in that report already binds on the first spelling.
-INPUT_HEADERS: Dict[str, Tuple[str, ...]] = {
+INPUT_HEADERS: dict[str, tuple[str, ...]] = {
     "row_id": ("Customer", "Customer No."),
     # note the space in the column name
     "account_group": ("Account group", "Customer Account Group"),
@@ -61,12 +60,12 @@ INPUT_HEADERS: Dict[str, Tuple[str, ...]] = {
 }
 
 # Every accepted spelling of the Customer column, for locating the data sheet.
-ROW_ID_HEADERS: Tuple[str, ...] = INPUT_HEADERS["row_id"]
+ROW_ID_HEADERS: tuple[str, ...] = INPUT_HEADERS["row_id"]
 
 # The 8 Salesforce id slots, in order, each with its accepted header
 # spellings (first present in the sheet wins, as for INPUT_HEADERS). Shared
 # with the JSON route, which binds the same spellings the same way.
-SF_ID_HEADERS: Tuple[Tuple[str, ...], ...] = SF_HEADER_SPELLINGS
+SF_ID_HEADERS: tuple[tuple[str, ...], ...] = SF_HEADER_SPELLINGS
 
 # score_breakdown key -> output column header: imported from dedup.scoring.scoring as
 # BREAKDOWN_COLUMNS (single source of truth shared with the JSON model).
@@ -94,7 +93,7 @@ def _is_blank(value: object) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def _parse_weights_sheet(ws, expected: dict) -> Tuple[Optional[dict], Optional[str]]:
+def _parse_weights_sheet(ws, expected: dict) -> tuple[dict | None, str | None]:
     """Parse a Weights sheet into a weights dict, or explain why not.
 
     Matched by EXACT (Criterion, Band) label pairs against ``expected``
@@ -102,7 +101,7 @@ def _parse_weights_sheet(ws, expected: dict) -> Tuple[Optional[dict], Optional[s
     Points cell rejects the WHOLE sheet — a half-applied retune is worse
     than none. Returns (weights, None) or (None, reason).
     """
-    nested: Dict[str, Dict[str, object]] = {}
+    nested: dict[str, dict[str, object]] = {}
     for raw in ws.iter_rows(min_row=2, values_only=True):
         criterion = raw[0] if len(raw) > 0 else None
         band = raw[1] if len(raw) > 1 else None
@@ -130,9 +129,9 @@ def _find_data_sheet(wb):
     raise ScoringFileError("No sheet with a 'Customer' header column found.")
 
 
-def _header_columns(ws) -> Dict[str, int]:
+def _header_columns(ws) -> dict[str, int]:
     """Normalised header -> 1-based column index (first occurrence wins)."""
-    columns: Dict[str, int] = {}
+    columns: dict[str, int] = {}
     header_row = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
     for idx, header in enumerate(header_row, start=1):
         if header is None:
@@ -143,7 +142,7 @@ def _header_columns(ws) -> Dict[str, int]:
     return columns
 
 
-def _ensure_column(ws, columns: Dict[str, int], header: str) -> int:
+def _ensure_column(ws, columns: dict[str, int], header: str) -> int:
     """Column index for ``header``, appending a new header cell if absent."""
     key = _norm(header)
     if key in columns:
@@ -154,7 +153,7 @@ def _ensure_column(ws, columns: Dict[str, int], header: str) -> int:
     return idx
 
 
-def _cluster_columns(columns: Dict[str, int]) -> Tuple[Optional[int], Optional[int]]:
+def _cluster_columns(columns: dict[str, int]) -> tuple[int | None, int | None]:
     """(routing column, cluster-id column) for this workbook.
 
     The production pipeline is /enrich/file -> /api/dedup/file -> here, and
@@ -168,7 +167,7 @@ def _cluster_columns(columns: Dict[str, int]) -> Tuple[Optional[int], Optional[i
     return columns.get(_norm("expected_routing")), columns.get(_norm("expected_cluster"))
 
 
-def _cluster_id_from_cells(routing: object, cluster: object) -> Optional[str]:
+def _cluster_id_from_cells(routing: object, cluster: object) -> str | None:
     """Map a (routing, cluster key) cell pair onto the cluster_id semantics.
 
     "cluster" and "manual_review" both use the cluster key (adjudicator
@@ -187,7 +186,7 @@ def _cluster_id_from_cells(routing: object, cluster: object) -> Optional[str]:
     return str(cluster).strip()
 
 
-def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
+def score_workbook(contents: bytes) -> tuple[bytes, ScoringSummary]:
     """Score + elect over an uploaded scoring workbook, filled in place.
 
     Returns (workbook bytes, summary). Raises ScoringFileError for an
@@ -210,7 +209,7 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
     # a broken one is ignored wholesale with a warning in the summary.
     default_weights = load_weights()
     weights = default_weights
-    request_warnings: List[str] = []
+    request_warnings: list[str] = []
     weights_ws = next((s for s in wb.worksheets if s.title.strip().casefold() == "weights"), None)
     if weights_ws is not None:
         sheet_weights, reason = _parse_weights_sheet(weights_ws, default_weights)
@@ -244,8 +243,8 @@ def score_workbook(contents: bytes) -> Tuple[bytes, ScoringSummary]:
         + [c for c in (routing_col, cluster_col, confidence_col, reasoning_col) if c]
     )
 
-    rows: List[ScoringRow] = []
-    row_indices: List[int] = []  # worksheet row number per parsed ScoringRow
+    rows: list[ScoringRow] = []
+    row_indices: list[int] = []  # worksheet row number per parsed ScoringRow
     errors = 0
     for ws_row in range(2, ws.max_row + 1):
         cell = lambda col: ws.cell(row=ws_row, column=col).value if col else None

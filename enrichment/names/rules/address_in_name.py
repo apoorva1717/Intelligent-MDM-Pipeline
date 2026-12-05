@@ -58,7 +58,7 @@ def _norm_street_key(value: str | None) -> str:
 
 def _duplicates_existing_street(
     fragment: str,
-    res: "PreprocessResult",
+    res: PreprocessResult,
     house_number: str | None,
 ) -> bool:
     """True when *fragment* duplicates a populated street field — either the

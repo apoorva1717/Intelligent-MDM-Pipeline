@@ -42,7 +42,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field as dc_field
 from datetime import datetime, timezone
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
+from collections.abc import Iterable, Mapping, Sequence
 
 from enrichment.output.confidence import (
     EvidenceSituation,
@@ -1198,7 +1199,7 @@ class EnrichedRecord(dict):
 
     # ── Construction ─────────────────────────────────────────────────────
     @classmethod
-    def initialise(cls, base: Mapping[str, Any]) -> "EnrichedRecord":
+    def initialise(cls, base: Mapping[str, Any]) -> EnrichedRecord:
         """Build a record from a blank template.
 
         Seeding is not writing: the scoped keys arrive as ``None`` (or, for
@@ -1227,7 +1228,7 @@ UNATTRIBUTED_REASON = (
 )
 
 
-def enforce_admissibility(record: "EnrichedRecord") -> list[str]:
+def enforce_admissibility(record: EnrichedRecord) -> list[str]:
     """Every non-null scoped field must carry at least one provenance event.
 
     A field that does not is inadmissible: its value is reverted to the input
@@ -1262,7 +1263,7 @@ def enforce_admissibility(record: "EnrichedRecord") -> list[str]:
     return reverted
 
 
-def assert_admissible(record: "EnrichedRecord") -> None:
+def assert_admissible(record: EnrichedRecord) -> None:
     """The gate as a hard assertion, for tests.
 
     Same condition as :func:`enforce_admissibility`; in production the value is

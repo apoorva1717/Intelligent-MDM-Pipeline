@@ -4,7 +4,8 @@ registries that match exactly what a test says they match."""
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 from urllib.parse import urlparse
 
 from enrichment.pipeline.sol_resolver import SolOrgStore, SolResolver

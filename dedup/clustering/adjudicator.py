@@ -17,7 +17,7 @@ import os
 import time
 from collections import Counter
 from dataclasses import dataclass, field, replace
-from typing import Any, List, Optional
+from typing import Any
 
 from dedup.clustering.llm import DedupLLM, parse_json_object
 from dedup.clustering.models import DedupResponse, DedupResultRow, DedupRow, DedupSummary
@@ -62,11 +62,11 @@ class Entity:
     """A specific (institution, department) — the unit duplicates map to."""
 
     entity_id: str
-    signatures: List[Signature] = field(default_factory=list)
-    institution: Optional[str] = None
-    department: Optional[str] = None
-    confidence: Optional[float] = None
-    reasoning: Optional[str] = None
+    signatures: list[Signature] = field(default_factory=list)
+    institution: str | None = None
+    department: str | None = None
+    confidence: float | None = None
+    reasoning: str | None = None
     # True once this entity's membership has been decided by the LLM (a Mode A/B
     # verdict or a residue-pass adjudication). A deterministic bucket-size-1 /
     # seed entity that never reached the LLM stays False — that is the ONLY case
@@ -79,10 +79,10 @@ class Entity:
         return any(s.has_name2 for s in self.signatures)
 
     @property
-    def row_ids(self) -> List[str]:
+    def row_ids(self) -> list[str]:
         """Union of row_ids across the entity's signatures (order-preserving)."""
         seen: set[str] = set()
-        ordered: List[str] = []
+        ordered: list[str] = []
         for sig in self.signatures:
             for rid in sig.row_ids:
                 if rid not in seen:
@@ -122,7 +122,7 @@ class BlockStats:
     candidate_cap_exceeded: bool = False
 
 
-def _confidence_to_float(value: Any) -> Optional[float]:
+def _confidence_to_float(value: Any) -> float | None:
     """Coerce an LLM confidence to a float in [0, 1], or None."""
     if value is None:
         return None
@@ -137,7 +137,7 @@ def _confidence_to_float(value: Any) -> Optional[float]:
     return conf
 
 
-def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[Entity], int]:
+def _enforce_name2_split(entities: list[Entity], next_index: int) -> tuple[list[Entity], int]:
     """Deterministic safety net for the Name 2 asymmetry rule.
 
     A signature with an empty Name 2 can NEVER share an entity with a
@@ -146,7 +146,7 @@ def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[
     entity. Returns the (possibly expanded) entity list and the next free id
     index.
     """
-    result: List[Entity] = []
+    result: list[Entity] = []
     for ent in entities:
         populated = [s for s in ent.signatures if s.has_name2]
         empty = [s for s in ent.signatures if not s.has_name2]
@@ -173,7 +173,7 @@ def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[
     return result, next_index
 
 
-def _next_entity_index(entities: List[Entity]) -> int:
+def _next_entity_index(entities: list[Entity]) -> int:
     """Smallest ``e<N>`` index free above every existing entity id."""
     highest = 0
     for ent in entities:
@@ -188,8 +188,8 @@ def _distinct_nonempty(values: Any) -> set[str]:
 
 
 def _enforce_identity_split(
-    entities: List[Entity], next_index: int
-) -> tuple[List[Entity], int, bool]:
+    entities: list[Entity], next_index: int
+) -> tuple[list[Entity], int, bool]:
     """Deterministic guard: an entity may never hold two DIFFERENT non-empty
     ROR ids, nor two different non-empty LEI ids.
 
@@ -210,7 +210,7 @@ def _enforce_identity_split(
     if v2_id_conflict():
         return _route_identity_conflict(entities), next_index, False
 
-    result: List[Entity] = []
+    result: list[Entity] = []
     fired = False
     for ent in entities:
         rors = _distinct_nonempty(s.ror_id for s in ent.signatures)
@@ -253,7 +253,7 @@ def _enforce_identity_split(
     return result, next_index, fired
 
 
-def _ordered_distinct(values: Any) -> List[str]:
+def _ordered_distinct(values: Any) -> list[str]:
     """Distinct non-empty values in first-appearance order.
 
     NOT ``_distinct_nonempty``, which returns a set: iterating a set of strings
@@ -285,7 +285,7 @@ def _short_id(value: str) -> str:
     return str(value).rstrip("/").rsplit("/", 1)[-1]
 
 
-def _inferred_from_short_name(sig: Signature, kind: str) -> Optional[str]:
+def _inferred_from_short_name(sig: Signature, kind: str) -> str | None:
     """A note when this signature's id was guessed from a name too thin to guess from.
 
     A one- or two-token Name 1 — "Scripps", "Takeda" — is a brand, not an
@@ -312,7 +312,7 @@ def _inferred_from_short_name(sig: Signature, kind: str) -> Optional[str]:
     )
 
 
-def _route_identity_conflict(entities: List[Entity]) -> List[Entity]:
+def _route_identity_conflict(entities: list[Entity]) -> list[Entity]:
     """Keep the entity, route it to review, and say what the conflict is.
 
     v1 split such an entity into singletons. That is the one outcome that
@@ -369,8 +369,8 @@ _NONMERGE_MARKERS = (
 
 
 def _enforce_address_split(
-    entities: List[Entity], addresses: dict, next_index: int
-) -> tuple[List[Entity], int]:
+    entities: list[Entity], addresses: dict, next_index: int
+) -> tuple[list[Entity], int]:
     """Deterministic guard: an entity may not span incompatible delivery points.
 
     The city key (``country|city|house``) deliberately unions two blocks whose
@@ -385,17 +385,17 @@ def _enforce_address_split(
     """
     from dedup.clustering.address import address_compatible
 
-    def rows_of(sig: Signature) -> List[Any]:
+    def rows_of(sig: Signature) -> list[Any]:
         return [addresses[r] for r in sig.row_ids if r in addresses]
 
-    result: List[Entity] = []
+    result: list[Entity] = []
     for ent in entities:
         if len(ent.signatures) < 2:
             result.append(ent)
             continue
         anchor = rows_of(ent.signatures[0])
-        kept: List[Signature] = [ent.signatures[0]]
-        split: List[Signature] = []
+        kept: list[Signature] = [ent.signatures[0]]
+        split: list[Signature] = []
         for sig in ent.signatures[1:]:
             others = rows_of(sig)
             incompatible = (
@@ -441,8 +441,8 @@ STREET_MISMATCH_REASON = (
 
 
 def _split_street_mismatch(
-    entities: List[Entity], addresses: dict, block_id: str, next_index: int
-) -> tuple[List[Entity], int]:
+    entities: list[Entity], addresses: dict, block_id: str, next_index: int
+) -> tuple[list[Entity], int]:
     """Deterministic guard: identical names on different streets do not merge.
 
     Blocks key on ``zip | house`` and not on the street, so "UMass Amherst,
@@ -463,11 +463,11 @@ def _split_street_mismatch(
     """
     from dedup.clustering.address import address_compatible
 
-    result: List[Entity] = []
+    result: list[Entity] = []
     for ent in entities:
-        extra: List[Signature] = []
+        extra: list[Signature] = []
         for sig in ent.signatures:
-            groups: List[List[str]] = []
+            groups: list[list[str]] = []
             for rid in sig.row_ids:
                 parsed = addresses.get(rid)
                 for group in groups:
@@ -513,7 +513,7 @@ def _split_street_mismatch(
     return result, next_index
 
 
-def _reasoning_disowns_membership(entities: List[Entity]) -> bool:
+def _reasoning_disowns_membership(entities: list[Entity]) -> bool:
     """True when a MERGED entity (>=2 signatures) carries reasoning that
     explicitly asserts a non-merge — a self-contradicting verdict. The INVARIANT
     (asserted at the block seam): a record's stored reasoning may never assert
@@ -533,11 +533,11 @@ def _reasoning_disowns_membership(entities: List[Entity]) -> bool:
 
 
 async def _mode_a(
-    signatures: List[Signature],
+    signatures: list[Signature],
     llm: DedupLLM,
     semaphore: asyncio.Semaphore,
     stats: BlockStats,
-) -> List[Entity]:
+) -> list[Entity]:
     """Partition signatures into entities with a partition call.
 
     Signatures are first split by ``has_name2`` so the empty-vs-populated
@@ -545,7 +545,7 @@ async def _mode_a(
     ≥2 signatures gets one partition call; singleton buckets become entities
     directly with no call.
     """
-    entities: List[Entity] = []
+    entities: list[Entity] = []
     next_index = 1
 
     buckets = {
@@ -693,11 +693,11 @@ async def _mode_a(
 
 
 async def _mode_b(
-    signatures: List[Signature],
+    signatures: list[Signature],
     llm: DedupLLM,
     semaphore: asyncio.Semaphore,
     stats: BlockStats,
-) -> List[Entity]:
+) -> list[Entity]:
     """Assign signatures to canonical entities one at a time.
 
     Keeps calls O(signatures) with each prompt bounded. The empty-vs-populated
@@ -705,7 +705,7 @@ async def _mode_b(
     ``has_name2`` matches the candidate; an incompatible candidate starts a new
     entity with no LLM call.
     """
-    canonicals: List[Entity] = []
+    canonicals: list[Entity] = []
     next_index = 1
 
     for sig in signatures:
@@ -879,7 +879,7 @@ def _address_gate(addresses: dict) -> Any:
     return gate
 
 
-def _signature_payload(sig: Signature, anchor: Optional[Signature] = None) -> dict:
+def _signature_payload(sig: Signature, anchor: Signature | None = None) -> dict:
     """What one record looks like to the model.
 
     v1's five fields, or v2's twelve. The extra seven are not decoration: five
@@ -922,7 +922,7 @@ def _signature_payload(sig: Signature, anchor: Optional[Signature] = None) -> di
     }
 
 
-def _entity_prompt_fields(ent: Entity, anchor: Optional[Signature] = None) -> dict:
+def _entity_prompt_fields(ent: Entity, anchor: Signature | None = None) -> dict:
     sig = ent.signatures[0]
     payload = _signature_payload(sig, anchor)
     payload["ror_id"] = next((s.ror_id for s in ent.signatures if s.ror_id), "none")
@@ -932,14 +932,14 @@ def _entity_prompt_fields(ent: Entity, anchor: Optional[Signature] = None) -> di
 
 async def _adjudicate_residue(
     block_id: str,
-    entities: List[Entity],
+    entities: list[Entity],
     llm: DedupLLM,
     semaphore: asyncio.Semaphore,
     stats: BlockStats,
     cfg: _CandidateConfig,
     address_gate: Any = None,
     extra_rules: bool = False,
-) -> List[Entity]:
+) -> list[Entity]:
     """Nominate residue pairs (ID / name / token) the bucketed pass never
     compared, adjudicate each via a pairwise LLM call, and apply the verdicts.
 
@@ -1086,11 +1086,11 @@ async def _adjudicate_residue(
             _log_llm_call("R", stats, call, {"uncertain": 1})
 
     # Rebuild entities from the union-find groups (deterministic root order).
-    groups: dict[int, List[int]] = {}
+    groups: dict[int, list[int]] = {}
     for i in range(len(entities)):
         groups.setdefault(find(i), []).append(i)
 
-    rebuilt: List[Entity] = []
+    rebuilt: list[Entity] = []
     for root in sorted(groups):
         idxs = groups[root]
         if len(idxs) == 1:
@@ -1154,8 +1154,8 @@ def _record_institution_relation(by_id: dict, reported: Any) -> None:
 
 
 def _institution_links(
-    entities: List[Entity], cross_block: bool = False
-) -> tuple[dict, List[tuple]]:
+    entities: list[Entity], cross_block: bool = False
+) -> tuple[dict, list[tuple]]:
     """Group signatures into institution families, and find conflicts.
 
     The Link ID answers "same ORGANISATION?" and the Cluster ID answers "same
@@ -1210,7 +1210,7 @@ def _institution_links(
         if a != b:
             parent[max(a, b)] = min(a, b)
 
-    conflicts: List[tuple] = []
+    conflicts: list[tuple] = []
     for index, left in enumerate(signatures):
         for offset, right in enumerate(signatures[index + 1 :], start=index + 1):
             shared_id = _ids_converge_pair(left, right)
@@ -1303,7 +1303,7 @@ def _ids_converge_pair(left: Signature, right: Signature) -> bool:
     )
 
 
-def _flag_institution_conflicts(conflicts: List[tuple]) -> None:
+def _flag_institution_conflicts(conflicts: list[tuple]) -> None:
     """Route a model-vs-evidence disagreement to a human, with the reason.
 
     Not a merge and not a split: the entity structure is left exactly as the
@@ -1318,13 +1318,13 @@ def _flag_institution_conflicts(conflicts: List[tuple]) -> None:
 
 def _emit_rows(
     block_id: str,
-    entities: List[Entity],
+    entities: list[Entity],
     model: str,
     model_version: str,
     stats: BlockStats,
     unverified_block: bool = False,
-    link_ids: Optional[dict] = None,
-) -> List[DedupResultRow]:
+    link_ids: dict | None = None,
+) -> list[DedupResultRow]:
     """Build one output row per input row.
 
     Each cluster's id is a content hash of its member row_ids (see
@@ -1337,13 +1337,13 @@ def _emit_rows(
     cluster is routed to review rather than asserted. A singleton is left
     alone: there is no claim in it to qualify.
     """
-    out: List[DedupResultRow] = []
+    out: list[DedupResultRow] = []
 
     for ent in entities:
         row_ids = ent.row_ids
         clustered = len(row_ids) >= 2
         if clustered:
-            cluster_id: Optional[str] = cluster_hash(row_ids)
+            cluster_id: str | None = cluster_hash(row_ids)
             stats.clusters += 1
         else:
             cluster_id = None
@@ -1449,13 +1449,13 @@ def _log_llm_call(mode: str, stats: BlockStats, call: Any, decisions: dict) -> N
 
 async def _process_block(
     block_id: str,
-    rows: List[DedupRow],
+    rows: list[DedupRow],
     llm: DedupLLM,
     threshold: int,
     semaphore: asyncio.Semaphore,
     cfg: _CandidateConfig,
     unverified_block: bool = False,
-) -> tuple[List[DedupResultRow], BlockStats]:
+) -> tuple[list[DedupResultRow], BlockStats]:
     stats = BlockStats(block_id=block_id, rows_in=len(rows))
 
     # Parsed once per block and passed down: the residue gate and the address
@@ -1604,12 +1604,12 @@ def _resolve_candidate_config(settings: Any) -> _CandidateConfig:
 
 
 async def cluster_blocks(
-    rows: List[DedupRow],
+    rows: list[DedupRow],
     llm: DedupLLM,
     *,
     settings: Any = None,
-    threshold: Optional[int] = None,
-    concurrency: Optional[int] = None,
+    threshold: int | None = None,
+    concurrency: int | None = None,
 ) -> DedupResponse:
     """Cluster every address block in ``rows`` and return assignments.
 
@@ -1642,8 +1642,8 @@ async def cluster_blocks(
         ]
     )
 
-    all_rows: List[DedupResultRow] = []
-    all_entities: List[Entity] = []
+    all_rows: list[DedupResultRow] = []
+    all_entities: list[Entity] = []
     summary = DedupSummary(blocks=len(blocks), rows_in=len(rows))
     total_prompt_tokens = 0
     total_completion_tokens = 0

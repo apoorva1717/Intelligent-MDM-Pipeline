@@ -8,7 +8,7 @@ without pulling in the LLM stack that ``dedup.clustering.adjudicator`` carries.
 from __future__ import annotations
 
 import hashlib
-from typing import Iterable
+from collections.abc import Iterable
 
 CLUSTER_ID_PREFIX = "c_"
 LINK_ID_PREFIX = "l_"

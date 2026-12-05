@@ -48,7 +48,8 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field as dc_field
-from typing import Any, Sequence
+from typing import Any
+from collections.abc import Sequence
 
 from config import Settings
 

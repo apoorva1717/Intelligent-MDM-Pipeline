@@ -40,7 +40,8 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from typing import Iterable, List, Literal, Optional, Sequence
+from typing import Literal
+from collections.abc import Iterable, Sequence
 
 from rapidfuzz.distance import DamerauLevenshtein, JaroWinkler
 
@@ -137,7 +138,7 @@ def _normalise_house(value: str) -> str:
     return re.sub(r"[^0-9a-z]", "", value.strip().lower())
 
 
-def _zip5(country: str, postal_code: Optional[str]) -> str:
+def _zip5(country: str, postal_code: str | None) -> str:
     """First five digits for US postcodes; the normalised value elsewhere.
 
     Only the US has a five-digit delivery zip with a four-digit extension, so
@@ -159,7 +160,7 @@ def _street_core(tokens: Sequence[str]) -> str:
     Canonicalises spellings, stops at the first street type, and drops
     whatever followed it (a dock, a room, a route number).
     """
-    core: List[str] = []
+    core: list[str] = []
     for raw in tokens:
         token = normalize_key(raw)
         if not token:
@@ -220,7 +221,7 @@ def parse_address(row: DedupRow) -> ParsedAddress:
 # ---------------------------------------------------------------------------
 
 
-def block_keys(parsed: ParsedAddress) -> List[str]:
+def block_keys(parsed: ParsedAddress) -> list[str]:
     """Every block key this address belongs to, in a stable order.
 
     A row with a house number emits the zip key and — when both zip and city

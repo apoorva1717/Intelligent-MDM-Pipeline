@@ -193,10 +193,10 @@ def _env_bool(name: str, default: bool = True) -> bool:
 #: context per lookup was the entire runtime (measured: 124 s, against 1.7 s
 #: once cached). It is also what `verify=<path>` does internally on every
 #: client, so caching it changes nothing about what is trusted.
-_TLS_CONTEXT_CACHE: dict[str, "ssl.SSLContext | bool"] = {}
+_TLS_CONTEXT_CACHE: dict[str, ssl.SSLContext | bool] = {}
 
 
-def resolve_tls_verify() -> "ssl.SSLContext | bool":
+def resolve_tls_verify() -> ssl.SSLContext | bool:
     """Resolve the httpx ``verify`` setting for outbound calls.
 
     Corporate VPNs frequently terminate TLS with their own root CA (SSL
@@ -263,7 +263,7 @@ def llm_cache_api_version(api_version: str | None = None) -> str:
     return api_version or os.getenv("AZURE_OPENAI_API_VERSION") or DEFAULT_AZURE_OPENAI_API_VERSION
 
 
-def get_openai_client(api_version: str | None = None) -> "AsyncAzureOpenAI | AsyncOpenAI":
+def get_openai_client(api_version: str | None = None) -> AsyncAzureOpenAI | AsyncOpenAI:
     """Returns the async client for the active provider (see module docstring).
 
     The httpx client is constructed with an explicit ``verify`` resolved by
