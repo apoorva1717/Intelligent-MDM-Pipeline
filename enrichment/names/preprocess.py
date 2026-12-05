@@ -154,6 +154,46 @@ def preprocess_record(
     # value preprocessing MOVED from one that simply stayed where it was.
     supplied_block = (name1, name2, name3, name4, name5)
 
+    _clean_name_text(res)
+
+    co_attn_handled = _extract_co_attn_and_places(llm_person_verdicts, res)
+
+    _route_street_slots(res)
+
+    _normalise_attn_and_ap(co_attn_handled, res)
+
+    _extract_emails_and_addresses(house_number, res)
+
+    _normalise_name_forms(city, region, res)
+
+    _extract_contact_and_units(llm_person_verdicts, res)
+
+    _consolidate_name_slots(res)
+
+    _resolve_slot_origins(res, supplied_block)
+
+    # ── The shipped Email column, checked once ────────────────────────────
+    # `email-conflict` says "the record states more than one email address,
+    # and both ship" — a statement about the COLUMN, not about how the second
+    # address got there. The two `add_email` sites above raise it only when a
+    # second address is DISCOVERED in a name or street slot and appended; a
+    # record that simply arrives with "ap@acme.com; ap2@acme.com" already in
+    # Email calls `add_email` for neither, so it shipped both addresses and no
+    # flag, and no steward was ever asked which one the mail is for.
+    #
+    # Read off the final value so there is one rule for the one state, and so
+    # it cannot disagree with what the column holds. Compared case-insensitively:
+    # a source system writing the same address twice in different case states
+    # one address, not two.
+    if len({address.lower() for address in split_emails(res.email)}) > 1:
+        if "email-conflict" not in res.flags:
+            res.flags.append("email-conflict")
+
+    return res
+
+
+def _clean_name_text(res):
+    """UC 6 receiving-code spelling, opaque prefixes, repeated phrases, parent-org sub-units and acronym dedupe."""
     # ---------------------------------------------------------------
     # UC 6 — the receiving code spelled out, in every slot and position.
     # Runs FIRST so every router below — the opaque-code strip, UC 15's attn
@@ -255,6 +295,9 @@ def preprocess_record(
             else:
                 res.note(12, f"redundant acronym dropped from name1 (was {original!r})")
 
+
+def _extract_co_attn_and_places(llm_person_verdicts: dict[str, str] | None, res):
+    """UC 15 c/o and ATTN extraction, named buildings, and location fragments in name slots."""
     # ---------------------------------------------------------------
     # UC 15 — c/o + ATTN extraction from the department slots (5-case
     # classifier). Runs FIRST so the legacy UC 7 Pattern A loop and UC 6
@@ -302,7 +345,11 @@ def preprocess_record(
             setattr(res, target, frag)
             setattr(res, slot, None)
             res.note(9, f"location fragment moved from {slot} to {target} ({frag!r})")
+    return co_attn_handled
 
+
+def _route_street_slots(res):
+    """Route what a street slot carries that is not a street: org hierarchies, departments, DBAs."""
     # ---------------------------------------------------------------
     # Pipe-delimited street that concatenates an org hierarchy with the
     # address ("Dept X | Division Y | ... | U.S. FDA | 5100 Paint Branch Pkwy").
@@ -498,6 +545,9 @@ def preprocess_record(
         res.note(16, f"DBA in {slot} moved to {target} ({_dba_name!r})")
         break
 
+
+def _normalise_attn_and_ap(co_attn_handled, res):
+    """UC 7 Pattern A (Attn prefix) and UC 6 accounts-payable normalisation."""
     # ---------------------------------------------------------------
     # UC 7 Pattern A (Attn prefix) — runs BEFORE UC 6 so that a field
     # like "Accounts Payable - ATTN: Christina Boske" yields both
@@ -601,6 +651,9 @@ def preprocess_record(
             setattr(res, field_name, RECG_CANONICAL)
             res.note(6, f"{field_name} normalised to {RECG_CANONICAL} (was {val!r})")
 
+
+def _extract_emails_and_addresses(house_number: str | None, res):
+    """UC 8 email copy and UC 9 address extraction from name and street slots."""
     # ---------------------------------------------------------------
     # UC 8 — Email copy. Scan name and address fields for email addresses,
     # move every one of them to the dedicated email field, and strip them
@@ -720,6 +773,9 @@ def preprocess_record(
             res.note(9, f"extracted address to {slot} from {field_name}")
         setattr(res, field_name, cleaned or None)
 
+
+def _normalise_name_forms(city: str | None, region: str | None, res):
+    """UC 12 brackets, UC 11 DBA, UC 17 legal suffixes and UC 10 opaque codes."""
     # ---------------------------------------------------------------
     # UC 12 — Bracketed spans dropped from every name slot. A "(Detroit)"
     # / "(United States)" / "(MIT)" tail is a source-system disambiguator,
@@ -823,6 +879,9 @@ def preprocess_record(
             res.note(10, f"{field_name} cleared — opaque code {val!r}")
             setattr(res, field_name, None)
 
+
+def _extract_contact_and_units(llm_person_verdicts: dict[str, str] | None, res):
+    """UC 7 contact extraction, UC 16 institution + department split, UC 13 residual cleanup."""
     # ---------------------------------------------------------------
     # UC 7 — Contact extraction
     # ---------------------------------------------------------------
@@ -944,6 +1003,9 @@ def preprocess_record(
             res.note(13, f"{slot} junk stripped (was {val!r})")
             setattr(res, slot, cleaned)
 
+
+def _consolidate_name_slots(res):
+    """UC 14 name-slot consolidation and UC 12 duplicate name fields."""
     # ---------------------------------------------------------------
     # UC 14 — Name-slot consolidation.
     # Close any gap in the department block by packing it leftward, so a
@@ -1040,6 +1102,9 @@ def preprocess_record(
                 setattr(res, lower, None)
                 break
 
+
+def _resolve_slot_origins(res, supplied_block):
+    """Street-sourced values, slot origins and the department block's authority, at preprocessing's exit."""
     # ---------------------------------------------------------------
     # Resolve the street-sourced VALUES the routers recorded to the slots that
     # ended up holding them. Last, because everything above — the person /
@@ -1134,22 +1199,3 @@ def preprocess_record(
                 12,
                 f"dept block {_entry['step']}: {_entry['value']!r} ({_entry['reason']})",
             )
-
-    # ── The shipped Email column, checked once ────────────────────────────
-    # `email-conflict` says "the record states more than one email address,
-    # and both ship" — a statement about the COLUMN, not about how the second
-    # address got there. The two `add_email` sites above raise it only when a
-    # second address is DISCOVERED in a name or street slot and appended; a
-    # record that simply arrives with "ap@acme.com; ap2@acme.com" already in
-    # Email calls `add_email` for neither, so it shipped both addresses and no
-    # flag, and no steward was ever asked which one the mail is for.
-    #
-    # Read off the final value so there is one rule for the one state, and so
-    # it cannot disagree with what the column holds. Compared case-insensitively:
-    # a source system writing the same address twice in different case states
-    # one address, not two.
-    if len({address.lower() for address in split_emails(res.email)}) > 1:
-        if "email-conflict" not in res.flags:
-            res.flags.append("email-conflict")
-
-    return res
