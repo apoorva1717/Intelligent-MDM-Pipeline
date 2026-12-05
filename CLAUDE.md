@@ -14,7 +14,7 @@ records (Bruker DATAshaper MDM pipeline). Three parts behind one app:
 - **Dedup** (`dedup/`): clusters already-enriched rows into entities
   (LLM adjudicator) and elects a golden record per cluster (deterministic scoring).
 - **VAT validation** (`vat/`, routes in `api/vat_routes.py`): looks up and
-  validates VAT numbers. It shares `clients/`, `utils/` and `config.py`
+  validates VAT numbers. It shares `clients/`, `cache/`, parts of `enrichment/` and `config.py`
   with enrichment and is **not covered by the golden gate** below. The issue
   audit, consolidation and scoring are covered by the gate's deterministic set.
 
@@ -126,6 +126,16 @@ place that reaches into `tests/mocks`). The scripts in `scripts/` and `tools/`
 call the same service functions, so add shared logic there, not in a route.
 These helpers still raise `HTTPException` for a bad file; that is unchanged
 from before the split.
+
+Package layout: `clients/` (model and search clients), `cache/evidence.py`
+(the evidence cache), `enrichment/` split into `pipeline/`, `registries/`,
+`web/`, `names/`, `address/`, `output/` (plus `enrichment/prompts.py`),
+`issues/issue_detection.py`, `dedup/` split into `clustering/`, `scoring/`,
+`consolidate/`. Tests mirror it under `tests/<package>/`. Loggers use
+`__name__`, so a log filter must use the full new module path (for example
+`enrichment.registries.tier1_ror`); the `enrichment.trace.*` loggers have fixed
+names. `config/vat_prices.yaml` stays where it is because `VAT_PRICES_FILE`
+points at it by relative path in deployed settings.
 
 ### Enrichment pipeline
 

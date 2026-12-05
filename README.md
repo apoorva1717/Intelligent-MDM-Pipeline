@@ -91,16 +91,24 @@ config.py           All settings, read from the environment
 host.json           Functions host settings (no /api route prefix)
 api/                HTTP layer: app, routes/ (one module per area), models, middleware, VAT routes
 services/           What the routes do, apart from HTTP; the scripts call the same functions
-enrichment/         The enrichment pipeline (orchestrator, rules, registries, web lanes, flags, provenance)
-dedup/              Clustering, scoring and election, consolidation
+enrichment/         The enrichment pipeline, plus prompts.py:
+  pipeline/           orchestrator, Sol resolver, batch consensus, line locks
+  registries/         ROR, GLEIF/LEI, Wikidata, registry selection rules
+  web/                contact lookup, website and domain resolution, grounded reads, page checks, liveness
+  names/              preprocessing, name rules and canonicalisation, shared text helpers
+  address/            address processing and locality comparison
+  output/             flags, provenance, confidence, consistency, unchanged-state, overflow check
+issues/             Issue Catalogue audit
+dedup/              clustering/ (LLM adjudicator), scoring/ (election, weights.json), consolidate/
 vat/                VAT validation
 clients/            Model clients (llm/) and web-search and page-fetch clients (search/)
-utils/              Shared text, domain and cache helpers
+cache/              The shared evidence cache (one store for every external answer)
+config/             vat_prices.yaml, the model price table (VAT and Sol cost reporting)
 eval/               Dedup evaluation harness
 deploy/             Data Factory pipelines (adf/) and the SQL merge procedures they call (sql/)
 scripts/            Operational scripts: the gate, offline batch runs, local smoke test
 tools/              Analysis and VAT tooling: run diffs, eval report, app-settings export
-tests/              Unit tests, mocks, golden gate inputs and expected outputs
+tests/              Unit tests by package (enrichment/, dedup/, vat/, ...), mocks, golden gate sets
 docs/               Design reference and topic dossiers
 ```
 
