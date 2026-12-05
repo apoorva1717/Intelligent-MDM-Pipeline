@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.tier3_llm import run_tier3
+from enrichment.names.tier3_llm import run_tier3
 from tests.mocks.openai_mock import MockOpenAIClient
 
 
@@ -71,7 +71,7 @@ class TestTier3:
     async def test_tier3_raises_no_flag_of_its_own(self):
         """Tier 3 reports confidence; it never sets a review flag.
 
-        Flagging is finalisation's job (enrichment/flags.py) — see
+        Flagging is finalisation's job (enrichment/output/flags.py) — see
         ``test_flags.py`` for the rule that a value Tier 3 wrote becomes
         ``unverified-inference`` regardless of the confidence reported here.
         """

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from utils.text_utils import canonicalise_unit_name as c
+from enrichment.names.text_utils import canonicalise_unit_name as c
 
 
 @pytest.mark.parametrize(

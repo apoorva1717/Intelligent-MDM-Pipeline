@@ -38,14 +38,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.orchestrator import (
+from enrichment.pipeline.orchestrator import (
     Orchestrator,
     _init_result,
     _write_registry_name,
     finalise,
 )
 from tests.conftest import seed
-from enrichment.tier1_ror import (
+from enrichment.registries.tier1_ror import (
     _INSTITUTION_ACRONYMS,
     _US_POSTAL_CODES,
     _US_STATE_ABBREVS,
@@ -54,7 +54,7 @@ from enrichment.tier1_ror import (
 )
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
-from utils.text_utils import _ABBREV_MAP, expand_abbreviations
+from enrichment.names.text_utils import _ABBREV_MAP, expand_abbreviations
 
 
 # ---------------------------------------------------------------------------
@@ -222,7 +222,7 @@ class TestVerifiedMatchWritesOfficialName:
         entitled to overwrite", and shipped "Agricultural Research Service"
         with no USDA anywhere in the row. But "USDA" is not a fuller spelling
         of the Agricultural Research Service; it is the department that owns
-        it, and `utils.name_slots` gives an organisation and its units separate
+        it, and `enrichment.names.name_slots` gives an organisation and its units separate
         slots precisely so both can ship. Preprocessing performs the split, so
         ROR is queried with the organisation and never sees the compound.
         """

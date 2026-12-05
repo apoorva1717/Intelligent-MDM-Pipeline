@@ -1,4 +1,4 @@
-"""``record_type`` has one authority: :mod:`enrichment.classifier`.
+"""``record_type`` has one authority: :mod:`enrichment.names.classifier`.
 
 It used to be written by whichever tier ran last — ROR org types, then an LEI
 hit, then company canonicalisation — so MIT came out ``company`` because it
@@ -27,15 +27,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
 from config import Settings
-from enrichment.classifier import (
+from enrichment.names.classifier import (
     COMPANY,
     RESEARCH,
     UNKNOWN,
     TypeEvidence,
     classify,
 )
-from enrichment.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
-from enrichment.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.registries.elf_codes import COMMERCIAL_ELF, NON_COMMERCIAL_ELF
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
 from tests.conftest import seed
 from cache.evidence import BatchCache
 

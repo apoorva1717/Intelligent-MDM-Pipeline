@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.orchestrator import Orchestrator, _init_result
-from enrichment.page_corroborator import (
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result
+from enrichment.web.page_corroborator import (
     CONTRADICTED,
     CORROBORATED,
     FETCH_UNAVAILABLE,
@@ -38,7 +38,7 @@ from enrichment.page_corroborator import (
     fetch_pages,
     operating_name_provenance,
 )
-from enrichment.provenance import GUARD_PAGE_IDENTITY, deterministic_evidence
+from enrichment.output.provenance import GUARD_PAGE_IDENTITY, deterministic_evidence
 from enrichment.prompts import PAGE_READ_USER_PROMPT_TEMPLATE
 from clients.search.page_fetcher import PageContent, PageFetcher, PageFetchResult
 from tests.mocks.lei_mock import MockLEIClient
@@ -660,7 +660,7 @@ class TestConsequences:
 
     @pytest.mark.asyncio
     async def test_the_withdrawal_note_reaches_the_flag_reason(self):
-        from enrichment.flags import DOMAIN_UNVERIFIED, compute_flags
+        from enrichment.output.flags import DOMAIN_UNVERIFIED, compute_flags
 
         result = {
             "record_id": "R1",
@@ -681,7 +681,7 @@ class TestConsequences:
         """`no-match` says "no source could identify this organisation". A page
         read that returned the organisation's own stated identity is such a
         source, whatever else the record does or does not hold."""
-        from enrichment.flags import NO_MATCH, compute_flags
+        from enrichment.output.flags import NO_MATCH, compute_flags
 
         result = {
             "record_id": "R1",
@@ -802,7 +802,7 @@ class TestProvenanceString:
         """This column is written directly rather than derived from a
         provenance event, so it is the one that could drift out of the scheme
         without anything noticing. The finalisation assertion covers it — see
-        `enrichment.orchestrator.PROVENANCE_COLUMNS` — and so does this."""
-        from enrichment.confidence import validate
+        `enrichment.pipeline.orchestrator.PROVENANCE_COLUMNS` — and so does this."""
+        from enrichment.output.confidence import validate
 
         validate(operating_name_provenance("acme.com"))

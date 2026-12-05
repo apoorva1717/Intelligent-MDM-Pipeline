@@ -7,7 +7,7 @@ import asyncio
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from enrichment.sol_resolver import SolOrgStore, SolResolver
+from enrichment.pipeline.sol_resolver import SolOrgStore, SolResolver
 from clients.search.base import SearchClient, SearchResult
 from clients.search.page_fetcher import PageContent
 from tests.mocks.lei_mock import MockLEIClient

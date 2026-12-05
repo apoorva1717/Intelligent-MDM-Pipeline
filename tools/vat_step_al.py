@@ -192,7 +192,7 @@ async def run_agent_test(
         text = None
         if a.value and a.source_url:
             page = await agent._pages._fetch(a.source_url, set())
-            from enrichment.page_corroborator import _readable_text
+            from enrichment.web.page_corroborator import _readable_text
 
             text = (
                 _readable_text(page.content)

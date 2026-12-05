@@ -48,7 +48,7 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from enrichment.page_corroborator import _readable_text
+from enrichment.web.page_corroborator import _readable_text
 from vat.entity_match import (
     ADDRESS_EXACT,
     CLASS_C,

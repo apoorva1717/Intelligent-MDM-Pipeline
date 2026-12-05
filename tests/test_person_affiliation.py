@@ -15,7 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import Settings
-from enrichment.person_affiliation import (
+from enrichment.web.person_affiliation import (
     _build_queries,
     _email_domain,
     run_person_affiliation,

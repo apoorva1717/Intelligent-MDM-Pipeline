@@ -36,13 +36,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import (
+from enrichment.names.preprocess import (
     _parent_org_split,
     _strip_redundant_acronym,
     _syllabic_dash_abbrev,
     preprocess_record,
 )
-from utils.text_utils import PARENT_ORG_ACRONYMS, smart_title_case
+from enrichment.names.text_utils import PARENT_ORG_ACRONYMS, smart_title_case
 
 
 def _pp(name1, **kw):
@@ -261,7 +261,7 @@ class TestAcronymCasingSurvivesAnAllCapsField:
         ],
     )
     def test_token_level_casing_agrees(self, value, mode, expected):
-        from utils.text_utils import normalise_case
+        from enrichment.names.text_utils import normalise_case
 
         assert normalise_case(value, mode=mode) == expected
 

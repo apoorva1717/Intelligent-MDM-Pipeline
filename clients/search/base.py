@@ -51,7 +51,7 @@ class SearchClient(ABC):
 
         It is a ranking hint, not a filter, and no caller may treat it as one:
         the country a returned domain actually belongs to is decided
-        downstream by `utils.domain_resolver.country_conflict`, which does not
+        downstream by `enrichment.web.domain_resolver.country_conflict`, which does not
         depend on any provider honouring this.
         """
         ...

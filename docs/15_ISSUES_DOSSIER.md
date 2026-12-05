@@ -26,10 +26,10 @@ PATH A — the detector (pure, deterministic, no I/O)
                                 `Issues` column (api/routes.py:515)
 
 PATH B — the flag authority (runs inside enrichment, once per record)
-  tiers leave `_ev_*` evidence ──► compute_flags (enrichment/flags.py:1059)
-                                   called once from finalise (enrichment/orchestrator.py:3173)
+  tiers leave `_ev_*` evidence ──► compute_flags (enrichment/output/flags.py:1059)
+                                   called once from finalise (enrichment/pipeline/orchestrator.py:3173)
                                         │
-                                   render (enrichment/flags.py:797)
+                                   render (enrichment/output/flags.py:797)
                                         │
                                         ▼
              flag_codes / flagged_fields / flag_for_review / flag_reason
@@ -178,7 +178,7 @@ Columns unknown to the model are carried through verbatim by `_build_issues_xlsx
 | XLSX parse | an empty cell is **dropped from the row dict**, so blank and absent are the same thing to the detector; an all-empty row is skipped | api/routes.py:902-909 |
 | JSON parse | same stringify-and-strip, empty values dropped — but an **all-empty record is kept** so the positional response stays aligned | api/routes.py:885-909 |
 | `_present_fields` | the *header* is what makes a column present, never the value | api/routes.py:168-182 |
-| Detectors | `is_blank(v)` = `v is None or v.strip() == ""` | utils/text_utils.py:23-25 |
+| Detectors | `is_blank(v)` = `v is None or v.strip() == ""` | enrichment/names/text_utils.py:23-25 |
 | Required-field rules | fire only when the column is **present in the file and blank**; a column absent from the file is skipped, silently, and DEBUG-logged | enrichment/issue_detection.py:825-851 |
 | `_flag_for_review` | `None` = "raw file, G7 cannot apply"; `False` = "enriched, not flagged". Both suppress G7-VERIFY-001, only `None` says the question was never asked | api/routes.py:185-197 |
 | `_flag_codes` | same `None` vs `[]` distinction for G6/G7-CONFIRM/G8 | api/routes.py:239-245 |
@@ -212,16 +212,16 @@ same `set`, and the return is re-sorted into catalogue order (`:1287`). What mat
 | **provenance fallback** | `Name 1 / Name 2 Provenance` columns, parsed through the grammar; synthesises the `low-confidence-unchanged` token when `Flag Codes` does not carry it | **no** — needs a provenance column |
 
 On the enrichment side (PATH B) the ordering is strict and stated in the code:
-`compute_flags` is called **once**, from `finalise`, at enrichment/orchestrator.py:3173 —
+`compute_flags` is called **once**, from `finalise`, at enrichment/pipeline/orchestrator.py:3173 —
 after `_ship_unverified_domain` (`:3163`, the last thing that can raise `_domain_unverified`)
 and before `_registry_name_fields` is stripped. Two passes run later and are the only two
 that may touch a flag afterwards:
 
-* `raise_after` — enrichment/flags.py:917, called once at enrichment/orchestrator.py:2383
+* `raise_after` — enrichment/output/flags.py:917, called once at enrichment/pipeline/orchestrator.py:2383
   for UC 0's `overflow` after the name-block repack;
-* `retract` — enrichment/flags.py:974, called from batch consensus at
-  enrichment/batch_consensus.py:674-675, which runs after the **whole batch** is finalised.
-  It can only ever withdraw (`enrichment/flags.py:20-22`).
+* `retract` — enrichment/output/flags.py:974, called from batch consensus at
+  enrichment/pipeline/batch_consensus.py:674-675, which runs after the **whole batch** is finalised.
+  It can only ever withdraw (`enrichment/output/flags.py:20-22`).
 
 ---
 
@@ -231,7 +231,7 @@ that may touch a flag afterwards:
 
 The reviewer sees two token sets, and the dossier must not conflate them:
 
-* **`enrichment.flags.ALL_CODES`** (enrichment/flags.py:196-214) — 17 codes, the pipeline's
+* **`enrichment.output.flags.ALL_CODES`** (enrichment/output/flags.py:196-214) — 17 codes, the pipeline's
   own vocabulary, shipped in the `Flag Codes` column.
 * **`enrichment.issue_detection.ISSUE_CATALOGUE`** (enrichment/issue_detection.py:201-312) —
   41 declared Issue-Catalogue entries, shipped in the `Issues` column.
@@ -263,7 +263,7 @@ issue code: every one of G6-RESOLVE-001, G7-CONFIRM-001 and G8-VERIFY-001 is dec
 | `email-conflict` | `EMAIL_CONFLICT` :142 | flags.py:1344-1345 from orchestrator.py:8032 | `if evidence.get("_ev_email_conflict")` | G6-RESOLVE-001 | annotates | token + prose |
 | `domain-unverified` | `DOMAIN_UNVERIFIED` :137 | flags.py:1352-1364 from `_domain_unverified` | `rejected_domain = evidence.get("_domain_unverified")` — truthy | G7-CONFIRM-001 | annotates; **advisory** — does not queue | token + prose |
 
-`ADVISORY_CODES` (enrichment/flags.py:249-252), verbatim:
+`ADVISORY_CODES` (enrichment/output/flags.py:249-252), verbatim:
 
 ```python
 ADVISORY_CODES: frozenset[str] = frozenset({
@@ -273,7 +273,7 @@ ADVISORY_CODES: frozenset[str] = frozenset({
 ```
 
 An advisory code emits its token, its scope and its prose; what it does **not** do is set
-`flag_for_review` (enrichment/flags.py:906-908):
+`flag_for_review` (enrichment/output/flags.py:906-908):
 
 ```python
         "flag_for_review": (
@@ -341,7 +341,7 @@ G4-NAME-015, G4-ADDR-027 (README.md:3501).
 
 ### 2.4 Emission channel: token vs prose
 
-**Every `Flag Codes` code is emitted in both channels.** `render` (enrichment/flags.py:872-891)
+**Every `Flag Codes` code is emitted in both channels.** `render` (enrichment/output/flags.py:872-891)
 walks `_CODE_ORDER` once and appends to `ordered` (the token list) and `reasons` (the prose)
 in the same iteration; there is no branch that adds one without the other. So there is no
 code that is prose-only or token-only.
@@ -351,7 +351,7 @@ code that is prose-only or token-only.
 
 ### 2.5 The three accounting questions asked in the brief
 
-**(a) Codes defined in `enrichment/flags.py` but never emitted — none.** All 17 members of
+**(a) Codes defined in `enrichment/output/flags.py` but never emitted — none.** All 17 members of
 `ALL_CODES` have a raise site (§2.2). `LOW_CONFIDENCE_UNCHANGED` is the only one no *caller*
 may raise (`ValueError`, :835-844) — but `render` emits it itself (:872-880), so it does
 reach the column. Confirmed by `tests/test_flags.py::TestFlagFieldsStayConsistent`.
@@ -624,17 +624,17 @@ Blank input: `None` and `False` both suppress; only `None` says the question was
 
 ### 3.8 Flag-origin detectors outside `issue_detection.py`
 
-**`enrichment/dept_block.py` raises no flag.** It is a pure-function authority over the
+**`enrichment/names/dept_block.py` raises no flag.** It is a pure-function authority over the
 department block — "It writes nothing, calls no model and does no I/O: `result` is read only
 for `has_no_canonical_form`'s address-token comparison, and may be None"
-(enrichment/dept_block.py:19-21). Its `classify` (:215-244) returns
+(enrichment/names/dept_block.py:19-21). Its `classify` (:215-244) returns
 `empty | admin | identifies_nothing | granular | unit`; the first two are the halves of
 `has_no_canonical_form`, the predicate that `name2_needs_no_verification`
-(enrichment/flags.py:599-652) consults to *withhold* both Name 2 doubts. Its influence on
+(enrichment/output/flags.py:599-652) consults to *withhold* both Name 2 doubts. Its influence on
 flags is entirely suppressive. Blank input: `classify("")` ⇒ `"empty"` (:230-231);
-`name2_needs_no_verification` returns `False` for a blank Name 2 (enrichment/flags.py:639-640).
+`name2_needs_no_verification` returns `False` for a blank Name 2 (enrichment/output/flags.py:639-640).
 
-**`enrichment/grounded_resolver.py` raises no flag either** — it produces the *verdicts and
+**`enrichment/web/grounded_resolver.py` raises no flag either** — it produces the *verdicts and
 proposals* `compute_flags` reads. `GroundedProposal.verdict` is `same | undecidable`
 (:186-190); `different` never becomes a proposal — it is refused at :678-681 and travels in
 `dropped` / `suggestions` so the flag can name it. The three guards, in order (:649-681):
@@ -648,14 +648,14 @@ its `input:verified+web` attribution (:229-241).
 **`api/routes.py`** raises exactly one flag code, and only in the audit direction:
 `DERIVED_LOW_FLAG_CODE` at :287-288. See §4.
 
-**`name2_needs_no_verification`** — enrichment/flags.py:599-652. Consulted by **both** name2
+**`name2_needs_no_verification`** — enrichment/output/flags.py:599-652. Consulted by **both** name2
 doubts (:1214-1215 for `unverified-inference`, :711-712 inside `low_confidence_core_fields`),
 which is what makes "clears both" true rather than merely intended. Blank input: `False`
 (:639-640). Note the documented degradation at :645-651: when `retract` reaches it with an
 `EnrichmentResult` (no `.get`), the predicate answers without the record's address tokens —
 the conservative direction, since the exemption is withheld rather than granted.
 
-**`relocated_unverified_fields`** — enrichment/flags.py:727-794. Returns `[]` immediately when
+**`relocated_unverified_fields`** — enrichment/output/flags.py:727-794. Returns `[]` immediately when
 `_slot_origin` is empty (:752-753), when there is no provenance log (:755-756), or when
 `department_domain` is populated (:772-773). Fires **once per slot**, so unlike the content
 detectors this one genuinely can contribute several scope entries for one row (:1236-1237
@@ -718,7 +718,7 @@ Three mechanics worth pinning:
    `Name 2 Provenance` (api/output_columns.py:116-117), so on an `/enrich/file` export the
    Name 1 doubt always wins and the Name 2 exemption is never consulted for that row.
 2. **The Name 2 exemption is applied on Path 2 only**, via `_name2_has_no_canonical_form`
-   (api/routes.py:208-231) → `enrichment.flags.name2_needs_no_verification`. Without it the
+   (api/routes.py:208-231) → `enrichment.output.flags.name2_needs_no_verification`. Without it the
    two halves of the function would contradict each other (:256-262).
 3. **The `not in` check** (:287) is the only thing preventing a row that carries the token in
    both places from saying so twice.
@@ -727,7 +727,7 @@ Three mechanics worth pinning:
 
 **Path 1 is authoritative in principle; Path 2 is what actually produces G8 on every export
 in this tree.** The pipeline emits the `low-confidence-unchanged` token again
-(enrichment/flags.py:44-55, :872-880), so a *current* export names it. Every enriched workbook
+(enrichment/output/flags.py:44-55, :872-880), so a *current* export names it. Every enriched workbook
 in this repository predates that change: measured across all four `327ee53` strata plus the
 99-row thesis export, **not one row carries `low-confidence-unchanged` in `Flag Codes`**, and
 every G8-VERIFY-001 on them comes from Path 2. That matches eval/out/RUNS.md:317-327, whose
@@ -757,7 +757,7 @@ detect_issues(record, _present_fields(headers),
 
 **The condition.** Path 2 asks one question — *does this provenance scalar parse to `low`* —
 and `compute_flags` asks four more before it emits the same token
-(enrichment/flags.py:1414-1419):
+(enrichment/output/flags.py:1414-1419):
 
 ```python
     low_confidence = _sorted_fields(
@@ -776,7 +776,7 @@ written. `low_confidence_core_fields` adds two more Path 2 cannot see — an emp
 for Name 2 and only when the loop reaches it).
 
 **Which rows.** Joining the 26 against the raw input on `Customer` and applying the
-`*_changed` test (`differs from input by more than case`, enrichment/orchestrator.py:2371-2375),
+`*_changed` test (`differs from input by more than case`, enrichment/pipeline/orchestrator.py:2371-2375),
 **10 of the 26 sit on a slot the pipeline rewrote** — states in which `compute_flags` would
 have withheld the code:
 
@@ -797,7 +797,7 @@ The remaining 16 are correct: the slot really was left as supplied (13345790 `PA
 13128613 `Ames Research Center`→`Ames Research Center`, and so on — case-only differences,
 which `*_changed` correctly treats as unchanged).
 
-**Why.** The mechanism is named in the source, on the exact row: enrichment/flags.py:1383-1386
+**Why.** The mechanism is named in the source, on the exact row: enrichment/output/flags.py:1383-1386
 records that "one of them [sat] on a slot that arrived EMPTY and shipped 'Lot 20 Princeton
 Neuroscience', reported as left exactly as supplied" — customer 13337493, row 1 of the table
 above. `compute_flags` was fixed to filter that case out (`_still_as_supplied`, added with the
@@ -839,7 +839,7 @@ one input it lacks — whether the slot was rewritten. Two shapes:
    the divergence. This would reduce Path 2 to its stated purpose (old exports, and files with
    no `Flag Codes` column) at the cost of the `not in` de-duplication becoming dead code.
 2. **Make the withheld state legible in the export.** `flag_low_confidence` is
-   `exclude=True` (enrichment/flags.py:57-62) and never ships, so an auditor cannot see which
+   `exclude=True` (enrichment/output/flags.py:57-62) and never ships, so an auditor cannot see which
    fields `compute_flags` decided about. Shipping it — or shipping `*_changed` — would let
    Path 2 apply `_still_as_supplied` itself.
 
@@ -858,10 +858,10 @@ derivations, and neither is a tier raising a code.
 
 | Derivation | Where | Reads | Emits |
 |---|---|---|---|
-| Inside the pipeline | `low_confidence_core_fields` (enrichment/flags.py:655-718) → `render(low_confidence=)` (:872-880) | the record's **provenance log**, via `derived_scalar` (enrichment/provenance.py:985-1000), for `CORE_PROVENANCE_FIELDS = ("name1_enriched", "name2_enriched")` (:596) | `low-confidence-unchanged`, scoped per field |
+| Inside the pipeline | `low_confidence_core_fields` (enrichment/output/flags.py:655-718) → `render(low_confidence=)` (:872-880) | the record's **provenance log**, via `derived_scalar` (enrichment/output/provenance.py:985-1000), for `CORE_PROVENANCE_FIELDS = ("name1_enriched", "name2_enriched")` (:596) | `low-confidence-unchanged`, scoped per field |
 | Inside the audit | `_flag_codes` Path 2 (api/routes.py:270-289) | the **exported scalar columns** `Name 1 / Name 2 Provenance`, via `provenance_is_low` (issue_detection.py:1165-1187) | the same token → G8-VERIFY-001 |
 
-The rule is stated at enrichment/flags.py:44-49 and :94-110: `low-confidence-unchanged` says
+The rule is stated at enrichment/output/flags.py:44-49 and :94-110: `low-confidence-unchanged` says
 "left exactly as supplied — the canonical form could not be established", which is the
 definition of `input:low` on the field, so the record's own provenance decides it. A caller
 that passes it in `scopes` still gets a `ValueError` (:835-844) — the marker a tier remembers
@@ -873,16 +873,16 @@ once disagree.
 column it also helps produce could drift from it.
 
 One further flag reads provenance, but as a *filter* rather than a source:
-`relocated_unverified_fields` (enrichment/flags.py:788-792) requires
+`relocated_unverified_fields` (enrichment/output/flags.py:788-792) requires
 `str(scalar).startswith("input:")` and `"+" not in str(scalar)` — a slot an authority answered
 for is no longer input-class, and a slot carrying a witness on the input is excluded.
 
 Two flags are derived from the log by a different projection, not by string parsing:
 `unverified-inference` via `_evidence_free_fields` (:562-583) → `weak_fields`
-(enrichment/provenance.py:1033-1049), which reads `event.producer_chain[-1] in
+(enrichment/output/provenance.py:1033-1049), which reads `event.producer_chain[-1] in
 EVIDENCE_FREE_PRODUCERS`.
 
-`EVIDENCE_FREE_PRODUCERS` (enrichment/provenance.py:1020-1028) and `REGISTRY_PRODUCERS`
+`EVIDENCE_FREE_PRODUCERS` (enrichment/output/provenance.py:1020-1028) and `REGISTRY_PRODUCERS`
 (:1031), verbatim:
 ```python
 EVIDENCE_FREE_PRODUCERS: frozenset[str] = frozenset(
@@ -893,7 +893,7 @@ REGISTRY_PRODUCERS: frozenset[str] = frozenset({"ror", "gleif"})
 
 ### 5.2 The closed vocabulary, verbatim
 
-Grammar (enrichment/confidence.py:30-33):
+Grammar (enrichment/output/confidence.py:30-33):
 ```
     provenance := source ":" confidence ( "+" witness )?
     source     := "input" | "ror" | "gleif" | "wikidata" | "web:" domain | "llm"
@@ -901,7 +901,7 @@ Grammar (enrichment/confidence.py:30-33):
     witness    := "web" | "wikidata" | "llm" | "registry" | "domain" | "dba"
 ```
 
-Constants (enrichment/confidence.py:53-103):
+Constants (enrichment/output/confidence.py:53-103):
 ```python
 VERIFIED = "verified"
 PROVISIONAL = "provisional"
@@ -935,7 +935,7 @@ WITNESSES: tuple[str, ...] = (
 NON_CORROBORATING_WITNESSES: frozenset[str] = frozenset({WITNESS_LLM})
 ```
 
-The single compiled definition (enrichment/confidence.py:108-119):
+The single compiled definition (enrichment/output/confidence.py:108-119):
 ```python
 _DOMAIN = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+"
 
@@ -950,7 +950,7 @@ PROVENANCE_RE = re.compile(PROVENANCE_PATTERN)
 
 ### 5.3 The validator
 
-`validate` — enrichment/confidence.py:290-318, verbatim:
+`validate` — enrichment/output/confidence.py:290-318, verbatim:
 ```python
 def validate(provenance: str) -> None:
     """Raise unless *provenance* matches the grammar AND hard rules 1–2.
@@ -1022,23 +1022,23 @@ the audit's Path 2 reads (api/output_columns.py:95-121):
 | `Flag for Review` | `flag_for_review` | bool | `TRUE`/`FALSE` | `True` |
 | `Flag Codes` | `flag_codes` | list → string | `"; "`-joined (api/routes.py:446); JSON list on `/enrich` | `relocated-unverified; domain-unverified` |
 | `Flagged Fields` | `flagged_fields` | list → string | `"; "`-joined | `name2; domain` |
-| `Flag Reason` | `flag_reason` | string \| null | clauses joined `"; "` (enrichment/flags.py:909) | see §7 examples |
+| `Flag Reason` | `flag_reason` | string \| null | clauses joined `"; "` (enrichment/output/flags.py:909) | see §7 examples |
 | `Name 1 Provenance` | `name1_provenance` | string \| null | `source:confidence[+witness]` | `input:low` |
 | `Name 2 Provenance` | `name2_provenance` | string \| null | same | `ror:verified` |
 
 `flag_scopes`, `flag_details`, `flag_notes` and `flag_low_confidence` are internal
-(`exclude=True`) and never ship (enrichment/flags.py:57-62).
+(`exclude=True`) and never ship (enrichment/output/flags.py:57-62).
 
 ### 6.2 Ordering rule for multiple values
 
 | List | Rule | `file:line` |
 |---|---|---|
 | `Issues` | **catalogue order**, never insertion or alphabetical: `return [code for code in ISSUE_CATALOGUE if code in found]` | enrichment/issue_detection.py:1287 |
-| `Flag Codes` | **`_CODE_ORDER`**, "most structural first, so the leading clause of a multi-code reason is the one that most changes what a reviewer does" | enrichment/flags.py:254-282, applied at :872 |
-| `Flag Reason` | same `_CODE_ORDER`, built in the same loop — the prose and the tokens can never disagree about order | enrichment/flags.py:872-891 |
-| `Flagged Fields` | `_FIELD_ORDER` = `(*NAME_SLOTS, "domain", "contact", "email", "address")`, unknown names dropped | enrichment/flags.py:446-448, :497-499 |
+| `Flag Codes` | **`_CODE_ORDER`**, "most structural first, so the leading clause of a multi-code reason is the one that most changes what a reviewer does" | enrichment/output/flags.py:254-282, applied at :872 |
+| `Flag Reason` | same `_CODE_ORDER`, built in the same loop — the prose and the tokens can never disagree about order | enrichment/output/flags.py:872-891 |
+| `Flagged Fields` | `_FIELD_ORDER` = `(*NAME_SLOTS, "domain", "contact", "email", "address")`, unknown names dropped | enrichment/output/flags.py:446-448, :497-499 |
 
-`_CODE_ORDER`, verbatim (enrichment/flags.py:256-282):
+`_CODE_ORDER`, verbatim (enrichment/output/flags.py:256-282):
 ```python
 _CODE_ORDER: tuple[str, ...] = (
     OVERFLOW,
@@ -1144,12 +1144,12 @@ Every code below is a `Flag Codes` code, hence reaches `Issues` only through
 
 | Flag code | External dependency | Behaviour on cache miss / timeout / firewall block |
 |---|---|---|
-| `domain-unverified` | SERP (SerpAPI or DuckDuckGo) + page fetch | The evidence key is `_domain_unverified`, set only when a candidate domain **was found and the ownership guard rejected it**. No search result ⇒ no candidate ⇒ **no flag** — the record falls through to `no-match` or the derived low instead. The appended page note (`_domain_page_note`, enrichment/orchestrator.py:7345) is dropped when the fetch fails, and `render` emits the generic `_REASONS` wording (enrichment/flags.py:884-890). |
+| `domain-unverified` | SERP (SerpAPI or DuckDuckGo) + page fetch | The evidence key is `_domain_unverified`, set only when a candidate domain **was found and the ownership guard rejected it**. No search result ⇒ no candidate ⇒ **no flag** — the record falls through to `no-match` or the derived low instead. The appended page note (`_domain_page_note`, enrichment/pipeline/orchestrator.py:7345) is dropped when the fetch fails, and `render` emits the generic `_REASONS` wording (enrichment/output/flags.py:884-890). |
 | `unverified-inference` | LLM (Tier 3 / grounded lane) | Derived from `weak_fields`, i.e. from *who wrote last*. If the LLM never wrote, the field is not weak and the code cannot fire. A failed grounded call sets `degraded=True` (grounded_resolver.py:204-207) and the caller falls back to `run_tier3`. |
 | `relocated-unverified` | none directly — but **suppressed by** `department_domain` (a probe result) and by `_ev_input_confirmed` (a grounded page read) | A blocked probe leaves `department_domain` empty, which **removes a suppressor**: the code fires on a firewalled run where it would not on a warm one. Directional, and the direction is toward more flags. |
 | `entity-superseded` | Wikidata (`P576`/`P1366`), ROR `all_status=`, GLEIF status | Fires only on a positive finding. A blocked lane yields no `LivenessFinding` ⇒ no flag. `probe_ror_status` takes `timeout: float = 15.0` (liveness.py:230). |
-| `source-conflict`, `registry-location-mismatch` | ROR / GLEIF responses, compared in `enrichment/consistency.py` (:291, :406) | Both require two sources to have answered. One source unreachable ⇒ no comparison ⇒ no flag. |
-| `dept-via-lab`, `dept-via-contact` | SERP + page read (Tier 2B / Tier 2A) | Fire only when the lane produced a department. A blocked lane produces none — and neither does a lane that named Name 1 again, which `_echoes_name1` rejects at the UC 13 write (enrichment/orchestrator.py:8689) rather than at finalise, where the drop left the flag standing over a slot the block authority had already refilled. |
+| `source-conflict`, `registry-location-mismatch` | ROR / GLEIF responses, compared in `enrichment/output/consistency.py` (:291, :406) | Both require two sources to have answered. One source unreachable ⇒ no comparison ⇒ no flag. |
+| `dept-via-lab`, `dept-via-contact` | SERP + page read (Tier 2B / Tier 2A) | Fire only when the lane produced a department. A blocked lane produces none — and neither does a lane that named Name 1 again, which `_echoes_name1` rejects at the UC 13 write (enrichment/pipeline/orchestrator.py:8689) rather than at finalise, where the drop left the flag standing over a slot the block authority had already refilled. |
 | `no-match` | inverse dependence — fires when **nothing** resolved | The one code a firewall makes *more* likely: `_nothing_was_enriched` (flags.py:510-549) is satisfied by a run in which every lane failed. Guarded by `if not codes and not low_confidence` (:1420) so a more specific doubt always wins. |
 | `low-confidence-unchanged` | inverse, same shape — `input:low` is what a field carries when no source answered | Same direction as `no-match`, and takes precedence over it. The guard at :1420 exists because retiring this code without moving the guard "silently promoted eleven rows of the chemspeed batch from 'confirm this value is correct' to 'no source could identify this organisation' — measured, not hypothesised" (:1372-1378). |
 | `opaque-code`, `overflow`, `email-conflict`, `multiple-contacts`, `name3-not-demoted`, `name-states-another-site`, `person-unresolved` | **none** — all deterministic preprocessing / regex | unaffected |
@@ -1162,18 +1162,18 @@ moves; *which* issue is reported moves a great deal.
 ### 7.3 Date dependence
 
 **No flag reads the clock.** `grep -n "date.today\|datetime.now\|utcnow\|time.time()"` over
-`enrichment/flags.py`, `enrichment/issue_detection.py`, `enrichment/consistency.py`,
-`enrichment/liveness.py`, `enrichment/wikidata.py` and `api/routes.py` returns nothing.
+`enrichment/output/flags.py`, `enrichment/issue_detection.py`, `enrichment/output/consistency.py`,
+`enrichment/web/liveness.py`, `enrichment/registries/wikidata.py` and `api/routes.py` returns nothing.
 
 Two near-misses worth naming so a reviewer does not go looking:
 
 * `entity-superseded` **renders** a date into its reason when only `P576` is present —
-  `f"dissolved {self.item.dissolved}"` (enrichment/wikidata.py:338). That is a value read from
+  `f"dissolved {self.item.dissolved}"` (enrichment/registries/wikidata.py:338). That is a value read from
   Wikidata, not a comparison against today; the flag fires on the *presence* of the claim
   (`superseded` = `bool(self.dissolved or self.replaced_by)`, :265-266), never on its age.
 * The retired provenance scheme carried `extracted:{date}`, which **did** decay — "It made the
   column irreproducible for eleven rows of a hundred before Fix B pinned it to the fetch date"
-  (enrichment/confidence.py:22-25). Scheme B removed it from the shipped column; it lives in
+  (enrichment/output/confidence.py:22-25). Scheme B removed it from the shipped column; it lives in
   the evidence cache and the trace.
 
 Determinism is measured, not assumed: `logs/runs/determinism_S1.json`, two runs of S1 at
@@ -1187,8 +1187,8 @@ Determinism is measured, not assumed: `logs/runs/determinism_S1.json`, two runs 
 ### 8.1 TODO / ⚠ markers in the issue modules
 
 A literal `grep -n "TODO\|⚠\|FIXME\|XXX"` over `enrichment/issue_detection.py`,
-`enrichment/flags.py`, `enrichment/dept_block.py`, `enrichment/grounded_resolver.py`,
-`api/routes.py` and `enrichment/confidence.py` returns **nothing**. The modules carry no TODO
+`enrichment/output/flags.py`, `enrichment/names/dept_block.py`, `enrichment/web/grounded_resolver.py`,
+`api/routes.py` and `enrichment/output/confidence.py` returns **nothing**. The modules carry no TODO
 markers. What they carry instead is `status`/`reason` fields on catalogue entries and long
 justification comments, which is where the open decisions actually live:
 
@@ -1213,8 +1213,8 @@ See §4.4. Not implemented, not ticketed anywhere in the tree, and not present i
 
 | # | Line | State | Item |
 |---|---|---|---|
-| — | :36-65 | corrected | D-5 "Flag rather than infer" cited `enrichment/confidence.py:51-55` for a four-layer flagging realisation; a full-repo search matches only the two definition sites |
-| 129 | :532 | `⚠ UNVERIFIED (dead code)` | `determine_enrichment_status` / `should_flag_for_review` documented as pipeline behaviour and **have no caller** — decide: wire them, or delete `enrichment/confidence.py` and re-cite D-5 to the inline sites |
+| — | :36-65 | corrected | D-5 "Flag rather than infer" cited `enrichment/output/confidence.py:51-55` for a four-layer flagging realisation; a full-repo search matches only the two definition sites |
+| 129 | :532 | `⚠ UNVERIFIED (dead code)` | `determine_enrichment_status` / `should_flag_for_review` documented as pipeline behaviour and **have no caller** — decide: wire them, or delete `enrichment/output/confidence.py` and re-cite D-5 to the inline sites |
 | 67 | :441 | `⚠ UNVERIFIED` | Whether `_audit_upload` invokes the full pipeline, i.e. whether `/issues/compare` makes external calls. **Settled by §7.1 above: it calls `detect_issues` only.** |
 | 59 | :424 | `⚠ RATIONALE NOT IN REPO` | Why address validation and the `/issues` call are separate ADF pipelines |
 | 148 | :551 | `⚠ NO FIXTURE COVERAGE` | The ST2 unit-phrase guard firing to `None` on its True branches — a Name 2 that is both a unit phrase and matches the research-institution regex, asserting ST2 is `None` **and the record is flagged** |
@@ -1297,8 +1297,8 @@ rather than a count (eval/out/RUNS.md:379-397); none is in the four suites above
 
 ## 9. RECENT CHANGES
 
-`git log --oneline -30 -- enrichment/issue_detection.py enrichment/flags.py
-enrichment/dept_block.py api/routes.py`, at `HEAD = 27768b7`:
+`git log --oneline -30 -- enrichment/issue_detection.py enrichment/output/flags.py
+enrichment/names/dept_block.py api/routes.py`, at `HEAD = 27768b7`:
 
 ```
 6cf4639 Implement customer grain consolidation endpoints for SAP extracts
@@ -1342,7 +1342,7 @@ above because it touched none of these four files; the flag-bearing commits brac
 
 Two changes land after the measured run, and both bear on this dossier. `28eeef1` ("Refactor
 flag handling and enhance provenance logic for low-confidence records") **re-emits the
-`low-confidence-unchanged` token** — the rationale is at enrichment/flags.py:44-55 and
+`low-confidence-unchanged` token** — the rationale is at enrichment/output/flags.py:44-55 and
 :100-110: a consumer reading `flag_codes` cannot see a confidence column it was not given, and
 `G8-VERIFY-001` is defined over that vocabulary. The derivation rule stays closed (a tier
 passing the code still gets a `ValueError`), and the three shipped columns do not move —
@@ -1360,7 +1360,7 @@ the state a populated `Flag Reason` beside a false `Flag for Review` — "this i
 DATAshaper must expect" (tests/test_flags.py:614). `0c057bc` created
 `_ISSUES_SUPPRESSED_CODES`. `5e423c2` (Fix 8) is the redesign the whole flag module exists to
 implement: before it, the flag answered "which tier ran?" and fired on 47 of 50 demo records
-(enrichment/flags.py:4-7).
+(enrichment/output/flags.py:4-7).
 
 **Everything in §4.3 and §7 above is measured against the `327ee53` artefacts and the in-tree
 thesis export, not against `HEAD`.** No enrichment run exists at `HEAD`.
@@ -1410,8 +1410,8 @@ api/routes.py:274-275 and neither column reads `low`). `_detect_verification` re
 `Issues = G7-CONFIRM-001` · `Flag Codes = dept-via-lab`.
 
 **Trace.** Tier 2B read the lab's own page and inferred the parent department, leaving
-`_ev_dept_via_lab` (enrichment/orchestrator.py:8729). `compute_flags` raises `DEPT_VIA_LAB`
-scoped to `("name2", demoted_to)` (enrichment/flags.py:1321-1322, with `demoted_to` defaulting
+`_ev_dept_via_lab` (enrichment/pipeline/orchestrator.py:8729). `compute_flags` raises `DEPT_VIA_LAB`
+scoped to `("name2", demoted_to)` (enrichment/output/flags.py:1321-1322, with `demoted_to` defaulting
 to `"name3"` at :1320). `render` places it at its `_CODE_ORDER` position (:276) and emits the
 prose from `_REASONS[DEPT_VIA_LAB]` (:300-304): *"parent department was inferred from the lab's
 own page, not read from a stated department — confirm the department is the right parent for
@@ -1485,7 +1485,7 @@ House Number = '5151'
 `Name 2` arrived **empty** and shipped `Zale Receiving - Labs` — preprocessing lifted it out of
 **Street 2**, which is literally what `relocated-unverified` says on the same row. `compute_flags` therefore
 withheld `low-confidence-unchanged`: `_still_as_supplied("name2")` is False because
-`name2_changed` is True (enrichment/flags.py:1409-1412). The provenance column still reads
+`name2_changed` is True (enrichment/output/flags.py:1409-1412). The provenance column still reads
 `input:low` — correctly, since `input` is the *source* — and the audit re-raises the doubt.
 The row is self-contradicting as shipped: `Flag Reason` says the value was *moved here*, and
 the `Issues` column says it was *left exactly as supplied*.
@@ -1507,7 +1507,7 @@ with enough confidence to rewrite it; confirm the value is correct; Domain: the 
 `Issues = G1-ADDR-001; G7-CONFIRM-001; G8-VERIFY-001`. G1-ADDR-001 fires because
 `house_number` is blank and `_looks_like_street("10300 Campus Point Dr")` is True. The G8 here
 is **right**, and the row proves it from its own `Flag Reason`: the pipeline's prose already
-carries the `low-confidence-unchanged` clause (enrichment/flags.py:291-295) even though the
+carries the `low-confidence-unchanged` clause (enrichment/output/flags.py:291-295) even though the
 token is absent from `Flag Codes` — this export predates `28eeef1`. That is the vintage the
 provenance fallback was built for, working exactly as designed. Contrast it with §10.3, where
 the same fallback produces a claim the pipeline's own reason text contradicts.

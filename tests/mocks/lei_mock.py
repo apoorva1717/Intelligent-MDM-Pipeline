@@ -11,7 +11,7 @@ import logging
 from typing import Any
 
 from config import Settings
-from enrichment.tier1_lei import LEIClient, _name_match_score
+from enrichment.registries.tier1_lei import LEIClient, _name_match_score
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 # step for dedup convergence).
 #
 # `category` / `legal_form_id` mirror what the live GLEIF API actually returns
-# and are what enrichment.classifier reads — an LEI on its own is not evidence
+# and are what enrichment.names.classifier reads — an LEI on its own is not evidence
 # of commercial status. Verified against api.gleif.org: every entity sampled,
 # research and commercial alike, carries category "GENERAL", so the ISO 20275
 # legal-form code is what discriminates. MVII = "Company limited by shares"
@@ -162,7 +162,7 @@ class MockLEIClient(LEIClient):
         """Resolve a known LEI, with the name-verification guard unchanged.
 
         The by-identifier path the [Wikidata crosswalk
-        lane](`enrichment.wikidata`) follows. The pointer buys the lookup; the
+        lane](`enrichment.registries.wikidata`) follows. The pointer buys the lookup; the
         guard still decides. ``_name_match_score`` is the production scorer, so
         a pointer to a real LEI whose legal name is a different company's is
         refused here exactly as it would be live — which is what

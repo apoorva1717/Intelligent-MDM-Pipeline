@@ -80,7 +80,7 @@ def conflict_rows() -> list[dict[str, Any]]:
 
 async def pick_one(engine: Any, row: dict[str, Any], lim: Any) -> dict[str, Any]:
     """One row: the page again, its numbers, the model's pick, the checks, VIES."""
-    from enrichment.page_corroborator import _readable_text
+    from enrichment.web.page_corroborator import _readable_text
     from vat import conflict_picker as cp
     from vat.lookup import FoundResult
     from vat.name_prep import prepare

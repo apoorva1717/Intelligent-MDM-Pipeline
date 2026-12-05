@@ -19,7 +19,7 @@ import pytest
 
 from config import Settings
 from tests.conftest import seed
-from enrichment.orchestrator import Orchestrator, _init_result
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result
 from api.models import EnrichmentRecord
 from cache.evidence import BatchCache
 
@@ -44,7 +44,7 @@ def _orch():
 
 def _seed(**overrides):
     # The record carries an address on the institution's own domain, so the
-    # ownership guard (utils/domain_resolver.py) can attribute ufl.edu to
+    # ownership guard (enrichment/web/domain_resolver.py) can attribute ufl.edu to
     # "University of Florida" — a bare acronym host is not reachable by name
     # similarity alone.
     rec = EnrichmentRecord(
@@ -63,7 +63,7 @@ def _seed(**overrides):
             "name1_enriched": "University of Florida",
             # Tier gating (including the department probe) reads `routing_type`,
             # the provisional value the tiers write. `record_type` is decided in
-            # finalise by enrichment.classifier and is an output, not an input.
+            # finalise by enrichment.names.classifier and is an output, not an input.
             "routing_type": "research_institution",
             "website_url": "https://www.ufl.edu",
             "domain": None,

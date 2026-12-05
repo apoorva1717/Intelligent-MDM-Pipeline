@@ -19,7 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.tier2_canonical import (
+from enrichment.names.tier2_canonical import (
     _is_pure_recanonicalisation,
     run_tier2_canonical,
 )
@@ -110,14 +110,14 @@ class TestMediumConfidenceGate:
         """The subject swap is still refused — at the gate, not in the tier.
 
         Changed deliberately (§1a/§2). The tier no longer decides: it returns
-        what the model said, and `enrichment.name_gate` asks the one identity
+        what the model said, and `enrichment.names.name_gate` asks the one identity
         question, once, at the write point. The protection this test exists for
         is unchanged and is asserted where it now lives — "Office of
         Purchasing" is not "Procurement Services", and the proposal reaches the
         reviewer in the flag detail instead of vanishing.
         """
-        from enrichment.name_gate import evaluate, REASON_DIFFERENT_ENTITY
-        from utils.name_identity import DIFFERENT
+        from enrichment.names.name_gate import evaluate, REASON_DIFFERENT_ENTITY
+        from enrichment.names.name_identity import DIFFERENT
 
         llm = _FakeLLM(
             {

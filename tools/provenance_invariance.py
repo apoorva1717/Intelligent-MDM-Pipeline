@@ -67,7 +67,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT))
 
 from api.output_columns import RESPONSE_COLUMNS  # noqa: E402
-from enrichment.orchestrator import PROVENANCE_COLUMNS  # noqa: E402
+from enrichment.pipeline.orchestrator import PROVENANCE_COLUMNS  # noqa: E402
 
 #: Columns the migration is allowed to change, beyond the provenance ones.
 FLAG_COLUMNS: tuple[str, ...] = (

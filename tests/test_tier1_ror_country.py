@@ -17,8 +17,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment import tier1_ror
-from enrichment.tier1_ror import call_ror, clear_ror_cache
+from enrichment.registries import tier1_ror
+from enrichment.registries.tier1_ror import call_ror, clear_ror_cache
 
 
 def _org(

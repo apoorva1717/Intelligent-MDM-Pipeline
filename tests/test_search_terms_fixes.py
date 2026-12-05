@@ -10,9 +10,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.search_terms import derive_acronym, derive_search_terms
-from enrichment.tier1_ror import _extract_org_fields
-from utils.text_utils import acronym_matches_name, is_admin_unit, name_initials
+from enrichment.web.search_terms import derive_acronym, derive_search_terms
+from enrichment.registries.tier1_ror import _extract_org_fields
+from enrichment.names.text_utils import acronym_matches_name, is_admin_unit, name_initials
 
 
 def _st(**overrides):
@@ -111,7 +111,7 @@ class TestSearchTerm2:
         """An institution in the Name 2 slot yields no unit handle.
 
         Search-term derivation no longer raises a review flag of its own —
-        ``enrichment.flags`` is the single flag authority (Fix 8).
+        ``enrichment.output.flags`` is the single flag authority (Fix 8).
         """
         r = _st(name2_enriched="Tufts University", name1_original="John F Florek")
         st1, st2 = derive_search_terms(r)

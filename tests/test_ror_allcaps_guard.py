@@ -32,8 +32,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
-from enrichment import tier1_ror  # noqa: E402
-from enrichment.tier1_ror import (  # noqa: E402
+from enrichment.registries import tier1_ror  # noqa: E402
+from enrichment.registries.tier1_ror import (  # noqa: E402
     _compute_name_score,
     _extract_identifier_tokens,
     _guard_identifier_tokens,
@@ -96,7 +96,7 @@ def test_casing_is_the_only_difference_between_a_miss_and_a_hit() -> None:
     Proves the cause is casing, not the apostrophe in "Women's" and not the
     unexpanded "HOSP": both spellings normalise identically.
     """
-    from enrichment.tier1_ror import _normalise_for_tokens
+    from enrichment.registries.tier1_ror import _normalise_for_tokens
 
     upper, mixed = "BRIGHAM & WOMENS HOSP", "Brigham & Womens Hosp"
     assert _normalise_for_tokens(upper) == _normalise_for_tokens(mixed)

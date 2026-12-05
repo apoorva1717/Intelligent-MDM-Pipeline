@@ -29,12 +29,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
-from enrichment.orchestrator import (
+from enrichment.pipeline.orchestrator import (
     _apply_tier3,
     _init_result,
     _write_registry_name,
 )
-from enrichment.tier3_llm import Tier3Result
+from enrichment.names.tier3_llm import Tier3Result
 
 GLEIF_NAME = "Merck Sharp & Dohme Corp."
 

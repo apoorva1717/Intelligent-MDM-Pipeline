@@ -12,7 +12,7 @@ from pydantic import AliasChoices, ValidationError
 from api.models import EnrichmentRecord, EnrichmentResult
 from api.output_columns import RESPONSE_COLUMNS
 from config import Settings, get_settings
-from enrichment.orchestrator import Orchestrator
+from enrichment.pipeline.orchestrator import Orchestrator
 from services.workbook import cell_value, copy_extra_sheets, norm_header
 
 logger = logging.getLogger(__name__)

@@ -20,8 +20,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import preprocess_record
-from utils.text_utils import is_admin_unit
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.text_utils import is_admin_unit
 
 
 def _pp(**kw):

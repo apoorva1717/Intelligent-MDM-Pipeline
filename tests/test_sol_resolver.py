@@ -13,10 +13,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import Settings
-from enrichment import locks
-from enrichment import sol_resolver as sol
-from enrichment.grounded_resolver import build_site_query, run_grounded_resolver
-from enrichment.overflow_check import (
+from enrichment.pipeline import locks
+from enrichment.pipeline import sol_resolver as sol
+from enrichment.web.grounded_resolver import build_site_query, run_grounded_resolver
+from enrichment.output.overflow_check import (
     RULE_NOT_SPLIT,
     RULE_SPLIT,
     RULE_UNDECIDED,

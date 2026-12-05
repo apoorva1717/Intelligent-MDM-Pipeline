@@ -96,7 +96,7 @@ from typing import Any, Optional, Tuple
 
 from dedup.signatures import normalize_key
 from clients.search.base import SearchUnavailable
-from utils.text_utils import country_to_iso_code
+from enrichment.names.text_utils import country_to_iso_code
 
 logger = logging.getLogger(__name__)
 
@@ -456,7 +456,7 @@ PageCache = DiskCache
 class EvidenceCache:
     """Every namespace's :class:`DiskCache`, under one root and one switch.
 
-    Built once per :class:`~enrichment.orchestrator.Orchestrator`. The page and
+    Built once per :class:`~enrichment.pipeline.orchestrator.Orchestrator`. The page and
     Wikidata lanes take their own store from here rather than constructing one,
     so ``CACHE_FROZEN`` reaches all of them at once and the batch summary can
     report a single frozen-miss count across every source.
@@ -843,7 +843,7 @@ class BatchCache:
     #
     # There is no ROR namespace here. `get_ror`/`set_ror` existed but had no
     # callers in the whole codebase — ROR lookups have always consulted the
-    # module-level `_ror_cache` in enrichment/tier1_ror.py, which is the cache
+    # module-level `_ror_cache` in enrichment/registries/tier1_ror.py, which is the cache
     # that Step 1's normalisation had to reach. The dead pair is gone rather
     # than left to imply a layer that never ran.
 

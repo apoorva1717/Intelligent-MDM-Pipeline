@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pytest
 
 from config import Settings
-from enrichment import name_gate
-from enrichment.locality import CONTRADICTED
-from utils.name_identity import DIFFERENT, SAME, UNDECIDABLE
+from enrichment.names import name_gate
+from enrichment.address.locality import CONTRADICTED
+from enrichment.names.name_identity import DIFFERENT, SAME, UNDECIDABLE
 
 
 def _settings(**over):

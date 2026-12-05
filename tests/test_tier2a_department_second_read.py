@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import Settings
-from enrichment.tier2a_contact import run_tier2a
+from enrichment.web.tier2a_contact import run_tier2a
 from clients.search.base import SearchResult
 from clients.search.page_fetcher import PageContent
 from cache.evidence import BatchCache

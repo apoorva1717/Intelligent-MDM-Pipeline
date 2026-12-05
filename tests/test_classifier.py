@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.tier1_ror import ROR_RESEARCH_TYPES
+from enrichment.registries.tier1_ror import ROR_RESEARCH_TYPES
 
 
 class TestRORBasedClassification:

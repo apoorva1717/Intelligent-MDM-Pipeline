@@ -31,7 +31,7 @@ class DuckDuckGoClient(SearchClient):
         and a wrong guess ("be-fr" for a Flemish organisation) narrows the
         search on a fact the record never stated. The country still does its
         real work downstream, where
-        `utils.domain_resolver.country_conflict` judges the domains that come
+        `enrichment.web.domain_resolver.country_conflict` judges the domains that come
         back regardless of how they were ranked.
         """
         loop = asyncio.get_running_loop()

@@ -44,9 +44,9 @@ The table above describes the previous design, which is still available as `ENRI
 
 | Step | What runs | Model call |
 |------|-----------|------------|
-| 1. Rules | Preprocessing, as before. Lines the rules settle are **locked** (`enrichment/locks.py`): admin desks such as "Accounts Payable", DBA lines, lines a registry wrote. The overflow **rule gate** (`enrichment/overflow_check.py`) joins a split name it can prove ("of Technology", "Inc.") and leaves alone what is plainly its own line. | none |
+| 1. Rules | Preprocessing, as before. Lines the rules settle are **locked** (`enrichment/pipeline/locks.py`): admin desks such as "Accounts Payable", DBA lines, lines a registry wrote. The overflow **rule gate** (`enrichment/output/overflow_check.py`) joins a split name it can prove ("of Technology", "Inc.") and leaves alone what is plainly its own line. | none |
 | 2. Registries | ROR, GLEIF, Wikidata, ROR child match, every guard unchanged. | none |
-| 3. The record call | Only when something is still open: the organisation has no registry match, a name line cannot be read by rule, the rule gate could not decide a pair, or a plain name may be a person. **One call per record** (`enrichment/sol_resolver.py`), same prompt and answer shape for all of it. Web search (2 searches + 2 page opens) is on only when the organisation is unknown or a person's employer is wanted. | 0 or 1 |
+| 3. The record call | Only when something is still open: the organisation has no registry match, a name line cannot be read by rule, the rule gate could not decide a pair, or a plain name may be a person. **One call per record** (`enrichment/pipeline/sol_resolver.py`), same prompt and answer shape for all of it. Web search (2 searches + 2 page opens) is on only when the organisation is unknown or a person's employer is wanted. | 0 or 1 |
 | 4. Checks in code | The page the call cites is fetched by us and should state the name. Then the grounded lane's guards (address, written in the evidence, same organisation), ROR / GLEIF again with the name, and the name gate at the write. A name no fetched page states (page blocked, or name not on it) is written only when it is the same organisation respelled or expanded, as a model-only name (`llm:provisional`), and the registries are then asked about it (`ENRICHMENT_SOL_ACCEPT_UNVERIFIED_NAME`); a name that is still refused is shown as Suggested Name. An answer that only drops the supplied legal form confirms the record and never rewrites it. A person's employer still needs ROR's confirmation in the record's country. | none |
 | 5. Departments | The existing lanes: Tier 2 canonical, lab to parent department, contact lookup, and the SerpAPI department search. The search now runs after the website is known and asks the organisation's own site first (`site:<domain>`), the open web only when that finds nothing. A department that only the address stage recognises in a street line (its street-line question, or a c/o payload naming a unit) is moved to the name block before the registries run, so these lanes look it up too (`ENRICHMENT_STREET_DEPT_EARLY`); each street line is still asked about once. | reader calls, no web search |
 
@@ -144,7 +144,7 @@ The Orchestrator processes each record through a sequential pipeline (Stage 0 ->
 
 ### Stage 0: Name1 Overflow Check (UC 0)
 
-**File:** `enrichment/overflow_check.py`
+**File:** `enrichment/output/overflow_check.py`
 
 **Problem:** Sometimes a single organization name is split across two adjacent Name fields because the name exceeds SAP's field length limit. For example:
 
@@ -165,7 +165,7 @@ The Orchestrator processes each record through a sequential pipeline (Stage 0 ->
 - If overflow detected with medium or high confidence: the split is **repaired**. The run is merged back into the one value SAP's columns cut it out of, the name block is packed leftward, and the pipeline continues on that value — every tier, exactly as for a record that arrived whole.
 - If not overflow: pipeline continues normally.
 
-**File:** `enrichment/name_repack.py` — the two halves of the repair, run at opposite ends of the pipeline.
+**File:** `enrichment/names/name_repack.py` — the two halves of the repair, run at opposite ends of the pipeline.
 
 #### The merge, before enrichment
 
@@ -191,7 +191,7 @@ A piece with no slot left to go to is **flagged, never silently dropped**: it ra
 
 ### Stage 1: Preprocessing (UC 6-12)
 
-**File:** `enrichment/preprocess.py`
+**File:** `enrichment/names/preprocess.py`
 
 Preprocessing runs entirely on regex patterns with **no network calls** (except one optional LLM call for ambiguous plain-name classification). It cleans misplaced data out of name fields before any enrichment begins.
 
@@ -216,7 +216,7 @@ Detection patterns:
 
 **Guard:** Any name containing organization keywords (Inc, Corp, LLC, Department, University, Hospital, Institute, Laboratory, etc.) is never classified as a person.
 
-**Person in Name 1 → affiliation lookup.** When the person is extracted from **Name 1** (the institution slot), Name 1 is left empty and `PreprocessResult.name1_was_person` is set. The orchestrator then runs a **person-affiliation lookup** (`enrichment/person_affiliation.py`) that discovers the institution + department from the web and **confirms it against ROR in the record's country** before accepting it — so the record is not left with just a contact and no organisation, and a wrong-country guess is never written. See [Stage 2b](#stage-2b-person-affiliation-lookup).
+**Person in Name 1 → affiliation lookup.** When the person is extracted from **Name 1** (the institution slot), Name 1 is left empty and `PreprocessResult.name1_was_person` is set. The orchestrator then runs a **person-affiliation lookup** (`enrichment/web/person_affiliation.py`) that discovers the institution + department from the web and **confirms it against ROR in the record's country** before accepting it — so the record is not left with just a contact and no organisation, and a wrong-country guess is never written. See [Stage 2b](#stage-2b-person-affiliation-lookup).
 
 #### UC 8 — Email Copy (Non-Destructive)
 
@@ -262,7 +262,7 @@ Routing rules:
 
 #### Address Sub-Location Extraction (Floor / Room / c-o)
 
-The address stage (`enrichment/address_processing.py`) pulls sub-locations out of street values into their own fields:
+The address stage (`enrichment/address/address_processing.py`) pulls sub-locations out of street values into their own fields:
 
 - **Floor** — both `Floor 3` (marker-before-value) and `7th Floor` / `22nd Floor` (value-before-marker) are parsed → `floor`, and the orphan is no longer left dangling in the street.
 - **Room** — `Room 12`, `Rm. 5`, `Room number: F107`, `Room No. 3`, `Room #4` (filler words `number`/`No.`/`#`/`:` are skipped) → `room`.
@@ -307,7 +307,7 @@ Recognized variants (case-insensitive):
 
 ### Stage 2: Tier 1 — ROR API Lookup
 
-**File:** `enrichment/tier1_ror.py`
+**File:** `enrichment/registries/tier1_ror.py`
 
 The [Research Organization Registry (ROR)](https://ror.org/) is a free, open registry of research organizations worldwide. Tier 1 queries ROR to find the official name for the organization in Name1.
 
@@ -427,7 +427,7 @@ The ROR client uses the shared `resolve_tls_verify()` helper (corporate CA bundl
 
 ### Stage 2 (Company): Tier 1 — GLEIF / LEI Registry Lookup
 
-**File:** `enrichment/tier1_lei.py`
+**File:** `enrichment/registries/tier1_lei.py`
 
 ROR is the registry for *research institutions* and has no good coverage of ordinary companies. The [GLEIF API](https://www.gleif.org/) (Global Legal Entity Identifier Foundation — free, no auth, JSON:API) is the **company counterpart**: for company-type records it resolves the official legal name and a **Legal Entity Identifier (LEI)** *before* falling back to LLM company canonicalization. This is what lets the Phase 2 dedup converge records on a shared `lei_id` (e.g. "Pfizer AG" / "Pfizer").
 
@@ -470,7 +470,7 @@ ROR is the registry for *research institutions* and has no good coverage of ordi
 
 ### Stage 2c: Wikidata crosswalk lane
 
-**File:** `enrichment/wikidata.py` · **Entry point:** `Orchestrator._wikidata_crosswalk` · **Flag:** `WIKIDATA_ENABLED` (default on)
+**File:** `enrichment/registries/wikidata.py` · **Entry point:** `Orchestrator._wikidata_crosswalk` · **Flag:** `WIKIDATA_ENABLED` (default on)
 
 **Where it sits.** ROR miss **and** GLEIF miss **and** no registry identifier on the record → **`wikidata_crosswalk`** → the existing [web/domain evidence](#website-domain-department-domain--search-term-resolution) → the existing LLM lanes. The lane has a [second, much smaller role](#the-corroboration-only-pass) on the records this precondition excludes. Concretely: on the company branch it runs immediately after [`_run_lei_lookup`](#stage-2-company-tier-1--gleif--lei-registry-lookup) returns a miss and *before* `company_canonical`; on the research branch it runs where the ROR-miss passthrough would otherwise write the input straight through (GLEIF never runs there, so the record has no registry identity either way).
 
@@ -513,7 +513,7 @@ All six constraints are mandatory and are applied in this order. The **SPARQL en
 | 2 | **Disambiguation** | `P31 = Q4167410` is a **no-match for the whole record**, never a list to choose from. A perfectly good candidate sitting behind a disambiguation hit is deliberately not reached: the wiki has said the name identifies several organisations. |
 | 3 | **Type whitelist** | The item's `P31`, or **one** `P279` step up from it, must land in `TYPE_WHITELIST` — 22 explicit QIDs, each named in a comment, covering business/company, university/college, research institute, hospital/health system, government agency, national laboratory and nonprofit. No transitive closure: two `P279` steps up from almost anything is `organization` (Q43229), which gates nothing. See [`04_PARAMETERS.md` §1.18](docs/thesis/04_PARAMETERS.md) for the list and for why the one step is resolved from a declared table rather than a live query. |
 | 4 | **Country** | `P17`, or `P159` resolved to *its* country, must be the United States (`Q30`). **Missing both is a rejection** — see the note below. |
-| 5 | **Name** | Best label/alias against the record name through `enrichment.tier1_lei._name_match_score` (`token_sort_ratio`, max of raw and legal-form-stripped) at `LEI_NAME_MATCH_THRESHOLD`. **No new scorer, no new threshold, no new normalisation function** — this is the same supplied-name-vs-official-name comparison GLEIF's guard and the page reader both make. |
+| 5 | **Name** | Best label/alias against the record name through `enrichment.registries.tier1_lei._name_match_score` (`token_sort_ratio`, max of raw and legal-form-stripped) at `LEI_NAME_MATCH_THRESHOLD`. **No new scorer, no new threshold, no new normalisation function** — this is the same supplied-name-vs-official-name comparison GLEIF's guard and the page reader both make. |
 | 6 | **Identity cross-check** | Only when the record has a city: an item whose `P159` resolves to a place contradicting the record's city/region is a no-match. A **missing `P159` is neutral**, exactly as a page that states no address is neutral. The record's *region* rescues a headquarters stated at state granularity ("California" against a record in `CA`), through the `_US_POSTAL_CODES` map the page corroborator already reuses. |
 
 More than one candidate surviving all six is a **collision**, and a collision is a no-match counted separately as `wikidata_ambiguous`.
@@ -534,7 +534,7 @@ This is the only new flag code. Nothing else in the [flag vocabulary](#the-codes
 
 #### Domain corroboration
 
-`P856` (official website) is compared with the record's candidate or accepted domain on **registrable-domain equality**, reusing `utils.domain_resolver.canonicalise_domain` — the same registrable-stem reduction the [ownership guard](#2b--ownership-guard-domain_ownership_guard_enabled-default-on) uses, so `https://www.acme.com/en/` and `acme.com` are one domain here exactly as they are there.
+`P856` (official website) is compared with the record's candidate or accepted domain on **registrable-domain equality**, reusing `enrichment.web.domain_resolver.canonicalise_domain` — the same registrable-stem reduction the [ownership guard](#2b--ownership-guard-domain_ownership_guard_enabled-default-on) uses, so `https://www.acme.com/en/` and `acme.com` are one domain here exactly as they are there.
 
 The check is **deferred**: when the lane runs, the website paths have not proposed a candidate yet, so `P856` is stashed on the record and settled in `_finalise_and_return` after `_maybe_resolve_website_bc` and before the page read. Agreement counts as one corroborating source and feeds the same `unchanged-verified` marker the name match feeds. **Disagreement is not grounds to withdraw the domain** — a `P856` statement can be years stale, and a wiki field is weaker evidence than the site itself. It is counted as `wikidata_domain_disagree` and nothing else happens.
 
@@ -589,14 +589,14 @@ Batch-summary counters, maintained unconditionally (like the page-read counters,
 
 ### Stage 2b: Person Affiliation Lookup
 
-**File:** `enrichment/person_affiliation.py`
+**File:** `enrichment/web/person_affiliation.py`
 
 **Trigger:** Name 1 held **only a person's name** (moved to `contact` by [UC 7](#uc-7--contact-person-extraction), leaving Name 1 empty — `PreprocessResult.name1_was_person`). Runs right after preprocessing, **before** Tier 1.
 
 **Why:** the normal tiers need an institution to enrich — Tier 1 (ROR) needs a name, Tier 2A (contact lookup) needs a *known* institution + domain. A record that is just a person name has neither, so without this step the person moves to `contact` and the organisation is never fetched. Fetching the contact's institution + department is a core deliverable.
 
 **How (with hard reliability guards):**
-1. **Propose** — one grounded web lookup: SERP on the person (`"Jane Smith" mit.edu` when the email domain is corporate/edu, else `"Jane Smith" <city, region, country>`), then a single LLM extraction over the result **snippets only** (`PERSON_AFFILIATION_*`) returning `{institution, department, confidence}`. The prompt is grounded — it must return `institution=null` rather than guess from the name alone. `enrichment/person_affiliation.py` never writes any field.
+1. **Propose** — one grounded web lookup: SERP on the person (`"Jane Smith" mit.edu` when the email domain is corporate/edu, else `"Jane Smith" <city, region, country>`), then a single LLM extraction over the result **snippets only** (`PERSON_AFFILIATION_*`) returning `{institution, department, confidence}`. The prompt is grounded — it must return `institution=null` rather than guess from the name alone. `enrichment/web/person_affiliation.py` never writes any field.
 2. **Confirm** — the proposed institution is verified against **ROR in the record's country**. ROR's country filter rejects a wrong-country match (e.g. an Irish university proposed for a Belfast/GB address).
 3. **Accept** — only on a ROR match: Name 1 = **ROR's official name**, and the **id / domain / website come from ROR** (never a website-resolver guess). Department = a Tier 2A lookup on the *confirmed* domain, falling back to the web-proposed department. `source = "ROR"`, `confidence = "medium"`, and **no flag**: the proposal went through ROR's own country and distinctive-token guards, so this is a verified Tier 1 match like any other, and it ships a registry id and domain a reviewer can audit.
 4. **Fail safe** — no proposal, low confidence, or ROR does not confirm → the contact is kept, Name 1 is left **empty**, and the record is flagged `person-unresolved` (scoped to `name1`).
@@ -611,7 +611,7 @@ Tier 2 has three sub-modes that handle different scenarios for enriching Name2 (
 
 #### Tier 2A: Contact Person Lookup
 
-**File:** `enrichment/tier2a_contact.py`
+**File:** `enrichment/web/tier2a_contact.py`
 
 **Trigger conditions (all must be true):**
 - Tier 1 matched the parent organization (we know the domain)
@@ -673,7 +673,7 @@ Tier 2 has three sub-modes that handle different scenarios for enriching Name2 (
 
 #### Tier 2 Canonical (LLM-only, no web search)
 
-**File:** `enrichment/tier2_canonical.py`
+**File:** `enrichment/names/tier2_canonical.py`
 
 **Trigger:** Name2 or Name3 is present, Tier 1 matched the parent, but no ROR child match was found.
 
@@ -690,7 +690,7 @@ Tier 2 has three sub-modes that handle different scenarios for enriching Name2 (
 
 #### Tier 2 — UC 13: Lab → Parent Department Resolution
 
-**File:** `enrichment/lab_resolver.py`
+**File:** `enrichment/names/lab_resolver.py`
 
 **Trigger (all must be true):**
 - Tier 1 matched the parent organization (we know the institution and its domain)
@@ -756,7 +756,7 @@ Tier 2 has three sub-modes that handle different scenarios for enriching Name2 (
 
 ### Stage 4: Tier 3 — LLM Inference (Last Resort)
 
-**File:** `enrichment/tier3_llm.py`
+**File:** `enrichment/names/tier3_llm.py`
 
 **Trigger:** All previous tiers failed or were not applicable.
 
@@ -771,13 +771,13 @@ Tier 2 has three sub-modes that handle different scenarios for enriching Name2 (
 - a field a later authority overwrote is no longer Tier 3's claim — Fix 2's Tier 1 retry writing the registry's official name is the common case;
 - a Name 2 the department probe went on to locate on the organisation's own web presence is corroborated by `department_domain`, a column a reviewer can open.
 
-Where Tier 3 **leaves** a value unchanged there is no new claim, and the record reads as `input:low` on the field — flagged, [derived](#the-derived-review-flag) — or as `no-match` instead. Tier 3 itself raises no flag: it reports its suggestions and its confidence, and `enrichment/flags.py` decides what that means once the record is final.
+Where Tier 3 **leaves** a value unchanged there is no new claim, and the record reads as `input:low` on the field — flagged, [derived](#the-derived-review-flag) — or as `no-match` instead. Tier 3 itself raises no flag: it reports its suggestions and its confidence, and `enrichment/output/flags.py` decides what that means once the record is final.
 
 ---
 
 ### Finalization
 
-**Function:** `finalise()` in `enrichment/orchestrator.py`
+**Function:** `finalise()` in `enrichment/pipeline/orchestrator.py`
 
 After all tiers have run, the finalization step applies a set of deterministic rules:
 
@@ -812,7 +812,7 @@ After all tiers have run, the finalization step applies a set of deterministic r
 
 #### Rule 7 — Output casing normalisation
 
-**Function:** `normalise_output_fields()` in `enrichment/orchestrator.py`, over `normalise_case()` in `utils/text_utils.py`.
+**Function:** `normalise_output_fields()` in `enrichment/pipeline/orchestrator.py`, over `normalise_case()` in `enrichment/names/text_utils.py`.
 
 Before this rule, casing was applied by whatever happened to touch a field. `smart_title_case()` ran on Name 1 and nowhere else, and it is a **whole-string** rule — it refuses any value that is not entirely upper-case. Everything else was cased by accident or not at all. On a 500-record run, **342 output values shipped fully upper-case**: 230 cities ("GAINESVILLE"), 107 streets ("MAIN ST"), a PO box. Values the street-suffix map had *partly* corrected shipped half-cased — `STREET_TYPE_ABBREVIATIONS` rewrote "DR" to "Dr" and left the rest, giving "500 TECH Dr MS-4". The same run after the rule leaves **4**, and two of those are deliberate acronyms (`ABX-CRO`, `UCSF`).
 
@@ -899,7 +899,7 @@ Every path that takes a name from a registry writes it through `_write_registry_
 
 #### The three unchanged-Name-1 states
 
-**File:** `enrichment/unchanged_state.py` · **Entry point:** `Orchestrator._resolve_unchanged_name1`, called from `finalise` immediately before `compute_flags`
+**File:** `enrichment/output/unchanged_state.py` · **Entry point:** `Orchestrator._resolve_unchanged_name1`, called from `finalise` immediately before `compute_flags`
 
 A record whose Name 1 leaves the pipeline exactly as it arrived used to have one outcome, and it was reached two different ways. Whether it was flagged depended on **which branch happened to get there**: `_apply_tier3` marked every name slot it declined to rewrite, and the ROR-miss research passthrough marked Name 1, but the company branch's "canonicalisation failed, keep the input" path marked nothing. On the chemspeed batch that produced 37 flags and 5 silent passes drawn from the same evidence class — one of the silent ones (`3M Corporate`) holding *less* evidence than several of the flagged rows.
 
@@ -931,7 +931,7 @@ The doubt an unchanged Name 1 carries is not one thing, so one outcome cannot ex
 
 ### Stage 5: Tier 1 re-lookup after canonicalisation
 
-**File:** `enrichment/orchestrator.py` · **Entry point:** `Orchestrator._retry_tier1_after_canonicalisation`
+**File:** `enrichment/pipeline/orchestrator.py` · **Entry point:** `Orchestrator._retry_tier1_after_canonicalisation`
 
 Tier 1 runs before the pipeline knows the organisation's real name, so it is queried with whatever the record happened to say. When it misses and a later tier then works the name out, the corrected name used to go nowhere: the record ended with the right official name in `name1_enriched` and no `ror_id` / `lei_id`, even though the corrected string resolves on the first try. `person_affiliation` already re-entered Tier 1 with its discovered institution; the `company_canonical`, Tier 3, Tier 2A and Tier 2B paths were terminal.
 
@@ -982,7 +982,7 @@ Tracing is inert: with the flag off no line is emitted, and the transient `_retr
 
 ### Stage 5b: Page-read corroborator
 
-**File:** `enrichment/page_corroborator.py` · **Entry point:** `Orchestrator._corroborate_domain` · **Flag:** `PAGE_CORROBORATION_ENABLED` (default on)
+**File:** `enrichment/web/page_corroborator.py` · **Entry point:** `Orchestrator._corroborate_domain` · **Flag:** `PAGE_CORROBORATION_ENABLED` (default on)
 
 The pipeline finds a candidate domain for most records and then decides whether to keep it **without opening it**. Both halves of that go wrong: 20 records in the chemspeed batch carry `domain-unverified` — a candidate was found, nothing on the record tied it to the organisation, and it was discarded without the one source that could have tied them ever being consulted — while one record kept `johnsoncontrols.com` for "AB Controls, Inc." in Irvine CA, which a single page read refutes.
 
@@ -996,7 +996,7 @@ The pipeline finds a candidate domain for most records and then decides whether 
 >
 > **Silence is not evidence.** A page that states no address neither corroborates nor contradicts the record's. Only a *stated* address elsewhere is a contradiction. Likewise a 403, a bot challenge, a parked page or a timeout means *we could not look*, and is never scored as either verdict.
 >
-> **No new similarity machinery.** Name comparison reuses `enrichment.registry_match.names_agree`, which is `enrichment.tier1_lei._name_match_score` — `token_sort_ratio`, max of the raw score and the legal-form-stripped score — at `PAGE_NAME_MATCH_THRESHOLD`, which inherits `LEI_NAME_MATCH_THRESHOLD`'s derivation because it is the same comparison, **or** normalised token-set containment. See [Containment](#containment--one-name-inside-another) below; the same function answers the same question for the [cross-source gate](#cross-source-consistency-fix-d), so the two cannot drift.
+> **No new similarity machinery.** Name comparison reuses `enrichment.registries.registry_match.names_agree`, which is `enrichment.registries.tier1_lei._name_match_score` — `token_sort_ratio`, max of the raw score and the legal-form-stripped score — at `PAGE_NAME_MATCH_THRESHOLD`, which inherits `LEI_NAME_MATCH_THRESHOLD`'s derivation because it is the same comparison, **or** normalised token-set containment. See [Containment](#containment--one-name-inside-another) below; the same function answers the same question for the [cross-source gate](#cross-source-consistency-fix-d), so the two cannot drift.
 
 **Fetch.** The domain root; if it answers, the first of `/impressum`, `/legal`, `/about`, `/contact` that returns 2xx, appended to the root's text rather than replacing it (a name in a footer and an address on `/contact` are both needed). **The footer is fetched explicitly.** `PageFetcher.REMOVE_TAGS` decomposes `<footer>` before body text is taken — correct for the department, contact and profile readers, for which a footer is per-page boilerplate — so the copyright line this step depends on was being deleted before the reader saw it, and the reader was left with hero copy whose only name is the trading brand. `PageContent.footer_text` now carries it as a separate slice (tail-sliced at 600 chars, because the copyright line ends a footer and the link columns start it), and `_readable_text` appends it back marked `[footer]` for this reader alone. Hard timeout `PAGE_READ_TIMEOUT_SECONDS`. Cached on the **domain** in memory *and* on disk under `PAGE_FIXTURE_DIR` — one JSON file per domain, so a batch naming the same organisation twice reads it once and a thesis re-run reproduces its corroboration decisions rather than re-litigating them against today's web. `PAGE_FIXTURE_REPLAY_ONLY` refuses to fetch anything not already recorded.
 
@@ -1179,7 +1179,7 @@ Bristol-Myers Squibb, Amgen and Durham University all clean.
 
 ### Stage 6: Batch consensus
 
-**File:** `enrichment/batch_consensus.py` · **Entry point:** `apply_batch_consensus` · **Called from:** `Orchestrator.enrich_batch`
+**File:** `enrichment/pipeline/batch_consensus.py` · **Entry point:** `apply_batch_consensus` · **Called from:** `Orchestrator.enrich_batch`
 
 Every record is enriched in isolation, so two rows naming the same organisation at the same address can leave the batch carrying different identities — one resolved against a registry, the other not. [Stage 5](#stage-5-tier-1-re-lookup-after-canonicalisation) recovers most of these at source. This stage is the safety net for whatever the retry does not catch, and it is cheaper to prevent the divergence here than to have [Phase 2](#phase-2--deduplication-adjudicator) adjudicate it later.
 
@@ -1309,7 +1309,7 @@ The pipeline tracks which "use cases" fired for each record. These are reported 
 
 ## Record Classification Logic
 
-**File:** `enrichment/classifier.py` (+ `enrichment/elf_codes.py`)
+**File:** `enrichment/names/classifier.py` (+ `enrichment/registries/elf_codes.py`)
 
 ### Two fields, not one
 
@@ -1360,7 +1360,7 @@ Checked against live `api.gleif.org` responses rather than assumed:
 Two consequences the design had to absorb:
 
 - **`category` is nearly useless.** It is `GENERAL` for MIT *and* Pfizer — for the overwhelming majority of entities. Only `SOLE_PROPRIETOR` / `FUND` / `BRANCH` (commercial) and `RESIDENT_GOVERNMENT_ENTITY` / `INTERNATIONAL_ORGANIZATION` (not) carry a signal. **`subCategory` was `null` on every record sampled.**
-- **`legalForm.id` does the work**, via the code table in `enrichment/elf_codes.py`. The response carries only the code, never its name, so the name→character decision is made once at development time from the GLEIF ELF registry — a lookup table over fields already fetched, not a new service. Codes `8888` ("other") and `9999` ("not on the list") carry no meaning; the free text in `legalForm.other` is matched separately for those.
+- **`legalForm.id` does the work**, via the code table in `enrichment/registries/elf_codes.py`. The response carries only the code, never its name, so the name→character decision is made once at development time from the GLEIF ELF registry — a lookup table over fields already fetched, not a new service. Codes `8888` ("other") and `9999` ("not on the list") carry no meaning; the free text in `legalForm.other` is matched separately for those.
 
 The table is deliberately narrow: 95 non-commercial and 978 commercial forms out of 3,599, with everything else absent so it falls through. "Nonstock Corporation" and "Corporation (Nonprofit)" must not read as commercial merely for containing "Corporation"; "For-Profit Public Benefit Corporation", "Savings and Loan Association", "Business Trust" and credit unions must not read as non-commercial for containing charitable-sounding words.
 
@@ -1392,7 +1392,7 @@ Four related output columns are produced during finalisation. They are distinct 
 
 ### 1 · Institution website — Path A / B / C
 
-Resolution follows a strict precedence; the first source that fills the domain wins (it is only ever written while empty). All of Paths B/C live in `enrichment/website_resolver.py`, driven by `orchestrator._maybe_resolve_website_bc` (which returns early if a website is already set — so ROR always wins — or if Name 1 is blank).
+Resolution follows a strict precedence; the first source that fills the domain wins (it is only ever written while empty). All of Paths B/C live in `enrichment/web/website_resolver.py`, driven by `orchestrator._maybe_resolve_website_bc` (which returns early if a website is already set — so ROR always wins — or if Name 1 is blank).
 
 Every path produces a **candidate URL**, never a field value: the candidate goes to `resolve_domain()` (§2), which canonicalises it and decides whether it may be attributed to this organisation at all. A path that finds a candidate the guard rejects writes nothing.
 
@@ -1416,9 +1416,9 @@ Every path produces a **candidate URL**, never a field value: the candidate goes
 
 **`WEBSITE_TRACE` diagnostic** (`config.WEBSITE_TRACE`, default off). When on, `resolve_website_via_serp` / `infer_website_via_llm` emit one structured JSON line per attempt on the `enrichment.trace.website` logger — per-candidate `rejected_by` (`url_shape`/`blacklist`/`name_overlap`/`rank_0`), matched token, foreign label, rank, chosen, confidence, and the outcome. Read-only: it never changes resolution. Driver script: `scripts/trace_website.py` (six records, writes `logs/website_trace.json`).
 
-### 2 · `domain` — the single write path (`utils/domain_resolver.py`)
+### 2 · `domain` — the single write path (`enrichment/web/domain_resolver.py`)
 
-**File:** `utils/domain_resolver.py` · **Entry point:** `resolve_domain(candidate_url, evidence)`
+**File:** `enrichment/web/domain_resolver.py` · **Entry point:** `resolve_domain(candidate_url, evidence)`
 
 Every value `domain` and `website_url` ever take is produced here. Callers pass the candidate URL they found plus the evidence the record carries; they never assign the fields themselves. `orchestrator._apply_domain` is the thin wrapper that hands a candidate over and writes the outcome.
 
@@ -1464,7 +1464,7 @@ Two records both reading "Cardinal Instruments" (Tampa and Boston) fail name sim
 
 The guard answers one question — *did anything independently tie this site to this organisation* — and a candidate that satisfies none of the six conditions used to be discarded, leaving an empty `Domain` and a flag naming the site in prose. Checked against the batch, **most of those candidates are the right site**. The guard's failure is usually an absence of corroboration rather than evidence of a wrong answer: `fishersci.com` really is Fisher Scientific's site, and "fishersci" is simply a contraction `token_sort_ratio` cannot reach. Blanking the column made a reviewer go and find a value the pipeline had already found.
 
-So the candidate ships, and the column says what it is worth. `enrichment/orchestrator.py::_ship_unverified_domain` runs at the end of `finalise`, immediately before the flag decision, and writes it with `UNVERIFIED_DOMAIN_RULE` — which `situation_for` maps to a contradicted situation, so the provenance reads **`web:{domain}:low`** and never `provisional`. `domain-unverified` still fires. Nothing is claimed that was not claimed before; the same doubt is recorded in the same two places. What changed is that a reviewer **confirms** a value instead of going and finding one, and the reason prose changed with it — from *"a candidate website (x) was found… confirm x before using it"* to *"the domain shown (x) was found on the web but nothing independently tied it to this organisation — confirm it"*.
+So the candidate ships, and the column says what it is worth. `enrichment/pipeline/orchestrator.py::_ship_unverified_domain` runs at the end of `finalise`, immediately before the flag decision, and writes it with `UNVERIFIED_DOMAIN_RULE` — which `situation_for` maps to a contradicted situation, so the provenance reads **`web:{domain}:low`** and never `provisional`. `domain-unverified` still fires. Nothing is claimed that was not claimed before; the same doubt is recorded in the same two places. What changed is that a reviewer **confirms** a value instead of going and finding one, and the reason prose changed with it — from *"a candidate website (x) was found… confirm x before using it"* to *"the domain shown (x) was found on the web but nothing independently tied it to this organisation — confirm it"*.
 
 Three conditions stop it, all narrowing:
 
@@ -1584,7 +1584,7 @@ Computed by `search_terms.derive_search_terms(result)` once in `finalise`. `sear
 
 > This **inverts** the old precedence — Name 2 text now beats the department-domain host, which had produced junk handles (`scrippscollege`, `leuphana`, `uwm`).
 
-**Field-content guards on Name 2.** If UC 11 flagged Name 2 as a **DBA** trade name, or Name 2 is an **institution** in the department slot (`looks_like_research_institution` and not a unit phrase → probable field swap, e.g. `John F Florek` / `Tufts University`), Name 2 is not used for a handle. Search-term derivation raises no review flag of its own — `enrichment/flags.py` is the single flag authority.
+**Field-content guards on Name 2.** If UC 11 flagged Name 2 as a **DBA** trade name, or Name 2 is an **institution** in the department slot (`looks_like_research_institution` and not a unit phrase → probable field swap, e.g. `John F Florek` / `Tufts University`), Name 2 is not used for a handle. Search-term derivation raises no review flag of its own — `enrichment/output/flags.py` is the single flag authority.
 
 **Name-1 standardisation on a kept ROR name.** When Tier 1 matches but the identity guard keeps *your* Name 1 over ROR's divergent official form (e.g. ROR's German `Hochschule für Technik Stuttgart` vs input `Stuttgart Univ of Applied Sciences`), the kept name is still run through `clean_passthrough_org_name` — so `Univ` → `University` and ALL-CAPS is title-cased, exactly as a ROR-miss passthrough is cleaned.
 
@@ -1592,7 +1592,7 @@ Computed by `search_terms.derive_search_terms(result)` once in `finalise`. `sear
 
 ## Confidence, Flags, and Enrichment Status
 
-**Files:** `enrichment/confidence.py` (status) · `enrichment/flags.py` (flags)
+**Files:** `enrichment/output/confidence.py` (status) · `enrichment/output/flags.py` (flags)
 
 ### Enrichment Status Values
 
@@ -1605,7 +1605,7 @@ Computed by `search_terms.derive_search_terms(result)` once in `finalise`. `sear
 
 ### Flag Rules
 
-**File:** `enrichment/flags.py`
+**File:** `enrichment/output/flags.py`
 
 The flag answers one question for a reviewer: *is there something here for me to do, and to which field?* It used to answer a different one — *which tier ran?* — because each tier appended its own reason as it executed. That put a flag on 47 of the 50 demo records and made it useless as a triage signal. Fix 8 replaced the model.
 
@@ -1692,7 +1692,7 @@ One case is not derivable and is read from the tier's marker instead: the **depa
 
 ## Per-Field Provenance and Admissibility
 
-**File:** `enrichment/provenance.py`
+**File:** `enrichment/output/provenance.py`
 
 One principle, made mechanical:
 
@@ -1718,7 +1718,7 @@ record.update({"domain": "mit.edu"})  # UnattributedWriteError
 
 `evidence` is a required, structured argument; `None` or a bare string raises `MissingEvidenceError`. Reads are unchanged — it is still a dict, so `result.get("name1_enriched")` works everywhere it did. `EnrichmentResult` carries the same lock past finalisation, because [batch consensus](#stage-6-batch-consensus) writes onto already-finalised records.
 
-This generalises what [Fix 1](#2b--ownership-guard-domain_ownership_guard_enabled-default-on) already did for `domain` through `resolve_domain`: that path is now one caller of `record.write` (`utils.domain_resolver.write_domain`) rather than a parallel mechanism.
+This generalises what [Fix 1](#2b--ownership-guard-domain_ownership_guard_enabled-default-on) already did for `domain` through `resolve_domain`: that path is now one caller of `record.write` (`enrichment.web.domain_resolver.write_domain`) rather than a parallel mechanism.
 
 ### The event model
 
@@ -1791,7 +1791,7 @@ Two projections of the same data, both in the `/enrich` JSON:
 
 ### The provenance grammar — Scheme B
 
-> **This is the single definition.** Every other mention of a provenance string in this README, in `docs/thesis/`, and in the code links here rather than restating it. The machine-readable copy is `enrichment/confidence.py`; `PROVENANCE_PATTERN` there is the regex quoted below, and the finalisation assertion, the parsers and the tests all import it rather than re-deriving it.
+> **This is the single definition.** Every other mention of a provenance string in this README, in `docs/thesis/`, and in the code links here rather than restating it. The machine-readable copy is `enrichment/output/confidence.py`; `PROVENANCE_PATTERN` there is the regex quoted below, and the finalisation assertion, the parsers and the tests all import it rather than re-deriving it.
 
 ```
 provenance := source ":" confidence ( "+" witness )?
@@ -1800,13 +1800,13 @@ confidence := "verified" | "provisional" | "low"
 witness    := "web" | "wikidata" | "llm" | "registry" | "domain"
 ```
 
-It applies to **all seven** provenance columns — `Name 1`, `Name 2`, `Domain`, `Record Type`, `ROR ID`, `LEI ID`, `Operating Name`. There are no tiers, no methods (`exact` / `fuzzy` / `rule`), no `self_high` / `self_medium`, and no dates anywhere in an exported provenance string. All of that still exists, on the provenance **event** and in the trace; it was removed from the column, where it was being read as a warrant it never was. The four reasons are in the module docstring of `enrichment/confidence.py`.
+It applies to **all seven** provenance columns — `Name 1`, `Name 2`, `Domain`, `Record Type`, `ROR ID`, `LEI ID`, `Operating Name`. There are no tiers, no methods (`exact` / `fuzzy` / `rule`), no `self_high` / `self_medium`, and no dates anywhere in an exported provenance string. All of that still exists, on the provenance **event** and in the trace; it was removed from the column, where it was being read as a warrant it never was. The four reasons are in the module docstring of `enrichment/output/confidence.py`.
 
-> `web:{domain}:provisional` contains **two** colons. Split from the right for the confidence, or — better — call `enrichment.confidence.parse()`, which every consumer in this repository now does. The naive `split(":")` puts the domain in the confidence slot.
+> `web:{domain}:provisional` contains **two** colons. Split from the right for the confidence, or — better — call `enrichment.output.confidence.parse()`, which every consumer in this repository now does. The naive `split(":")` puts the domain in the confidence slot.
 
 #### Confidence is computed by one function
 
-`enrichment.confidence.compute_confidence(evidence) -> (confidence, witness | None)`. No lane, no tier and no guard assigns a confidence of its own; each records what it saw, and this table says what that is worth. Precedence is top to bottom.
+`enrichment.output.confidence.compute_confidence(evidence) -> (confidence, witness | None)`. No lane, no tier and no guard assigns a confidence of its own; each records what it saw, and this table says what that is worth. Precedence is top to bottom.
 
 | Evidence situation | Confidence | Witness |
 |---|---|---|
@@ -1861,7 +1861,7 @@ The XLSX output goes from **59 to 65 columns**. `/enrich/file` cannot carry the 
 
 ## Determinism and Reproducibility
 
-**Files:** `clients/llm/openai_client.py` (Fix A) · `cache/evidence.py` (Fix B) · `enrichment/registry_match.py`, `enrichment/locality.py` (Fix C) · `enrichment/consistency.py` (Fix D) · `tools/run_diff.py` (the gate)
+**Files:** `clients/llm/openai_client.py` (Fix A) · `cache/evidence.py` (Fix B) · `enrichment/registries/registry_match.py`, `enrichment/address/locality.py` (Fix C) · `enrichment/output/consistency.py` (Fix D) · `tools/run_diff.py` (the gate)
 
 Two runs of the identical 101-row chemspeed batch, on the identical codebase, produced **7 substantively different records** — including two silent wrong-entity acceptances. Nothing in the repository could have detected that: the runs had been compared by eye. Everything in this section exists because of that measurement, and `tools/run_diff.py` is what turns "the pipeline is reproducible" into a claim that can fail.
 
@@ -1921,7 +1921,7 @@ Two namespaces are committed to the repository and four are `.gitignore`d by def
 
 ### Fix C — deterministic candidate selection
 
-**File:** `enrichment/registry_match.py`
+**File:** `enrichment/registries/registry_match.py`
 
 Three rules, shared by ROR and GLEIF so the two registries cannot drift apart on the question.
 
@@ -1935,7 +1935,7 @@ The guard is restricted to a single token deliberately: a great many SAP records
 
 ### Cross-source consistency (Fix D)
 
-**File:** `enrichment/consistency.py`
+**File:** `enrichment/output/consistency.py`
 
 The motivating record: **BIC Corp, Milford CT**. It shipped GLEIF's correct legal name and LEI *and* a ROR id and domain belonging to a different company — Centene on one run, Balchem on the next — with no flag, and with Search Term 1 rewritten from the wrong ROR entity. Every individual guard had passed. Nothing had ever compared the two registries' answers to each other.
 
@@ -1947,7 +1947,7 @@ The motivating record: **BIC Corp, Milford CT**. It shipped GLEIF's correct lega
 4. **On disagreement, keep one and null the other.** A registry outranks the web, always. Between GLEIF and ROR, keep whichever agrees better with the record's **own supplied** Name 1 — not with the enriched name, which by that point *is* one of the two claimants. A losing ROR takes its identifier, and the domain and acronym it supplied, with it.
 5. **Flag it** — `source-conflict`, naming both entities. A record that silently dropped one of two identities tells a reviewer nothing. Unchanged, byte for byte, for a pair that genuinely disagrees after normalisation.
 
-**The registry location check.** The [locality comparator](#stage-5b-page-read-corroborator) built for the page read now lives in `enrichment/locality.py` and is applied to ROR, GLEIF and the [Wikidata crosswalk](#stage-2c-wikidata-crosswalk-lane) alike, with its rules unchanged: silence is not evidence, only a *stated* place that differs is a contradiction, and the granularity of the disagreement is part of the answer. A registry match whose registered locality contradicts the record's city/state **keeps the match** and gains `registry-location-mismatch` — flag, do not discard, because same-country relocations are common. Combined with Fix C's short-name rule, a short-name match with a location contradiction becomes a no match outright, because the contradiction is precisely the second signal it needed.
+**The registry location check.** The [locality comparator](#stage-5b-page-read-corroborator) built for the page read now lives in `enrichment/address/locality.py` and is applied to ROR, GLEIF and the [Wikidata crosswalk](#stage-2c-wikidata-crosswalk-lane) alike, with its rules unchanged: silence is not evidence, only a *stated* place that differs is a contradiction, and the granularity of the disagreement is part of the answer. A registry match whose registered locality contradicts the record's city/state **keeps the match** and gains `registry-location-mismatch` — flag, do not discard, because same-country relocations are common. Combined with Fix C's short-name rule, a short-name match with a location contradiction becomes a no match outright, because the contradiction is precisely the second signal it needed.
 
 **What "the registered locality" is, and how regions are compared.** A registry publishes more than one address and writes regions in more than one alphabet, and both were reading as disagreements when they are not:
 

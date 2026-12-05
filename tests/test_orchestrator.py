@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.orchestrator import Orchestrator
+from enrichment.pipeline.orchestrator import Orchestrator
 from tests.mocks.openai_mock import MockOpenAIClient
 
 

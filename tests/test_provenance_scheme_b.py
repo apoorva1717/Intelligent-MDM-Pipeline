@@ -29,7 +29,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.confidence import (
+from enrichment.output.confidence import (
     LOW,
     PROVENANCE_RE,
     PROVISIONAL,
@@ -48,8 +48,8 @@ from enrichment.confidence import (
     validate_all,
     web_source,
 )
-from enrichment.page_corroborator import operating_name_provenance
-from enrichment.provenance import (
+from enrichment.web.page_corroborator import operating_name_provenance
+from enrichment.output.provenance import (
     INPUT_CORROBORATED,
     INPUT_SELF_CONSISTENT,
     Evidence,
@@ -59,7 +59,7 @@ from enrichment.provenance import (
     llm_evidence,
     registry_evidence,
 )
-from enrichment.wikidata import WITNESS_PROVENANCE
+from enrichment.registries.wikidata import WITNESS_PROVENANCE
 from enrichment.prompts import TIER3_PROMPT_VERSION
 
 
@@ -699,7 +699,7 @@ class TestBehaviourInvariance:
     def test_every_shipped_provenance_string_is_in_the_grammar(self):
         """The finalisation assertion, verified against a real batch rather
         than against constructed records."""
-        from enrichment.orchestrator import PROVENANCE_COLUMNS
+        from enrichment.pipeline.orchestrator import PROVENANCE_COLUMNS
 
         rows = json.loads(_AFTER.read_text(encoding="utf-8"))["results"]
         assert len(rows) == 100
@@ -716,7 +716,7 @@ class TestTheDerivedCode:
         codes can see the doubt; and no tier can put it there, so the token
         and the provenance cannot drift apart the way they once did."""
         import pytest
-        from enrichment.flags import (
+        from enrichment.output.flags import (
             ALL_CODES,
             LOW_CONFIDENCE_UNCHANGED,
             render,
@@ -731,7 +731,7 @@ class TestTheDerivedCode:
         clause a reviewer reads is rendered from the same template, in the
         same position in a multi-part reason, whether or not the token ships
         beside it."""
-        from enrichment.flags import (
+        from enrichment.output.flags import (
             LOW_CONFIDENCE_UNCHANGED,
             _CODE_ORDER,
             _REASONS,
@@ -749,13 +749,13 @@ class TestTheDerivedCode:
         """The authorised contract change, stated as a test so a consumer
         reading `flag_for_review == bool(flag_codes)` fails here rather than
         in DATAshaper."""
-        from enrichment.flags import render
+        from enrichment.output.flags import render
 
         assert render({}, low_confidence=[])["flag_for_review"] is False
         assert render({}, low_confidence=["name1"])["flag_for_review"] is True
 
     def test_a_low_core_field_is_read_off_the_provenance(self):
-        from enrichment.flags import low_confidence_core_fields
+        from enrichment.output.flags import low_confidence_core_fields
 
         record = _record()
         record.write(
@@ -769,7 +769,7 @@ class TestTheDerivedCode:
         """One of the three guards the old rule needed, subsumed rather than
         reimplemented — which is the evidence that the derivation is the same
         decision and not a lookalike."""
-        from enrichment.flags import low_confidence_core_fields
+        from enrichment.output.flags import low_confidence_core_fields
 
         record = _record()
         record.write(
@@ -785,7 +785,7 @@ class TestTheDerivedCode:
         the review queue would take this batch from 55 flagged rows to 96 —
         restoring the "flag on 47 of 50" failure Fix 8 exists to have fixed.
         """
-        from enrichment.flags import low_confidence_core_fields
+        from enrichment.output.flags import low_confidence_core_fields
 
         record = _record()
         record.write(

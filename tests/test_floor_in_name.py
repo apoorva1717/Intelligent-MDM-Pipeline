@@ -17,7 +17,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import _extract_addresses, preprocess_record
+from enrichment.names.preprocess import _extract_addresses, preprocess_record
 
 
 def test_ucla_row_leaves_no_floor_in_name2():

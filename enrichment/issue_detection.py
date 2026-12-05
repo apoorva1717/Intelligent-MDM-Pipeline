@@ -127,7 +127,7 @@ from api.models import EnrichmentRecord
 logger = logging.getLogger(__name__)
 
 # Reused deterministic detectors from the enrichment pipeline.
-from enrichment.preprocess import (
+from enrichment.names.preprocess import (
     _CO_ATTN_MARKER,
     _EMAIL_RE,
     _norm_street_key,
@@ -142,7 +142,7 @@ from enrichment.preprocess import (
     _street_person_name,
     has_multiple_contacts,
 )
-from enrichment.address_processing import (
+from enrichment.address.address_processing import (
     _PO_BOX_RE,
     _STREET_TYPE_WORD_RE,
     _SUITE_PATTERNS,
@@ -154,7 +154,7 @@ from enrichment.address_processing import (
     _looks_like_street,
     _named_building_value,
 )
-from enrichment.confidence import (
+from enrichment.output.confidence import (
     LOW as _CONFIDENCE_LOW,
     ProvenanceGrammarError,
     parse as _parse_provenance,
@@ -163,14 +163,14 @@ from enrichment.confidence import (
 # Pure string classifier — no I/O, no LLM — so the module's determinism
 # constraint holds. dept_block does not import this module, so the edge is
 # one-way and adds no cycle.
-from enrichment.dept_block import classify
+from enrichment.names.dept_block import classify
 
 # The site-qualifier splitter preprocessing uses to take "- La Jolla, CA" off a
 # name field (preprocess.py:2405), and the region vocabulary it validates
 # against. Both pure; locality imports nothing from here.
-from enrichment.locality import _REGION_SPELLINGS, split_site_suffix
-from utils.name_slots import ADJACENT_RECORD_NAME_PAIRS, RECORD_NAME_FIELDS
-from utils.text_utils import (
+from enrichment.address.locality import _REGION_SPELLINGS, split_site_suffix
+from enrichment.names.name_slots import ADJACENT_RECORD_NAME_PAIRS, RECORD_NAME_FIELDS
+from enrichment.names.text_utils import (
     country_to_iso_code,
     smart_title_case,
     is_blank,
@@ -950,7 +950,7 @@ def _is_contact_content(value: str | None) -> bool:
 
     Exactly the predicate G1-CROSS-003 reports on, factored out so the two
     rules cannot answer the question differently: the four patterns are
-    ``enrichment.preprocess``'s, already imported here for that rule, and this
+    ``enrichment.names.preprocess``'s, already imported here for that rule, and this
     is the only place they are combined.
     """
     if not value:
@@ -2343,7 +2343,7 @@ def flag_for_review_is_set(value: object) -> bool:
 
 #: Enrichment flag code -> Issue-Catalogue code.
 #:
-#: The pipeline's ``flag_codes`` vocabulary (``enrichment.flags.ALL_CODES``)
+#: The pipeline's ``flag_codes`` vocabulary (``enrichment.output.flags.ALL_CODES``)
 #: says what is in doubt and which column it concerns. The catalogue says what
 #: a DATAshaper reviewer is being asked to DO. This is the join between them,
 #: and it is many-to-one on purpose: three flags that all mean "no automated
@@ -2358,7 +2358,7 @@ def flag_for_review_is_set(value: object) -> bool:
 #: emitted, and the mapping did not have to change to accommodate either. The
 #: first was reported under ``dept-via-lab`` with "the contact's own
 #: affiliation" in the reason and has its own code; the second is derived from
-#: the record's provenance by ``enrichment.flags.render`` rather than raised
+#: the record's provenance by ``enrichment.output.flags.render`` rather than raised
 #: by a tier. An audit of an enriched file still supplies
 #: ``low-confidence-unchanged`` from the ``Name 1 / Name 2 Provenance``
 #: columns when ``Flag Codes`` does not carry it (see
@@ -2371,7 +2371,7 @@ def flag_for_review_is_set(value: object) -> bool:
 #:   record's own content, so raising it again from the flag would count one
 #:   defect twice;
 #: * ``registry-location-mismatch`` is advisory in the pipeline
-#:   (``enrichment.flags.ADVISORY_CODES``) — a registered address differing
+#:   (``enrichment.output.flags.ADVISORY_CODES``) — a registered address differing
 #:   from an operating site is ordinary and asks nobody for anything — and a
 #:   code that put it in a reviewer's queue would contradict that;
 #: * ``entity-superseded`` and ``source-conflict`` ask a business question,
@@ -2429,7 +2429,7 @@ FLAG_CODE_ISSUES: dict[str, str] = {
 
 #: The flag codes that deliberately map to no catalogue code. Declared rather
 #: than left implicit so the pairing is a decision a test can hold the
-#: vocabulary to: a code added to ``enrichment.flags.ALL_CODES`` is either
+#: vocabulary to: a code added to ``enrichment.output.flags.ALL_CODES`` is either
 #: mapped above or named here, and never silently neither. The reasons are in
 #: the comment on :data:`FLAG_CODE_ISSUES`.
 UNMAPPED_FLAG_CODES: frozenset[str] = frozenset(

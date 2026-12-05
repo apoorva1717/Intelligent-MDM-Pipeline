@@ -18,8 +18,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.tier1_ror import _strip_ror_country_suffix
-from utils.text_utils import (
+from enrichment.registries.tier1_ror import _strip_ror_country_suffix
+from enrichment.names.text_utils import (
     canonical_preserves_identity,
     strip_address_fragments,
 )

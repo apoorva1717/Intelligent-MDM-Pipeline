@@ -16,7 +16,7 @@ from pydantic import (
 )
 
 from api.output_columns import RESPONSE_COLUMNS
-from enrichment.provenance import (
+from enrichment.output.provenance import (
     DERIVED_SCALAR_FIELDS,
     SCOPED_FIELDS,
     Evidence,
@@ -450,7 +450,7 @@ class EnrichmentResult(BaseModel):
     # read returned an identity.
     operating_name: Optional[str] = None
     # `web:{domain}:provisional` — Provenance Scheme B, the same grammar the
-    # scoped fields use (enrichment/confidence.py). Never `verified`: the page
+    # scoped fields use (enrichment/output/confidence.py). Never `verified`: the page
     # and the domain that served it are one evidence system, so a site naming
     # itself corroborates nothing independent. The fetch date used to be in
     # this string and is now on the cache entry and the
@@ -473,7 +473,7 @@ class EnrichmentResult(BaseModel):
     suggested_name: Optional[str] = None
     suggestion_source: Optional[str] = None
     # Serialised as the "Domain" column: the registrable domain ('mit.edu'),
-    # written only through utils.domain_resolver.resolve_domain. Null when the
+    # written only through enrichment.web.domain_resolver.resolve_domain. Null when the
     # candidate could not be verified as belonging to this organisation (the
     # record is then flagged `domain-unverified`).
     domain: Optional[str] = None
@@ -531,16 +531,16 @@ class EnrichmentResult(BaseModel):
 
     # ── Review metadata (enrichment output) ──────────────────────────
     # The three flag fields are always consistent, and are rebuilt together
-    # once per record from its final state — see enrichment/flags.py.
+    # once per record from its final state — see enrichment/output/flags.py.
     # `flag_for_review` is DERIVED, not "`flag_codes` is non-empty": a core
     # field at `low` confidence raises it with no code attached, and a code in
-    # `enrichment.flags.ADVISORY_CODES` (`registry-location-mismatch`,
+    # `enrichment.output.flags.ADVISORY_CODES` (`registry-location-mismatch`,
     # `domain-unverified`) ships its prose without raising it. So a row can carry a populated
     # `flag_reason` with this false — the finding is stated, no review is
     # requested. A consumer building the review queue must read this field and
     # not test `flag_codes` for emptiness.
     flag_for_review: bool = False
-    # Machine-readable triage codes from enrichment.flags.ALL_CODES. A record
+    # Machine-readable triage codes from enrichment.output.flags.ALL_CODES. A record
     # can carry several; the single concatenated `flag_reason` string it
     # replaced did not scale past one condition.
     flag_codes: List[str] = Field(default_factory=list)
@@ -556,7 +556,7 @@ class EnrichmentResult(BaseModel):
     # columns above are rendered from. Internal: `flagged_fields` is the union
     # of these and is what ships. It exists because the batch consensus pass
     # runs after `compute_flags` and must be able to withdraw one code from one
-    # field without re-deriving the rest (see enrichment.flags.retract).
+    # field without re-deriving the rest (see enrichment.output.flags.retract).
     flag_scopes: Dict[str, List[str]] = Field(default_factory=dict, exclude=True)
     # The specific value a code names in its prose, keyed by code — the
     # rejected domain for `domain-unverified`. Internal for the same reason
@@ -575,11 +575,11 @@ class EnrichmentResult(BaseModel):
     # from `flag_codes` alone. Internal for the same reason `flag_scopes` is:
     # it is already rendered into `flag_reason` and into `flagged_fields`, and
     # is kept so the batch-consensus pass can tell whether its write changed
-    # the derivation (see enrichment.flags.retract). The confidence itself
+    # the derivation (see enrichment.output.flags.retract). The confidence itself
     # ships, in `name1_provenance` / `name2_provenance`.
     flag_low_confidence: List[str] = Field(default_factory=list, exclude=True)
     # Name slots holding a later piece of a value UC 0's rewrite cut at the
-    # column edge (`enrichment.name_repack.classify_slots`). Not a value the
+    # column edge (`enrichment.names.name_repack.classify_slots`). Not a value the
     # record states and not one any producer chose: the SAP column ran out
     # mid-name and the remainder went to the slot below. Internal, like the
     # four above — nothing about it belongs in a customer-facing column, and
@@ -645,7 +645,7 @@ class EnrichmentResult(BaseModel):
     # Six derived scalars, one per Phase 1 scoped field, in Provenance
     # Scheme B — `source:confidence[+witness]`, e.g. `ror:verified`,
     # `input:verified+web`, `llm:provisional`, `web:acme.com:provisional`.
-    # The grammar and the confidence table are in enrichment/confidence.py.
+    # The grammar and the confidence table are in enrichment/output/confidence.py.
     # They are REGENERATED from `provenance` and never maintained separately,
     # so the column and the log cannot drift. Null when the field is null:
     # there is no value to attribute.
@@ -708,7 +708,7 @@ class EnrichmentResult(BaseModel):
         "passthrough",
         "gleif",
         "none",
-        # Written by the batch consensus pass (enrichment/batch_consensus.py)
+        # Written by the batch consensus pass (enrichment/pipeline/batch_consensus.py)
         # on a record that inherited an organisation-level field from another
         # record in the same batch. `tier_used` is deliberately NOT changed to
         # 1 — inflating the Tier 1 count would corrupt the tier-distribution
@@ -718,7 +718,7 @@ class EnrichmentResult(BaseModel):
     source_url: Optional[str] = Field(default=None, exclude=True)
     # The organisation homepage, always ``https://<domain>`` — never a deep
     # path or a sub-site host. Derived from ``domain`` by
-    # utils.domain_resolver, and excluded from the response body: the "Domain"
+    # enrichment.web.domain_resolver, and excluded from the response body: the "Domain"
     # column carries the bare ``domain``, keeping the JSON response identical
     # to the file output schema.
     website_url: Optional[str] = Field(default=None, exclude=True)
@@ -749,7 +749,7 @@ class EnrichmentResult(BaseModel):
     unchanged_name1_state: Optional[
         Literal["unchanged-verified", "unchanged-confirmed", "unchanged-unresolved"]
     ] = Field(default=None, exclude=True)
-    # Which evidence source decided `record_type` (enrichment/classifier.py):
+    # Which evidence source decided `record_type` (enrichment/names/classifier.py):
     # "ror" | "gleif" | "keyword" | "unresolved". A record_type of "unknown"
     # always reports "unresolved". Excluded from the response body — the
     # exported column set is unchanged.
@@ -962,7 +962,7 @@ class EnrichmentSummary(BaseModel):
     #: flag withdrawals: a record whose domain the guard had already accepted
     #: clears its flag without this counter moving.
     page_domains_accepted: int = 0
-    # Wikidata crosswalk lane (enrichment/wikidata.py). `matched`, `no_match`,
+    # Wikidata crosswalk lane (enrichment/registries/wikidata.py). `matched`, `no_match`,
     # `ambiguous` and `unavailable` partition `queried` — every invocation ends
     # in exactly one. `type_rejected` / `country_rejected` are diagnostics that
     # deliberately overlap with `no_match`: they count records where a gauntlet
@@ -982,7 +982,7 @@ class EnrichmentSummary(BaseModel):
     wikidata_crosswalk_lei: int = 0
     wikidata_crosswalk_registry_hit: int = 0
     wikidata_superseded_flagged: int = 0
-    # Liveness lane (enrichment/liveness.py). `checked` is the denominator;
+    # Liveness lane (enrichment/web/liveness.py). `checked` is the denominator;
     # the three `*_flagged` counters count FINDINGS and may overlap, so their
     # sum is >= `flagged`, which counts RECORDS. `ror_queried` is the lane's
     # entire network cost.
@@ -1035,16 +1035,16 @@ class EnrichmentSummary(BaseModel):
     # per-row field because it answers a question about the batch: how often
     # is the register's address not the operating address? A rise here without
     # a rise in the flag is the normal case getting more common, not a
-    # regression. See `enrichment/consistency.py`.
+    # regression. See `enrichment/output/consistency.py`.
     registry_location_unconfirmed: int = 0
     # Records where ROR and GLEIF, queried independently, named one
     # organisation. The other outcome of the same comparison that raises
     # `source-conflict`, and a batch number for the same reason: it answers
     # "how often do the two registers corroborate each other?", which no
     # single row can answer. Raises no flag — an agreement is a finding, not
-    # a triage signal. See `enrichment/consistency.py`.
+    # a triage signal. See `enrichment/output/consistency.py`.
     registry_agreement: int = 0
-    # Domain ownership guard telemetry (utils/domain_resolver.py). The three
+    # Domain ownership guard telemetry (enrichment/web/domain_resolver.py). The three
     # `domain_from_*` counters partition the records that kept a domain by the
     # evidence that carried it; `domain_from_serp` covers every web-derived
     # domain (name similarity or on-domain search evidence).
@@ -1071,7 +1071,7 @@ class EnrichmentSummary(BaseModel):
     # The design that resolved what rules and registries left open:
     # "sol" (one record call per record) or "legacy".
     resolver: str = "legacy"
-    # Record calls this batch (enrichment/sol_resolver.py). `sol_search_calls`
+    # Record calls this batch (enrichment/pipeline/sol_resolver.py). `sol_search_calls`
     # had web search on; `sol_plain_calls` had it off (a line to classify on a
     # record whose organisation was already known). `sol_live_calls` were
     # billed; `sol_cache_replays` were answers recorded earlier. The cost is
@@ -1088,7 +1088,7 @@ class EnrichmentSummary(BaseModel):
     # What was done with the answers (records, lines, flags) — see
     # `Orchestrator._new_sol_counts`.
     sol_outcomes: Dict[str, int] = Field(default_factory=dict)
-    # Batch consensus pass (enrichment/batch_consensus.py): groups are
+    # Batch consensus pass (enrichment/pipeline/batch_consensus.py): groups are
     # (address block, canonical name, legal form) sets holding 2+ records;
     # `consensus_conflicts` counts the groups that held two or more
     # conflicting registry identities and therefore propagated nothing.

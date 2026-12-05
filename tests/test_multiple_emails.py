@@ -22,9 +22,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.flags import EMAIL_CONFLICT, compute_flags
-from enrichment.preprocess import PreprocessResult, preprocess_record
-from utils.domain_resolver import (
+from enrichment.output.flags import EMAIL_CONFLICT, compute_flags
+from enrichment.names.preprocess import PreprocessResult, preprocess_record
+from enrichment.web.domain_resolver import (
     EMAIL_SEPARATOR,
     email_domain,
     first_email,

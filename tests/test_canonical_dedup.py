@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from enrichment.preprocess import preprocess_record, _collapse_repeated_phrase
+from enrichment.names.preprocess import preprocess_record, _collapse_repeated_phrase
 
 
 @pytest.mark.parametrize(

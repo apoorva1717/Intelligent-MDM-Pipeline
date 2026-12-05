@@ -29,11 +29,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
 from config import Settings
-from enrichment import tier1_lei, tier1_ror
+from enrichment.registries import tier1_lei, tier1_ror
 from tests.conftest import make_record, seed
-from enrichment.orchestrator import Orchestrator
-from enrichment.tier1_lei import call_lei, clear_lei_cache, lei_normalised_hits
-from enrichment.tier1_ror import call_ror, clear_ror_cache, ror_normalised_hits
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.registries.tier1_lei import call_lei, clear_lei_cache, lei_normalised_hits
+from enrichment.registries.tier1_ror import call_ror, clear_ror_cache, ror_normalised_hits
 from cache.evidence import BatchCache, lookup_key, serp_key
 
 STUTTGART = "https://ror.org/04vnq7t77"
@@ -528,7 +528,7 @@ class TestTier1Retry:
         record was routed down the other branch.
 
         It does not assign `record_type` itself — since Fix 3 that is decided
-        once in finalise by enrichment.classifier, which ranks this registry
+        once in finalise by enrichment.names.classifier, which ranks this registry
         evidence first. What the retry leaves behind is the evidence plus the
         routing mismatch, so the wrong-branch run stays visible.
         """

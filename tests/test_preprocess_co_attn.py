@@ -13,7 +13,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import (
+from enrichment.names.preprocess import (
     find_suspicious_plain_names,
     preprocess_record,
 )
@@ -185,7 +185,7 @@ class TestUC8EmailStrip:
     def test_email_removed_from_name3(self):
         """An email in Name 3 is captured to the email field and removed
         from Name 3 so the cleaned value isn't polluted."""
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         res = preprocess_record(
             "Acme Corp",
@@ -201,7 +201,7 @@ class TestUC8EmailStrip:
         assert res.name3 == "Research Lab"
 
     def test_name3_only_email_becomes_none(self):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         res = preprocess_record(
             "Acme Corp",
@@ -221,7 +221,7 @@ class TestUC8EmailStrip:
         and the conflict is flagged. The source field is cleaned either way:
         leaving the second address in Name 3 kept it where no consumer looks
         for an email."""
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         res = preprocess_record(
             "Acme Corp",
@@ -244,7 +244,7 @@ class TestUC8EmailStrip:
 class TestUC13Name3Junk:
     @staticmethod
     def _name3(value):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         return preprocess_record(
             "Acme Corp",
@@ -270,7 +270,7 @@ class TestUC13Name3Junk:
         assert self._name3("Center for Advanced Materials") == ("Center for Advanced Materials")
 
     def test_duplicate_of_name1_cleared(self):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         res = preprocess_record(
             "Acme Corporation",
@@ -291,7 +291,7 @@ class TestUC13Name3Junk:
 class TestUC13StreetJunk:
     @staticmethod
     def _street1(value):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         return preprocess_record(
             "Acme Corp",
@@ -314,7 +314,7 @@ class TestUC13StreetJunk:
         assert self._street1("Dock B Tel: 727-555-1234") == "Dock B"
 
     def test_email_moved_to_email_field(self):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         res = preprocess_record(
             "Acme Corp",
@@ -339,7 +339,7 @@ class TestUC13StreetJunk:
 class TestUC13StreetPerson:
     @staticmethod
     def _run(street2):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         return preprocess_record(
             "Acme Corp",
@@ -374,7 +374,7 @@ class TestUC13StreetPerson:
         assert res.street2 == "Dr Sarah Johnson Ave"
 
     def test_conflict_keeps_street_and_flags(self):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         res = preprocess_record(
             "Acme Corp",
@@ -397,7 +397,7 @@ class TestUC13StreetPerson:
 class TestUC16DepartmentSplit:
     @staticmethod
     def _run(name1, name2=None, name3=None, name4=None, name5=None):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         return preprocess_record(
             name1,

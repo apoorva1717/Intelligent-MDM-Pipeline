@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import Settings
-from enrichment.tier1_ror import ROR_RESEARCH_TYPES
+from enrichment.registries.tier1_ror import ROR_RESEARCH_TYPES
 from tests.mocks.ror_mock import MockRORClient
 
 
@@ -127,7 +127,7 @@ class TestNameScoring:
         the one-letter difference in the leading acronym. The
         identifier-token guard caps such matches below threshold.
         """
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         asl_org = {
             "names": [
@@ -140,7 +140,7 @@ class TestNameScoring:
 
     def test_matching_acronym_still_scores_high(self) -> None:
         """Legitimate matches with the same acronym still score 1.0."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         asl_org = {
             "names": [
@@ -163,7 +163,7 @@ class TestNameScoring:
         Reachable since Fix 4 added Svcs → Services to the global map: before
         that the unexpanded "Svcs" held the fuzz below threshold by accident.
         """
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         anser_org = {
             "names": [
@@ -187,7 +187,7 @@ class TestNameScoring:
     )
     def test_guard_tolerates_typos_and_prefixes(self, query, canonical) -> None:
         """Coverage is `_fuzzy_token_covers`, not set membership."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         org = {"names": [{"value": canonical, "types": ["ror_display", "label"]}]}
         assert _score_org(query, org) >= 0.8
@@ -196,7 +196,7 @@ class TestNameScoring:
         """The fuzzy coverage must not re-open the door: a genuinely different
         organisation is still capped. "Belharra Therapeutics" was matching
         "Carrick Therapeutics" (ror.org/021n8pt68) on the shared trade word."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         org = {"names": [{"value": "Carrick Therapeutics", "types": ["ror_display", "label"]}]}
         assert _score_org("Belharra Therapeutics, Inc.", org) < 0.8
@@ -204,7 +204,7 @@ class TestNameScoring:
     def test_covered_distinctive_tokens_still_score_high(self) -> None:
         """The guard caps only what the candidate fails to cover — a candidate
         carrying every distinctive query token is unaffected."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         org = {
             "names": [
@@ -221,7 +221,7 @@ class TestNameScoring:
         cannot bridge the acronym to its expansion. The initialism fallback
         recovers it.
         """
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         jah_org = {
             "names": [
@@ -232,7 +232,7 @@ class TestNameScoring:
 
     def test_initialism_requires_matching_org_type(self) -> None:
         """An initialism only matches when the org-type word agrees."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         bank_org = {
             "names": [
@@ -244,7 +244,7 @@ class TestNameScoring:
 
     def test_initialism_does_not_match_unrelated_acronym(self) -> None:
         """A non-matching acronym is not rescued by the initialism path."""
-        from enrichment.tier1_ror import _initialism_score, _normalise_for_tokens
+        from enrichment.registries.tier1_ror import _initialism_score, _normalise_for_tokens
 
         cv = [_normalise_for_tokens("James A. Haley Veterans' Hospital")]
         assert _initialism_score("XYZ Hospital", cv) == 0.0
@@ -252,7 +252,7 @@ class TestNameScoring:
 
     def test_acronym_alias_exact_match_unaffected(self) -> None:
         """Acronym-only queries still match via alias exact match (step 1)."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         ucla_org = {
             "names": [
@@ -275,7 +275,7 @@ class TestNameScoring:
         Observatory), producing a confidently wrong ROR match. The
         identifier-token guard on the subset path caps it.
         """
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         observatory = {
             "names": [
@@ -296,7 +296,7 @@ class TestNameScoring:
         resolved to a random same-city hospital instead of the university.
         Passing the city as a location token excludes it from the shortcut.
         """
-        from enrichment.tier1_ror import _extract_location_tokens, _score_org
+        from enrichment.registries.tier1_ror import _extract_location_tokens, _score_org
 
         hospital = {
             "names": [
@@ -316,7 +316,7 @@ class TestNameScoring:
 
     def test_institution_acronym_expansion(self) -> None:
         """Known institution acronyms expand for the ROR fallback request."""
-        from enrichment.tier1_ror import _expand_institution_acronyms
+        from enrichment.registries.tier1_ror import _expand_institution_acronyms
 
         assert _expand_institution_acronyms("HFT Stuttgart") == "Hochschule für Technik Stuttgart"
         # Unknown tokens are left untouched.
@@ -353,20 +353,20 @@ class TestLegalSuffixCanonicalisation:
         ],
     )
     def test_suffix_variants_score_perfect(self, query: str, canonical: str) -> None:
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         score = _score_org(query, self._org(canonical))
         assert score == 1.0, f"{query!r} vs {canonical!r} should match, got {score}"
 
     def test_divergent_pair_now_agrees(self) -> None:
         """Both legal-form variants of the same org resolve equally."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         org = self._org("Acme Corporation")
         assert _score_org("Acme Corp.", org) == _score_org("Acme Corporation", org) == 1.0
 
     def test_normalisation_collapses_suffix(self) -> None:
-        from enrichment.tier1_ror import _normalise_for_tokens
+        from enrichment.registries.tier1_ror import _normalise_for_tokens
 
         assert _normalise_for_tokens("Acme, Inc.") == "acme inc"
         assert _normalise_for_tokens("Acme Incorporated") == "acme inc"
@@ -375,6 +375,6 @@ class TestLegalSuffixCanonicalisation:
 
     def test_distinct_orgs_still_do_not_match(self) -> None:
         """Suffix canonicalisation must not cause unrelated orgs to match."""
-        from enrichment.tier1_ror import _score_org
+        from enrichment.registries.tier1_ror import _score_org
 
         assert _score_org("Acme Corp.", self._org("Globex Corporation")) < 0.8

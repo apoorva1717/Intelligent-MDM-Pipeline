@@ -368,7 +368,7 @@ def department_text(row: DedupRow) -> str:
 ```
 
 `DEPT_SLOTS == ("name2", "name3", "name4", "name5")` — derived as `NAME_SLOTS[1:]` from
-`NAME_SLOT_COUNT = 5` (utils/name_slots.py:35-40, :53).
+`NAME_SLOT_COUNT = 5` (enrichment/names/name_slots.py:35-40, :53).
 
 ### 3.3 `build_signatures` — dedup/signatures.py:136-173 (verbatim)
 
@@ -417,7 +417,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
 
 | Question | Answer | Cite |
 |---|---|---|
-| Which name fields are in the key? | `name1` alone forms the first half; `name2`+`name3`+`name4`+`name5` joined by `" / "` form the second. **All five slots participate.** | dedup/signatures.py:145-149, :72-76, utils/name_slots.py:53 |
+| Which name fields are in the key? | `name1` alone forms the first half; `name2`+`name3`+`name4`+`name5` joined by `" / "` form the second. **All five slots participate.** | dedup/signatures.py:145-149, :72-76, enrichment/names/name_slots.py:53 |
 | Key shape | `(normalize_key(name1), normalize_key(department_text(row)))` — a 2-tuple, block-local | dedup/signatures.py:145-149 |
 | What is NOT normalised | Legal forms (`GmbH`, `AG`, `Inc.`) are **not** stripped; abbreviations are **not** expanded. Only accents, case, punctuation and whitespace are touched. | dedup/signatures.py:28-31 (comment), :35-48 (code) |
 | Effect | `Pfizer AG` and `Pfizer Inc.` are two distinct signatures at Step A — pinned by `test_step_a_does_not_collapse_suffix_variants` (tests/test_dedup.py:579) | dedup/signatures.py:29-30 |
@@ -1577,8 +1577,8 @@ own tail, the institution itself, and people.
 `none / logistics / alias / overflow / institution / institution_split /
 contact / department`. Precedence is load-bearing and documented at the
 function. Phase 1's detectors are imported, never re-implemented:
-`has_no_canonical_form` (enrichment/search_terms.py:678), the DBA regexes
-(enrichment/preprocess.py:613), `_CO_ATTN_PREFIX_RE` and `_person_candidate`.
+`has_no_canonical_form` (enrichment/web/search_terms.py:678), the DBA regexes
+(enrichment/names/preprocess.py:613), `_CO_ATTN_PREFIX_RE` and `_person_candidate`.
 
 | Kind | Count in the batch | Example |
 |---|---|---|

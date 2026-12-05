@@ -190,7 +190,7 @@ def expected_outcomes():
 # evidence names the fixture as the producer rather than laundering an
 # unattributed value through a back door that production code could also use.
 
-from enrichment.provenance import (  # noqa: E402
+from enrichment.output.provenance import (  # noqa: E402
     INPUT_CORROBORATED,
     SCOPED_FIELDS,
     EnrichedRecord,
@@ -235,7 +235,7 @@ def tier3_evidence():
     than from a marker a tier remembered to set.
     """
     from enrichment.prompts import TIER3_PROMPT_VERSION
-    from enrichment.provenance import llm_evidence
+    from enrichment.output.provenance import llm_evidence
 
     return llm_evidence(
         ("llm_tier3",),

@@ -41,8 +41,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
-from enrichment import tier1_ror  # noqa: E402
-from enrichment.tier1_ror import (  # noqa: E402
+from enrichment.registries import tier1_ror  # noqa: E402
+from enrichment.registries.tier1_ror import (  # noqa: E402
     _COMMON_DOMAIN_WORDS,
     _CONNECTOR_WORDS,
     _DISTINCTIVE_TOKEN_MIN_LEN,
@@ -50,7 +50,7 @@ from enrichment.tier1_ror import (  # noqa: E402
     call_ror,
     clear_ror_cache,
 )
-from utils.text_utils import expand_abbreviations  # noqa: E402
+from enrichment.names.text_utils import expand_abbreviations  # noqa: E402
 
 from ror_repro import fixture_handler  # noqa: E402
 
@@ -274,7 +274,7 @@ def test_umlaut_transliteration_is_mostly_not_covered() -> None:
     "fuer" ↔ "für" is the same class but three characters, below the
     `_fuzzy_token_covers` floor entirely — hence `_CONNECTOR_WORDS`.
     """
-    from enrichment.tier1_ror import _fuzzy_token_covers
+    from enrichment.registries.tier1_ror import _fuzzy_token_covers
 
     assert _fuzzy_token_covers("universitaet", "universität")
     assert not _fuzzy_token_covers("koeln", "köln")

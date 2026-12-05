@@ -129,13 +129,13 @@ from before the split.
 
 ### Enrichment pipeline
 
-`enrichment/orchestrator.py` (~11,000 lines) is the controller. Records in a
+`enrichment/pipeline/orchestrator.py` (~11,000 lines) is the controller. Records in a
 batch run concurrently under an `asyncio.Semaphore`.
 
 **Two resolvers, chosen by `ENRICHMENT_RESOLVER`.** `sol` is the default and what
 production runs: rules and registries first, then **one** GPT-6-Sol record call
-with web search (`enrichment/sol_resolver.py`; locked lines in
-`enrichment/locks.py`; the rule gate in `enrichment/overflow_check.py`).
+with web search (`enrichment/pipeline/sol_resolver.py`; locked lines in
+`enrichment/pipeline/locks.py`; the rule gate in `enrichment/output/overflow_check.py`).
 `legacy` is the earlier tier escalation below, unchanged; the unit-test suite
 pins `legacy` in `tests/conftest.py` and the Sol tests select `sol` explicitly.
 
@@ -167,41 +167,41 @@ Nearly every subtle bug this codebase has fixed was "two places wrote the same
 field". The response is a set of **single authorities**. Do not add a second
 writer; extend the authority.
 
-- **`enrichment/provenance.py` — write-locked fields.** `_init_result` returns an
+- **`enrichment/output/provenance.py` — write-locked fields.** `_init_result` returns an
   `EnrichedRecord` (dict subclass) on which six keys are write-locked:
   `name1_enriched`, `name2_enriched`, `domain`, `record_type`, `ror_id`, `lei_id`
   (`SCOPED_FIELDS`). `record["domain"] = x` and `record.update(...)` raise
   `UnattributedWriteError`. The only write path is
   `record.write(field, value, evidence)`. An admissibility gate drops values whose
   origin cannot be reconstructed.
-- **`enrichment/confidence.py` — Provenance Scheme B.** The exported grammar is
+- **`enrichment/output/confidence.py` — Provenance Scheme B.** The exported grammar is
   `source:confidence[+witness]`, validated by `PROVENANCE_PATTERN` and asserted in
   `finalise` for all seven provenance columns. `compute_confidence()` is the only
   thing that assigns a confidence. Hard rules: `llm` never reaches `verified`; a
   witness-less `verified` belongs to a registry alone. **`web:acme.com:provisional`
   contains two colons — call `confidence.parse()`, never `split(":")`.**
-- **`enrichment/flags.py` — flags are rebuilt, never appended.** `compute_flags()`
+- **`enrichment/output/flags.py` — flags are rebuilt, never appended.** `compute_flags()`
   runs *once*, from `finalise`, from the record's final state. Tiers record
   evidence as transient `_ev_*` keys; they never write a flag. `retract()` is the
   only post-finalise recourse (batch consensus), and it can only withdraw.
-- **`enrichment/classifier.py` — `record_type` vs `routing_type`.** `routing_type`
+- **`enrichment/names/classifier.py` — `record_type` vs `routing_type`.** `routing_type`
   is provisional, internal, never serialised, and gates behaviour during the run.
   `record_type` is decided once, at the end of `finalise`, from ranked evidence.
-- **`utils/domain_resolver.py` — the only writer of `domain` / `website_url`.**
+- **`enrichment/web/domain_resolver.py` — the only writer of `domain` / `website_url`.**
   `canonicalise_domain()` reduces to the registrable domain; `canonicalise_host()`
   keeps the subdomain for department domains. `resolve_domain()` is the ownership
   guard — a candidate needs registry provenance, a name match, corroborating
   email, or on-domain search evidence, else `domain` stays empty and the record
   gets `domain-unverified`.
-- **`enrichment/registry_match.py` — candidate selection, shared by ROR + GLEIF.**
+- **`enrichment/registries/registry_match.py` — candidate selection, shared by ROR + GLEIF.**
   Total order `(score DESC, canonical registry id ASC)`; a near-tie inside
   `REGISTRY_AMBIGUITY_MARGIN` returns *no* match; a collision-prone short name
   needs a second independent signal. The same ordering shape governs SERP
   selection in `website_resolver`, Tier 2A/2B and the department probes.
-- **`enrichment/locality.py` — the one locality comparator**, shared by the page
+- **`enrichment/address/locality.py` — the one locality comparator**, shared by the page
   read, ROR, GLEIF and Wikidata. Silence is not evidence; only a *stated*
   differing place is a contradiction.
-- **`enrichment/consistency.py` — the cross-source gate**, run once in `finalise`
+- **`enrichment/output/consistency.py` — the cross-source gate**, run once in `finalise`
   before `compute_flags`. Registries agreeing is a double-witness confirmation
   (keep both, no flag); disagreeing means keep one, null the other, flag
   `source-conflict`.

@@ -384,7 +384,7 @@ larger than the task that surfaced it.
   | **steinen** | `William Steiner Manufacturing` | page states `STEINEN` | `_is_exact` / verbatim cover | one letter **REFUSED a right domain** |
   | **adam/ada** | `Adam Technologies` (Union NJ) | GLEIF `Ada Technologies Inc.` (Lyndhurst OH) | `_covers`, prefix-at-any-length | one letter **ACCEPTED a wrong LEI** |
 
-  `utils/name_identity.py:206` treats a prefix relation at ANY length as one word, so
+  `enrichment/names/name_identity.py:206` treats a prefix relation at ANY length as one word, so
   `'adam'.startswith('ada')` made `classify_name_change` return `same`; GLEIF's fuzzy tier
   scored 97.0; `registry-location-mismatch` (OH vs NJ) fired but is one of the two codes in
   `ADVISORY_CODES`, so the row was never queued. A different company, `gleif:verified`,

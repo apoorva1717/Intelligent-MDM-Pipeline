@@ -14,8 +14,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
-from enrichment.orchestrator import Orchestrator
-from utils.text_utils import is_granular_unit, is_lab_unit
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.names.text_utils import is_granular_unit, is_lab_unit
 
 
 class TestIsGranularUnit:

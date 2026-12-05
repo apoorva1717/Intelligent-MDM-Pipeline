@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from enrichment.address_processing import process_address, _split_location_qualifier
+from enrichment.address.address_processing import process_address, _split_location_qualifier
 
 
 @pytest.mark.parametrize(

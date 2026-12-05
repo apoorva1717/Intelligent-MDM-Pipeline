@@ -12,7 +12,7 @@ replacement model:
   department read off a page that ``source_url`` names, a deterministic
   normalisation, an absent department;
 * the three output fields stay consistent: ``flag_for_review`` is true iff a
-  code outside :data:`~enrichment.flags.ADVISORY_CODES` was raised or a core
+  code outside :data:`~enrichment.output.flags.ADVISORY_CODES` was raised or a core
   field landed at ``low`` confidence, ``flag_reason`` renders whatever codes
   there are either way, and ``flagged_fields`` scopes the doubt.
 """
@@ -30,8 +30,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment import flags
-from enrichment.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.output import flags
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
 from tests.conftest import seed, tier3_evidence
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
@@ -131,7 +131,7 @@ def _queues_for_review(codes: Any, low: Any) -> bool:
 
     Not "there is a code": an advisory code states a finding without asking
     anyone to act on it, and a core field at `low` asks without carrying a
-    code. See `enrichment.flags.render`.
+    code. See `enrichment.output.flags.render`.
     """
     return bool(set(codes or ()) - flags.ADVISORY_CODES) or bool(low)
 
@@ -1100,7 +1100,7 @@ class TestAnAdminDeskInName2NeedsNoVerification:
         """A record whose Name 1 a registry settled and whose Name 2 was
         RETAINED with nothing corroborating it — `input:low` on name2, and no
         marker anywhere. The real not-canonicalised state."""
-        from enrichment.provenance import deterministic_evidence, registry_evidence
+        from enrichment.output.provenance import deterministic_evidence, registry_evidence
 
         result = _init_result(
             EnrichmentRecord(
@@ -1239,7 +1239,7 @@ class TestAPhraseThatNamesNoUnitNeedsNoVerification:
     def test_a_blank_name2_is_not_a_phrase_that_identifies_nothing(self):
         """`identifies_nothing("")` is False: an empty slot is no phrase, and
         the callers keep their own handling of one."""
-        from enrichment.search_terms import identifies_nothing
+        from enrichment.web.search_terms import identifies_nothing
 
         assert identifies_nothing("") is False
         assert identifies_nothing(None) is False
@@ -1247,7 +1247,7 @@ class TestAPhraseThatNamesNoUnitNeedsNoVerification:
     def test_the_records_own_address_does_not_identify_a_unit(self):
         """A Name 2 that only repeats the record's own city is a location, not
         a department — the geo half of the same test."""
-        from enrichment.search_terms import identifies_nothing
+        from enrichment.web.search_terms import identifies_nothing
 
         rec = {"city": "Midland", "region": "MI"}
         assert identifies_nothing("Midland Site", rec) is True
@@ -1299,7 +1299,7 @@ class TestAnAdminDeskIsNotSentForCanonicalisation:
 
     @pytest.mark.parametrize("name2", NO_CANONICAL_FORM)
     def test_a_phrase_with_no_official_spelling_is_recognised(self, name2):
-        from enrichment.search_terms import has_no_canonical_form
+        from enrichment.web.search_terms import has_no_canonical_form
 
         assert has_no_canonical_form(name2) is True
 
@@ -1307,7 +1307,7 @@ class TestAnAdminDeskIsNotSentForCanonicalisation:
     def test_a_real_unit_is_not(self, name2):
         """The guard on the skip: a unit with an institutional spelling is
         exactly what canonicalisation is for, and must still go."""
-        from enrichment.search_terms import has_no_canonical_form
+        from enrichment.web.search_terms import has_no_canonical_form
 
         assert has_no_canonical_form(name2) is False
 
@@ -1315,7 +1315,7 @@ class TestAnAdminDeskIsNotSentForCanonicalisation:
     def test_a_blank_slot_is_not_a_phrase(self, value):
         """False, so callers keep their own handling of an empty slot rather
         than inheriting a skip meant for a phrase."""
-        from enrichment.search_terms import has_no_canonical_form
+        from enrichment.web.search_terms import has_no_canonical_form
 
         assert has_no_canonical_form(value) is False
 
@@ -1436,7 +1436,7 @@ class TestARegistryIdOnName1DoesNotVouchForARelocatedSlot:
 
     @staticmethod
     def _relocated(**overrides):
-        from enrichment.provenance import deterministic_evidence, registry_evidence
+        from enrichment.output.provenance import deterministic_evidence, registry_evidence
 
         result = _init_result(
             EnrichmentRecord(
@@ -1476,7 +1476,7 @@ class TestARegistryIdOnName1DoesNotVouchForARelocatedSlot:
         """The other half: `input` origin means the value was supplied where it
         sits. 13213895's "ANTHROPOLOGY DEPT." is unverified, but nobody moved
         it, so this flag has nothing to say about it."""
-        from enrichment.provenance import deterministic_evidence
+        from enrichment.output.provenance import deterministic_evidence
 
         result = _init_result(
             EnrichmentRecord(
@@ -1617,7 +1617,7 @@ class TestTheDerivedTokenTravelsInFlagCodes:
         `Department of Anthropology` is the control: identical provenance,
         identical everything else, and it does carry both.
         """
-        from enrichment.provenance import registry_evidence
+        from enrichment.output.provenance import registry_evidence
 
         def _render(name2):
             result = _init_result(

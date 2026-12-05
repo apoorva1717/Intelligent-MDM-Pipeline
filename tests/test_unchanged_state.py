@@ -23,15 +23,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.flags import LOW_CONFIDENCE_UNCHANGED, _REASONS
-from enrichment.orchestrator import finalise
-from enrichment.provenance import (
+from enrichment.output.flags import LOW_CONFIDENCE_UNCHANGED, _REASONS
+from enrichment.pipeline.orchestrator import finalise
+from enrichment.output.provenance import (
     INPUT_CORROBORATED,
     INPUT_SELF_CONSISTENT,
     deterministic_evidence,
     llm_evidence,
 )
-from enrichment.unchanged_state import (
+from enrichment.output.unchanged_state import (
     UNCHANGED_CONFIRMED,
     UNCHANGED_UNRESOLVED,
     UNCHANGED_VERIFIED,

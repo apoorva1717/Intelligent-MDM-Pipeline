@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from utils.name_identity import is_additive_completion
+from enrichment.names.name_identity import is_additive_completion
 
 
 @pytest.mark.parametrize(

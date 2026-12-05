@@ -37,16 +37,16 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.consistency import (
+from enrichment.output.consistency import (
     apply_cross_source_gate,
     apply_registry_location_check,
     registry_agreement_count,
     registry_location_unconfirmed_count,
     reset_consistency_counters,
 )
-from enrichment.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
-from enrichment.locality import compare_registry_addresses
-from enrichment.registry_match import (
+from enrichment.output.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
+from enrichment.address.locality import compare_registry_addresses
+from enrichment.registries.registry_match import (
     CROSSWALK_TIER,
     EXACT_TIER,
     FUZZY_TIER,
@@ -59,7 +59,7 @@ from enrichment.registry_match import (
     names_agree,
     names_agree_by_containment,
 )
-from utils.domain_resolver import (
+from enrichment.web.domain_resolver import (
     DomainEvidence,
     resolve_domain,
     stated_website_witness,
@@ -183,13 +183,13 @@ class TestWitnessProvenance:
     def test_the_designed_provenance_states_are_produced(self, witness, expected):
         """Both strings existed in the provenance spec and no code path
         produced either of them. These are the two."""
-        from enrichment.confidence import (
+        from enrichment.output.confidence import (
             EvidenceSituation,
             compute_confidence,
             render,
             web_source,
         )
-        from enrichment.provenance import _DOMAIN_WITNESSES
+        from enrichment.output.provenance import _DOMAIN_WITNESSES
 
         token = _DOMAIN_WITNESSES[f"witness_{witness}"]
         confidence, resolved = compute_confidence(
@@ -201,7 +201,7 @@ class TestWitnessProvenance:
         """Hard rule 4, unchanged by the page-identity ownership condition: a
         page fetched from the domain it vouches for is ONE source. The
         condition accepts at `provisional` and can never reach `verified`."""
-        from enrichment.provenance import _DOMAIN_WITNESSES
+        from enrichment.output.provenance import _DOMAIN_WITNESSES
 
         assert "page" not in _DOMAIN_WITNESSES
         assert "serp" not in _DOMAIN_WITNESSES
@@ -220,7 +220,7 @@ class TestTheCorroborationOnlyPass:
     @staticmethod
     def _orch(**counts):
         from config import Settings
-        from enrichment.orchestrator import Orchestrator
+        from enrichment.pipeline.orchestrator import Orchestrator
 
         return Orchestrator(Settings())
 
@@ -253,7 +253,7 @@ class TestTheCorroborationOnlyPass:
             raise AssertionError("the pass should not have queried")
 
         orch_module = __import__(
-            "enrichment.orchestrator",
+            "enrichment.pipeline.orchestrator",
             fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
@@ -279,7 +279,7 @@ class TestTheCorroborationOnlyPass:
             False,
         )
         orch_module = __import__(
-            "enrichment.orchestrator",
+            "enrichment.pipeline.orchestrator",
             fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
@@ -301,11 +301,11 @@ class TestTheCorroborationOnlyPass:
         """The whole contract of the pass, as one assertion: the record it
         touched differs from the record it was handed in exactly one key."""
         from api.models import EnrichmentRecord
-        from enrichment.wikidata import MATCHED, WikidataItem, WikidataOutcome
+        from enrichment.registries.wikidata import MATCHED, WikidataItem, WikidataOutcome
 
         orch = self._orch()
         orch_module = __import__(
-            "enrichment.orchestrator",
+            "enrichment.pipeline.orchestrator",
             fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
@@ -438,7 +438,7 @@ class TestContainmentComparator:
     def test_containment_is_what_carries_the_gate_pairs(self):
         """And these are pairs the ratio alone REFUSES — the fix is the
         containment rule, not a lowered threshold."""
-        from enrichment.tier1_lei import _name_match_score
+        from enrichment.registries.tier1_lei import _name_match_score
 
         for record, other in (
             ("Stryker Orthopaedics Corp", "Stryker"),
@@ -466,13 +466,13 @@ class TestContainmentInThePageReader:
 
     @staticmethod
     def _statement(name: str, **kw) -> Any:
-        from enrichment.page_corroborator import PageStatement
+        from enrichment.web.page_corroborator import PageStatement
 
         return PageStatement(stated_org_name=name, **kw)
 
     def test_a_page_stating_the_brand_corroborates_the_record(self):
         """GATE 2 — stryker.com states "Stryker" and no address."""
-        from enrichment.page_corroborator import CORROBORATED, compare
+        from enrichment.web.page_corroborator import CORROBORATED, compare
 
         outcome, score, location, _, _ = compare(
             self._statement("Stryker"),
@@ -488,7 +488,7 @@ class TestContainmentInThePageReader:
 
     def test_a_page_naming_a_different_organisation_is_still_a_mismatch(self):
         """GATE 5 — battlecreekmich.com states "Clara's Restaurant Group"."""
-        from enrichment.page_corroborator import NAME_MISMATCH, compare
+        from enrichment.web.page_corroborator import NAME_MISMATCH, compare
 
         outcome, _, _, _, _ = compare(
             self._statement("Clara's Restaurant Group"),
@@ -504,12 +504,12 @@ class TestContainmentInThePageReader:
         """Containment fixes the NAME comparison and nothing else. A page that
         names the organisation but places it in another STATE is still
         `contradicted`, and the domain decision reads that."""
-        from enrichment.page_corroborator import (
+        from enrichment.web.page_corroborator import (
             CONTRADICTED,
             compare,
             page_identifies_record,
         )
-        from enrichment.page_corroborator import Corroboration
+        from enrichment.web.page_corroborator import Corroboration
 
         outcome, score, location, detail, scope = compare(
             self._statement("Stryker", stated_region="Michigan"),
@@ -537,7 +537,7 @@ class TestContainmentInThePageReader:
         """GATE 3 — KLA states Milpitas, California; the record says Santa
         Clara, CA. A plant and a head office in one state are one company,
         which is the granularity rule the withdrawal side already applies."""
-        from enrichment.page_corroborator import (
+        from enrichment.web.page_corroborator import (
             CONTRADICTED,
             Corroboration,
             compare,
@@ -585,7 +585,7 @@ class TestFetchBlockedIsNotEvidence:
         """GATE 4, as it actually occurs: corning.com answers 403 on the
         Owens Corning record. "We could not look" must not read as "the site
         agrees"."""
-        from enrichment.page_corroborator import Corroboration, page_identifies_record
+        from enrichment.web.page_corroborator import Corroboration, page_identifies_record
 
         assert (
             page_identifies_record(
@@ -598,7 +598,7 @@ class TestFetchBlockedIsNotEvidence:
         )
 
     def test_a_blocked_fetch_can_never_withdraw_a_domain(self):
-        from enrichment.page_corroborator import Corroboration, location_decides
+        from enrichment.web.page_corroborator import Corroboration, location_decides
 
         assert (
             location_decides(
@@ -613,7 +613,7 @@ class TestFetchBlockedIsNotEvidence:
     def test_a_challenge_page_is_recorded_as_unavailable_not_as_content(self):
         """The server answered 200, so the status code alone does not reveal
         that we were refused."""
-        from enrichment.page_corroborator import _looks_challenged
+        from enrichment.web.page_corroborator import _looks_challenged
 
         assert _looks_challenged("Just a moment...", "") is True
         assert _looks_challenged("", "Verify you are human") is True
@@ -704,7 +704,7 @@ class TestTheAddressSetEveryLaneCompares:
         how a record naming a real site of the organisation gets reported as
         contradicting "the" registered address — the same defect GLEIF's two
         address blocks were given to the comparator to fix."""
-        from enrichment.tier1_ror import _extract_org_fields
+        from enrichment.registries.tier1_ror import _extract_org_fields
 
         fields = _extract_org_fields(
             {
@@ -742,7 +742,7 @@ class TestTheAddressSetEveryLaneCompares:
         assert verdict == "consistent"
 
     def test_a_single_location_behaves_exactly_as_before(self):
-        from enrichment.tier1_ror import _extract_org_fields
+        from enrichment.registries.tier1_ror import _extract_org_fields
 
         fields = _extract_org_fields(
             {
@@ -774,7 +774,7 @@ class TestTheAddressSetEveryLaneCompares:
         assert (verdict, scope) == ("contradicted", "region")
 
     def test_duplicate_locations_are_not_double_counted(self):
-        from enrichment.tier1_ror import _extract_org_fields
+        from enrichment.registries.tier1_ror import _extract_org_fields
 
         geo = {
             "geonames_details": {
@@ -809,7 +809,7 @@ class TestTierClassificationParity:
         )
 
     def test_gleif_counts_its_other_names(self):
-        from enrichment.tier1_lei import _record_fields
+        from enrichment.registries.tier1_lei import _record_fields
 
         fields = _record_fields(
             {
@@ -946,7 +946,7 @@ class TestCrossSourceNormalisedComparison:
         """A working record, scoped fields and all — `_resolve` nulls a losing
         source's identifier through the attributed write path, so a bare dict
         would not exercise what the gate actually does."""
-        from enrichment.provenance import EnrichedRecord
+        from enrichment.output.provenance import EnrichedRecord
 
         base: dict[str, Any] = {
             "record_id": "t",
@@ -1034,7 +1034,7 @@ class TestCrossSourceNormalisedComparison:
     def test_the_flag_codes_are_unchanged_by_an_agreement(self):
         """An agreement is a finding, not a triage signal: it raises nothing
         and it reaches the reviewer through the trace."""
-        from enrichment.flags import compute_flags
+        from enrichment.output.flags import compute_flags
 
         result = self._result(
             name1_enriched="Corteva Agriscience LLC",
@@ -1095,16 +1095,16 @@ class TestNoNamedRecordReachesNonTestCode:
 
     #: The non-test modules this calibration changed.
     _CHANGED: tuple[str, ...] = (
-        "enrichment/registry_match.py",
-        "enrichment/page_corroborator.py",
-        "enrichment/consistency.py",
-        "enrichment/locality.py",
-        "enrichment/tier1_ror.py",
-        "enrichment/tier1_lei.py",
-        "enrichment/provenance.py",
-        "enrichment/flags.py",
-        "enrichment/orchestrator.py",
-        "utils/domain_resolver.py",
+        "enrichment/registries/registry_match.py",
+        "enrichment/web/page_corroborator.py",
+        "enrichment/output/consistency.py",
+        "enrichment/address/locality.py",
+        "enrichment/registries/tier1_ror.py",
+        "enrichment/registries/tier1_lei.py",
+        "enrichment/output/provenance.py",
+        "enrichment/output/flags.py",
+        "enrichment/pipeline/orchestrator.py",
+        "enrichment/web/domain_resolver.py",
         "api/models.py",
     )
 

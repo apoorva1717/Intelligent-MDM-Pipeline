@@ -57,7 +57,7 @@ async def page_numbers(
     engine, urls: list[str], concurrency: int = 10
 ) -> dict[str, list[str] | None]:
     """The DE numbers on each page as it reads now; None when it does not open."""
-    from enrichment.page_corroborator import _readable_text
+    from enrichment.web.page_corroborator import _readable_text
     from vat.entity_match import vat_candidates
 
     sem = asyncio.Semaphore(concurrency)

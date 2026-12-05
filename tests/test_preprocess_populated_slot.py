@@ -34,9 +34,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
-from enrichment.orchestrator import _apply_tier3, _init_result, finalise
-from enrichment.preprocess import preprocess_record
-from enrichment.tier3_llm import Tier3Result
+from enrichment.pipeline.orchestrator import _apply_tier3, _init_result, finalise
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.tier3_llm import Tier3Result
 from tests.conftest import seed
 
 

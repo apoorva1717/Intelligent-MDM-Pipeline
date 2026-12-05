@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.search_terms import (
+from enrichment.web.search_terms import (
     clean_name2_phrase,
     derive_acronym,
     derive_search_terms,

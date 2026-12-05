@@ -16,10 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.orchestrator import Orchestrator
-from enrichment.provenance import UNVERIFIED_DOMAIN_RULE
-from enrichment.tier1_ror import extract_website_from_ror
-from enrichment.website_resolver import (
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.output.provenance import UNVERIFIED_DOMAIN_RULE
+from enrichment.registries.tier1_ror import extract_website_from_ror
+from enrichment.web.website_resolver import (
     DOMAIN_BLACKLIST,
     WebsiteResolution,
     infer_website_via_llm,
@@ -410,7 +410,7 @@ class TestOrchestratorWebsiteFields:
         response = await orchestrator.enrich_batch([record], default_options)
         result = response.results[0]
         # website_url is always https://<registrable domain> — the "www."
-        # host of the source link never survives (utils/domain_resolver.py).
+        # host of the source link never survives (enrichment/web/domain_resolver.py).
         assert result.domain == "stanford.edu"
         assert result.website_url == "https://stanford.edu"
         # Path A (ROR) is authoritative — no website-driven review flag.
@@ -1104,7 +1104,7 @@ class TestMultiCampusInstitution:
 
 class TestInstitutionQueryCarriesRegion:
     def test_region_and_city_reach_the_query(self):
-        from enrichment.website_resolver import _build_serp_query
+        from enrichment.web.website_resolver import _build_serp_query
 
         q = _build_serp_query(
             "University of Texas",
@@ -1116,7 +1116,7 @@ class TestInstitutionQueryCarriesRegion:
         assert q == '"University of Texas" official website El Paso TX US'
 
     def test_country_alone_when_no_city_or_region(self):
-        from enrichment.website_resolver import _build_serp_query
+        from enrichment.web.website_resolver import _build_serp_query
 
         q = _build_serp_query(
             "University of Texas",
@@ -1198,7 +1198,7 @@ class TestShippingTheUnverifiedDomain:
 
     @staticmethod
     def _record(**overrides):
-        from enrichment.orchestrator import _init_result
+        from enrichment.pipeline.orchestrator import _init_result
 
         result = _init_result(
             EnrichmentRecord(
@@ -1215,7 +1215,7 @@ class TestShippingTheUnverifiedDomain:
         return result
 
     def _ship(self, **overrides):
-        from enrichment.orchestrator import _ship_unverified_domain
+        from enrichment.pipeline.orchestrator import _ship_unverified_domain
 
         result = self._record(**overrides)
         _ship_unverified_domain(result)
@@ -1229,7 +1229,7 @@ class TestShippingTheUnverifiedDomain:
         """The whole basis for shipping it. A value in `domain` that read
         `provisional` would be claiming corroboration the guard could not
         find, which is the thing the guard exists to prevent."""
-        from enrichment.provenance import derived_scalar
+        from enrichment.output.provenance import derived_scalar
 
         result = self._ship(_domain_unverified="meridianlabs.ai")
         assert derived_scalar(result.provenance, "domain") == ("web:meridianlabs.ai:low")
@@ -1360,7 +1360,7 @@ class TestTheLaneRetriesTheNextCandidate:
     def test_the_attempt_bound_is_three(self):
         """A ten-candidate result set offers at most two runners-up, so the
         lane makes at most three attempts."""
-        from enrichment.orchestrator import _DOMAIN_MAX_ATTEMPTS
+        from enrichment.pipeline.orchestrator import _DOMAIN_MAX_ATTEMPTS
 
         results = [
             _sr(f"Orchard Laboratories {i}", f"https://orchard-labs-{i}.com/") for i in range(10)
@@ -1399,8 +1399,8 @@ class TestTheRetryAddsAttemptsNotAcceptances:
     def _attempts(monkeypatch, decisions):
         """Drive the lane's loop with a scripted `_apply_domain`, recording the
         candidates it was asked about."""
-        from utils.domain_resolver import DomainDecision
-        import enrichment.orchestrator as O
+        from enrichment.web.domain_resolver import DomainDecision
+        import enrichment.pipeline.orchestrator as O
 
         seen: list[str] = []
         answers = list(decisions)
@@ -1420,8 +1420,8 @@ class TestTheRetryAddsAttemptsNotAcceptances:
         return seen
 
     def test_every_candidate_refused_leaves_no_domain(self, monkeypatch):
-        from utils.domain_resolver import DomainDecision
-        import enrichment.orchestrator as O
+        from enrichment.web.domain_resolver import DomainDecision
+        import enrichment.pipeline.orchestrator as O
 
         seen = self._attempts(monkeypatch, [False, False, False])
         result: dict = {}
@@ -1433,7 +1433,7 @@ class TestTheRetryAddsAttemptsNotAcceptances:
         assert not result.get("domain")
 
     def test_the_loop_stops_at_the_first_acceptance(self, monkeypatch):
-        import enrichment.orchestrator as O
+        import enrichment.pipeline.orchestrator as O
 
         seen = self._attempts(monkeypatch, [False, True, False])
         for url in ("https://a.com", "https://b.com", "https://c.com"):
@@ -1461,7 +1461,7 @@ class TestARefusedRetryDoesNotRewriteWhichCandidateTheRecordIsAbout:
     """
 
     def test_the_first_refused_candidate_is_the_one_remembered(self):
-        from utils.domain_resolver import DomainDecision
+        from enrichment.web.domain_resolver import DomainDecision
 
         # What the loop leaves behind: three refusals, marker on the last.
         result: dict = {}
@@ -1496,7 +1496,7 @@ class TestThePageRefutationHasThreeEscapes:
 
     @staticmethod
     def _refutes(name1, stated, domain):
-        from enrichment.orchestrator import _page_refutes_candidate
+        from enrichment.pipeline.orchestrator import _page_refutes_candidate
 
         return _page_refutes_candidate(
             {
@@ -1556,7 +1556,7 @@ class TestARegistryMatchNeedsOneAnchor:
     with `name1` not even in `flagged_fields`.
 
     GLEIF's exact tier found nothing; the fuzzy tier scored 97.0, and the
-    identity gate returned `same` because `utils.name_identity._covers` treats
+    identity gate returned `same` because `enrichment.names.name_identity._covers` treats
     a prefix relation at ANY length as one word — `'adam'.startswith('ada')`.
     `registry-location-mismatch` (OH vs NJ) did fire, but it is one of the two
     codes in `ADVISORY_CODES`, so the row was never queued. A different
@@ -1571,7 +1571,7 @@ class TestARegistryMatchNeedsOneAnchor:
 
     @staticmethod
     def _fold(a, b):
-        from enrichment.registry_match import separator_fold_exact
+        from enrichment.registries.registry_match import separator_fold_exact
 
         return separator_fold_exact(a, b)
 
@@ -1590,7 +1590,7 @@ class TestARegistryMatchNeedsOneAnchor:
     def test_the_prefix_rule_is_what_accepted_the_wrong_company(self):
         """Pinned so the diagnosis cannot be lost: this is the accepted
         counterpart to steinen's refusal — one letter, opposite failures."""
-        from utils.name_identity import _covers, classify_name_change
+        from enrichment.names.name_identity import _covers, classify_name_change
 
         assert _covers("adam", "ada") is True
         assert (
@@ -1605,7 +1605,7 @@ class TestARegistryMatchNeedsOneAnchor:
         """One disagreement. An exact-fold name whose region contradicts is a
         company that moved states — the advisory's legitimate case, and the
         reason the advisory exists."""
-        from enrichment.orchestrator import _refuse_region_contradicted_registry_match
+        from enrichment.pipeline.orchestrator import _refuse_region_contradicted_registry_match
 
         result = {
             "name1_supplied": "Bio-Rad Laboratories",
@@ -1627,7 +1627,7 @@ class TestARegistryMatchNeedsOneAnchor:
     def test_a_city_contradiction_is_not_a_region_contradiction(self):
         """A plant against a head office inside one state — Houston/Baytown,
         the advisory's own worked example."""
-        from enrichment.orchestrator import _refuse_region_contradicted_registry_match
+        from enrichment.pipeline.orchestrator import _refuse_region_contradicted_registry_match
 
         result = {
             "name1_supplied": "Adam Technologies",
@@ -1648,7 +1648,7 @@ class TestARegistryMatchNeedsOneAnchor:
 
     def test_a_name_near_miss_alone_does_not_refuse(self):
         """The other single disagreement: no location line at all."""
-        from enrichment.orchestrator import _refuse_region_contradicted_registry_match
+        from enrichment.pipeline.orchestrator import _refuse_region_contradicted_registry_match
 
         result = {
             "name1_supplied": "Adam Technologies",
@@ -1676,7 +1676,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
 
     @staticmethod
     def _event(field, value, producers, ref=None, rule="r"):
-        from enrichment.provenance import ProvenanceEvent
+        from enrichment.output.provenance import ProvenanceEvent
 
         return ProvenanceEvent(
             seq=0,
@@ -1689,13 +1689,13 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         )
 
     def test_a_write_naming_the_registry_as_producer_cites_it(self):
-        from enrichment.orchestrator import _event_cites_registry
+        from enrichment.pipeline.orchestrator import _event_cites_registry
 
         ev = self._event("domain", "aws.org", ("ror",))
         assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
 
     def test_a_write_quoting_the_identifier_cites_it(self):
-        from enrichment.orchestrator import _event_cites_registry
+        from enrichment.pipeline.orchestrator import _event_cites_registry
 
         ev = self._event(
             "domain",
@@ -1706,7 +1706,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         assert _event_cites_registry(ev, "ror", "https://ror.org/00syxh370")
 
     def test_the_ownership_guards_registry_condition_cites_it(self):
-        from enrichment.orchestrator import _event_cites_registry
+        from enrichment.pipeline.orchestrator import _event_cites_registry
 
         ev = self._event(
             "domain",
@@ -1719,7 +1719,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
     def test_an_independent_write_does_not_cite_it(self):
         """13338646's domain came from the web lane on its own evidence, so
         nothing cascades to it when GLEIF's match is withdrawn."""
-        from enrichment.orchestrator import _event_cites_registry
+        from enrichment.pipeline.orchestrator import _event_cites_registry
 
         ev = self._event(
             "domain",
@@ -1734,7 +1734,7 @@ class TestAWithdrawnMatchTakesItsDependentsWithIt:
         runs later in `finalise` and is its only writer, so removing the
         registry's own inputs is all the cascade has to do. Existing
         machinery, not a second opinion."""
-        from enrichment.orchestrator import _REGISTRY_DERIVED_INPUTS
+        from enrichment.pipeline.orchestrator import _REGISTRY_DERIVED_INPUTS
 
         assert "_ror_is_research" in _REGISTRY_DERIVED_INPUTS
         assert "_gleif_category" in _REGISTRY_DERIVED_INPUTS

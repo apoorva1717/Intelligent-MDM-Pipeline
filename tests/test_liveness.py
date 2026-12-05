@@ -29,8 +29,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.flags import ENTITY_SUPERSEDED, compute_flags
-from enrichment.liveness import (
+from enrichment.output.flags import ENTITY_SUPERSEDED, compute_flags
+from enrichment.web.liveness import (
     SOURCE_GLEIF,
     SOURCE_REDIRECT,
     SOURCE_ROR,
@@ -41,7 +41,7 @@ from enrichment.liveness import (
     render_detail,
     ror_verdict,
 )
-from enrichment.tier1_lei import _record_fields
+from enrichment.registries.tier1_lei import _record_fields
 
 
 def _ror_org(qid: str, name: str, status: str) -> dict:
@@ -294,7 +294,7 @@ class TestTheRorProbe:
             _ror_org("live00001", "Balchem Corporation", "active"),
         ]
         monkeypatch.setattr(
-            "enrichment.liveness.cached_registry_get",
+            "enrichment.web.liveness.cached_registry_get",
             _fake_registry({"items": items}),
         )
         finding, org, score = await probe_ror_status(
@@ -311,7 +311,7 @@ class TestTheRorProbe:
             _ror_org("live00001", "Balchem Corporation", "active"),
         ]
         monkeypatch.setattr(
-            "enrichment.liveness.cached_registry_get",
+            "enrichment.web.liveness.cached_registry_get",
             _fake_registry({"items": items}),
         )
         finding, org, _score = await probe_ror_status(
@@ -334,7 +334,7 @@ class TestTheRorProbe:
             seen.update(params or {})
             return {"items": []}
 
-        monkeypatch.setattr("enrichment.liveness.cached_registry_get", _capture)
+        monkeypatch.setattr("enrichment.web.liveness.cached_registry_get", _capture)
         await probe_ror_status("Celgene Corp", country_code="US", threshold=0.8)
         assert "all_status" in seen
         assert "US" in seen.get("filter", "")
@@ -349,7 +349,7 @@ class TestTheRorProbe:
         winners = []
         for items in (pair, list(reversed(pair))):
             monkeypatch.setattr(
-                "enrichment.liveness.cached_registry_get",
+                "enrichment.web.liveness.cached_registry_get",
                 _fake_registry({"items": items}),
             )
             _f, org, _s = await probe_ror_status(
@@ -364,7 +364,7 @@ class TestTheRorProbe:
         async def _boom(registry, url, params, fetch):
             raise RuntimeError("ROR is down")
 
-        monkeypatch.setattr("enrichment.liveness.cached_registry_get", _boom)
+        monkeypatch.setattr("enrichment.web.liveness.cached_registry_get", _boom)
         finding, org, score = await probe_ror_status(
             "Celgene Corp",
             country_code="US",
@@ -376,7 +376,7 @@ class TestTheRorProbe:
         async def _never(registry, url, params, fetch):
             raise AssertionError("probe called for an empty name")
 
-        monkeypatch.setattr("enrichment.liveness.cached_registry_get", _never)
+        monkeypatch.setattr("enrichment.web.liveness.cached_registry_get", _never)
         assert await probe_ror_status("  ", threshold=0.8) == (None, None, 0.0)
 
 
@@ -395,7 +395,7 @@ import copy  # noqa: E402
 
 from api.models import EnrichmentOptions, EnrichmentRecord  # noqa: E402
 from config import Settings  # noqa: E402
-from enrichment.orchestrator import Orchestrator  # noqa: E402
+from enrichment.pipeline.orchestrator import Orchestrator  # noqa: E402
 from tests.mocks.lei_mock import MockLEIClient  # noqa: E402
 from tests.mocks.openai_mock import MockOpenAIClient  # noqa: E402
 from tests.mocks.ror_mock import MockRORClient  # noqa: E402
@@ -467,7 +467,7 @@ class TestCelgene:
 
     async def test_ror_alone_flags_it(self, monkeypatch):
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
             _fake_probe(
                 LivenessFinding(
                     SOURCE_ROR,
@@ -489,7 +489,7 @@ class TestCelgene:
         business decision that depends on contracts this service cannot see.
         The flag hands the reviewer what was found and stops."""
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
             _fake_probe(LivenessFinding(SOURCE_ROR, "ROR records it as inactive")),
         )
         orch = _orch(liveness_redirect_check_enabled=False)
@@ -530,7 +530,7 @@ class TestTheLaneOnlyEverAddsAFlag:
         switched off at config, and given a probe that would flag every record
         in the batch — so anything leaking past the flag would show up."""
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
             _fake_probe(LivenessFinding(SOURCE_ROR, "everything is dead")),
         )
         options = EnrichmentOptions(max_concurrency=1)
@@ -556,7 +556,7 @@ class TestTheLaneOnlyEverAddsAFlag:
         `flag_codes` / `flag_reason`. A pure-addition test that only proved
         "off == absent" would pass for a lane that was silently broken."""
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
             _fake_probe(LivenessFinding(SOURCE_ROR, "ROR records it as inactive")),
         )
         options = EnrichmentOptions(max_concurrency=1)
@@ -589,7 +589,7 @@ class TestTheLaneOnlyEverAddsAFlag:
             raise RuntimeError("ROR is down")
 
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
             _boom,
         )
         options = EnrichmentOptions(max_concurrency=1)
@@ -615,7 +615,7 @@ class TestTheLaneOnlyEverAddsAFlag:
             return None, None, 0.0
 
         monkeypatch.setattr(
-            "enrichment.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
             _count,
         )
         batch = [

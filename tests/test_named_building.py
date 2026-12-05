@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from enrichment.preprocess import (
+from enrichment.names.preprocess import (
     preprocess_record,
     _named_building,
     _location_fragment,

@@ -31,14 +31,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.orchestrator import Orchestrator, _init_result, finalise
-from enrichment.preprocess import preprocess_record
-from enrichment.tier1_ror import _extract_org_fields
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.names.preprocess import preprocess_record
+from enrichment.registries.tier1_ror import _extract_org_fields
 from tests.conftest import seed
 from tests.mocks.lei_mock import MockLEIClient
 from tests.mocks.page_mock import MockPageFetcher
-from utils.name_slots import ENRICHED_NAME_FIELDS
-from utils.text_utils import strip_parentheticals
+from enrichment.names.name_slots import ENRICHED_NAME_FIELDS
+from enrichment.names.text_utils import strip_parentheticals
 
 
 # ---------------------------------------------------------------------------

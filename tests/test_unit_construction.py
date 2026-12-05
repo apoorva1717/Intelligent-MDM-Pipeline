@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from utils.text_utils import carries_unit_word, complete_unit_construction
+from enrichment.names.text_utils import carries_unit_word, complete_unit_construction
 
 
 class TestCompletesFromTheRecordsOwnWords:

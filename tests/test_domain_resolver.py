@@ -1,4 +1,4 @@
-"""Tests for the single domain write path (utils/domain_resolver.py).
+"""Tests for the single domain write path (enrichment/web/domain_resolver.py).
 
 Covers both halves of the fix: canonical form (a deep ROR link and a sub-site
 host both reduce to the registrable domain, while a department domain keeps its
@@ -15,7 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from utils.domain_resolver import (  # noqa: E402
+from enrichment.web.domain_resolver import (  # noqa: E402
     DomainEvidence,
     canonicalise_domain,
     canonicalise_host,
@@ -278,7 +278,7 @@ class TestFinaliseEmitsCanonicalFields:
     def _finalise(**overrides):
         import time
 
-        from enrichment.orchestrator import finalise
+        from enrichment.pipeline.orchestrator import finalise
 
         from tests.conftest import make_record
 
@@ -519,8 +519,8 @@ class TestCountryRejectionRaisesNoReviewFlag:
 
     @staticmethod
     def _write(candidate, **evidence):
-        from enrichment.provenance import EnrichedRecord
-        from utils.domain_resolver import write_domain
+        from enrichment.output.provenance import EnrichedRecord
+        from enrichment.web.domain_resolver import write_domain
 
         rec = EnrichedRecord({})
         decision = write_domain(

@@ -199,7 +199,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "PAGE_FIXTURE_DIR": "tests/fixtures/page_reads",
     "PAGE_FIXTURE_REPLAY_ONLY": "false",
     "PAGE_EXTRACT_FEEDS_RETRY": "false",
-    # Wikidata crosswalk lane (enrichment/wikidata.py).
+    # Wikidata crosswalk lane (enrichment/registries/wikidata.py).
     "WIKIDATA_ENABLED": "true",
     "WIKIDATA_DOMAIN_CORROBORATION": "true",
     "WIKIDATA_API_BASE": "https://www.wikidata.org/w/api.php",
@@ -498,7 +498,7 @@ class Settings:
         default_factory=lambda: float(os.getenv("ROR_CONFIDENCE_THRESHOLD", "0.8"))
     )
 
-    # ── The Sol resolver (enrichment/sol_resolver.py) ────────────────────
+    # ── The Sol resolver (enrichment/pipeline/sol_resolver.py) ────────────────────
     # Which design resolves what the rules and the registries leave open.
     #   "sol"    — rules, then registries, then ONE record call to the
     #              web-search model (2 searches + 2 page opens), answers
@@ -562,7 +562,7 @@ class Settings:
     )
     #: A Name 1 the checks refused is written after all when it only
     #: completes the supplied name: every supplied word kept, words added, no
-    #: added place (`utils.name_identity.is_additive_completion`). Written as
+    #: added place (`enrichment.names.name_identity.is_additive_completion`). Written as
     #: a model-only name and always flagged for review; no registry id comes
     #: with it. Off: every refused name stays in Suggested Name.
     sol_promote_completed_name: bool = field(
@@ -693,7 +693,7 @@ class Settings:
     )
     lei_max_retries: int = field(default_factory=lambda: int(os.getenv("LEI_MAX_RETRIES", "2")))
 
-    # Domain ownership guard (utils/domain_resolver.py) — the domain-path
+    # Domain ownership guard (enrichment/web/domain_resolver.py) — the domain-path
     # counterpart to ROR's country guard and GLEIF's name verification.
     # rapidfuzz token_sort_ratio (0-100) that Name 1 must reach against the
     # candidate's domain label before a web-derived domain is attributed to the
@@ -712,7 +712,7 @@ class Settings:
         default_factory=lambda: _bool(os.getenv("DOMAIN_OWNERSHIP_GUARD_ENABLED"), default=True)
     )
     # Country gate: refuse a candidate whose ccTLD places it in a country other
-    # than the record's (`utils.domain_resolver.country_conflict`). Separate
+    # than the record's (`enrichment.web.domain_resolver.country_conflict`). Separate
     # from the ownership guard because it answers a different question — the
     # guard asks "can this domain be tied to the organisation", the gate asks
     # "can it be this record's site at all" — and a multinational passes the
@@ -772,7 +772,7 @@ class Settings:
         default_factory=lambda: _bool(os.getenv("CACHE_FROZEN"), default=False)
     )
 
-    # ── Fix 3 — page-read corroborator (enrichment/page_corroborator.py) ──
+    # ── Fix 3 — page-read corroborator (enrichment/web/page_corroborator.py) ──
     # Feature flag, following LEI_LOOKUP_ENABLED / DOMAIN_OWNERSHIP_GUARD_ENABLED.
     # When off the step does not run and no page is fetched.
     page_corroboration_enabled: bool = field(
@@ -786,7 +786,7 @@ class Settings:
     #
     # DERIVATION: this is a supplied-name-vs-stated-legal-name comparison — the
     # same shape as GLEIF's name-verification guard, and it reuses that guard's
-    # scorer verbatim (`enrichment.tier1_lei._name_match_score`: token_sort_ratio,
+    # scorer verbatim (`enrichment.registries.tier1_lei._name_match_score`: token_sort_ratio,
     # max of raw and legal-form-stripped). It therefore inherits that guard's
     # threshold and its derivation (LEI_NAME_MATCH_THRESHOLD = 88, tuned so
     # "Personalvorsorgestiftung der Pfizer AG" does not verify as "Pfizer AG").
@@ -851,7 +851,7 @@ class Settings:
         )
     )
 
-    # ── Wikidata crosswalk lane (enrichment/wikidata.py) ─────────────────
+    # ── Wikidata crosswalk lane (enrichment/registries/wikidata.py) ─────────────────
     # Feature flag, following LEI_LOOKUP_ENABLED / PAGE_CORROBORATION_ENABLED.
     # When off the lane does not run, no Wikidata call is made, and the
     # pipeline's output is byte-identical to a build without the lane — which
@@ -950,7 +950,7 @@ class Settings:
         default_factory=lambda: _bool(os.getenv("WIKIDATA_TRACE"), default=False)
     )
 
-    # ── Liveness lane (enrichment/liveness.py) ───────────────────────────
+    # ── Liveness lane (enrichment/web/liveness.py) ───────────────────────────
     # "Does the organisation this record names still exist?", asked after
     # identity is settled rather than as a consolation prize for not
     # resolving one. Feature flag, following WIKIDATA_ENABLED: with it off
@@ -982,7 +982,7 @@ class Settings:
     # Above this, a cross-domain redirect is a MOVE and is ignored; below it,
     # the landing domain names a different organisation. The one new number in
     # the lane, and the only one no existing threshold could supply — see
-    # `enrichment.liveness.redirect_verdict` for the measured 16.7/66.7 gap it
+    # `enrichment.web.liveness.redirect_verdict` for the measured 16.7/66.7 gap it
     # sits inside and for why LEI_NAME_MATCH_THRESHOLD (88) cannot be reused.
     liveness_redirect_name_threshold: float = field(
         default_factory=lambda: float(os.getenv("LIVENESS_REDIRECT_NAME_THRESHOLD", "60"))

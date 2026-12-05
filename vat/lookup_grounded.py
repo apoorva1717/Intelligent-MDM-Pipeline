@@ -107,7 +107,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from enrichment.page_corroborator import _readable_text
+from enrichment.web.page_corroborator import _readable_text
 from clients.llm.openai_client import LLMUnavailableFrozen
 from clients.search.page_fetcher import REMOVE_TAGS, PageContent, PageFetcher, PageFetchResult
 from clients.search.serpapi_client import SerpAPIClient

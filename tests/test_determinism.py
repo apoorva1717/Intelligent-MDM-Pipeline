@@ -39,18 +39,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment import tier1_lei, tier1_ror
-from enrichment.company_canonical import run_company_canonical
-from enrichment.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
-from enrichment.orchestrator import Orchestrator
-from enrichment.page_corroborator import operating_name_provenance
-from enrichment.registry_match import (
+from enrichment.registries import tier1_lei, tier1_ror
+from enrichment.names.company_canonical import run_company_canonical
+from enrichment.output.flags import REGISTRY_LOCATION_MISMATCH, SOURCE_CONFLICT
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.web.page_corroborator import operating_name_provenance
+from enrichment.registries.registry_match import (
     REGISTRY_AMBIGUITY_MARGIN,
     is_collision_prone,
 )
-from enrichment.tier1_lei import call_lei, clear_lei_cache
-from enrichment.tier1_ror import call_ror, clear_ror_cache
-from enrichment.tier3_llm import run_tier3
+from enrichment.registries.tier1_lei import call_lei, clear_lei_cache
+from enrichment.registries.tier1_ror import call_ror, clear_ror_cache
+from enrichment.names.tier3_llm import run_tier3
 from clients.llm import openai_client
 from clients.llm.openai_client import (
     LLM_SEED,
@@ -320,7 +320,7 @@ class TestPromptsCarryNothingNondeterministic:
         """Fix A(3). The person-affiliation lane injects SERP snippets into its
         prompt. Two runs that retrieve the same five results in a different
         order must build the SAME prompt, or temperature 0 buys nothing."""
-        from enrichment.person_affiliation import run_person_affiliation
+        from enrichment.web.person_affiliation import run_person_affiliation
         from clients.search.base import SearchResult
 
         hits = [
@@ -1104,8 +1104,8 @@ class TestATITradingRejectsTheWrongOwnerDomain:
 
     @staticmethod
     def _fixture():
-        from enrichment.orchestrator import _init_result
-        from enrichment.provenance import deterministic_evidence
+        from enrichment.pipeline.orchestrator import _init_result
+        from enrichment.output.provenance import deterministic_evidence
         from tests.test_page_corroborator import _Fetcher, _Reader, _page
 
         settings = Settings()
@@ -1175,7 +1175,7 @@ class TestATITradingRejectsTheWrongOwnerDomain:
     async def test_the_reason_survives_into_the_shipped_flag(self):
         import time
 
-        from enrichment.orchestrator import finalise
+        from enrichment.pipeline.orchestrator import finalise
 
         orch, result, record = self._fixture()
         await orch._corroborate_domain(record, result)
@@ -1193,7 +1193,7 @@ class TestATITradingRejectsTheWrongOwnerDomain:
         A domain the page read refuted must corroborate nothing."""
         import time
 
-        from enrichment.orchestrator import finalise
+        from enrichment.pipeline.orchestrator import finalise
 
         orch, result, record = self._fixture()
         await orch._corroborate_domain(record, result)
@@ -1279,7 +1279,7 @@ class TestTheLocalityComparatorDoesNotInventDisagreements:
         """Measured: six ROR matches were reported as contradicting their own
         record, because ROR states `country_name` ("United States") and the
         SAP record carries the ISO code ("US")."""
-        from enrichment.locality import NEUTRAL, compare_locality
+        from enrichment.address.locality import NEUTRAL, compare_locality
 
         verdict, _, _ = compare_locality(
             stated_country=stated,
@@ -1288,7 +1288,7 @@ class TestTheLocalityComparatorDoesNotInventDisagreements:
         assert verdict == NEUTRAL
 
     def test_a_different_country_still_contradicts(self):
-        from enrichment.locality import CONTRADICTED, compare_locality
+        from enrichment.address.locality import CONTRADICTED, compare_locality
 
         verdict, _, scope = compare_locality(
             stated_country="Germany",
@@ -1299,7 +1299,7 @@ class TestTheLocalityComparatorDoesNotInventDisagreements:
     def test_a_us_state_code_is_expanded_in_the_reason(self):
         """ "DE" on a US batch is Delaware far more often than Germany, and a
         reviewer should not have to work that out from the flag."""
-        from enrichment.locality import compare_locality
+        from enrichment.address.locality import compare_locality
 
         _, detail, _ = compare_locality(stated_region="DE", region="NJ")
         assert "DE (Delaware)" in detail and "NJ (New Jersey)" in detail
@@ -1350,7 +1350,7 @@ class TestTheFlagVocabularyIsClosed:
     """
 
     def test_no_code_was_added_without_being_authorised_here(self):
-        from enrichment.flags import ALL_CODES
+        from enrichment.output.flags import ALL_CODES
 
         assert set(ALL_CODES) == {
             "no-match",
@@ -1425,7 +1425,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     # ── (a) two addresses, one of them agreeing ──────────────────────────
     def test_gleif_extracts_both_the_legal_and_the_headquarters_address(self):
-        from enrichment.tier1_lei import _record_fields
+        from enrichment.registries.tier1_lei import _record_fields
 
         fields = _record_fields(
             _lei_record(
@@ -1448,7 +1448,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     def test_one_identical_address_is_not_counted_twice(self):
         """Most entities state the same place twice. Two copies of one
         statement are not two pieces of evidence."""
-        from enrichment.tier1_lei import _record_fields
+        from enrichment.registries.tier1_lei import _record_fields
 
         fields = _record_fields(
             _lei_record(
@@ -1469,7 +1469,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         two addresses are not competing claims about one place, they are two
         true statements about one entity.
         """
-        from enrichment.locality import CONSISTENT, compare_registry_addresses
+        from enrichment.address.locality import CONSISTENT, compare_registry_addresses
 
         verdict, detail, scope, notes = compare_registry_addresses(
             [
@@ -1684,7 +1684,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     # ── region normalisation ─────────────────────────────────────────────
     def test_an_iso_subdivision_code_is_the_same_region_as_the_bare_code(self):
         """ "US-TX" is how GLEIF writes the region an SAP record calls "TX"."""
-        from enrichment.locality import normalise_region
+        from enrichment.address.locality import normalise_region
 
         assert normalise_region("US-TX") == normalise_region("TX")
         assert normalise_region("US-TX") == normalise_region("Texas")
@@ -1700,7 +1700,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         "us-tx" against "texas", so it is applied inside `normalise_region`
         and both directions are pinned here.
         """
-        from enrichment.locality import CONSISTENT, compare_registry_addresses
+        from enrichment.address.locality import CONSISTENT, compare_registry_addresses
 
         # Registry prefixed, record bare.
         verdict, _, _, _ = compare_registry_addresses(
@@ -1728,7 +1728,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         city. Only the ISO shape — two letters, a hyphen, a short tail — is
         treated as a prefix.
         """
-        from enrichment.locality import strip_subdivision_prefix
+        from enrichment.address.locality import strip_subdivision_prefix
 
         assert strip_subdivision_prefix("Nord-Pas-de-Calais") == "Nord-Pas-de-Calais"
         assert strip_subdivision_prefix("Provence-Alpes-Côte d'Azur") == (
@@ -1740,7 +1740,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     def test_the_reason_prose_quotes_the_stripped_region(self):
         """A reason reading "states region US-TX" invites a reviewer to wonder
         whether the prefix IS the mismatch."""
-        from enrichment.locality import region_label
+        from enrichment.address.locality import region_label
 
         assert region_label("US-DE") == "DE (Delaware)"
         assert region_label("US-TX") == "TX (Texas)"
@@ -1816,7 +1816,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         registered address is Ohio, so the locality IS contradicted — but the
         record states the registry's name verbatim, so which company this is
         was never the question. Trace, no flag."""
-        from enrichment.consistency import (
+        from enrichment.output.consistency import (
             registry_location_unconfirmed_count,
             reset_consistency_counters,
         )
@@ -1847,7 +1847,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         """Altria: SUFFOLK on the legal address, RICHMOND on the
         headquarters, both Virginia, and the record says Richmond VA. Two
         cities in one state are a plant and a head office."""
-        from enrichment.locality import CONSISTENT, compare_registry_addresses
+        from enrichment.address.locality import CONSISTENT, compare_registry_addresses
 
         verdict, _, scope, notes = compare_registry_addresses(
             [{"kind": "legal", "city": "SUFFOLK", "region": "VA", "country": "US"}],
@@ -1860,7 +1860,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
 
     def test_two_cities_in_two_states_still_contradict(self):
         """The granularity rule forgives a city, never a region."""
-        from enrichment.locality import CONTRADICTED, compare_registry_addresses
+        from enrichment.address.locality import CONTRADICTED, compare_registry_addresses
 
         verdict, _, scope, _ = compare_registry_addresses(
             [{"kind": "legal", "city": "Wilmington", "region": "DE", "country": "US"}],
@@ -1881,7 +1881,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         the site. The name is stated verbatim, so which company this is was
         never in question — the row carries no advisory and the batch counter
         carries the observation."""
-        from enrichment.consistency import (
+        from enrichment.output.consistency import (
             registry_location_unconfirmed_count,
             reset_consistency_counters,
         )
@@ -1930,7 +1930,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     def test_a_legal_form_the_record_omits_is_still_exact(self):
         """ "Arkema" against "ARKEMA INC." is one name written twice. The
         legal form is the register's suffix, not a distinguishing token."""
-        from enrichment.registry_match import EXACT_TIER, name_match_tier
+        from enrichment.registries.registry_match import EXACT_TIER, name_match_tier
 
         assert name_match_tier(["Arkema"], ["ARKEMA INC."]) == EXACT_TIER
 
@@ -1944,7 +1944,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         (Longview TX) that wrong tier was the whole reason the row wore
         `registry-location-mismatch`.
         """
-        from enrichment.registry_match import EXACT_TIER, name_match_tier
+        from enrichment.registries.registry_match import EXACT_TIER, name_match_tier
 
         assert (
             name_match_tier(
@@ -1968,7 +1968,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         The fold is abbreviation-to-expansion of ONE word. Where the register
         draws a line between two forms, so does the tier.
         """
-        from enrichment.registry_match import FUZZY_TIER, name_match_tier
+        from enrichment.registries.registry_match import FUZZY_TIER, name_match_tier
 
         assert name_match_tier(["Smith Inc"], ["Smith Corp"]) == FUZZY_TIER
         assert name_match_tier(["Nordic Oy"], ["NORDIC OYJ"]) == FUZZY_TIER
@@ -1986,7 +1986,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         the tier: the record names the entity verbatim, so the contradiction
         is geography and belongs in the trace, not on the row.
         """
-        from enrichment.consistency import (
+        from enrichment.output.consistency import (
             registry_location_unconfirmed_count,
             reset_consistency_counters,
         )
@@ -2034,7 +2034,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     def test_two_different_legal_forms_are_not_exact(self):
         """A register is the authority that says Smith Inc and Smith LLC are
         two entities, and it is not overruled here."""
-        from enrichment.registry_match import FUZZY_TIER, name_match_tier
+        from enrichment.registries.registry_match import FUZZY_TIER, name_match_tier
 
         assert name_match_tier(["Smith Inc"], ["Smith LLC"]) == FUZZY_TIER
 
@@ -2042,7 +2042,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         """The Wikidata lane follows a pointer, not a name. A stale pointer is
         how a record acquires another organisation's registry entry, so the
         address check must stay armed on that lane."""
-        from enrichment.registry_match import CROSSWALK_TIER, name_match_tier
+        from enrichment.registries.registry_match import CROSSWALK_TIER, name_match_tier
 
         assert (
             name_match_tier(
@@ -2056,7 +2056,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
     def test_a_collision_prone_name_is_never_exact_tier(self):
         """ "BHS" equals "BHS" verbatim and identifies nothing — the premise
         Fix C(3) already rests on."""
-        from enrichment.registry_match import SHORT_NAME_TIER, name_match_tier
+        from enrichment.registries.registry_match import SHORT_NAME_TIER, name_match_tier
 
         assert name_match_tier(["BHS"], ["BHS"]) == SHORT_NAME_TIER
 
@@ -2142,7 +2142,7 @@ class TestTheRegistryLocationTriggerIsAConjunction:
         address — and no flag, because the address was never the thing that
         identified the organisation.
         """
-        from enrichment.consistency import (
+        from enrichment.output.consistency import (
             registry_location_unconfirmed_count,
             reset_consistency_counters,
         )

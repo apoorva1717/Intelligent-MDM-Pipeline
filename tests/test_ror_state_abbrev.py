@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.tier1_ror import _expand_state_abbrevs
+from enrichment.registries.tier1_ror import _expand_state_abbrevs
 
 
 class TestStateAbbrevExpansion:

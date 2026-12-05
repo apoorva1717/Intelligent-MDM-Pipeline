@@ -28,9 +28,9 @@ So this module answers, per slot: institution, department, alias, hint — and
 about whether the cell was blank.
 
 The Phase 1 detectors are imported, never re-implemented: ``has_no_canonical_form``
-(enrichment/search_terms.py:678) already owns "is this a back-office desk or a
+(enrichment/web/search_terms.py:678) already owns "is this a back-office desk or a
 phrase that names nothing", the DBA regexes own trading names
-(enrichment/preprocess.py:613), ``_CO_ATTN_PREFIX_RE`` owns c/o and ATTN, and
+(enrichment/names/preprocess.py:613), ``_CO_ATTN_PREFIX_RE`` owns c/o and ATTN, and
 ``_person_candidate`` owns person shapes. Two answers to any of those questions
 is one answer too many.
 """
@@ -47,12 +47,12 @@ from dedup.candidates import strip_legal_suffix
 
 # Phase 1 authorities. Imported, with thin adapters below where the signature
 # does not fit — never copied.
-from enrichment.preprocess import (  # noqa: F401 — _normalise_dba is used via _is_dba
+from enrichment.names.preprocess import (  # noqa: F401 — _normalise_dba is used via _is_dba
     _CO_ATTN_PREFIX_RE,
     _normalise_dba,
     _person_candidate,
 )
-from enrichment.search_terms import has_no_canonical_form
+from enrichment.web.search_terms import has_no_canonical_form
 
 SlotKind = Literal[
     "none",

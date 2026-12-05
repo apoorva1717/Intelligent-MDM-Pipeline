@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from utils.text_utils import strip_address_fragments
+from enrichment.names.text_utils import strip_address_fragments
 
 
 # ── Trailing location-suffix stripping (no street/zip present) ───────────────

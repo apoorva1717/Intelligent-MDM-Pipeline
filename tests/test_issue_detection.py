@@ -13,8 +13,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
-from enrichment.dept_block import classify
-from utils.text_utils import _ADMIN_UNIT_PHRASES, _ADMIN_UNIT_TERMS
+from enrichment.names.dept_block import classify
+from enrichment.names.text_utils import _ADMIN_UNIT_PHRASES, _ADMIN_UNIT_TERMS
 from enrichment.issue_detection import (
     EMITTED_CODES,
     ISSUE_CATALOGUE,
@@ -2148,7 +2148,7 @@ def test_named_building_in_street_1_is_detected_but_not_extracted():
     value in place and Building stays blank."""
     import asyncio
 
-    from enrichment.address_processing import process_address
+    from enrichment.address.address_processing import process_address
 
     assert "G1-ADDR-003" in detect_issues(_record(**{"Street 1": "Heroy Bldg/Rm 450"}))
 

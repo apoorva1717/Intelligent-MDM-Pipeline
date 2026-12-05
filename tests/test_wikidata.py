@@ -32,11 +32,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment.flags import ENTITY_SUPERSEDED, compute_flags
-from enrichment.orchestrator import Orchestrator, _init_result
-from enrichment.provenance import GUARD_GLEIF_NAME, deterministic_evidence
-from enrichment.unchanged_state import UNCHANGED_VERIFIED, resolve as resolve_unchanged
-from enrichment.wikidata import (
+from enrichment.output.flags import ENTITY_SUPERSEDED, compute_flags
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result
+from enrichment.output.provenance import GUARD_GLEIF_NAME, deterministic_evidence
+from enrichment.output.unchanged_state import UNCHANGED_VERIFIED, resolve as resolve_unchanged
+from enrichment.registries.wikidata import (
     AMBIGUOUS,
     COUNTRY_REJECTED,
     MATCHED,
@@ -262,7 +262,7 @@ class TestParsing:
         API sent. The unpruned recordings for the 100-row chemspeed batch came
         to 4.3 MB against 589 KB for the entire page-read fixture store; pruned
         they are 169 KB, and a human can read one."""
-        from enrichment.wikidata import READ_PROPERTIES, prune_entity
+        from enrichment.registries.wikidata import READ_PROPERTIES, prune_entity
 
         raw = _org_entity("Q1", "Acme Widgets Inc", ror=UFL_ROR, hq="Q62")
         # Statements the lane never looks at, of the kind a well-cited item
@@ -1005,7 +1005,7 @@ class TestFailureIsClosed:
         ],
     )
     def test_the_backoff_schedule(self, attempt, status, headers, expected):
-        from enrichment.wikidata import _backoff
+        from enrichment.registries.wikidata import _backoff
 
         class _Resp:
             def __init__(self, h):

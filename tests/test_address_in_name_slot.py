@@ -25,15 +25,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment import name_gate
-from enrichment.address_processing import process_address
-from enrichment.flags import NAME_STATES_ANOTHER_SITE, compute_flags
-from enrichment.locality import split_site_suffix
-from enrichment.preprocess import (
+from enrichment.names import name_gate
+from enrichment.address.address_processing import process_address
+from enrichment.output.flags import NAME_STATES_ANOTHER_SITE, compute_flags
+from enrichment.address.locality import split_site_suffix
+from enrichment.names.preprocess import (
     _split_street_access_qualifier,
     preprocess_record,
 )
-from utils.name_identity import DIFFERENT, SAME
+from enrichment.names.name_identity import DIFFERENT, SAME
 
 
 # ── The street + delivery-instruction split ──────────────────────────────────

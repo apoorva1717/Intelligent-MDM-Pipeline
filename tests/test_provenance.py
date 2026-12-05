@@ -26,18 +26,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord, EnrichmentResult
 from config import Settings
-from enrichment.batch_consensus import (
+from enrichment.pipeline.batch_consensus import (
     _donor_derived,
     _donor_scale,
     apply_batch_consensus,
 )
-from enrichment.orchestrator import (
+from enrichment.pipeline.orchestrator import (
     Orchestrator,
     _apply_domain,
     _init_result,
     finalise,
 )
-from enrichment.provenance import (
+from enrichment.output.provenance import (
     DERIVED_SCALAR_FIELDS,
     GUARD_DOMAIN_OWNERSHIP,
     LLM_SELF_REPORTED,

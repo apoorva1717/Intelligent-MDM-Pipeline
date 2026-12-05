@@ -1,4 +1,4 @@
-"""The universal grounded lane — `enrichment/grounded_resolver.py`.
+"""The universal grounded lane — `enrichment/web/grounded_resolver.py`.
 
 Seven cases, and between them they pin the three things the lane changes about
 a record that nothing else could settle: WHAT it writes, WHAT backs it, and
@@ -26,14 +26,14 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
-from enrichment.grounded_resolver import (
+from enrichment.web.grounded_resolver import (
     ORIGIN_LLM,
     ORIGIN_ROR,
     ORIGIN_SERP,
     build_query,
     run_grounded_resolver,
 )
-from enrichment.orchestrator import Orchestrator
+from enrichment.pipeline.orchestrator import Orchestrator
 from tests.mocks.openai_mock import MockOpenAIClient
 
 # The one string that identifies the grounded lane's user prompt. Asserting on
@@ -643,7 +643,7 @@ class TestProvenanceTrail:
         """Two events on the field, in order: the model, then the registry.
 
         The spec for this lane asked for a ``+llm`` witness on the registry
-        outcome. The grammar forbids it — ``enrichment.confidence`` hard rule 1
+        outcome. The grammar forbids it — ``enrichment.output.confidence`` hard rule 1
         is explicit that ``llm`` can neither produce nor contribute to
         ``verified``, and ``validate`` raises on ``ror:verified+llm``. So the
         model's contribution is recorded the way Fix 2's Tier 1 retry already
@@ -696,7 +696,7 @@ class TestProvenanceTrail:
         reviewer can re-open is a claim to review, whichever prompt produced
         it.
         """
-        from enrichment.provenance import EVIDENCE_FREE_PRODUCERS
+        from enrichment.output.provenance import EVIDENCE_FREE_PRODUCERS
 
         assert "llm_grounded" in EVIDENCE_FREE_PRODUCERS
 
@@ -1052,7 +1052,7 @@ class TestAProposalMustAppearInTheEvidence:
 
     @staticmethod
     def _in(value, haystack):
-        from enrichment.grounded_resolver import (
+        from enrichment.web.grounded_resolver import (
             _appears_in,
             _flatten_for_containment,
         )

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from utils.text_utils import canonical_preserves_identity
+from enrichment.names.text_utils import canonical_preserves_identity
 
 
 @pytest.mark.parametrize(
@@ -77,7 +77,7 @@ def test_preserves_identity_rejects_different_company(original, canonical):
     ],
 )
 def test_collapse_legal_suffix(raw, expected):
-    from utils.text_utils import collapse_legal_suffix
+    from enrichment.names.text_utils import collapse_legal_suffix
 
     assert collapse_legal_suffix(raw) == expected
 
@@ -103,7 +103,7 @@ def test_company_canonical_rejects_different_entity():
         async def extract_json(self, system, user):
             return {"official_name": "CoStar Group", "confidence": "high"}
 
-    from enrichment.company_canonical import run_company_canonical
+    from enrichment.names.company_canonical import run_company_canonical
 
     res = asyncio.run(
         run_company_canonical(
@@ -120,7 +120,7 @@ def test_company_canonical_rejects_different_entity():
     # The proposal is surfaced (proposed_name), but the orchestrator's
     # spelling-variant gate — not run_company_canonical — is what blocks an
     # entity swap from ever being re-verified/accepted.
-    from utils.text_utils import canonical_is_spelling_variant
+    from enrichment.names.text_utils import canonical_is_spelling_variant
 
     assert canonical_is_spelling_variant("Iso Group Inc", res.proposed_name) is False
 
@@ -135,7 +135,7 @@ def test_company_canonical_rejects_different_entity():
     ],
 )
 def test_spelling_variant_accepts_typos(original, canonical):
-    from utils.text_utils import canonical_is_spelling_variant
+    from enrichment.names.text_utils import canonical_is_spelling_variant
 
     assert canonical_is_spelling_variant(original, canonical) is True
 
@@ -151,7 +151,7 @@ def test_spelling_variant_accepts_typos(original, canonical):
     ],
 )
 def test_spelling_variant_rejects_non_typos(original, canonical):
-    from utils.text_utils import canonical_is_spelling_variant
+    from enrichment.names.text_utils import canonical_is_spelling_variant
 
     assert canonical_is_spelling_variant(original, canonical) is False
 
@@ -174,8 +174,8 @@ def test_company_canonical_surfaces_typo_proposal_for_reverify():
         async def extract_json(self, system, user):
             return {"official_name": "Bayer AG", "confidence": "high"}
 
-    from enrichment.company_canonical import run_company_canonical
-    from utils.text_utils import canonical_is_spelling_variant
+    from enrichment.names.company_canonical import run_company_canonical
+    from enrichment.names.text_utils import canonical_is_spelling_variant
 
     res = asyncio.run(
         run_company_canonical(
@@ -200,7 +200,7 @@ def test_company_canonical_accepts_same_entity():
         async def extract_json(self, system, user):
             return {"official_name": "ISO Group, Inc.", "confidence": "high"}
 
-    from enrichment.company_canonical import run_company_canonical
+    from enrichment.names.company_canonical import run_company_canonical
 
     res = asyncio.run(
         run_company_canonical(

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from enrichment.orchestrator import _seg_matches_needle, _score_dept_candidate
+from enrichment.pipeline.orchestrator import _seg_matches_needle, _score_dept_candidate
 
 
 @pytest.mark.parametrize(
@@ -58,7 +58,7 @@ def test_unrelated_subdomain_scores_zero():
 # §5b / §5c path helpers (generic path segments, canonicality penalty)
 # ---------------------------------------------------------------------------
 
-from enrichment.orchestrator import (  # noqa: E402
+from enrichment.pipeline.orchestrator import (  # noqa: E402
     _path_is_generic,
     _path_canonicality_penalty,
     _score_dept_candidate,
@@ -98,13 +98,13 @@ class TestPathGenericAndCanonicality:
 import pytest as _pytest  # noqa: E402
 
 from config import Settings  # noqa: E402
-from enrichment.orchestrator import Orchestrator  # noqa: E402
+from enrichment.pipeline.orchestrator import Orchestrator  # noqa: E402
 from cache.evidence import BatchCache  # noqa: E402
 from tests.mocks.ror_mock import MockRORClient  # noqa: E402
 from tests.mocks.lei_mock import MockLEIClient  # noqa: E402
 from tests.mocks.page_mock import MockPageFetcher  # noqa: E402
 import time  # noqa: E402
-from enrichment.orchestrator import finalise  # noqa: E402
+from enrichment.pipeline.orchestrator import finalise  # noqa: E402
 from tests.conftest import make_record  # noqa: E402
 
 
@@ -190,7 +190,7 @@ class TestProbeBaseResolution:
 # Newsroom / administrative subdomains are never a department home
 # ---------------------------------------------------------------------------
 
-from enrichment.orchestrator import _host_prefix_is_generic  # noqa: E402
+from enrichment.pipeline.orchestrator import _host_prefix_is_generic  # noqa: E402
 from clients.search.base import SearchResult  # noqa: E402
 from clients.search.page_fetcher import PageContent  # noqa: E402
 
@@ -494,7 +494,7 @@ class TestNeverDuplicatesTheOrgDomain:
 # §5i — the host that ships must name the unit
 # ---------------------------------------------------------------------------
 
-from enrichment.orchestrator import (  # noqa: E402
+from enrichment.pipeline.orchestrator import (  # noqa: E402
     _dept_needles,
     _host_names_the_unit,
     _is_third_party_host,
@@ -688,7 +688,7 @@ class TestAdminWordThatAlsoNamesAUnit:
         ],
     )
     def test_the_unit_it_names_still_claims_it(self, host, name2, domain):
-        from enrichment.orchestrator import _dept_host_is_admissible
+        from enrichment.pipeline.orchestrator import _dept_host_is_admissible
 
         assert (
             _dept_host_is_admissible(
@@ -709,7 +709,7 @@ class TestAdminWordThatAlsoNamesAUnit:
         ],
     )
     def test_every_other_record_is_refused(self, host):
-        from enrichment.orchestrator import _dept_host_is_admissible
+        from enrichment.pipeline.orchestrator import _dept_host_is_admissible
 
         assert (
             _dept_host_is_admissible(
@@ -726,7 +726,7 @@ class TestAdminWordThatAlsoNamesAUnit:
 # Any organisation type; a legal entity in Name 2 is not a unit
 # ---------------------------------------------------------------------------
 
-from enrichment.orchestrator import _names_a_legal_entity  # noqa: E402
+from enrichment.pipeline.orchestrator import _names_a_legal_entity  # noqa: E402
 
 
 def _stub_orch(pf, serp):

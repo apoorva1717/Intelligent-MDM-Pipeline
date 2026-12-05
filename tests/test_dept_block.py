@@ -1,4 +1,4 @@
-"""`enrichment.dept_block` — the single authority for Name 2..5.
+"""`enrichment.names.dept_block` — the single authority for Name 2..5.
 
 Behavioural, on lists. The module is a pure function over a block, so these
 tests state what a block MEANS and never how the pipeline reaches it.
@@ -24,7 +24,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.dept_block import (
+from enrichment.names.dept_block import (
     ORIGIN_INPUT,
     is_truncation_of,
     ORIGIN_LLM,
@@ -532,7 +532,7 @@ class TestDbaPayload:
         ],
     )
     def test_the_marker_comes_off_and_abbreviations_expand(self, marked, payload):
-        from enrichment.preprocess import dba_payload
+        from enrichment.names.preprocess import dba_payload
 
         assert dba_payload(marked) == payload
 
@@ -547,15 +547,15 @@ class TestDbaPayload:
         ],
     )
     def test_no_marker_means_no_payload(self, value):
-        from enrichment.preprocess import dba_payload
+        from enrichment.names.preprocess import dba_payload
 
         assert dba_payload(value) is None
 
     def test_the_comparison_reads_the_payload_not_the_marker(self):
         # `classify_name_change` is the Name 1 arm of the gate. The marker made
         # a name the record itself states read as an unresolved question.
-        from enrichment.preprocess import dba_payload
-        from utils.name_identity import classify_name_change
+        from enrichment.names.preprocess import dba_payload
+        from enrichment.names.name_identity import classify_name_change
 
         marked = "DBA Coastal Marine"
         assert classify_name_change(marked, "Coastal Marine LLC") == "undecidable"
@@ -568,8 +568,8 @@ class TestDbaPayload:
         )
 
     def test_a_subject_swap_is_still_refused(self):
-        from enrichment.preprocess import dba_payload
-        from enrichment.tier2_canonical import subject_preserved
+        from enrichment.names.preprocess import dba_payload
+        from enrichment.names.tier2_canonical import subject_preserved
 
         payload = dba_payload("DBA Olin E Teague Vet CTR")
         assert subject_preserved(payload, "Department of Radiology") is False
@@ -686,7 +686,7 @@ class TestSiteQualifierHead:
         ],
     )
     def test_the_head_is_what_a_registry_indexes(self, name, head):
-        from enrichment.orchestrator import _site_qualifier_head
+        from enrichment.pipeline.orchestrator import _site_qualifier_head
 
         assert _site_qualifier_head(name) == head
 
@@ -710,7 +710,7 @@ class TestSiteQualifierHead:
         ],
     )
     def test_what_is_not_a_site_qualifier(self, name):
-        from enrichment.orchestrator import _site_qualifier_head
+        from enrichment.pipeline.orchestrator import _site_qualifier_head
 
         assert _site_qualifier_head(name) is None
 
@@ -722,7 +722,7 @@ class TestSiteQualifierHead:
         trigger, not the splitter: `_site_qualifier_retry` returns immediately
         when the record already holds a registry identity.
         """
-        from enrichment.orchestrator import _site_qualifier_head
+        from enrichment.pipeline.orchestrator import _site_qualifier_head
 
         assert _site_qualifier_head("University of Texas at Austin") == ("University of Texas")
 
@@ -741,7 +741,7 @@ class TestComparisonIncumbentForRelocatedSlots:
     @staticmethod
     def _result(*, name1=None, name2=None, held=None, origin=None):
         from api.models import EnrichmentRecord
-        from enrichment.orchestrator import _init_result
+        from enrichment.pipeline.orchestrator import _init_result
         from tests.conftest import seed
 
         r = _init_result(
@@ -759,7 +759,7 @@ class TestComparisonIncumbentForRelocatedSlots:
         return r
 
     def test_a_relocated_slot_is_compared_against_what_it_holds(self):
-        from enrichment.orchestrator import _comparison_incumbent
+        from enrichment.pipeline.orchestrator import _comparison_incumbent
 
         r = self._result(
             name1="ALLEGIANCE HEALTH",
@@ -772,7 +772,7 @@ class TestComparisonIncumbentForRelocatedSlots:
     def test_an_ordinary_slot_keeps_the_supplied_text(self):
         # The record put this value here itself; a candidate is a rewrite of
         # what the record said, and that is what it must reconcile with.
-        from enrichment.orchestrator import _comparison_incumbent
+        from enrichment.pipeline.orchestrator import _comparison_incumbent
 
         r = self._result(
             name1="Acme Corp",
@@ -783,7 +783,7 @@ class TestComparisonIncumbentForRelocatedSlots:
         assert _comparison_incumbent(r, "name2") == "Chemistry Dept"
 
     def test_no_origin_recorded_keeps_the_supplied_text(self):
-        from enrichment.orchestrator import _comparison_incumbent
+        from enrichment.pipeline.orchestrator import _comparison_incumbent
 
         r = self._result(
             name1="Acme Corp",
@@ -799,8 +799,8 @@ class TestComparisonIncumbentForRelocatedSlots:
         naming an unrelated organisation is refused exactly as before — the
         comparison is the same one, asked of the right value.
         """
-        from enrichment.tier2_canonical import subject_preserved
-        from utils.name_identity import classify_name_change
+        from enrichment.names.tier2_canonical import subject_preserved
+        from enrichment.names.name_identity import classify_name_change
 
         held = "W A FOOTE MEM HOSPITAL"
         assert subject_preserved(held, "Henry Ford Health System") is False
@@ -828,7 +828,7 @@ class TestADBAInAStreetSlotReachesTheDBAMachinery:
 
     @staticmethod
     def _pp(**over):
-        from enrichment.preprocess import preprocess_record
+        from enrichment.names.preprocess import preprocess_record
 
         base = dict(
             name1="HEART OF TX CHC",
@@ -861,7 +861,7 @@ class TestADBAInAStreetSlotReachesTheDBAMachinery:
         """ "DBA" is uppercase by definition — it is a marker, not a word. The
         address casing path treats a <=3-letter token as a word ("WAY",
         "OAK"), which shipped "Dba Waco Family Medicine"."""
-        from utils.text_utils import smart_title_case
+        from enrichment.names.text_utils import smart_title_case
 
         r = self._pp()
         slot = next(iter(r.dba_fields))
@@ -918,7 +918,7 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
     @staticmethod
     def _slot(value="JFK Medical Center", origin="preprocess:street"):
         from api.models import EnrichmentRecord
-        from enrichment.orchestrator import _init_result
+        from enrichment.pipeline.orchestrator import _init_result
         from tests.conftest import seed
 
         result = _init_result(
@@ -933,8 +933,8 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         return result
 
     def test_an_unchanged_write_does_not_re_attribute_the_slot(self):
-        from enrichment.orchestrator import _write
-        from enrichment.provenance import deterministic_evidence
+        from enrichment.pipeline.orchestrator import _write
+        from enrichment.output.provenance import deterministic_evidence
 
         result = self._slot()
         _write(
@@ -950,8 +950,8 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         assert result["_slot_origin"]["name2"] == "preprocess:street"
 
     def test_case_and_whitespace_alone_are_not_a_change(self):
-        from enrichment.orchestrator import _write
-        from enrichment.provenance import deterministic_evidence
+        from enrichment.pipeline.orchestrator import _write
+        from enrichment.output.provenance import deterministic_evidence
 
         result = self._slot()
         _write(
@@ -965,8 +965,8 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
     def test_a_genuinely_new_value_still_re_attributes(self):
         """The other half — this is not a freeze. A lane that ESTABLISHES
         something owns what it wrote."""
-        from enrichment.orchestrator import _write
-        from enrichment.provenance import llm_evidence
+        from enrichment.pipeline.orchestrator import _write
+        from enrichment.output.provenance import llm_evidence
 
         result = self._slot()
         _write(
@@ -999,6 +999,6 @@ class TestAnOriginMayChangeOnlyWhenTheValueChanges:
         ],
     )
     def test_the_fold_is_whitespace_and_case_only(self, a, b, same):
-        from enrichment.orchestrator import _same_value_folded
+        from enrichment.pipeline.orchestrator import _same_value_folded
 
         assert _same_value_folded(a, b) is same

@@ -223,7 +223,7 @@ class TestRoutes:
     async def test_failed_record_is_not_marked_enriched(self, client, monkeypatch):
         """A record whose enrichment raised stays Enriched = false so the next
         run retries it rather than keeping what the failure returned."""
-        from enrichment.orchestrator import Orchestrator
+        from enrichment.pipeline.orchestrator import Orchestrator
 
         async def boom(self, record, options, cache):
             raise RuntimeError("boom")
@@ -953,7 +953,7 @@ class TestRoutes:
 
         from api.models import EnrichmentRecord, EnrichmentResult
         from services.enrichment_service import build_output_xlsx
-        from enrichment.orchestrator import _init_result, finalise
+        from enrichment.pipeline.orchestrator import _init_result, finalise
 
         result = _init_result(
             EnrichmentRecord(

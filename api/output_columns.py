@@ -51,7 +51,7 @@ RESPONSE_COLUMNS: dict[str, str] = {
     # homepage ``website_url`` is derived from it (https://mit.edu) and kept
     # internal, so the column can no longer ship a deep ROR link
     # (…/home/index.en.html) or a sub-site host (investors.lockheedmartin.com).
-    # See utils/domain_resolver.py.
+    # See enrichment/web/domain_resolver.py.
     "domain": "Domain",
     "department_domain": "Department Domain",
     # ── Contact block (enriched) ─────────────────────────────────────
@@ -110,8 +110,8 @@ RESPONSE_COLUMNS: dict[str, str] = {
     # One per Phase 1 scoped field, in Provenance Scheme B —
     # `source:confidence[+witness]` ("ror:verified", "input:verified+web",
     # "web:acme.com:provisional"). Regenerated from the record's provenance
-    # events on every write — see enrichment/provenance.py for the projection
-    # and enrichment/confidence.py for the grammar.
+    # events on every write — see enrichment/output/provenance.py for the projection
+    # and enrichment/output/confidence.py for the grammar.
     #
     # The full event array is deliberately NOT a column: it is nested and
     # unbounded, and this mapping is the file schema as well as the JSON key

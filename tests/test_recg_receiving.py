@@ -1,7 +1,7 @@
 """UC 6 — "RECG" is the receiving desk, wherever it is written.
 
 SAP exports carry the receiving dock as a bare four-letter code. It is not a
-word: `utils.text_utils` already has to tell "GAS" from "RECG" precisely
+word: `enrichment.names.text_utils` already has to tell "GAS" from "RECG" precisely
 because a consumer reading a Name column sees an unexplained code and no
 department. The code means one thing, so it ships as the one thing it means.
 
@@ -33,7 +33,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import preprocess_record
+from enrichment.names.preprocess import preprocess_record
 
 RECEIVING = "Receiving"
 

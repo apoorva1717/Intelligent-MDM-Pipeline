@@ -26,8 +26,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentResult
-from enrichment.provenance import deterministic_evidence, llm_evidence
-from enrichment.batch_consensus import (
+from enrichment.output.provenance import deterministic_evidence, llm_evidence
+from enrichment.pipeline.batch_consensus import (
     NEVER_PROPAGATED,
     PROPAGATED_FIELDS,
     _address_block_id,
@@ -37,7 +37,7 @@ from enrichment.batch_consensus import (
     _supplied_names,
     apply_batch_consensus,
 )
-from enrichment.flags import (
+from enrichment.output.flags import (
     ADVISORY_CODES,
     DOMAIN_UNVERIFIED,
     LOW_CONFIDENCE_UNCHANGED,
@@ -546,7 +546,7 @@ class TestWiredIntoTheBatch:
     async def test_a_batch_reports_consensus_telemetry(self, mock_clients):
         from api.models import EnrichmentOptions, EnrichmentRecord
         from config import Settings
-        from enrichment.orchestrator import Orchestrator
+        from enrichment.pipeline.orchestrator import Orchestrator
 
         orchestrator = Orchestrator(Settings(), mock_clients=mock_clients)
         records = [
@@ -577,8 +577,8 @@ class TestWiredIntoTheBatch:
     async def test_no_tier_used_changes_as_a_result_of_the_pass(self, mock_clients):
         from api.models import EnrichmentOptions, EnrichmentRecord
         from config import Settings
-        from enrichment.orchestrator import Orchestrator
-        from enrichment import batch_consensus
+        from enrichment.pipeline.orchestrator import Orchestrator
+        from enrichment.pipeline import batch_consensus
 
         orchestrator = Orchestrator(Settings(), mock_clients=mock_clients)
         records = [
@@ -609,7 +609,7 @@ class TestWiredIntoTheBatch:
         batch_consensus.apply_batch_consensus = _spy
         try:
             # The orchestrator imported the symbol directly, so patch there too.
-            import enrichment.orchestrator as orch_mod
+            import enrichment.pipeline.orchestrator as orch_mod
 
             orch_mod.apply_batch_consensus = _spy
             response = await orchestrator.enrich_batch(
@@ -617,7 +617,7 @@ class TestWiredIntoTheBatch:
             )
         finally:
             batch_consensus.apply_batch_consensus = original
-            import enrichment.orchestrator as orch_mod
+            import enrichment.pipeline.orchestrator as orch_mod
 
             orch_mod.apply_batch_consensus = original
 
@@ -1187,7 +1187,7 @@ class TestTheSuppliedNameIsCarriedNotReDerived:
         return row
 
     def test_the_log_alone_does_not_see_the_supplied_name(self):
-        from enrichment.provenance import log_from_dicts
+        from enrichment.output.provenance import log_from_dicts
 
         row = self._tier_written("13336733", "VAMC Redding Visn 21", "Redding VA Clinic")
         log = log_from_dicts(

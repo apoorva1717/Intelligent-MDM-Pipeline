@@ -59,8 +59,8 @@ from eval.dedup_eval import (  # noqa: E402
     load_scored_rows,
     pairwise_metrics,
 )
-from utils.name_slots import RECORD_NAME_FIELDS  # noqa: E402
-from utils.text_utils import is_blank  # noqa: E402
+from enrichment.names.name_slots import RECORD_NAME_FIELDS  # noqa: E402
+from enrichment.names.text_utils import is_blank  # noqa: E402
 
 EVAL = _ROOT / "data" / "eval"
 STRATA = ("S1", "S2", "S3", "S4", "S5")
@@ -68,7 +68,7 @@ STRATA = ("S1", "S2", "S3", "S4", "S5")
 # ── the field set the completeness KPI is measured over ──────────────────
 # EnrichmentRecord's own Name block (api/models.py:90-110) and Address block
 # (api/models.py:112-157). RECORD_NAME_FIELDS is the repository's name-slot
-# tuple (utils/name_slots.py:43-46); the address list is the block's fields in
+# tuple (enrichment/names/name_slots.py:43-46); the address list is the block's fields in
 # declaration order. Nothing is invented here and nothing is dropped: the
 # post-only sub-location slots are reported in their own table below because
 # they exist on EnrichmentResult, not on EnrichmentRecord.
@@ -505,7 +505,7 @@ def section_divergence(audits: dict[str, dict[str, Audit]]) -> None:
 def section_completeness(audits: dict[str, dict[str, Audit]]) -> None:
     rule("5 — COMPLETENESS KPI (filled / expected, name + address block)")
     print("  Field set: EnrichmentRecord's Name block (api/models.py:90-110,")
-    print("  utils/name_slots.py:43-46) and Address block (api/models.py:112-157).")
+    print("  enrichment/names/name_slots.py:43-46) and Address block (api/models.py:112-157).")
     print("  'expected' is the row count. 'col' says whether the workbook")
     print("  carries a column that maps onto the field at all: a field with no")
     print("  column can only read as 0 filled, which is a different fact from")

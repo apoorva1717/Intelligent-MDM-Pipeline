@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from utils.name_identity import (
+from enrichment.names.name_identity import (
     DIFFERENT,
     SAME,
     UNDECIDABLE,

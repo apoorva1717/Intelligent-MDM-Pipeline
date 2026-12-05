@@ -22,9 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
-from enrichment import tier1_lei
-from enrichment.orchestrator import Orchestrator
-from enrichment.tier1_lei import (
+from enrichment.registries import tier1_lei
+from enrichment.pipeline.orchestrator import Orchestrator
+from enrichment.registries.tier1_lei import (
     LEIClient,
     _best_verified_candidate,
     _name_match_score,

@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import (
+from enrichment.names.preprocess import (
     preprocess_record,
     _strip_redundant_acronym,
     _syllabic_dash_abbrev,
@@ -147,7 +147,7 @@ class TestDashAcronymDedupe:
         assert not any("acronym-ambiguous" in fl for fl in r.flags)
 
     def test_all_caps_fda_and_casing(self):
-        from utils.text_utils import smart_title_case
+        from enrichment.names.text_utils import smart_title_case
 
         stripped = _strip_redundant_acronym("FDA - FOOD & DRUG ADMINISTRATION")
         # "&" → "AND" (upper) so the ALL-CAPS full form still title-cases cleanly.

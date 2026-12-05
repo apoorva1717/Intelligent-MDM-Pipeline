@@ -17,7 +17,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from enrichment.preprocess import preprocess_record
+from enrichment.names.preprocess import preprocess_record
 
 
 def _run(name1: str, name2: str | None, llm_verdicts: dict[str, str] | None = None):

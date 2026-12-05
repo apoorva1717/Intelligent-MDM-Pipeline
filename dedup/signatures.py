@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from dedup.models import DedupRow
-from utils.name_slots import DEPT_SLOTS
+from enrichment.names.name_slots import DEPT_SLOTS
 
 # Strip anything that is not a letter, digit, or whitespace. We deliberately
 # do NOT strip legal forms (GmbH, AG, Inc.) or expand abbreviations here —

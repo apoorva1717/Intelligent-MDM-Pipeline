@@ -35,16 +35,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from api.models import EnrichmentOptions, EnrichmentRecord
 from config import Settings
 from enrichment.issue_detection import detect_issues
-from enrichment.name_repack import (
+from enrichment.names.name_repack import (
     NAME_FIELD_WIDTH,
     chunk_name,
     classify_slots,
     merge_split_runs,
     repack_name_block,
 )
-from enrichment.flags import resettle_slots
-from enrichment.registry_match import FUZZY_TIER
-from enrichment.orchestrator import (
+from enrichment.output.flags import resettle_slots
+from enrichment.registries.registry_match import FUZZY_TIER
+from enrichment.pipeline.orchestrator import (
     Orchestrator,
     _init_result,
     _stated_name,

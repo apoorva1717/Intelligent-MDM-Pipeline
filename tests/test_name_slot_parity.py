@@ -12,10 +12,10 @@ import pytest
 
 from api.models import EnrichmentRecord
 from api.output_columns import RESPONSE_COLUMNS
-from enrichment.flags import compute_flags
+from enrichment.output.flags import compute_flags
 from enrichment.issue_detection import detect_issues
-from enrichment.preprocess import preprocess_record
-from utils.name_slots import (
+from enrichment.names.preprocess import preprocess_record
+from enrichment.names.name_slots import (
     ADJACENT_NAME_PAIRS,
     DEPT_SLOTS,
     NAME_SLOTS,

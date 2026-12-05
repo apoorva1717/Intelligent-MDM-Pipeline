@@ -12,7 +12,7 @@ from typing import Any
 from rapidfuzz import fuzz
 
 from config import Settings
-from enrichment.tier1_ror import ROR_RESEARCH_TYPES, RORClient
+from enrichment.registries.tier1_ror import ROR_RESEARCH_TYPES, RORClient
 
 logger = logging.getLogger(__name__)
 
@@ -392,7 +392,7 @@ class MockRORClient(RORClient):
         """Resolve a known ROR ID against the curated data.
 
         The by-identifier path the [Wikidata crosswalk
-        lane](`enrichment.wikidata`) follows. Matched on the bare id so both
+        lane](`enrichment.registries.wikidata`) follows. Matched on the bare id so both
         ``https://ror.org/02y3ad647`` and ``02y3ad647`` resolve, and never
         scored — an identifier names one record, so there is no candidate set
         to rank. Unknown ids are a clean miss, which is what a stale pointer

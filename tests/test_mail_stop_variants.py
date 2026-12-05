@@ -10,7 +10,7 @@ cleaned street value.
 
 import pytest
 
-from enrichment.address_processing import process_address
+from enrichment.address.address_processing import process_address
 
 
 async def _addr(street, street_2=None):

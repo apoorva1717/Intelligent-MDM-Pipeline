@@ -12,7 +12,7 @@ outcome. Both sides are normalised the same way:
    ``S.C.A.`` become the tokens ``sarl`` / ``sca``;
 4. legal-form tokens dropped wherever they stand (VIES writes
    ``SA SANOFI …`` with the form in front): the GLEIF name guard's list
-   (:data:`enrichment.tier1_lei._LEGAL_FORM_TOKENS`), the dedup suffix list
+   (:data:`enrichment.registries.tier1_lei._LEGAL_FORM_TOKENS`), the dedup suffix list
    (:data:`dedup.candidates.LEGAL_SUFFIXES`), and the few EU forms neither
    carries (:data:`_EXTRA_LEGAL_FORMS`).
 
@@ -41,7 +41,7 @@ from rapidfuzz import fuzz
 
 from dedup.candidates import LEGAL_SUFFIXES
 from dedup.signatures import normalize_key
-from enrichment.tier1_lei import _LEGAL_FORM_TOKENS
+from enrichment.registries.tier1_lei import _LEGAL_FORM_TOKENS
 
 MATCH = "MATCH"
 PARTIAL = "PARTIAL"

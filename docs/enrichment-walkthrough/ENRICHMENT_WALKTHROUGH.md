@@ -118,7 +118,7 @@ flowchart LR
 |---|---|---|
 | Pipeline shape | Every ADF pipeline is `Lookup → Web activity → stored procedure`, chained on Succeeded; retry **0** everywhere | `docs/thesis/02_ARCHITECTURE.md` §2.2 |
 | Batching | Enrichment pipeline: `Lookup2` emits one offset per 30 rows; `ForEach1` (sequential) pages `ORDER BY [code] OFFSET n FETCH NEXT 30`; each page is POSTed to `/enrich` and merged immediately | `deploy/adf/enrichment_pipeline.json:21,:46-50,:68,:105,:136` |
-| In-call concurrency | `EnrichmentOptions.max_concurrency` default 5 records in flight (`asyncio.Semaphore`) | `enrichment/orchestrator.py:4513` |
+| In-call concurrency | `EnrichmentOptions.max_concurrency` default 5 records in flight (`asyncio.Semaphore`) | `enrichment/pipeline/orchestrator.py:4513` |
 | Already-enriched rows | A record arriving with `enriched = true` skips the pipeline and is echoed back; a record whose enrichment raised is not marked enriched, so the next run retries it | `orchestrator.py:4519-4552` |
 | Legacy table is input and output | ADF reads `/enrich` input from the same table the merge proc writes | memory note; `deploy/sql/usp_merge_legacy_enriched.sql` |
 | Merge blank-handling | 26 of 31 columns use `COALESCE(NULLIF(...), tgt)` — a blank keeps the old value. **`Record Type`, `ROR ID`, `LEI ID` overwrite unconditionally** (a run that misses clears a previously stored id); `Flag for Review` / `Flag Reason` overwrite directly by design | `usp_merge_legacy_enriched.sql:86`; ⚠-29 |
@@ -131,7 +131,7 @@ flowchart LR
 
 ## 4. The per-record pipeline, in actual code order
 
-Read from `enrichment/orchestrator.py` (`_enrich_single` starts at `:7978`). A branch that
+Read from `enrichment/pipeline/orchestrator.py` (`_enrich_single` starts at `:7978`). A branch that
 settles the record returns early through `_finalise_and_return`, so **every** record passes
 through the same tail.
 
@@ -247,7 +247,7 @@ A disagreement between routing and final type is counted (`routing_type_mismatch
 
 ## 6. Clean: preprocessing and the overflow check
 
-### 6.1 How preprocessing decides "street" vs "person" (`enrichment/preprocess.py`)
+### 6.1 How preprocessing decides "street" vs "person" (`enrichment/names/preprocess.py`)
 
 All regex; the only LLM involvement is one optional call for ambiguous plain names.
 
@@ -297,7 +297,7 @@ Multiple contacts are detected by `and`, `or`, `&`, `;`, `/`, ` + ` (a comma onl
 
 ### 6.3 The overflow check (UC 0) — how it really behaves
 
-Read from `enrichment/overflow_check.py:154-189` and `orchestrator.py:8006-8078`:
+Read from `enrichment/output/overflow_check.py:154-189` and `orchestrator.py:8006-8078`:
 
 - **No pre-filter.** `run_overflow_check_block` loops over the four adjacent pairs
   (Name 1/2, 2/3, 3/4, 4/5) and makes **one LLM call per pair**, **sequentially**. A pair is
@@ -321,7 +321,7 @@ The cost analysis and the decision about it are in [§16](#16-the-overflow-check
 On the diagrams this step is drawn as **rules + model**: rule (skip blank or equal pairs) → model
 (is this one name?) → rule (merge, re-cut at 32 chars) — which is exactly the current code.
 
-### 6.4 Person-only Name 1 (Stage 2b, `enrichment/person_affiliation.py`)
+### 6.4 Person-only Name 1 (Stage 2b, `enrichment/web/person_affiliation.py`)
 
 - **Snippets only, no page fetch.** Up to three SERP queries, first that returns results wins:
   `"Jane Smith" <email domain>` (non-consumer email), `"Jane Smith" <city, region, country>`,
@@ -335,7 +335,7 @@ On the diagrams this step is drawn as **rules + model**: rule (skip blank or equ
 
 ## 7. Identify: ROR, GLEIF, Wikidata and every registry guard
 
-### 7.1 ROR (`enrichment/tier1_ror.py`, `call_ror` at `:891`)
+### 7.1 ROR (`enrichment/registries/tier1_ror.py`, `call_ror` at `:891`)
 
 **Before the query:**
 
@@ -402,7 +402,7 @@ Analytical" → capped; "HFT Stuttgart" vs "Marienhospital Stuttgart" → blocke
 `_write_registry_name`, with no second threshold. Registry names are never abbreviation-expanded or
 re-cased ("Mayo Clinic FLA" → "Mayo Clinic in Florida").
 
-### 7.2 GLEIF (`enrichment/tier1_lei.py`, `_best_verified_candidate` at `:284`)
+### 7.2 GLEIF (`enrichment/registries/tier1_lei.py`, `_best_verified_candidate` at `:284`)
 
 Runs on the company branch (ROR miss + not research-looking, or ROR said company). Precise filter
 (`filter[entity.legalName]`, ACTIVE, `legalAddress.country`) → fuzzy completions (resolves the
@@ -427,7 +427,7 @@ lane's check that the registry's **stated** country equals the record's
 ROR checks only its **primary** location; GLEIF accepts either registered address (Delaware
 incorporation + real HQ). **Both skip the guard when the record has no resolvable country.**
 
-### 7.3 Wikidata crosswalk (`enrichment/wikidata.py`)
+### 7.3 Wikidata crosswalk (`enrichment/registries/wikidata.py`)
 
 Runs when ROR **and** GLEIF missed and there is no registry id — on the company branch after GLEIF,
 **and on the research branch after a ROR miss** (`orchestrator.py:8611`). Principle: *Wikidata buys a
@@ -444,7 +444,7 @@ lookup key, not a value.*
 - Supersession: `P576` / `P1366` → `entity-superseded`; the name is never rewritten.
 - A corroboration-only pass on registry-resolved records keeps only the `P856` claim.
 
-### 7.4 Shared guards (`enrichment/registry_match.py`, `consistency.py`)
+### 7.4 Shared guards (`enrichment/registries/registry_match.py`, `consistency.py`)
 
 | Guard | Rule |
 |---|---|
@@ -549,7 +549,7 @@ skip it and go to the grounded lane, which reads the web and re-checks with ROR.
 | Still unresolved | `_dept_fallthrough` (grounded lane per slot) | SERP + page read + the same write gate | by evidence |
 | Administrative desk ("Accounts Payable") | skipped by `has_no_canonical_form` | kept as supplied | none |
 
-**UC 13 details** (`enrichment/lab_resolver.py`): labs only (lab, labs, laboratory, laboratories — not
+**UC 13 details** (`enrichment/names/lab_resolver.py`): labs only (lab, labs, laboratory, laboratories — not
 groups, centres, cores, facilities; `orchestrator.py:8908-8911`); academic institutions only
 (`looks_like_university_or_research_institute` on Name 1 — a lab at Merck, a NASA centre or a
 hospital lab has no academic department above it); skipped when ROR child match already resolved
@@ -574,7 +574,7 @@ through the grounded lane via `_dept_fallthrough`.
 
 ## 10. Last resort: the grounded lane and Tier 3
 
-### 10.1 The grounded lane, step by step (`enrichment/grounded_resolver.py`)
+### 10.1 The grounded lane, step by step (`enrichment/web/grounded_resolver.py`)
 
 Entry points: the main exit where Tier 3 used to be (`orchestrator.py:9409`), `_grounded_fallthrough`
 (Name 1 unresolved after an early return), `_dept_fallthrough` (once per unresolved department slot).
@@ -635,7 +635,7 @@ stays 3 even on a registry hit** (evaluation tier counts are not inflated — `s
   seen on this rung — a directory or news page mentioning the name could confirm it (reasoned from
   the code path, not tested).
 
-### 10.2 Tier 3 — the model alone (`enrichment/tier3_llm.py`, `_apply_tier3` at `orchestrator.py:4072`)
+### 10.2 Tier 3 — the model alone (`enrichment/names/tier3_llm.py`, `_apply_tier3` at `orchestrator.py:4072`)
 
 Runs **only as the grounded lane's fallback** at the main exit. The model gets every name slot, the
 contact and the full address, with **no search results or pages** ("Infer official org and dept
@@ -683,7 +683,7 @@ name, id, `tier_used = 1`, marker `tier1_retry_hit`; registry provenance also re
 Measured (chemspeed 100): reached on 100/100 records; 18 of 25 LLM-authored names skipped as
 punctuation-only, 7 fired and missed both registries — yield bounded by GLEIF coverage of US SMBs.
 
-### 11.2 Website and the single domain write path (`utils/domain_resolver.py`)
+### 11.2 Website and the single domain write path (`enrichment/web/domain_resolver.py`)
 
 Candidate order (first accepted wins, never overwritten): **Path A** ROR's website link →
 **Path B** SERP `"{name1}" official website` + geo, ranked 0/1/2 by distinctive name tokens in the
@@ -709,7 +709,7 @@ withdrawn and never returns (`johnsoncontrols.com` for "AB Controls, Inc."). Kno
 The guard exists because the old path attached `delta.com` to "Delta Analytical" and
 `cardinalhealth.com` to "Cardinal Instruments".
 
-### 11.3 Page-read corroborator (`enrichment/page_corroborator.py`)
+### 11.3 Page-read corroborator (`enrichment/web/page_corroborator.py`)
 
 Runs when there is a candidate and the record is **not** registry-resolved. Fetches the root plus the
 first 2xx of `/impressum`, `/legal`, `/about`, `/contact`, and the footer explicitly (copyright line).
@@ -745,7 +745,7 @@ a website redirecting to a domain naming a different organisation (`celgene.com`
 threshold 60). `LAPSED` (35 % of all LEIs) is deliberately not a signal. It never rewrites a name.
 The user asked for it to be deleted from the diagrams; it remains in the code.
 
-### 11.6 Address cleanup (`enrichment/address_processing.py`, `_run_address_stage` at `:7829`)
+### 11.6 Address cleanup (`enrichment/address/address_processing.py`, `_run_address_stage` at `:7829`)
 
 Runs on every return path inside the funnel. Clean (trim, stray punctuation) → Extract (PO box, suite,
 building, floor, room, unit, mail stop, c/o, unloading point, mail codes; split a whole address jammed
@@ -758,7 +758,7 @@ HERE API happens later, as production step 6, outside this repository (§3).
 
 ## 12. Judge: confidence, the unchanged states, flags, status, Suggested Name
 
-### 12.1 Provenance Scheme B and the one confidence function (`enrichment/confidence.py`)
+### 12.1 Provenance Scheme B and the one confidence function (`enrichment/output/confidence.py`)
 
 ```
 provenance := source ":" confidence ( "+" witness )?
@@ -786,7 +786,7 @@ witness-less `verified` is legal only for a registry; (3) rejected evidence neve
 The old scheme (`producer:tier:method`, e.g. `ror:1:exact`, `llm_tier3:3:self_medium`) exported the
 mechanism instead of the claim and was replaced.
 
-### 12.2 The three unchanged-Name-1 states (`enrichment/unchanged_state.py`)
+### 12.2 The three unchanged-Name-1 states (`enrichment/output/unchanged_state.py`)
 
 Only **`unchanged-unresolved`** produces "left exactly as supplied" (`flagged` is
 `state == UNCHANGED_UNRESOLVED`, `:153-155`). `resolve()` checks in order, first that holds wins:
@@ -870,7 +870,7 @@ that stayed blank; a kept-and-corroborated Name 1; batch-consensus inheritance.
 
 ## 13. Batch consensus, and why it is not on the diagrams
 
-**What it does** (`enrichment/batch_consensus.py`, called at `orchestrator.py:4562`): after every record
+**What it does** (`enrichment/pipeline/batch_consensus.py`, called at `orchestrator.py:4562`): after every record
 in one `/enrich` call is finalised, rows naming the same organisation at the same address share
 organisation-level fields. It **fills gaps only** — never merges, drops or reorders rows.
 

@@ -114,7 +114,7 @@ async def _main() -> None:
     from services.enrichment_service import build_output_xlsx, rows_to_records
     from services.workbook import parse_xlsx
     from config import Settings  # noqa: E402
-    from enrichment.orchestrator import Orchestrator  # noqa: E402
+    from enrichment.pipeline.orchestrator import Orchestrator  # noqa: E402
 
     settings = Settings()
 

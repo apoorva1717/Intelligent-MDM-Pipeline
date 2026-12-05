@@ -92,7 +92,7 @@ from vat.lookup import (
     LookupInput,
     today,
 )
-from enrichment.page_corroborator import _readable_text
+from enrichment.web.page_corroborator import _readable_text
 from vat.entity_match import (
     domain_resembles,
     entity_name_on_page,

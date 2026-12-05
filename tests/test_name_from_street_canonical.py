@@ -31,8 +31,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
-from enrichment.orchestrator import Orchestrator, _init_result, finalise
-from enrichment.preprocess import preprocess_record
+from enrichment.pipeline.orchestrator import Orchestrator, _init_result, finalise
+from enrichment.names.preprocess import preprocess_record
 from tests.conftest import seed
 
 

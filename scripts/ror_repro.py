@@ -41,7 +41,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from rapidfuzz import fuzz  # noqa: E402
 
-from enrichment.tier1_ror import (  # noqa: E402
+from enrichment.registries.tier1_ror import (  # noqa: E402
     _CANONICAL_NAME_TYPES,
     _COMMON_DOMAIN_WORDS,
     _CONNECTOR_WORDS,
@@ -56,7 +56,7 @@ from enrichment.tier1_ror import (  # noqa: E402
     _normalise_for_tokens,
     _org_country_code,
 )
-from utils.text_utils import _fuzzy_token_covers, expand_abbreviations  # noqa: E402
+from enrichment.names.text_utils import _fuzzy_token_covers, expand_abbreviations  # noqa: E402
 
 FIXTURE_DIR = PROJECT_ROOT / "tests" / "fixtures" / "ror_repro"
 ROR_BASE = "https://api.ror.org/v2/organizations"

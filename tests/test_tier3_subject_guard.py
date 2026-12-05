@@ -34,9 +34,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from api.models import EnrichmentRecord
-from enrichment.orchestrator import _apply_tier3, _init_result
-from enrichment.tier2_canonical import subject_preserved
-from enrichment.tier3_llm import Tier3Result
+from enrichment.pipeline.orchestrator import _apply_tier3, _init_result
+from enrichment.names.tier2_canonical import subject_preserved
+from enrichment.names.tier3_llm import Tier3Result
 
 
 def _result(**originals):
@@ -91,7 +91,7 @@ class TestSubjectPreserved:
         "Department" or "Division". Pointing it at a department slot would
         block the legitimate Tier 3 rewrite along with the invention.
         """
-        from utils.text_utils import canonical_preserves_identity
+        from enrichment.names.text_utils import canonical_preserves_identity
 
         assert (
             canonical_preserves_identity(

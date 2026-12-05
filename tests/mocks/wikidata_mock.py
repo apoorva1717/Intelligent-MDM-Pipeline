@@ -1,7 +1,7 @@
 """Mock Wikidata client for the crosswalk lane.
 
 Mirrors :class:`tests.mocks.lei_mock.MockLEIClient`: it satisfies the
-:class:`enrichment.wikidata.WikidataClient` interface — ``search(name)`` and
+:class:`enrichment.registries.wikidata.WikidataClient` interface — ``search(name)`` and
 ``entities(qids)`` — from curated data, and never touches the network.
 
 Two curated stores rather than one, because the lane makes two distinct calls
@@ -9,7 +9,7 @@ and the tests need to make either of them fail on its own: ``_SEARCH`` maps a
 lowercased name substring to the QIDs ``wbsearchentities`` would return, and
 ``_ENTITIES`` holds raw ``wbgetentities`` entity payloads. The payload shape is
 the real one — ``labels``/``aliases``/``claims`` with ``mainsnak.datavalue`` —
-so :func:`enrichment.wikidata.parse_entity` is exercised rather than bypassed.
+so :func:`enrichment.registries.wikidata.parse_entity` is exercised rather than bypassed.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from enrichment.wikidata import WikidataClient, WikidataUnavailable
+from enrichment.registries.wikidata import WikidataClient, WikidataUnavailable
 
 logger = logging.getLogger(__name__)
 
