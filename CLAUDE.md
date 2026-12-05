@@ -42,8 +42,8 @@ $env:ENV="local"; $env:MOCK_EXTERNAL_CALLS="true"; python main.py  # no API keys
 
 # Tests (fully mocked)
 pytest tests/ -q
-pytest tests/test_orchestrator.py -v
-pytest "tests/test_orchestrator.py::TestOrchestrator::test_tier1_full_resolution" -v
+pytest tests/enrichment/test_orchestrator.py -v
+pytest "tests/enrichment/test_orchestrator.py::TestOrchestrator::test_tier1_full_resolution" -v
 ```
 
 Most tests live inside a `TestX` class — a bare `file.py::test_name` node id will
@@ -225,7 +225,7 @@ records. The controls that followed:
   control. Do not make them configurable.
 - **No prompt may interpolate a clock, run id or record id**, and every evidence
   list injected into a prompt must be sorted by a stable key before rendering.
-  `tests/test_determinism.py` asserts both structurally.
+  `tests/enrichment/test_determinism.py` asserts both structurally.
 - **`cache/evidence.py` — the evidence cache.** Every external answer (SERP, page
   fetch, Wikidata, ROR, GLEIF, *and the LLM*) is recorded under a key that is a
   pure function of the request — no run/batch/record ids, no dates. Entries are

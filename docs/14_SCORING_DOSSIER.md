@@ -251,11 +251,11 @@ cluster-context-dependent (the G1 gate, §3.3).
 | Input state | `cluster_id` seen by the scorer | Outcome | Cited |
 |---|---|---|---|
 | No `Cluster ID` cell, routing `unique` | `None` | scored; `election_status="unique"`, `is_golden_record=True`, self-referencing `golden_record_id`, `proposed_golden_id=None`, `approval_status=None` | dedup/scoring/scoring.py:1130-1140, :1174-1184 |
-| No `Cluster ID`, routing `manual_review` | `None` | scored; `election_status="manual_review"`, **its own** `proposed_golden_id`, `approval_status="proposed"` — never upgraded to unique | dedup/scoring/scoring.py:1134-1140; tests/test_scoring.py:382 |
-| `Cluster ID` present but only **one** member submitted | the id | **degrades to unique** (`if len(members) < 2: continue`) — status `unique`, `proposed_golden_id=None`, even though `cluster_id` is still emitted | dedup/scoring/scoring.py:1103-1104, :1129-1140; tests/test_scoring.py:269 |
+| No `Cluster ID`, routing `manual_review` | `None` | scored; `election_status="manual_review"`, **its own** `proposed_golden_id`, `approval_status="proposed"` — never upgraded to unique | dedup/scoring/scoring.py:1134-1140; tests/dedup/test_scoring.py:382 |
+| `Cluster ID` present but only **one** member submitted | the id | **degrades to unique** (`if len(members) < 2: continue`) — status `unique`, `proposed_golden_id=None`, even though `cluster_id` is still emitted | dedup/scoring/scoring.py:1103-1104, :1129-1140; tests/dedup/test_scoring.py:269 |
 | `Cluster ID` present, ≥2 members | the id | real election — winner + losers | dedup/scoring/scoring.py:1102-1124 |
 | Routing is `unique` **but** a `Cluster ID` cell is filled (file route) | `None` | the cluster key is discarded: `_cluster_id_from_cells` only honours routing `cluster` or `manual_review` | dedup/scoring/scoring_xlsx.py:161-177 |
-| Routing `manual_review` **with** a `Cluster ID` | the id | membership is kept (only the *merge* was uncertain), and the whole cluster is demoted | dedup/scoring/scoring_xlsx.py:164-166; dedup/scoring/scoring.py:1114-1124; tests/test_scoring.py:969 |
+| Routing `manual_review` **with** a `Cluster ID` | the id | membership is kept (only the *merge* was uncertain), and the whole cluster is demoted | dedup/scoring/scoring_xlsx.py:164-166; dedup/scoring/scoring.py:1114-1124; tests/dedup/test_scoring.py:969 |
 | **`Link ID` present, no `Cluster ID`** | `None` | **the Link ID is never read.** `grep -n "Link ID\|link_id" dedup/scoring*.py` → no matches. A linked-but-not-merged row is scored and elected as a plain **unique** row. Two rows of one institution family each become their own golden record; nothing in the scoring output records that they are related. | absence across dedup/scoring/scoring.py and dedup/scoring/scoring_xlsx.py; the semantics it ignores are at dedup/clustering/models.py:97-101 |
 
 `_cluster_id_from_cells` — dedup/scoring/scoring_xlsx.py:170-177 (verbatim):
@@ -390,7 +390,7 @@ Three of these are worth a reviewer's attention:
    15 points. There is no test for a numeric `SleepingCustomer`.
 3. **Zero is a scoring value; absence is not.** `equipment_count=0` earns 5 points; a blank
    `Equipment_Total_Count` earns 0. Same shape for `sales_order_count`. This is deliberate —
-   `test_absence_is_not_activity` (tests/test_scoring.py:208) pins it — but it means a record
+   `test_absence_is_not_activity` (tests/dedup/test_scoring.py:208) pins it — but it means a record
    whose extract simply *lacks* the equipment column scores *below* one with a genuine zero.
 
 ### 2.3 Signals the code does not read at all
@@ -692,7 +692,7 @@ tie-break, §4.2), and **no normalisation to 0–100**.
 `score_final` is that sum (dedup/scoring/scoring.py:1176, :1187), and the workbook writes it as a plain
 value that "equals the sum of the written `score_*` cells by construction"
 (dedup/scoring/scoring_xlsx.py:284-286). `test_score_equals_breakdown_sum`
-(tests/test_scoring.py:544-557) pins the identity.
+(tests/dedup/test_scoring.py:544-557) pins the identity.
 
 **Bonus for combined presence:** yes, the one flat `+10` at dedup/scoring/scoring.py:913-917 — the only
 cross-signal interaction in the model. Bernd's table notes it is deliberately "not
@@ -854,13 +854,13 @@ The winner is `min(members, key=...)` (dedup/scoring/scoring.py:1106) — negati
 **Step 5 is a total order, so a full tie is impossible.** `row_id` is `Field(...)` — required
 (dedup/scoring/scoring.py:105) — and a duplicate `row_id` in one request raises `DuplicateRowIdError`
 before election (:1059-1063). The winner is therefore **deterministic and independent of input
-order**, which `test_winner_invariant_under_shuffle` (tests/test_scoring.py:499) pins.
+order**, which `test_winner_invariant_under_shuffle` (tests/dedup/test_scoring.py:499) pins.
 
 **Numeric vs lexical `row_id`:** decided per cluster by
 `numeric_ids = all(_parses_as_int(m.row.row_id) for m in members)` (dedup/scoring/scoring.py:1105). A
 cluster mixing `"13000001"` and `"BP-7"` falls back to **lexical** comparison for the whole
 cluster — so `"13000001" < "BP-7"` by string order. `test_mixed_numeric_and_lexical_row_ids_no_raise`
-(tests/test_scoring.py:1151) pins that it does not raise; it does not pin which ordering a
+(tests/dedup/test_scoring.py:1151) pins that it does not raise; it does not pin which ordering a
 business reviewer would expect.
 
 **⚠ The whole ordering is marked `UNCONFIRMED` in the code** (dedup/scoring/scoring.py:942). Bernd's
@@ -963,7 +963,7 @@ api/routes.py:1386-1387) when no row carries the id.
 
 **There are none.** `grep -rn "survivor\|merge_into\|survivorship" api/ dedup/ deploy/sql/ tests/`
 returns only a docstring (dedup/scoring/scoring.py:261) and a test comment
-(tests/test_scoring.py:538). The survivor relationship is expressed **entirely** through
+(tests/dedup/test_scoring.py:538). The survivor relationship is expressed **entirely** through
 `golden_record_id` / `proposed_golden_id` pointing from loser to winner.
 
 ### 4.5 Attribute survivorship
@@ -1171,12 +1171,12 @@ over an editable weights table … so it can be re-run on retuned weights"*).
 
 | Property | Status | Cited |
 |---|---|---|
-| Winner independent of input row order | **yes** — `row_id` is the total-order tie-break | dedup/scoring/scoring.py:939-955; tests/test_scoring.py:499 |
+| Winner independent of input row order | **yes** — `row_id` is the total-order tie-break | dedup/scoring/scoring.py:939-955; tests/dedup/test_scoring.py:499 |
 | Results returned in input order | yes | dedup/scoring/scoring.py:1126-1152 (`for s in scored`) |
 | Cluster iteration order affects anything? | no — winners are computed per cluster independently, and `min` over a total order | :1102-1107 |
 | Band iteration order affects anything? | **only with an overlapping caller-supplied table**; the checked-in bands are disjoint | :734-748; open item 169 |
-| Re-running the same workbook | byte-stable scoring/election cells | tests/test_scoring.py:1216 `test_rerun_is_deterministic_end_to_end` |
-| Weights retune changes the outcome | yes, and changes the fingerprint | tests/test_scoring.py:1164 `test_weights_retune_flips_winner_and_changes_version` |
+| Re-running the same workbook | byte-stable scoring/election cells | tests/dedup/test_scoring.py:1216 `test_rerun_is_deterministic_end_to_end` |
+| Weights retune changes the outcome | yes, and changes the fingerprint | tests/dedup/test_scoring.py:1164 `test_weights_retune_flips_winner_and_changes_version` |
 | Environment-dependent behaviour | **one**: `CONFIDENCE_MERGE_THRESHOLD` changes which clusters are demoted to manual_review — it never changes scores or winners | dedup/scoring/scoring.py:1004-1017, :1119 |
 
 ### 6.3 LLM involvement in scoring: none
@@ -1267,7 +1267,7 @@ So: **tracked, but not in the file the task expected.**
 6. **`usp_merge_validation_scores` has no `WHEN NOT MATCHED` branch** — a scored `Customer`
    absent from `test_77.Validation` is silently dropped (§5.2).
 
-### 7.4 Tests that pin current behaviour — `tests/test_scoring.py` (1418 lines, 88 tests)
+### 7.4 Tests that pin current behaviour — `tests/dedup/test_scoring.py` (1418 lines, 88 tests)
 
 **Bands and coercion — `TestBands` (:70), `TestCoercion` (:172), `TestDerivedCounts` (:219)**
 

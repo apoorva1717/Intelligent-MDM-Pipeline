@@ -42,7 +42,7 @@ Cache keys
 
 Every key is built here, from the request and nothing else. **No key contains
 a run id, a batch id, a date or a record id** — that is the property that makes
-a second run hit rather than miss, and ``tests/test_determinism.py`` asserts it
+a second run hit rather than miss, and ``tests/enrichment/test_determinism.py`` asserts it
 structurally rather than by inspection.
 
 Every namespace keys on a *normalised* form of the query plus the country,
@@ -64,7 +64,7 @@ punctuation stripping safe:
 1. The normalised key is used ONLY as a dictionary key for cache lookup.
 2. The value SENT to the ROR / LEI / SERP APIs is always the original,
    unnormalised string. The key decides *whether* a call is made; it is never
-   the payload. Pinned by ``tests/test_cache_normalisation.py``.
+   the payload. Pinned by ``tests/enrichment/test_cache_normalisation.py``.
 3. The key never reaches output, never reaches an LLM prompt, and never enters
    ``_compute_name_score()`` or any other scoring path.
 

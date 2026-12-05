@@ -11,7 +11,7 @@ Three independent switches, all default-false, each gating one change:
     Routing an ROR/LEI conflict to review instead of exploding the entity.
 
 They must work independently and together, and with all three off the output
-must be byte-identical to v1 — which is what tests/test_dedup_v2_flags_off.py
+must be byte-identical to v1 — which is what tests/dedup/test_dedup_v2_flags_off.py
 asserts against a recorded run.
 
 Read from the environment on every call rather than captured at import: a

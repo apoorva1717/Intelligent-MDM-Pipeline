@@ -420,7 +420,7 @@ def build_signatures(rows: List[DedupRow]) -> List[Signature]:
 | Which name fields are in the key? | `name1` alone forms the first half; `name2`+`name3`+`name4`+`name5` joined by `" / "` form the second. **All five slots participate.** | dedup/clustering/signatures.py:145-149, :72-76, enrichment/names/name_slots.py:53 |
 | Key shape | `(normalize_key(name1), normalize_key(department_text(row)))` — a 2-tuple, block-local | dedup/clustering/signatures.py:145-149 |
 | What is NOT normalised | Legal forms (`GmbH`, `AG`, `Inc.`) are **not** stripped; abbreviations are **not** expanded. Only accents, case, punctuation and whitespace are touched. | dedup/clustering/signatures.py:28-31 (comment), :35-48 (code) |
-| Effect | `Pfizer AG` and `Pfizer Inc.` are two distinct signatures at Step A — pinned by `test_step_a_does_not_collapse_suffix_variants` (tests/test_dedup.py:579) | dedup/clustering/signatures.py:29-30 |
+| Effect | `Pfizer AG` and `Pfizer Inc.` are two distinct signatures at Step A — pinned by `test_step_a_does_not_collapse_suffix_variants` (tests/dedup/test_dedup.py:579) | dedup/clustering/signatures.py:29-30 |
 | Slot-position sensitivity | `Uni X` + `Chemistry` in Name 2 and `Uni X` + `Chemistry` in Name 3 both yield department text `"Chemistry"` → **same** signature. But `Name2="Dept"`+`Name3="Chem"` yields `"Dept / Chem"`, which does **not** equal `Name2="Dept Chem"` → **different** signatures. | dedup/clustering/signatures.py:72-76 |
 | `ror_id` / `lei_id` adoption rule | The signature takes the value from the **first row that created it**, then the **first non-empty value any later member carries**, never overwriting a value already set. Conflicting ids among rows of one signature are silently discarded. | dedup/clustering/signatures.py:152-168 |
 | Does the LLM see the normalised key? | No. `Signature.name1` / `.name2` hold the original strings, and only those are put in the prompt payload. | dedup/clustering/signatures.py:82-84, dedup/clustering/adjudicator.py:301-310 |
@@ -596,7 +596,7 @@ def _enforce_name2_split(entities: List[Entity], next_index: int) -> tuple[List[
 > (dedup/clustering/adjudicator.py:662-668). **So an empty-Name2 signature CAN end up clustered with a
 > populated-Name2 one — via the residue pass, on the LLM's word.** This is the intended
 > "Option A" design, pinned by `test_name2_asymmetry_pair_is_nominated_and_adjudicated`
-> (tests/test_dedup.py:353-359). If a real output shows a bare institution row clustered
+> (tests/dedup/test_dedup.py:353-359). If a real output shows a bare institution row clustered
 > with a departmental row, **this is the path that did it**, and the `Reasoning` cell will
 > read `adjudicated vs <name>: merged (...)` (dedup/clustering/adjudicator.py:663).
 
@@ -1050,7 +1050,7 @@ Mode A omission handling (dedup/clustering/adjudicator.py:377-386, verbatim):
 A row can carry a **non-null `Cluster ID` and `Routing = manual_review` simultaneously**
 (dedup/clustering/adjudicator.py:737-749) — the cluster id is computed from entity membership before
 routing is decided. `test_uncertain_signature_routes_manual_review_but_still_clusters`
-(tests/test_dedup.py:614) pins this.
+(tests/dedup/test_dedup.py:614) pins this.
 
 ### 4.8 `MockDedupLLM` — tests/mocks/dedup_mock.py
 
@@ -1119,7 +1119,7 @@ Minted at dedup/clustering/adjudicator.py:736-743:
 
 `ent.row_ids` de-duplicates while preserving order (dedup/clustering/adjudicator.py:77-87); the hash
 then sorts, so **input order cannot change a cluster id** — pinned by
-`test_cluster_id_is_stable_hash_independent_of_input_order` (tests/test_dedup.py:250).
+`test_cluster_id_is_stable_hash_independent_of_input_order` (tests/dedup/test_dedup.py:250).
 
 ### 5.2 Row → column mapping
 
@@ -1206,7 +1206,7 @@ Columns: `row_id`, `Cluster ID`, `Block ID`, `Signature ID` (api/routes.py:1077)
 enrichment** evidence cache and is never consulted by Phase 2. **Every `/api/dedup/file`
 run makes fresh model calls.**
 
-The only stand-ins are test doubles: `ScriptedLLM` (tests/test_dedup.py:41-66) and
+The only stand-ins are test doubles: `ScriptedLLM` (tests/dedup/test_dedup.py:41-66) and
 `MockDedupLLM` (tests/mocks/dedup_mock.py:23) — neither is a recorder.
 
 ### 6.2 Sampling parameters actually sent — dedup/clustering/llm.py:206-237 (verbatim)
@@ -1273,7 +1273,7 @@ every request.
 
 Deterministic by construction: signature building, block derivation, bucket order, candidate
 nomination and ordering, union-find, cluster hashing, sheet assembly.
-`test_residue_determinism_under_input_shuffle` (tests/test_dedup.py:555) pins identical
+`test_residue_determinism_under_input_shuffle` (tests/dedup/test_dedup.py:555) pins identical
 assignments and identical LLM-call counts under a shuffled input.
 
 What would break byte-identity:
@@ -1326,7 +1326,7 @@ From `docs/thesis/` (**verified against `HEAD = b8d62f8`**, since several are st
 
 | Item | Claim | Status at HEAD |
 |---|---|---|
-| 03_ALGORITHMS.md:5536 / OPEN_ITEMS #159 | `⚠ NO FIXTURE COVERAGE` — all-empty-address rows share one derived block | **Still true.** No test in tests/test_dedup.py exercises it |
+| 03_ALGORITHMS.md:5536 / OPEN_ITEMS #159 | `⚠ NO FIXTURE COVERAGE` — all-empty-address rows share one derived block | **Still true.** No test in tests/dedup/test_dedup.py exercises it |
 | 03_ALGORITHMS.md:5599 / OPEN_ITEMS #160 | `⚠` — `_DEDUP_HEADER_ALIASES` has no `leiid` key, so LEI is dropped on the file route | **STALE — fixed** by `7399df8` (2026-08-19); `"leiid"` and `"lei"` are present at api/routes.py:1017-1018. Fixture coverage for the file route is still absent |
 | 03_ALGORITHMS.md:6026 / OPEN_ITEMS #80 | `⚠` — the request sends no `temperature` and no `seed` | **STALE.** `top_p=1.0` and `seed=42` are now always sent (dedup/clustering/llm.py:223-225); `temperature=0.0` is sent only when `reasoning_effort` is inactive. The underlying concern — the *effective server-side* temperature is unmeasured — stands |
 | 03_ALGORITHMS.md:5710, :5996 / OPEN_ITEMS #161 | `⚠ UNVERIFIED` — no prompt clause restricts the model to supplied evidence; dedup/clustering/prompts.py:36 invites world knowledge | **Still true.** Verified absent across dedup/clustering/prompts.py:19-39 |
@@ -1355,9 +1355,9 @@ From `docs/thesis/` (**verified against `HEAD = b8d62f8`**, since several are st
 7. **Blank spreadsheet rows are dropped**, so the output row count can be lower than the
    input (api/routes.py:285-286).
 
-### 7.4 Tests that pin current behaviour — tests/test_dedup.py
+### 7.4 Tests that pin current behaviour — tests/dedup/test_dedup.py
 
-Driven by `ScriptedLLM` (tests/test_dedup.py:41-66) against `cluster_blocks` directly.
+Driven by `ScriptedLLM` (tests/dedup/test_dedup.py:41-66) against `cluster_blocks` directly.
 
 | Test (line) | Pins |
 |---|---|
@@ -1397,7 +1397,7 @@ Driven by `ScriptedLLM` (tests/test_dedup.py:41-66) against `cluster_blocks` dir
 
 **No test in this file drives `/api/dedup/file`.** The XLSX path — alias binding,
 `_parse_xlsx` cell handling, the `Dedup Debug` join, `_build_dedup_xlsx` — is
-**unexercised by tests/test_dedup.py**. `tests/test_dedup_eval.py` (105 lines) tests only
+**unexercised by tests/dedup/test_dedup.py**. `tests/dedup/test_dedup_eval.py` (105 lines) tests only
 the offline metric harness `eval/dedup_eval.py`, over a synthetic in-memory workbook — no
 adjudicator involvement.
 
@@ -1505,7 +1505,7 @@ would each shift a `Cluster ID` distribution:
 
 Three env flags, all default-false, each gating one change; they work
 independently and together. With all three off the output is byte-identical to
-v1, which `tests/test_dedup_v2_flags_off.py` asserts against a recorded run of
+v1, which `tests/dedup/test_dedup_v2_flags_off.py` asserts against a recorded run of
 the 200-row stress batch.
 
 | Flag | Change | Module | Reader |
@@ -1677,7 +1677,7 @@ means the id survives a re-run and a re-ordered export and changes when a row
 joins or leaves — the same contract `Cluster ID` already carries. Pinned by
 `test_link_ids_are_stable_across_runs_and_input_order` and
 `test_link_ids_do_not_collapse_across_unrelated_blocks`
-(tests/test_dedup_v2_blocking.py). The second exists because the cross-block
+(tests/dedup/test_dedup_v2_blocking.py). The second exists because the cross-block
 union-find was first keyed on `signature_id`, which restarts at `s1` in every
 block (§5.4) — every block's first signature was unioned with every other
 block's and the entire file came out carrying **one** Link ID.
@@ -1763,7 +1763,7 @@ organisation. The Jaro-Winkler arm separates them independently — 0.907 for St
 **C.5's `acronym` and `cross_slot` nomination rules are unit-tested only.** They are gated to
 blocks with more than `SIG_PARTITION_THRESHOLD` (12) signatures, and no block in any stratum
 run so far has exceeded that: the largest block in the 200-row stress batch holds 4
-signatures. The rules are exercised by `tests/test_dedup_v2_name2.py` against constructed
+signatures. The rules are exercised by `tests/dedup/test_dedup_v2_name2.py` against constructed
 units; no end-to-end run has yet fired either of them. The same two similarity functions DO
 run end-to-end, ungated, as `evidence` lines in the prompt (C.3), which is where their
 behaviour on real data is observable.

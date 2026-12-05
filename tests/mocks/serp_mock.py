@@ -52,7 +52,7 @@ _MOCK_RESULTS: dict[str, list[dict[str, str]]] = {
             "snippet": "Dr. Robert Chen, Department of Radiology, Johns Hopkins School of Medicine.",
         },
     ],
-    # ── Grounded resolver fixtures (tests/test_grounded_resolver.py) ──
+    # ── Grounded resolver fixtures (tests/enrichment/test_grounded_resolver.py) ──
     "nasa.gov": [
         {
             "title": "Ames Research Center - NASA",

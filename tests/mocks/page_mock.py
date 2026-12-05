@@ -43,7 +43,7 @@ _MOCK_PAGES: dict[str, str] = {
         "at Johns Hopkins School of Medicine. His research focuses on "
         "MRI spectroscopy and neuroimaging. He directs the MRI Research Group."
     ),
-    # ── Grounded resolver fixtures (tests/test_grounded_resolver.py) ──
+    # ── Grounded resolver fixtures (tests/enrichment/test_grounded_resolver.py) ──
     "nasa.gov/ames": (
         "Ames Research Center. NASA. Ames Research Center is one of ten NASA "
         "field centers, located at Moffett Field in California's Silicon "

@@ -856,7 +856,7 @@ class Settings:
     # When off the lane does not run, no Wikidata call is made, and the
     # pipeline's output is byte-identical to a build without the lane — which
     # is asserted, not assumed, by
-    # `tests/test_wikidata.py::TestTheLaneIsAPureInsert`.
+    # `tests/enrichment/test_wikidata.py::TestTheLaneIsAPureInsert`.
     wikidata_enabled: bool = field(
         default_factory=lambda: _bool(os.getenv("WIKIDATA_ENABLED"), default=True)
     )

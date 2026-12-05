@@ -2121,7 +2121,7 @@ def _write_name(
     """Write a name slot, attributing it when the record enforces provenance.
 
     The address stage is also exercised directly against plain dicts (see
-    ``tests/test_address_cleanup.py``), so this tolerates both — an
+    ``tests/enrichment/test_address_cleanup.py``), so this tolerates both — an
     ``EnrichedRecord`` takes the write path, anything else is a plain
     assignment.
     """

@@ -43,7 +43,7 @@ from enrichment.names.text_utils import country_to_iso_code
 #: which is exactly the licence this map is used under here and in
 #: ``tier1_ror._expand_state_abbrevs``. It must never expand an output name
 #: ("IN Laboratories"), and a structural test in
-#: ``tests/test_registry_name_authority.py`` pins that.
+#: ``tests/enrichment/test_registry_name_authority.py`` pins that.
 US_REGION_CODES: dict[str, str] = {
     "al": "Alabama",
     "ak": "Alaska",

@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 # Curated mock data keyed by lowercased name/alias substrings.
 _MOCK_DATA: dict[str, dict[str, Any]] = {
-    # ── Grounded resolver re-verification (tests/test_grounded_resolver.py) ──
+    # ── Grounded resolver re-verification (tests/enrichment/test_grounded_resolver.py) ──
     # NASA and Ames are two ROR records, not one, which is the whole point of
     # the Name 2 re-verification step: a unit that is its OWN registered
     # entity gets its own identifier, and a unit that is not gets nothing.

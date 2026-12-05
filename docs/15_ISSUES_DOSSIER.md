@@ -334,7 +334,7 @@ load (:189-192, README.md:3495-3499).
 
 **Counts, derived from the source and pinned by test.** 41 declared (`ISSUE_CATALOGUE`
 :201-312); 38 emittable (`EMITTED_CODES`); 2 withdrawn; 1 `ndd`; 1 `unlisted`. Asserted by
-`tests/test_issue_detection.py::test_docstring_counts_match_the_catalogue` (:145) — adding or
+`tests/issues/test_issue_detection.py::test_docstring_counts_match_the_catalogue` (:145) — adding or
 retiring a code fails the suite until the module docstring is updated. Nine emittable codes
 are `mandatory=True` and block the load: G2-VAL-001/-002/-003/-004/-006/-007/-008,
 G4-NAME-015, G4-ADDR-027 (README.md:3501).
@@ -354,12 +354,12 @@ code that is prose-only or token-only.
 **(a) Codes defined in `enrichment/output/flags.py` but never emitted — none.** All 17 members of
 `ALL_CODES` have a raise site (§2.2). `LOW_CONFIDENCE_UNCHANGED` is the only one no *caller*
 may raise (`ValueError`, :835-844) — but `render` emits it itself (:872-880), so it does
-reach the column. Confirmed by `tests/test_flags.py::TestFlagFieldsStayConsistent`.
+reach the column. Confirmed by `tests/enrichment/test_flags.py::TestFlagFieldsStayConsistent`.
 
 **(b) Codes emitted but not in the constant list — none.** The vocabulary is partitioned by
 construction and by test: every member of `ALL_CODES` is either a key of `FLAG_CODE_ISSUES`
 or a member of `UNMAPPED_FLAG_CODES`, pinned by
-`tests/test_flag_issue_alignment.py::TestEveryFlagCodeIsAccountedFor::test_the_vocabulary_is_partitioned`
+`tests/issues/test_flag_issue_alignment.py::TestEveryFlagCodeIsAccountedFor::test_the_vocabulary_is_partitioned`
 (:367). The five deliberately-unmapped, verbatim (issues/issue_detection.py:1128-1134):
 
 ```python
@@ -504,7 +504,7 @@ clean result are indistinguishable in the output:
 An import-time guard, `_validate_required_field_mapping` (:422-451, result at :454), warns
 when a rule is keyed on a field the model does not declare or that carries no header alias —
 the failure mode that let G2-VAL-004 sit permanently dark (:374-390). Pinned by
-`tests/test_issue_detection.py::test_required_field_rules_all_have_a_reachable_column_mapping`
+`tests/issues/test_issue_detection.py::test_required_field_rules_all_have_a_reachable_column_mapping`
 (:774).
 
 | Code | Check | Blank input | Twice? |
@@ -611,7 +611,7 @@ Blank input: `_is_non_canonical_name(None)` returns `False` at :501-502. Cannot 
 Blank input: `flag_codes=None` ⇒ the loop body never runs ⇒ none of G6-RESOLVE-001 /
 G7-CONFIRM-001 / G8-VERIFY-001 can fire. An unmapped token raises nothing.
 Cannot fire twice: three flags mapping to one issue raise it once — pinned by
-`tests/test_issue_detection.py::test_several_flags_mapping_to_one_issue_raise_it_once` (:658).
+`tests/issues/test_issue_detection.py::test_several_flags_mapping_to_one_issue_raise_it_once` (:658).
 
 ### 3.7 `_detect_verification` — issues/issue_detection.py:1213-1224
 
@@ -1223,7 +1223,7 @@ See §4.4. Not implemented, not ticketed anywhere in the tree, and not present i
 | 171 | :579 | `⚠ NO FIXTURE COVERAGE` → **closed** | `G3-ADDR-013` reachable with no repository record satisfying it |
 | — | :129-141 | corrected | An earlier count claim ("34 of the 36") disagreed with the source; the current counts are asserted by test |
 
-Items 170 and 171 are closed by `tests/test_issue_catalogue_coverage.py` (its docstring says
+Items 170 and 171 are closed by `tests/issues/test_issue_catalogue_coverage.py` (its docstring says
 so at :9-11); the entries in `00_OPEN_ITEMS.md` have not been struck.
 
 Also open, and material to §6.3: whether DATAshaper passes unmapped columns through
@@ -1238,10 +1238,10 @@ All four suites pass at `HEAD` — `513 passed` in 1.71s.
 
 | Suite | Tests | Purpose |
 |---|---|---|
-| `tests/test_issue_detection.py` | 179 | The detector, code by code |
-| `tests/test_flags.py` | 242 | `compute_flags` / `render` / `retract` / `raise_after` |
-| `tests/test_flag_issue_alignment.py` | 13 | The `FLAG_CODE_ISSUES` join |
-| `tests/test_issue_catalogue_coverage.py` | 79 | Fixture coverage as data (38 codes × positive + near-miss, plus 3 invariants) |
+| `tests/issues/test_issue_detection.py` | 179 | The detector, code by code |
+| `tests/enrichment/test_flags.py` | 242 | `compute_flags` / `render` / `retract` / `raise_after` |
+| `tests/issues/test_flag_issue_alignment.py` | 13 | The `FLAG_CODE_ISSUES` join |
+| `tests/issues/test_issue_catalogue_coverage.py` | 79 | Fixture coverage as data (38 codes × positive + near-miss, plus 3 invariants) |
 
 Selected, with intent:
 
@@ -1281,7 +1281,7 @@ untested.
 Three things in the flag path have no direct test:
 
 1. **`api/routes._flag_codes` Path 2 against a `Flag Codes` column that disagrees with the
-   provenance column.** `tests/test_routes.py` has no case where both are present and the
+   provenance column.** `tests/api/test_routes.py` has no case where both are present and the
    pipeline withheld the token — which is exactly the §4.3 over-emission. This is the gap that
    let the divergence ship.
 2. **`_validate_required_field_mapping`'s warning branch** (issue_detection.py:439-448) — the
@@ -1357,7 +1357,7 @@ fires on 20 rows across the 399 measured and whose survival the `327ee53` origin
 protects — before that fix "seven records lost it while their data stayed byte-identical"
 (eval/out/RUNS.md:308-311). `9da5ae8` split `ADVISORY_CODES` out of the review queue, creating
 the state a populated `Flag Reason` beside a false `Flag for Review` — "this is now a state
-DATAshaper must expect" (tests/test_flags.py:614). `0c057bc` created
+DATAshaper must expect" (tests/enrichment/test_flags.py:614). `0c057bc` created
 `_ISSUES_SUPPRESSED_CODES`. `5e423c2` (Fix 8) is the redesign the whole flag module exists to
 implement: before it, the flag answered "which tier ran?" and fired on 47 of 50 demo records
 (enrichment/output/flags.py:4-7).

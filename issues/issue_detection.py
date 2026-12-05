@@ -83,7 +83,7 @@ the reason documented on that function; pass ``origins=("API", "BOTH")`` for a
 DATAshaper-facing feed that must not duplicate a native DS rule.
 
 These figures are asserted against the source by
-``tests/test_issue_detection.py::test_docstring_counts_match_the_catalogue``, so
+``tests/issues/test_issue_detection.py::test_docstring_counts_match_the_catalogue``, so
 adding or retiring a code fails the suite until this docstring is updated. How
 many of the 33 actually fire on any given batch is a property of that data, not
 of the rule set.

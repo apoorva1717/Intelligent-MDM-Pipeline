@@ -474,7 +474,7 @@ ROR is the registry for *research institutions* and has no good coverage of ordi
 
 **Where it sits.** ROR miss **and** GLEIF miss **and** no registry identifier on the record → **`wikidata_crosswalk`** → the existing [web/domain evidence](#website-domain-department-domain--search-term-resolution) → the existing LLM lanes. The lane has a [second, much smaller role](#the-corroboration-only-pass) on the records this precondition excludes. Concretely: on the company branch it runs immediately after [`_run_lei_lookup`](#stage-2-company-tier-1--gleif--lei-registry-lookup) returns a miss and *before* `company_canonical`; on the research branch it runs where the ROR-miss passthrough would otherwise write the input straight through (GLEIF never runs there, so the record has no registry identity either way).
 
-It is a **pure insert**. With `WIKIDATA_ENABLED=false` no call is made, no counter moves and every serialised field is byte-identical to a build without the lane — asserted, not assumed, by `tests/test_wikidata.py::TestTheLaneIsAPureInsert`, which compares a full `model_dump` of a four-record batch against a run with both entry points excised.
+It is a **pure insert**. With `WIKIDATA_ENABLED=false` no call is made, no counter moves and every serialised field is byte-identical to a build without the lane — asserted, not assumed, by `tests/enrichment/test_wikidata.py::TestTheLaneIsAPureInsert`, which compares a full `model_dump` of a four-record batch against a run with both entry points excised.
 
 #### The principle: a crosswalk and a witness, never an authority
 
@@ -560,7 +560,7 @@ An entity fixture records **only the nine properties the lane reads**, plus the 
 
 > ⚠️ **Rate limiting is real, and the retry schedule is measured.** The first live 100-row run at concurrency 3 took `HTTP 429` on **28 of 68** invocations under the GLEIF client's 0.5s/1.0s backoff. Wikidata rate-limits anonymous callers far harder than GLEIF does, and a 429 is the API stating a rate rather than a failure to recover from — retrying it in half a second is not a retry, it is the same request. A 429 now backs off from **5s**, doubling, and a server-supplied `Retry-After` wins outright (capped at 30s so one header cannot stall a batch). The lane also distinguishes **operations** (the budget number: one per search or entity fetch) from **HTTP requests** (what a rate limiter sees, retries included) — conflating them was what made the first run look as though it spent five calls on one record. `scripts/wikidata_warm_fixtures.py` records a workbook's fixtures serially, one request every two seconds, so a measured batch is a replay rather than a race against the rate limiter.
 
-**Failure is closed.** A timeout, a non-200, or a malformed body is `wikidata_unavailable` — a no-match counted apart from a real miss. Nothing on any path can fail a record: `tests/test_wikidata.py::TestFailureIsClosed` includes a client that raises an unexpected `RuntimeError`, and the record still ships.
+**Failure is closed.** A timeout, a non-200, or a malformed body is `wikidata_unavailable` — a no-match counted apart from a real miss. Nothing on any path can fail a record: `tests/enrichment/test_wikidata.py::TestFailureIsClosed` includes a client that raises an unexpected `RuntimeError`, and the record still ships.
 
 #### Telemetry
 
@@ -976,7 +976,7 @@ With the flag on, one JSON line is emitted per **finalised** record:
 
 `eligible` is derived at the *emission* site rather than inside the retry, so a record the retry never reached still counts as eligible. A flag-gated counter that lived inside the function could not have detected the defect it exists to detect.
 
-Tracing is inert: with the flag off no line is emitted, and the transient `_retry_trace` slot is popped on every path before pydantic validation. Pinned by `tests/test_retry_trace.py`.
+Tracing is inert: with the flag off no line is emitted, and the transient `_retry_trace` slot is popped on every path before pydantic validation. Pinned by `tests/enrichment/test_retry_trace.py`.
 
 **What the trace found** (100-row chemspeed US SMB batch, `retry_trace_findings.md`): the retry was reached on **100 of 100** records — no wiring defect. Of 25 records whose Name 1 an LLM authored, **18** were skipped because the "corrected" name equals the already-queried name under `normalize_key` (punctuation and casing only — `Allnex USA Inc` → `Allnex USA Inc.`), and **7** fired, queried ROR and GLEIF, and were missed by both. Two further records were rescued and took an LEI. No guard misfired: the highest-scoring rejected candidate in the run is `Air Products and Chemicals Master Trust` at 80.0 against GLEIF's 88 threshold — a pension trust, correctly refused. **No change was made to the retry path**; Stage 5's yield on this population is bounded by GLEIF's coverage of private US SMBs, not by the pipeline.
 
@@ -1889,7 +1889,7 @@ They are module constants, not env knobs: a reproducibility control that can be 
 
 If the deployment rejects `seed`, that is caught **once, process-wide** — logged, and the call retried without it. Every later call goes straight out without it. A per-call probe would pay a guaranteed 400 on every record; `seed_supported()` reports the state and the person-affiliation provenance event records which way it went.
 
-Prompt content is audited for the same reason: no template interpolates a clock, a run id or a record id (pinned structurally by `tests/test_determinism.py`), and every **evidence list injected into a prompt is sorted by a stable key before rendering**. The person-affiliation lane sorts its SERP snippets by URL — two runs that retrieve the same five results in a different order previously built two different prompts, and temperature 0 bought nothing.
+Prompt content is audited for the same reason: no template interpolates a clock, a run id or a record id (pinned structurally by `tests/enrichment/test_determinism.py`), and every **evidence list injected into a prompt is sorted by a stable key before rendering**. The person-affiliation lane sorts its SERP snippets by URL — two runs that retrieve the same five results in a different order previously built two different prompts, and temperature 0 bought nothing.
 
 ### Fix B — one evidence cache, keyed on the request, shared across runs
 
@@ -1908,7 +1908,7 @@ Eleven of the differing rows differed in *nothing but an extraction date*. That 
 
 Four properties:
 
-- **Keys are pure functions of the request.** No key contains a run id, a batch id, a date or a record id. `tests/test_determinism.py` asserts this structurally rather than by inspection.
+- **Keys are pure functions of the request.** No key contains a run id, a batch id, a date or a record id. `tests/enrichment/test_determinism.py` asserts this structurally rather than by inspection.
 - **Every lane goes through it.** The SERP and registry caches used to be in-memory only and cleared per batch; the person-affiliation lane and every `PageFetcher` entry point (the department probe's subdomain HEADs, its link scrape, its candidate verifications, Tier 2A's profile pages, Tier 2B's department pages) called out directly and were never recorded at all. `cache.evidence.cached_serp` and `PageFetcher(store=…)` are now the only ways a search or a fetch is issued.
 - **Entries are immutable and dated.** An entry is written once, by the live fetch that produced it, and carries `fetched_at`. That date used to be stamped into `Operating Name Provenance`, which is what made the string reproduce on a warm re-run; the provenance migration then removed it from the column altogether, so the column is now reproducible by construction rather than by care. The date is still on the entry and is emitted on the `operating_name_extracted` trace line, which is where a reviewer can act on it. A legacy entry with no `fetched_at` falls back to the file's own modification date, which is still the day the fetch happened and still stable.
 - **The model is a source too.** `temperature=0` + `top_p=1` + an *accepted* `seed` still left **10 of 100 rows** differing between two warm runs — every one an LLM decision. `seed` is documented as best-effort, and this deployment returns no `system_fingerprint` to detect a backend change with, so the last of the nondeterminism cannot be closed from the client side. An LLM answer is evidence the pipeline reads, on exactly the argument `PAGE_FIXTURE_DIR` already makes about a page, so `OpenAIClient.extract_json` records it under a digest of everything that could change it. Editing a prompt template invalidates every entry that used it, which is correct: the recorded answer answered a different question.
@@ -2350,7 +2350,7 @@ curl -X POST "http://localhost:8000/api/preprocess/consolidate/file?sheet=Data" 
   -F "file=@extract.xlsx" -o extract_consolidated.xlsx
 ```
 
-**Worked JSON example.** Pass the *whole* row — every key is echoed back and only the three input columns are read. Header matching ignores case, spacing and punctuation. This example is pinned to the real transform by `tests/test_preprocess_consolidate.py::TestOpenAPIExamples` and is the same one Swagger serves.
+**Worked JSON example.** Pass the *whole* row — every key is echoed back and only the three input columns are read. Header matching ignores case, spacing and punctuation. This example is pinned to the real transform by `tests/dedup/test_preprocess_consolidate.py::TestOpenAPIExamples` and is the same one Swagger serves.
 
 ```jsonc
 // POST /api/preprocess/consolidate
@@ -2451,7 +2451,7 @@ curl http://localhost:8000/diag/dedup-llm
 
 > **Files:** `dedup/` package (`models.py`, `signatures.py`, `prompts.py`, `llm.py`, `adjudicator.py`), wired into `api/routes.py`.
 > **Endpoint:** `POST /api/dedup/cluster-block`
-> **Mock:** `tests/mocks/dedup_mock.py` · **Tests:** `tests/test_dedup.py`
+> **Mock:** `tests/mocks/dedup_mock.py` · **Tests:** `tests/dedup/test_dedup.py`
 
 ### Why a Separate Pass
 
