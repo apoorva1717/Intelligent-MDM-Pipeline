@@ -253,7 +253,7 @@ class TestTheCorroborationOnlyPass:
             raise AssertionError("the pass should not have queried")
 
         orch_module = __import__(
-            "enrichment.pipeline.orchestrator",
+            "enrichment.pipeline.wikidata_stage",
             fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
@@ -279,7 +279,7 @@ class TestTheCorroborationOnlyPass:
             False,
         )
         orch_module = __import__(
-            "enrichment.pipeline.orchestrator",
+            "enrichment.pipeline.wikidata_stage",
             fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
@@ -305,7 +305,7 @@ class TestTheCorroborationOnlyPass:
 
         orch = self._orch()
         orch_module = __import__(
-            "enrichment.pipeline.orchestrator",
+            "enrichment.pipeline.wikidata_stage",
             fromlist=["resolve_wikidata"],
         )
         original = orch_module.resolve_wikidata
@@ -1103,7 +1103,25 @@ class TestNoNamedRecordReachesNonTestCode:
         "enrichment/registries/tier1_lei.py",
         "enrichment/output/provenance.py",
         "enrichment/output/flags.py",
+        # orchestrator.py and the stage modules split out of it.
         "enrichment/pipeline/orchestrator.py",
+        "enrichment/pipeline/record.py",
+        "enrichment/pipeline/registry_writes.py",
+        "enrichment/pipeline/suggestions.py",
+        "enrichment/pipeline/domain_writes.py",
+        "enrichment/pipeline/finalise.py",
+        "enrichment/pipeline/tier_results.py",
+        "enrichment/pipeline/dept_url.py",
+        "enrichment/pipeline/retry_trace.py",
+        "enrichment/pipeline/sol_support.py",
+        "enrichment/pipeline/website_stage.py",
+        "enrichment/pipeline/grounded_stage.py",
+        "enrichment/pipeline/retry_stage.py",
+        "enrichment/pipeline/wikidata_stage.py",
+        "enrichment/pipeline/domain_stage.py",
+        "enrichment/pipeline/liveness_stage.py",
+        "enrichment/pipeline/sol_stage.py",
+        "enrichment/pipeline/batch_counters.py",
         "enrichment/web/domain_resolver.py",
         "api/models/enrichment.py",
     )

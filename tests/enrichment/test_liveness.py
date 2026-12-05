@@ -467,7 +467,7 @@ class TestCelgene:
 
     async def test_ror_alone_flags_it(self, monkeypatch):
         monkeypatch.setattr(
-            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.liveness_stage.liveness_probe_ror_status",
             _fake_probe(
                 LivenessFinding(
                     SOURCE_ROR,
@@ -489,7 +489,7 @@ class TestCelgene:
         business decision that depends on contracts this service cannot see.
         The flag hands the reviewer what was found and stops."""
         monkeypatch.setattr(
-            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.liveness_stage.liveness_probe_ror_status",
             _fake_probe(LivenessFinding(SOURCE_ROR, "ROR records it as inactive")),
         )
         orch = _orch(liveness_redirect_check_enabled=False)
@@ -530,7 +530,7 @@ class TestTheLaneOnlyEverAddsAFlag:
         switched off at config, and given a probe that would flag every record
         in the batch — so anything leaking past the flag would show up."""
         monkeypatch.setattr(
-            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.liveness_stage.liveness_probe_ror_status",
             _fake_probe(LivenessFinding(SOURCE_ROR, "everything is dead")),
         )
         options = EnrichmentOptions(max_concurrency=1)
@@ -556,7 +556,7 @@ class TestTheLaneOnlyEverAddsAFlag:
         `flag_codes` / `flag_reason`. A pure-addition test that only proved
         "off == absent" would pass for a lane that was silently broken."""
         monkeypatch.setattr(
-            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.liveness_stage.liveness_probe_ror_status",
             _fake_probe(LivenessFinding(SOURCE_ROR, "ROR records it as inactive")),
         )
         options = EnrichmentOptions(max_concurrency=1)
@@ -589,7 +589,7 @@ class TestTheLaneOnlyEverAddsAFlag:
             raise RuntimeError("ROR is down")
 
         monkeypatch.setattr(
-            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.liveness_stage.liveness_probe_ror_status",
             _boom,
         )
         options = EnrichmentOptions(max_concurrency=1)
@@ -615,7 +615,7 @@ class TestTheLaneOnlyEverAddsAFlag:
             return None, None, 0.0
 
         monkeypatch.setattr(
-            "enrichment.pipeline.orchestrator.liveness_probe_ror_status",
+            "enrichment.pipeline.liveness_stage.liveness_probe_ror_status",
             _count,
         )
         batch = [

@@ -1398,7 +1398,7 @@ class TestTheRetryAddsAttemptsNotAcceptances:
     def _attempts(monkeypatch, decisions):
         """Drive the lane's loop with a scripted `_apply_domain`, recording the
         candidates it was asked about."""
-        import enrichment.pipeline.orchestrator as O
+        import enrichment.pipeline.domain_writes as O
         from enrichment.web.domain_resolver import DomainDecision
 
         seen: list[str] = []
@@ -1419,7 +1419,7 @@ class TestTheRetryAddsAttemptsNotAcceptances:
         return seen
 
     def test_every_candidate_refused_leaves_no_domain(self, monkeypatch):
-        import enrichment.pipeline.orchestrator as O
+        import enrichment.pipeline.domain_writes as O
 
         seen = self._attempts(monkeypatch, [False, False, False])
         result: dict = {}
@@ -1431,7 +1431,7 @@ class TestTheRetryAddsAttemptsNotAcceptances:
         assert not result.get("domain")
 
     def test_the_loop_stops_at_the_first_acceptance(self, monkeypatch):
-        import enrichment.pipeline.orchestrator as O
+        import enrichment.pipeline.domain_writes as O
 
         seen = self._attempts(monkeypatch, [False, True, False])
         for url in ("https://a.com", "https://b.com", "https://c.com"):

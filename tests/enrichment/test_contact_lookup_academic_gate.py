@@ -16,6 +16,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+import enrichment.pipeline.grounded_stage as grounded_mod
 import enrichment.pipeline.orchestrator as orch_mod
 from api.models.enrichment import EnrichmentOptions, EnrichmentRecord
 from enrichment.pipeline.orchestrator import Orchestrator
@@ -33,7 +34,10 @@ def tier2a_calls(monkeypatch):
         calls.append(kwargs)
         return Tier2AResult()
 
+    # Called from the main Tier 2A gate (orchestrator) and from the person
+    # affiliation lookup (grounded_stage); spy on both.
     monkeypatch.setattr(orch_mod, "run_tier2a", _spy)
+    monkeypatch.setattr(grounded_mod, "run_tier2a", _spy)
     return calls
 
 
@@ -107,7 +111,7 @@ class TestPersonAffiliationDepartment:
                     confidence="high",
                 )
 
-            monkeypatch.setattr(orch_mod, "run_person_affiliation", _fake)
+            monkeypatch.setattr(grounded_mod, "run_person_affiliation", _fake)
 
         return _set
 
