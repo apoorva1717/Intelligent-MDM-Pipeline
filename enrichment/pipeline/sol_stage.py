@@ -713,6 +713,110 @@ class SolStageMixin:
         grounded: GroundedResult | None = None
         #: Why no page of ours states the proposed name, when none does.
         unverified_reason: str | None = None
+        evidence, grounded, unverified_reason = await self._sol_ground_org_name(
+            cache,
+            evidence,
+            fetched,
+            grounded,
+            legal_form_only,
+            name1,
+            official,
+            org,
+            record,
+            result,
+            unverified_reason,
+            urls,
+        )
+
+        grounded, unverified = self._sol_unverified_name(
+            evidence,
+            grounded,
+            name1,
+            official,
+            official_key,
+            org,
+            record,
+            supplied_key,
+            unverified_reason,
+        )
+
+        if grounded is not None and (grounded.settled_anything or grounded.suggestions):
+            self._apply_grounded(
+                result,
+                grounded,
+                prompt_version=sol.PROMPT_VERSION,
+                deployment=self._sol.deployment if self._sol else None,
+            )
+            proposal = grounded.name1
+            outcome = (
+                "org_registry"
+                if proposal and proposal.from_registry
+                else "org_adopted_unverified"
+                if proposal and unverified
+                else "org_adopted"
+                if proposal
+                else "org_confirmed"
+                if grounded.confirmed.get("name1")
+                else "org_refused"
+            )
+            self._sol_counts[outcome] += 1
+            # Routing only, as the company-canonical lane it replaces did: a
+            # name the record call established on the company branch routes
+            # the record's department lines the way a canonicalised company
+            # name always has (Tier 2 canonical, GLEIF for a unit that is a
+            # registered body). The output type is still decided once, in
+            # finalise, from registry evidence.
+            if (
+                outcome != "org_refused"
+                and result.get("routing_type") in (None, "unknown")
+                and not looks_like_research_institution(name1)
+            ):
+                result["routing_type"] = "company"
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "sol_org_outcome",
+                    "outcome": outcome,
+                    "proposed": official,
+                    "written": proposal.value if proposal else None,
+                    "dropped": grounded.dropped,
+                    "from_store": org.from_store,
+                }
+            )
+
+        # The call's answer was about another organisation (or an address):
+        # then its website and its "renamed" verdict are about that one too.
+        refused = bool(
+            grounded is not None
+            and grounded.dropped.get("name1")
+            in (
+                "identity_not_preserved",
+                "address_like",
+            )
+        )
+        if refused:
+            return
+
+        self._sol_org_website(evidence, grounded, org, result, texts)
+
+        await self._sol_renamed_or_acquired(name1, org, result, texts)
+
+    async def _sol_ground_org_name(
+        self,
+        cache: BatchCache,
+        evidence,
+        fetched,
+        grounded,
+        legal_form_only,
+        name1: str,
+        official,
+        org: sol.SolOrg,
+        record: EnrichmentRecord,
+        result: dict[str, Any],
+        unverified_reason,
+        urls,
+    ):
+        """Look for the proposed name on the pages fetched: a legal-form-only answer, or the official name."""
         if legal_form_only:
             hit = next(
                 (
@@ -829,7 +933,21 @@ class SolStageMixin:
                     lane="grounded",
                     reason="sol_refused_address_like",
                 )
+        return evidence, grounded, unverified_reason
 
+    def _sol_unverified_name(
+        self,
+        evidence,
+        grounded,
+        name1: str,
+        official,
+        official_key,
+        org: sol.SolOrg,
+        record: EnrichmentRecord,
+        supplied_key,
+        unverified_reason,
+    ):
+        """A name no fetched page states: written as a model-only name through the gate, or shown to the reviewer."""
         # ── A name no page of ours states ───────────────────────────────
         # The cited page refused our fetch, or does not carry the name. The
         # previous design wrote its own model's names with no page at all,
@@ -875,64 +993,10 @@ class SolStageMixin:
                     "to_gate": unverified,
                 }
             )
+        return grounded, unverified
 
-        if grounded is not None and (grounded.settled_anything or grounded.suggestions):
-            self._apply_grounded(
-                result,
-                grounded,
-                prompt_version=sol.PROMPT_VERSION,
-                deployment=self._sol.deployment if self._sol else None,
-            )
-            proposal = grounded.name1
-            outcome = (
-                "org_registry"
-                if proposal and proposal.from_registry
-                else "org_adopted_unverified"
-                if proposal and unverified
-                else "org_adopted"
-                if proposal
-                else "org_confirmed"
-                if grounded.confirmed.get("name1")
-                else "org_refused"
-            )
-            self._sol_counts[outcome] += 1
-            # Routing only, as the company-canonical lane it replaces did: a
-            # name the record call established on the company branch routes
-            # the record's department lines the way a canonicalised company
-            # name always has (Tier 2 canonical, GLEIF for a unit that is a
-            # registered body). The output type is still decided once, in
-            # finalise, from registry evidence.
-            if (
-                outcome != "org_refused"
-                and result.get("routing_type") in (None, "unknown")
-                and not looks_like_research_institution(name1)
-            ):
-                result["routing_type"] = "company"
-            logger.info(
-                {
-                    "record_id": record.record_id,
-                    "step": "sol_org_outcome",
-                    "outcome": outcome,
-                    "proposed": official,
-                    "written": proposal.value if proposal else None,
-                    "dropped": grounded.dropped,
-                    "from_store": org.from_store,
-                }
-            )
-
-        # The call's answer was about another organisation (or an address):
-        # then its website and its "renamed" verdict are about that one too.
-        refused = bool(
-            grounded is not None
-            and grounded.dropped.get("name1")
-            in (
-                "identity_not_preserved",
-                "address_like",
-            )
-        )
-        if refused:
-            return
-
+    def _sol_org_website(self, evidence, grounded, org: sol.SolOrg, result: dict[str, Any], texts):
+        """The website the record call named."""
         # ── Website ─────────────────────────────────────────────────────
         if (
             org.website
@@ -967,6 +1031,10 @@ class SolStageMixin:
                 page_identity=bool(own_page),
             )
 
+    async def _sol_renamed_or_acquired(
+        self, name1: str, org: sol.SolOrg, result: dict[str, Any], texts
+    ):
+        """An organisation the record call says was renamed or acquired."""
         # ── Renamed / acquired ──────────────────────────────────────────
         words = sol.SUPERSEDING.get(org.relation)
         current = (org.current_name or "").strip()
