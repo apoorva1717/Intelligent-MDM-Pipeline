@@ -15,7 +15,8 @@ records (Bruker DATAshaper MDM pipeline). Three parts behind one app:
   (LLM adjudicator) and elects a golden record per cluster (deterministic scoring).
 - **VAT validation** (`vat/`, routes in `api/vat_routes.py`): looks up and
   validates VAT numbers. It shares `llm/`, `utils/`, `search/` and `config.py`
-  with enrichment and is **not covered by the golden gate** below.
+  with enrichment and is **not covered by the golden gate** below. The issue
+  audit, consolidation and scoring are covered by the gate's deterministic set.
 
 `README.md` is the short overview (endpoints, setup, testing, deployment).
 `docs/REFERENCE.md` is the full design spec — pipeline stages, use-case table,
@@ -59,11 +60,15 @@ python scripts/gate.py            # offline, under a minute, no secrets needed
 python scripts/gate.py --record   # deliberate behaviour change: live calls, new baseline
 ```
 
-`scripts/gate.py` replays two recorded runs and diffs the results against
+`scripts/gate.py` runs three sets and diffs the results against
 `tests/golden/`: **tricky-100 through enrichment** (`scripts/run_batch.py
---frozen`) and **the enriched stress-200 through dedup** (`scripts/run_dedup.py
---replay`). It fails on any differing field (the `retrieved_at` timestamp aside),
-on a missing recording, and on any network call.
+--frozen`), **the enriched stress-200 through dedup** (`scripts/run_dedup.py
+--replay`), and **the deterministic stages** (`scripts/run_deterministic.py`:
+the issue audit on three files, consolidation and scoring of the deduplicated
+stress-200; no recordings needed, scoring's reference year pinned). It fails on
+any differing field (the `retrieved_at` timestamp aside), on a missing
+recording, and on any network call. `--only enrichment|dedup|deterministic`
+runs one set. VAT and the HTTP routes are not covered; unit tests protect them.
 
 - A **refactor** must pass with zero differences. A missing recording means a
   prompt or a request changed, which is a behaviour change.

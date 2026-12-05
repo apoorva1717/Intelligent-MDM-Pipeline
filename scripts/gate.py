@@ -8,6 +8,10 @@ A refactor must leave both outputs exactly as recorded::
   frozen, against the recordings in ``tests/fixtures``.
 * Dedup — the enriched stress-200 workbook through ``scripts/run_dedup.py``,
   replay only, against ``tests/fixtures/dedup_golden``.
+* Deterministic — the issue audit, consolidation and scoring through
+  ``scripts/run_deterministic.py``. No model or web call, so no recordings:
+  its inputs include the enriched tricky-100 and the deduplicated stress-200,
+  committed in ``tests/golden/deterministic``.
 
 The inputs and the expected results are in ``tests/golden``. The recordings
 are not committed: the gate runs on a machine that has them.
@@ -30,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -163,6 +168,12 @@ def _dedup(tmp: Path, env: dict[str, str], *, replay: bool) -> dict:
     return json.loads(out.read_text(encoding="utf-8"))
 
 
+def _deterministic(tmp: Path, env: dict[str, str]) -> dict:
+    out = tmp / "deterministic.json"
+    _run("run_deterministic.py", ["--json", str(out)], env)
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
 def _write(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -175,11 +186,16 @@ def main() -> int:
         help="Re-record the baseline (live calls for anything not "
         "yet recorded), then check that it replays.",
     )
-    ap.add_argument("--only", choices=("enrichment", "dedup"), help="Run one of the two halves.")
+    ap.add_argument(
+        "--only", choices=("enrichment", "dedup", "deterministic"), help="Run one of the sets."
+    )
     args = ap.parse_args()
 
     enrichment_expected = GOLDEN / "enrichment" / "expected.json"
     dedup_expected = GOLDEN / "dedup" / "expected.json"
+    deterministic_dir = GOLDEN / "deterministic"
+    deterministic_expected = deterministic_dir / "expected.json"
+    runs = {args.only} if args.only else {"enrichment", "dedup", "deterministic"}
     ok = True
 
     with tempfile.TemporaryDirectory(prefix="gate_") as tmp_name:
@@ -187,18 +203,27 @@ def main() -> int:
 
         if args.record:
             env = _gate_env(record=True)
-            if args.only != "dedup":
+            if "enrichment" in runs:
                 _enrichment(tmp, env, frozen=False)
                 _write(enrichment_expected, _enrichment(tmp, env, frozen=True))
                 print(f"recorded {enrichment_expected.relative_to(ROOT)}")
-            if args.only != "enrichment":
+                # The deterministic set audits this run's enriched output.
+                shutil.copyfile(
+                    tmp / "enrichment.xlsx", deterministic_dir / "tricky_100_enriched.xlsx"
+                )
+            if "dedup" in runs:
                 _dedup(tmp, env, replay=False)
                 _write(dedup_expected, _dedup(tmp, env, replay=True))
                 print(f"recorded {dedup_expected.relative_to(ROOT)}")
+                # ...and consolidates and scores this run's dedup output.
+                shutil.copyfile(tmp / "dedup.xlsx", deterministic_dir / "stress_200_dedup.xlsx")
+            if "deterministic" in runs or "enrichment" in runs or "dedup" in runs:
+                _write(deterministic_expected, _deterministic(tmp, env))
+                print(f"recorded {deterministic_expected.relative_to(ROOT)}")
 
         env = _gate_env(record=False)
 
-        if args.only != "dedup":
+        if "enrichment" in runs:
             actual = _enrichment(tmp, env, frozen=True)
             expected = json.loads(enrichment_expected.read_text(encoding="utf-8"))
             problems = [
@@ -209,13 +234,18 @@ def main() -> int:
             problems += _diff(expected["results"], actual["results"])
             ok &= _report(f"enrichment  tricky-100, {len(actual['results'])} records", problems)
 
-        if args.only != "enrichment":
+        if "dedup" in runs:
             actual = _dedup(tmp, env, replay=True)
             expected = json.loads(dedup_expected.read_text(encoding="utf-8"))
             ok &= _report(
                 f"dedup       stress 200, {len(actual.get('rows', []))} rows",
                 _diff(expected, actual),
             )
+
+        if "deterministic" in runs:
+            actual = _deterministic(tmp, env)
+            expected = json.loads(deterministic_expected.read_text(encoding="utf-8"))
+            ok &= _report("issues, consolidation, scoring (deterministic)", _diff(expected, actual))
 
     return 0 if ok else 1
 

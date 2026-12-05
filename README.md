@@ -118,10 +118,11 @@ against zero. Tests in `test_llm_provider.py::TestAnthropic` also fail when the
 optional `anthropic` package is not installed.
 
 **The golden gate** (`scripts/gate.py`) is the check that a change did not alter
-results. It replays two recorded runs and compares every output field with
-`tests/golden/`: the tricky-100 file through enrichment, and the enriched stress-200
-file through dedup. It fails on any difference, on a missing recording, and on any
-network call.
+results. It runs three sets and compares every output field with `tests/golden/`:
+the tricky-100 file through enrichment, the enriched stress-200 file through dedup
+(both replayed from recordings), and the issue audit, consolidation and scoring
+(deterministic, no recordings needed). It fails on any difference, on a missing
+recording, and on any network call.
 
 - A **refactor** must pass with zero differences.
 - A **behaviour change** is made on purpose in its own change, re-records the
@@ -129,8 +130,7 @@ network call.
   commits the new expected files with it.
 - The recordings are **not in git**. They live on the recording machine under
   `tests/fixtures/` and `tests/fixtures/dedup_golden/`, so the gate runs only there.
-- The gate does **not** yet cover issue detection, scoring, consolidation or VAT;
-  only unit tests protect those.
+- The gate does **not** cover VAT or the HTTP routes; unit tests protect those.
 
 ### Offline batch runs
 

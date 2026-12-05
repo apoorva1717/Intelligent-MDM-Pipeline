@@ -1,0 +1,10682 @@
+{
+ "issues_workbook": {
+  "Sheet": {
+   "sha256": "f0a16fb6eb1f88a7c322d49bc54daab13c734aa40af1e5dd52b93c102176351c",
+   "rows": 100,
+   "columns": {
+    "Issue Names": [
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-002 Unit Name Not in Official Form",
+     null,
+     "G1-ADDR-003 Sub-location Embedded in Street; G3-ADDR-014 PO Box and Street Both Present; G5-NAME-002 Unit Name Not in Official Form",
+     null,
+     "G1-ADDR-001 House Number Embedded in Street; G3-NAME-003 DBA Pattern in Name Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G3-NAME-003 DBA Pattern in Name Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-NAME-004 Empty field in between populated name fields; G1-NAME-013 SAP Internal Code in Name Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-NAME-004 Empty field in between populated name fields; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-CROSS-002 Org Name in Address Field; G1-ADDR-001 House Number Embedded in Street; G3-NAME-005 Duplicate Name Across Fields; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field",
+     "G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street",
+     "G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-006 Mail Code in Street Field",
+     "G1-NAME-004 Empty field in between populated name fields; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-004 PO Box Embedded in Street; G3-ADDR-014 PO Box and Street Both Present",
+     "G1-NAME-004 Empty field in between populated name fields",
+     "G1-ADDR-001 House Number Embedded in Street",
+     "G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-001 Address Content in Name Field; G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-001 Address Content in Name Field; G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street",
+     "G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-002 Org Name in Address Field; G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-001 Address Content in Name Field; G1-ADDR-003 Sub-location Embedded in Street; G3-ADDR-014 PO Box and Street Both Present; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-003 Sub-location Embedded in Street",
+     "G3-ADDR-013 Two Distinct Street Addresses on Record; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street",
+     "G1-CROSS-003 Contact Information in Wrong Field",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-004 PO Box Embedded in Street; G3-ADDR-014 PO Box and Street Both Present; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field; G3-CONTACT-010 Multiple Email Addresses on Record",
+     "G1-ADDR-003 Sub-location Embedded in Street; G1-ADDR-006 Mail Code in Street Field",
+     "G1-CROSS-002 Org Name in Address Field; G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street",
+     "G1-CROSS-001 Address Content in Name Field; G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-002 Unit Name Not in Official Form",
+     null,
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-006 Mail Code in Street Field",
+     "G1-CROSS-003 Contact Information in Wrong Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-002 Org Name in Address Field; G1-ADDR-001 House Number Embedded in Street",
+     "G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street",
+     "G1-ADDR-004 PO Box Embedded in Street; G1-ADDR-011 Department Label in Street Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-011 Department Label in Street Field; G3-NAME-005 Duplicate Name Across Fields; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G3-NAME-003 DBA Pattern in Name Field",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-003 Sub-location Embedded in Street",
+     null,
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-003 Sub-location Embedded in Street; G3-ADDR-014 PO Box and Street Both Present; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-NAME-004 Empty field in between populated name fields; G5-NAME-001 Organisation Name Not in Official Form; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-ADDR-006 Mail Code in Street Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-003 Sub-location Embedded in Street; G1-ADDR-006 Mail Code in Street Field; G3-ADDR-014 PO Box and Street Both Present",
+     "G1-CROSS-002 Org Name in Address Field; G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street; G1-ADDR-003 Sub-location Embedded in Street",
+     "G1-ADDR-001 House Number Embedded in Street; G2-NAME-012 Research Institution Missing Department (Name 2 blank or holds only an administrative desk); G3-NAME-003 DBA Pattern in Name Field; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-004 PO Box Embedded in Street",
+     "G3-ADDR-013 Two Distinct Street Addresses on Record",
+     "G1-ADDR-001 House Number Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     null,
+     "G1-ADDR-003 Sub-location Embedded in Street; G1-ADDR-004 PO Box Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-CROSS-001 Address Content in Name Field; G3-ADDR-014 PO Box and Street Both Present",
+     "G1-ADDR-001 House Number Embedded in Street; G3-ADDR-013 Two Distinct Street Addresses on Record",
+     "G1-ADDR-001 House Number Embedded in Street; G2-NAME-012 Research Institution Missing Department (Name 2 blank or holds only an administrative desk); G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-003 Sub-location Embedded in Street; G1-NAME-013 SAP Internal Code in Name Field",
+     "G1-ADDR-003 Sub-location Embedded in Street",
+     null,
+     "G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-001 Organisation Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G1-NAME-013 SAP Internal Code in Name Field",
+     "G1-CROSS-003 Contact Information in Wrong Field",
+     "G1-NAME-004 Empty field in between populated name fields",
+     "G1-NAME-004 Empty field in between populated name fields; G2-NAME-012 Research Institution Missing Department (Name 2 blank or holds only an administrative desk); G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G2-NAME-012 Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+     "G5-NAME-002 Unit Name Not in Official Form",
+     "G1-CROSS-002 Org Name in Address Field; G1-ADDR-003 Sub-location Embedded in Street; G5-NAME-002 Unit Name Not in Official Form",
+     "G1-ADDR-001 House Number Embedded in Street; G2-NAME-009 Lab Without Department (university / research institute)",
+     "G1-ADDR-001 House Number Embedded in Street; G2-NAME-009 Lab Without Department (university / research institute)",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street",
+     "G1-ADDR-001 House Number Embedded in Street",
+     "G1-CROSS-003 Contact Information in Wrong Field; G1-ADDR-001 House Number Embedded in Street",
+     "G1-ADDR-001 House Number Embedded in Street",
+     null
+    ],
+    "Issues": [
+     "G1-ADDR-001; G1-ADDR-003; G5-NAME-001; G5-NAME-002",
+     "G1-ADDR-001; G1-ADDR-003; G5-NAME-001",
+     "G1-ADDR-001; G5-NAME-002",
+     null,
+     "G1-ADDR-003; G3-ADDR-014; G5-NAME-002",
+     null,
+     "G1-ADDR-001; G3-NAME-003; G5-NAME-001",
+     "G5-NAME-002",
+     "G1-ADDR-001; G3-NAME-003; G5-NAME-001",
+     "G1-ADDR-001; G1-NAME-004; G1-NAME-013; G5-NAME-001",
+     "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+     "G1-CROSS-002; G1-ADDR-001; G3-NAME-005; G5-NAME-001; G5-NAME-002",
+     "G1-CROSS-003",
+     "G5-NAME-002",
+     "G1-ADDR-001; G1-ADDR-003; G5-NAME-002",
+     "G1-ADDR-001",
+     "G5-NAME-002",
+     "G1-ADDR-001",
+     "G1-CROSS-003; G1-ADDR-006",
+     "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+     "G1-ADDR-001; G5-NAME-001; G5-NAME-002",
+     "G1-ADDR-001; G1-ADDR-004; G3-ADDR-014",
+     "G1-NAME-004",
+     "G1-ADDR-001",
+     "G5-NAME-001",
+     "G1-CROSS-001; G1-ADDR-001; G5-NAME-001",
+     "G1-ADDR-001; G5-NAME-001",
+     "G1-CROSS-001; G1-ADDR-001; G1-ADDR-003",
+     "G5-NAME-001",
+     "G1-CROSS-002; G1-ADDR-001; G5-NAME-001",
+     "G1-CROSS-001; G1-ADDR-003; G3-ADDR-014; G5-NAME-001",
+     "G1-ADDR-003",
+     "G3-ADDR-013; G5-NAME-002",
+     "G1-ADDR-003; G5-NAME-001",
+     "G1-CROSS-003",
+     "G1-ADDR-001; G5-NAME-001",
+     "G1-CROSS-003; G5-NAME-001",
+     "G1-CROSS-003; G1-ADDR-001",
+     "G1-CROSS-003",
+     "G1-CROSS-003; G1-ADDR-004; G3-ADDR-014; G5-NAME-002",
+     "G1-ADDR-001; G5-NAME-001",
+     "G1-CROSS-003; G1-ADDR-001; G5-NAME-001",
+     "G1-CROSS-003; G3-CONTACT-010",
+     "G1-ADDR-003; G1-ADDR-006",
+     "G1-CROSS-002; G1-ADDR-001; G1-ADDR-003",
+     "G1-CROSS-001; G1-ADDR-001; G1-ADDR-003; G5-NAME-002",
+     null,
+     "G1-ADDR-001; G5-NAME-001",
+     "G1-ADDR-001; G5-NAME-001",
+     "G1-ADDR-001; G5-NAME-002",
+     "G1-ADDR-006",
+     "G1-CROSS-003; G5-NAME-001",
+     "G1-ADDR-001; G5-NAME-001; G5-NAME-002",
+     "G1-CROSS-003; G1-ADDR-001; G5-NAME-001",
+     "G1-CROSS-002; G1-ADDR-001",
+     "G5-NAME-002",
+     "G1-ADDR-001; G1-ADDR-003",
+     "G1-ADDR-004; G1-ADDR-011; G5-NAME-001",
+     "G1-ADDR-001; G1-ADDR-011; G3-NAME-005; G5-NAME-001; G5-NAME-002",
+     "G3-NAME-003",
+     "G1-ADDR-001; G5-NAME-001",
+     "G1-ADDR-003",
+     null,
+     "G1-CROSS-003; G1-ADDR-001; G5-NAME-001",
+     "G1-ADDR-001; G5-NAME-001; G5-NAME-002",
+     "G5-NAME-002",
+     "G1-ADDR-003; G3-ADDR-014; G5-NAME-002",
+     "G1-ADDR-001; G1-NAME-004; G5-NAME-001; G5-NAME-002",
+     "G1-ADDR-001; G1-ADDR-006; G5-NAME-001",
+     "G1-ADDR-003; G1-ADDR-006; G3-ADDR-014",
+     "G1-CROSS-002; G1-CROSS-003; G1-ADDR-001; G1-ADDR-003",
+     "G1-ADDR-001; G2-NAME-012; G3-NAME-003; G5-NAME-001",
+     "G1-ADDR-004",
+     "G3-ADDR-013",
+     "G1-ADDR-001; G5-NAME-001",
+     null,
+     "G1-ADDR-003; G1-ADDR-004; G5-NAME-001",
+     "G5-NAME-001",
+     "G1-CROSS-001; G3-ADDR-014",
+     "G1-ADDR-001; G3-ADDR-013",
+     "G1-ADDR-001; G2-NAME-012; G5-NAME-001",
+     "G1-ADDR-003; G1-NAME-013",
+     "G1-ADDR-003",
+     null,
+     "G1-ADDR-003; G5-NAME-001",
+     "G1-ADDR-001; G1-NAME-013",
+     "G1-CROSS-003",
+     "G1-NAME-004",
+     "G1-NAME-004; G2-NAME-012; G5-NAME-002",
+     "G1-ADDR-001; G2-NAME-012",
+     "G5-NAME-002",
+     "G1-CROSS-002; G1-ADDR-003; G5-NAME-002",
+     "G1-ADDR-001; G2-NAME-009",
+     "G1-ADDR-001; G2-NAME-009",
+     "G1-CROSS-003; G1-ADDR-001",
+     "G1-CROSS-003; G1-ADDR-001",
+     "G1-ADDR-001",
+     "G1-CROSS-003; G1-ADDR-001",
+     "G1-ADDR-001",
+     null
+    ]
+   }
+  }
+ },
+ "issues_json": [
+  {
+   "record_id": "13362515",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-003",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13336633",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13343271",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13083757",
+   "issues": []
+  },
+  {
+   "record_id": "13212527",
+   "issues": [
+    "G1-ADDR-003",
+    "G3-ADDR-014",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13212874",
+   "issues": []
+  },
+  {
+   "record_id": "13234609",
+   "issues": [
+    "G1-ADDR-001",
+    "G3-NAME-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13179692",
+   "issues": [
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13338307",
+   "issues": [
+    "G1-ADDR-001",
+    "G3-NAME-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13235183",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-NAME-004",
+    "G1-NAME-013",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13213895",
+   "issues": [
+    "G1-NAME-004",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13336873",
+   "issues": [
+    "G1-CROSS-002",
+    "G1-ADDR-001",
+    "G3-NAME-005",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13213098",
+   "issues": [
+    "G1-CROSS-003"
+   ]
+  },
+  {
+   "record_id": "13364433",
+   "issues": [
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13349076",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-003",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13333471",
+   "issues": [
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "13137856",
+   "issues": [
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13335139",
+   "issues": [
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "13336204",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-006"
+   ]
+  },
+  {
+   "record_id": "13372038",
+   "issues": [
+    "G1-NAME-004",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13336995",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13340549",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-004",
+    "G3-ADDR-014"
+   ]
+  },
+  {
+   "record_id": "13213752",
+   "issues": [
+    "G1-NAME-004"
+   ]
+  },
+  {
+   "record_id": "13334125",
+   "issues": [
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "13344957",
+   "issues": [
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13362022",
+   "issues": [
+    "G1-CROSS-001",
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13338082",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13340804",
+   "issues": [
+    "G1-CROSS-001",
+    "G1-ADDR-001",
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13225530",
+   "issues": [
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13333600",
+   "issues": [
+    "G1-CROSS-002",
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13011036",
+   "issues": [
+    "G1-CROSS-001",
+    "G1-ADDR-003",
+    "G3-ADDR-014",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13224519",
+   "issues": [
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13350670",
+   "issues": [
+    "G3-ADDR-013",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13343099",
+   "issues": [
+    "G1-ADDR-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13211524",
+   "issues": [
+    "G1-CROSS-003"
+   ]
+  },
+  {
+   "record_id": "13338391",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13141455",
+   "issues": [
+    "G1-CROSS-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13162651",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "13213617",
+   "issues": [
+    "G1-CROSS-003"
+   ]
+  },
+  {
+   "record_id": "13130974",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-004",
+    "G3-ADDR-014",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13343526",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13336690",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13046336",
+   "issues": [
+    "G1-CROSS-003",
+    "G3-CONTACT-010"
+   ]
+  },
+  {
+   "record_id": "13212625",
+   "issues": [
+    "G1-ADDR-003",
+    "G1-ADDR-006"
+   ]
+  },
+  {
+   "record_id": "13333515",
+   "issues": [
+    "G1-CROSS-002",
+    "G1-ADDR-001",
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13348125",
+   "issues": [
+    "G1-CROSS-001",
+    "G1-ADDR-001",
+    "G1-ADDR-003",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13225438",
+   "issues": []
+  },
+  {
+   "record_id": "13335910",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13333947",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13348232",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13225175",
+   "issues": [
+    "G1-ADDR-006"
+   ]
+  },
+  {
+   "record_id": "13210859",
+   "issues": [
+    "G1-CROSS-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13104799",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13342900",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13334112",
+   "issues": [
+    "G1-CROSS-002",
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "13092727",
+   "issues": [
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13336958",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13338211",
+   "issues": [
+    "G1-ADDR-004",
+    "G1-ADDR-011",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13334513",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-011",
+    "G3-NAME-005",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13225826",
+   "issues": [
+    "G3-NAME-003"
+   ]
+  },
+  {
+   "record_id": "13333604",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13224235",
+   "issues": [
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13162500",
+   "issues": []
+  },
+  {
+   "record_id": "13340639",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13335884",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13223385",
+   "issues": [
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13212964",
+   "issues": [
+    "G1-ADDR-003",
+    "G3-ADDR-014",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13345215",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-NAME-004",
+    "G5-NAME-001",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13336442",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-ADDR-006",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13213830",
+   "issues": [
+    "G1-ADDR-003",
+    "G1-ADDR-006",
+    "G3-ADDR-014"
+   ]
+  },
+  {
+   "record_id": "13337171",
+   "issues": [
+    "G1-CROSS-002",
+    "G1-CROSS-003",
+    "G1-ADDR-001",
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13340583",
+   "issues": [
+    "G1-ADDR-001",
+    "G2-NAME-012",
+    "G3-NAME-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13340383",
+   "issues": [
+    "G1-ADDR-004"
+   ]
+  },
+  {
+   "record_id": "13035575",
+   "issues": [
+    "G3-ADDR-013"
+   ]
+  },
+  {
+   "record_id": "13225170",
+   "issues": [
+    "G1-ADDR-001",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13343268",
+   "issues": []
+  },
+  {
+   "record_id": "13345394",
+   "issues": [
+    "G1-ADDR-003",
+    "G1-ADDR-004",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13346341",
+   "issues": [
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13011062",
+   "issues": [
+    "G1-CROSS-001",
+    "G3-ADDR-014"
+   ]
+  },
+  {
+   "record_id": "13335208",
+   "issues": [
+    "G1-ADDR-001",
+    "G3-ADDR-013"
+   ]
+  },
+  {
+   "record_id": "13115577",
+   "issues": [
+    "G1-ADDR-001",
+    "G2-NAME-012",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13210802",
+   "issues": [
+    "G1-ADDR-003",
+    "G1-NAME-013"
+   ]
+  },
+  {
+   "record_id": "13128841",
+   "issues": [
+    "G1-ADDR-003"
+   ]
+  },
+  {
+   "record_id": "13223481",
+   "issues": []
+  },
+  {
+   "record_id": "13141073",
+   "issues": [
+    "G1-ADDR-003",
+    "G5-NAME-001"
+   ]
+  },
+  {
+   "record_id": "13341398",
+   "issues": [
+    "G1-ADDR-001",
+    "G1-NAME-013"
+   ]
+  },
+  {
+   "record_id": "13016769",
+   "issues": [
+    "G1-CROSS-003"
+   ]
+  },
+  {
+   "record_id": "13358622",
+   "issues": [
+    "G1-NAME-004"
+   ]
+  },
+  {
+   "record_id": "13361199",
+   "issues": [
+    "G1-NAME-004",
+    "G2-NAME-012",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13346170",
+   "issues": [
+    "G1-ADDR-001",
+    "G2-NAME-012"
+   ]
+  },
+  {
+   "record_id": "13225415",
+   "issues": [
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "13348274",
+   "issues": [
+    "G1-CROSS-002",
+    "G1-ADDR-003",
+    "G5-NAME-002"
+   ]
+  },
+  {
+   "record_id": "TEST0001",
+   "issues": [
+    "G1-ADDR-001",
+    "G2-NAME-009"
+   ]
+  },
+  {
+   "record_id": "TEST0002",
+   "issues": [
+    "G1-ADDR-001",
+    "G2-NAME-009"
+   ]
+  },
+  {
+   "record_id": "TEST0003",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "TEST0004",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "TEST0005",
+   "issues": [
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "TEST0006",
+   "issues": [
+    "G1-CROSS-003",
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "TEST0007",
+   "issues": [
+    "G1-ADDR-001"
+   ]
+  },
+  {
+   "record_id": "TEST0008",
+   "issues": []
+  }
+ ],
+ "issues": {
+  "tricky_raw": [
+   {
+    "record_id": "13362515",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-003",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13336633",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13343271",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13083757",
+    "issues": []
+   },
+   {
+    "record_id": "13212527",
+    "issues": [
+     "G1-ADDR-003",
+     "G3-ADDR-014",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13212874",
+    "issues": []
+   },
+   {
+    "record_id": "13234609",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-NAME-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13179692",
+    "issues": [
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13338307",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-NAME-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13235183",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-NAME-004",
+     "G1-NAME-013",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13213895",
+    "issues": [
+     "G1-NAME-004",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13336873",
+    "issues": [
+     "G1-CROSS-002",
+     "G1-ADDR-001",
+     "G3-NAME-005",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13213098",
+    "issues": [
+     "G1-CROSS-003"
+    ]
+   },
+   {
+    "record_id": "13364433",
+    "issues": [
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13349076",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-003",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13333471",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13137856",
+    "issues": [
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13335139",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13336204",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-006"
+    ]
+   },
+   {
+    "record_id": "13372038",
+    "issues": [
+     "G1-NAME-004",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13336995",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13340549",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-004",
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13213752",
+    "issues": [
+     "G1-NAME-004"
+    ]
+   },
+   {
+    "record_id": "13334125",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13344957",
+    "issues": [
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13362022",
+    "issues": [
+     "G1-CROSS-001",
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13338082",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13340804",
+    "issues": [
+     "G1-CROSS-001",
+     "G1-ADDR-001",
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13225530",
+    "issues": [
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13333600",
+    "issues": [
+     "G1-CROSS-002",
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13011036",
+    "issues": [
+     "G1-CROSS-001",
+     "G1-ADDR-003",
+     "G3-ADDR-014",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13224519",
+    "issues": [
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13350670",
+    "issues": [
+     "G3-ADDR-013",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13343099",
+    "issues": [
+     "G1-ADDR-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13211524",
+    "issues": [
+     "G1-CROSS-003"
+    ]
+   },
+   {
+    "record_id": "13338391",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13141455",
+    "issues": [
+     "G1-CROSS-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13162651",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13213617",
+    "issues": [
+     "G1-CROSS-003"
+    ]
+   },
+   {
+    "record_id": "13130974",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-004",
+     "G3-ADDR-014",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13343526",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13336690",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13046336",
+    "issues": [
+     "G1-CROSS-003",
+     "G3-CONTACT-010"
+    ]
+   },
+   {
+    "record_id": "13212625",
+    "issues": [
+     "G1-ADDR-003",
+     "G1-ADDR-006"
+    ]
+   },
+   {
+    "record_id": "13333515",
+    "issues": [
+     "G1-CROSS-002",
+     "G1-ADDR-001",
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13348125",
+    "issues": [
+     "G1-CROSS-001",
+     "G1-ADDR-001",
+     "G1-ADDR-003",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13225438",
+    "issues": []
+   },
+   {
+    "record_id": "13335910",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13333947",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13348232",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13225175",
+    "issues": [
+     "G1-ADDR-006"
+    ]
+   },
+   {
+    "record_id": "13210859",
+    "issues": [
+     "G1-CROSS-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13104799",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13342900",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13334112",
+    "issues": [
+     "G1-CROSS-002",
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13092727",
+    "issues": [
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13336958",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13338211",
+    "issues": [
+     "G1-ADDR-004",
+     "G1-ADDR-011",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13334513",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-011",
+     "G3-NAME-005",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13225826",
+    "issues": [
+     "G3-NAME-003"
+    ]
+   },
+   {
+    "record_id": "13333604",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13224235",
+    "issues": [
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13162500",
+    "issues": []
+   },
+   {
+    "record_id": "13340639",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13335884",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13223385",
+    "issues": [
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13212964",
+    "issues": [
+     "G1-ADDR-003",
+     "G3-ADDR-014",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13345215",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-NAME-004",
+     "G5-NAME-001",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13336442",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-ADDR-006",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13213830",
+    "issues": [
+     "G1-ADDR-003",
+     "G1-ADDR-006",
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13337171",
+    "issues": [
+     "G1-CROSS-002",
+     "G1-CROSS-003",
+     "G1-ADDR-001",
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13340583",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012",
+     "G3-NAME-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13340383",
+    "issues": [
+     "G1-ADDR-004"
+    ]
+   },
+   {
+    "record_id": "13035575",
+    "issues": [
+     "G3-ADDR-013"
+    ]
+   },
+   {
+    "record_id": "13225170",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13343268",
+    "issues": []
+   },
+   {
+    "record_id": "13345394",
+    "issues": [
+     "G1-ADDR-003",
+     "G1-ADDR-004",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13346341",
+    "issues": [
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13011062",
+    "issues": [
+     "G1-CROSS-001",
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13335208",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-ADDR-013"
+    ]
+   },
+   {
+    "record_id": "13115577",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13210802",
+    "issues": [
+     "G1-ADDR-003",
+     "G1-NAME-013"
+    ]
+   },
+   {
+    "record_id": "13128841",
+    "issues": [
+     "G1-ADDR-003"
+    ]
+   },
+   {
+    "record_id": "13223481",
+    "issues": []
+   },
+   {
+    "record_id": "13141073",
+    "issues": [
+     "G1-ADDR-003",
+     "G5-NAME-001"
+    ]
+   },
+   {
+    "record_id": "13341398",
+    "issues": [
+     "G1-ADDR-001",
+     "G1-NAME-013"
+    ]
+   },
+   {
+    "record_id": "13016769",
+    "issues": [
+     "G1-CROSS-003"
+    ]
+   },
+   {
+    "record_id": "13358622",
+    "issues": [
+     "G1-NAME-004"
+    ]
+   },
+   {
+    "record_id": "13361199",
+    "issues": [
+     "G1-NAME-004",
+     "G2-NAME-012",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13346170",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13225415",
+    "issues": [
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "13348274",
+    "issues": [
+     "G1-CROSS-002",
+     "G1-ADDR-003",
+     "G5-NAME-002"
+    ]
+   },
+   {
+    "record_id": "TEST0001",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-009"
+    ]
+   },
+   {
+    "record_id": "TEST0002",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-009"
+    ]
+   },
+   {
+    "record_id": "TEST0003",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0004",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0005",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0006",
+    "issues": [
+     "G1-CROSS-003",
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0007",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0008",
+    "issues": []
+   }
+  ],
+  "tricky_enriched": [
+   {
+    "record_id": "13362515",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13336633",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13343271",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13083757",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13212527",
+    "issues": [
+     "G3-ADDR-014",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13212874",
+    "issues": []
+   },
+   {
+    "record_id": "13234609",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-NAME-003",
+     "G5-NAME-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13179692",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13338307",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-NAME-003",
+     "G5-NAME-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13235183",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13213895",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13336873",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13213098",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13364433",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13349076",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13333471",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13137856",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13335139",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13336204",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13372038",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13336995",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13340549",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13213752",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13334125",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13344957",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13362022",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13338082",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13340804",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13225530",
+    "issues": [
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13333600",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13011036",
+    "issues": [
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13224519",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13350670",
+    "issues": [
+     "G3-ADDR-013"
+    ]
+   },
+   {
+    "record_id": "13343099",
+    "issues": []
+   },
+   {
+    "record_id": "13211524",
+    "issues": []
+   },
+   {
+    "record_id": "13338391",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13141455",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13162651",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13213617",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13130974",
+    "issues": [
+     "G3-ADDR-014",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13343526",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13336690",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13046336",
+    "issues": [
+     "G3-CONTACT-010",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13212625",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13333515",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13348125",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-NAME-006"
+    ]
+   },
+   {
+    "record_id": "13225438",
+    "issues": []
+   },
+   {
+    "record_id": "13335910",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13333947",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13348232",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13225175",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13210859",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13104799",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13342900",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13334112",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13092727",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13336958",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13338211",
+    "issues": [
+     "G1-ADDR-011",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13334513",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13225826",
+    "issues": [
+     "G3-NAME-003",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13333604",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13224235",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13162500",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13340639",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13335884",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13223385",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13212964",
+    "issues": [
+     "G3-ADDR-014",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13345215",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13336442",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13213830",
+    "issues": [
+     "G3-ADDR-014",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13337171",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13340583",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012",
+     "G3-NAME-003",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13340383",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13035575",
+    "issues": [
+     "G3-ADDR-013",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13225170",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13343268",
+    "issues": []
+   },
+   {
+    "record_id": "13345394",
+    "issues": [
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13346341",
+    "issues": []
+   },
+   {
+    "record_id": "13011062",
+    "issues": [
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13335208",
+    "issues": [
+     "G1-ADDR-001",
+     "G3-ADDR-013",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13115577",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13210802",
+    "issues": []
+   },
+   {
+    "record_id": "13128841",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13223481",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13141073",
+    "issues": []
+   },
+   {
+    "record_id": "13341398",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13016769",
+    "issues": []
+   },
+   {
+    "record_id": "13358622",
+    "issues": []
+   },
+   {
+    "record_id": "13361199",
+    "issues": [
+     "G2-NAME-012",
+     "G3-ADDR-013"
+    ]
+   },
+   {
+    "record_id": "13346170",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13225415",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13348274",
+    "issues": []
+   },
+   {
+    "record_id": "TEST0001",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-009",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "TEST0002",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "TEST0003",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "TEST0004",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0005",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "TEST0006",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "TEST0007",
+    "issues": [
+     "G1-ADDR-001",
+     "G5-NAME-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "TEST0008",
+    "issues": []
+   }
+  ],
+  "stress_enriched": [
+   {
+    "record_id": "13119338",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13105631",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13189817",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13116231",
+    "issues": []
+   },
+   {
+    "record_id": "13039054",
+    "issues": []
+   },
+   {
+    "record_id": "13057984",
+    "issues": []
+   },
+   {
+    "record_id": "13344476",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13344694",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13216611",
+    "issues": [
+     "G3-NAME-003",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13340941",
+    "issues": []
+   },
+   {
+    "record_id": "13342985",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13034363",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13182686",
+    "issues": []
+   },
+   {
+    "record_id": "13114787",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13118217",
+    "issues": []
+   },
+   {
+    "record_id": "13134569",
+    "issues": []
+   },
+   {
+    "record_id": "13359862",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13348869",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13359026",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13367825",
+    "issues": []
+   },
+   {
+    "record_id": "13017986",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13057204",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13057338",
+    "issues": [
+     "G5-NAME-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13341783",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13038952",
+    "issues": []
+   },
+   {
+    "record_id": "13038528",
+    "issues": []
+   },
+   {
+    "record_id": "13341685",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13342488",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13349159",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13368532",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13369241",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13185655",
+    "issues": []
+   },
+   {
+    "record_id": "13350355",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13047774",
+    "issues": []
+   },
+   {
+    "record_id": "13348278",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13033017",
+    "issues": [
+     "G1-ADDR-003",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13116126",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13335975",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13044882",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13044976",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13129468",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13131049",
+    "issues": [
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13046339",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13132835",
+    "issues": [
+     "G1-ADDR-003",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13225308",
+    "issues": [
+     "G1-ADDR-003",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13011572",
+    "issues": []
+   },
+   {
+    "record_id": "13088325",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13335096",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13340969",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13346853",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13210816",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13337284",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13130623",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13141440",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13337285",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13349043",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13056457",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13134277",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13213881",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13036034",
+    "issues": [
+     "G2-NAME-012",
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13119312",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13222790",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13046330",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13048062",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13146786",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13146532",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13213081",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13336698",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13346536",
+    "issues": []
+   },
+   {
+    "record_id": "13348400",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13334236",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13335826",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13344636",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13016967",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13333500",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13335926",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13343787",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13336040",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13336285",
+    "issues": []
+   },
+   {
+    "record_id": "13343790",
+    "issues": []
+   },
+   {
+    "record_id": "13145924",
+    "issues": []
+   },
+   {
+    "record_id": "13335060",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13344194",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13145693",
+    "issues": []
+   },
+   {
+    "record_id": "13344098",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13334046",
+    "issues": []
+   },
+   {
+    "record_id": "13335012",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13336374",
+    "issues": []
+   },
+   {
+    "record_id": "13057667",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13118081",
+    "issues": []
+   },
+   {
+    "record_id": "13038460",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13192407",
+    "issues": []
+   },
+   {
+    "record_id": "13104512",
+    "issues": []
+   },
+   {
+    "record_id": "13158570",
+    "issues": []
+   },
+   {
+    "record_id": "13079821",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13181372",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13017251",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13226604",
+    "issues": []
+   },
+   {
+    "record_id": "13223469",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13234427",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13038452",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13226380",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13096359",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13033988",
+    "issues": []
+   },
+   {
+    "record_id": "13135468",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13138597",
+    "issues": [
+     "G5-NAME-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13353599",
+    "issues": []
+   },
+   {
+    "record_id": "13364185",
+    "issues": [
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13334454",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13161437",
+    "issues": [
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13342545",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-009",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13364095",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13130303",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13351065",
+    "issues": [
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13345790",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13345937",
+    "issues": []
+   },
+   {
+    "record_id": "13345935",
+    "issues": []
+   },
+   {
+    "record_id": "13346170",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13338550",
+    "issues": [
+     "G1-CROSS-002",
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13136808",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13115460",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13129200",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13335073",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-009",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13336724",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13017979",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13336447",
+    "issues": [
+     "G1-ADDR-003",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13335883",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13336451",
+    "issues": [
+     "G1-ADDR-001",
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13105119",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13162837",
+    "issues": []
+   },
+   {
+    "record_id": "13361617",
+    "issues": [
+     "G2-NAME-012",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13224608",
+    "issues": []
+   },
+   {
+    "record_id": "13127993",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13336320",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13033121",
+    "issues": []
+   },
+   {
+    "record_id": "13352017",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13225238",
+    "issues": []
+   },
+   {
+    "record_id": "13353752",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13361440",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13364680",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13044674",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13353899",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13353132",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13355355",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13044748",
+    "issues": []
+   },
+   {
+    "record_id": "13144897",
+    "issues": [
+     "G2-NAME-012"
+    ]
+   },
+   {
+    "record_id": "13223387",
+    "issues": []
+   },
+   {
+    "record_id": "13033968",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13064091",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13035526",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13038984",
+    "issues": []
+   },
+   {
+    "record_id": "13057190",
+    "issues": []
+   },
+   {
+    "record_id": "13363740",
+    "issues": []
+   },
+   {
+    "record_id": "13127964",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13147440",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13158757",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13118369",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13348301",
+    "issues": [
+     "G3-NAME-006"
+    ]
+   },
+   {
+    "record_id": "13359185",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13364371",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13364841",
+    "issues": []
+   },
+   {
+    "record_id": "13346510",
+    "issues": []
+   },
+   {
+    "record_id": "13348403",
+    "issues": []
+   },
+   {
+    "record_id": "13364234",
+    "issues": []
+   },
+   {
+    "record_id": "13113215",
+    "issues": []
+   },
+   {
+    "record_id": "13128534",
+    "issues": []
+   },
+   {
+    "record_id": "13189884",
+    "issues": [
+     "G3-ADDR-014"
+    ]
+   },
+   {
+    "record_id": "13334413",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13347414",
+    "issues": []
+   },
+   {
+    "record_id": "13348052",
+    "issues": [
+     "G1-ADDR-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13346804",
+    "issues": []
+   },
+   {
+    "record_id": "13035402",
+    "issues": []
+   },
+   {
+    "record_id": "13364744",
+    "issues": [
+     "G3-NAME-003",
+     "G5-NAME-001",
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13366953",
+    "issues": []
+   },
+   {
+    "record_id": "13016575",
+    "issues": [
+     "G1-ADDR-001"
+    ]
+   },
+   {
+    "record_id": "13238351",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "IC1280",
+    "issues": [
+     "G1-ADDR-001",
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13036862",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13057138",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13120409",
+    "issues": [
+     "G6-CONFIRM-001",
+     "G7-UNCHANGED-001"
+    ]
+   },
+   {
+    "record_id": "13128613",
+    "issues": []
+   },
+   {
+    "record_id": "13146626",
+    "issues": [
+     "G6-CONFIRM-001"
+    ]
+   },
+   {
+    "record_id": "13352736",
+    "issues": []
+   }
+  ]
+ },
+ "issues_compare": {
+  "Summary": [
+   [
+    "Issue Reduction Summary",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Records matched (joined by id)",
+    100,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Records only in original",
+    0,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Records only in enriched",
+    0,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduced — remedy is a rule or the pipeline (the reduction metric)",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduced: issues before",
+    189,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduced: issues after",
+    59,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduced: issues resolved",
+    131,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduced: issues introduced",
+    1,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduced: net reduction",
+    130,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Reduction %",
+    68.8,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Expected to persist — remedy is a data steward",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "These codes have no automated remediation path. They are routed to a data steward, and their survival to the enriched file is correct behaviour — not an unreduced defect. Excluded from the reduction %.",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Expected to persist: issues before",
+    18,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Expected to persist: issues after",
+    19,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Expected to persist: persisted as expected",
+    15,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Expected to persist: newly raised after enrichment",
+    4,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Verification — raised only after enrichment (reported separately)",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Raised BY enrichment so DATAshaper can assign the record to a steward — G6 to confirm a value the pipeline wrote, G7 where it could not establish one. A raw file cannot carry them, so absent before and present after is normal rather than a regression. Not quality issues and never counted in the reduction metric; see the Flag Reason column for the per-record trigger.",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Verification: records requiring verification",
+    92,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "Code",
+    "Name",
+    "Group",
+    "Segment",
+    "Before",
+    "After",
+    "Delta"
+   ],
+   [
+    "G1-CROSS-001",
+    "Address Content in Name Field",
+    "G1",
+    "Reduced",
+    5,
+    0,
+    -5
+   ],
+   [
+    "G1-CROSS-002",
+    "Org Name in Address Field",
+    "G1",
+    "Reduced",
+    6,
+    0,
+    -6
+   ],
+   [
+    "G1-CROSS-003",
+    "Contact Information in Wrong Field",
+    "G1",
+    "Reduced",
+    17,
+    0,
+    -17
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    50,
+    50,
+    0
+   ],
+   [
+    "G1-ADDR-003",
+    "Sub-location Embedded in Street",
+    "G1",
+    "Reduced",
+    21,
+    0,
+    -21
+   ],
+   [
+    "G1-ADDR-004",
+    "PO Box Embedded in Street",
+    "G1",
+    "Reduced",
+    5,
+    0,
+    -5
+   ],
+   [
+    "G1-ADDR-006",
+    "Mail Code in Street Field",
+    "G1",
+    "Reduced",
+    5,
+    0,
+    -5
+   ],
+   [
+    "G1-ADDR-011",
+    "Department Label in Street Field",
+    "G1",
+    "Reduced",
+    2,
+    1,
+    -1
+   ],
+   [
+    "G1-NAME-004",
+    "Empty field in between populated name fields",
+    "G1",
+    "Reduced",
+    7,
+    0,
+    -7
+   ],
+   [
+    "G1-NAME-013",
+    "SAP Internal Code in Name Field",
+    "G1",
+    "Expected to persist",
+    3,
+    0,
+    -3
+   ],
+   [
+    "G2-NAME-009",
+    "Lab Without Department (university / research institute)",
+    "G2",
+    "Reduced",
+    2,
+    1,
+    -1
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    4,
+    7,
+    3
+   ],
+   [
+    "G3-NAME-003",
+    "DBA Pattern in Name Field",
+    "G3",
+    "Reduced",
+    4,
+    4,
+    0
+   ],
+   [
+    "G3-NAME-005",
+    "Duplicate Name Across Fields",
+    "G3",
+    "Reduced",
+    2,
+    0,
+    -2
+   ],
+   [
+    "G3-NAME-006",
+    "Site Qualifier in Name Conflicts With Address",
+    "G3",
+    "Verification",
+    0,
+    1,
+    1
+   ],
+   [
+    "G3-ADDR-013",
+    "Two Distinct Street Addresses on Record",
+    "G3",
+    "Expected to persist",
+    3,
+    4,
+    1
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    7,
+    7,
+    0
+   ],
+   [
+    "G3-CONTACT-010",
+    "Multiple Email Addresses on Record",
+    "G3",
+    "Expected to persist",
+    1,
+    1,
+    0
+   ],
+   [
+    "G5-NAME-001",
+    "Organisation Name Not in Official Form",
+    "G5",
+    "Reduced",
+    38,
+    3,
+    -35
+   ],
+   [
+    "G5-NAME-002",
+    "Unit Name Not in Official Form",
+    "G5",
+    "Reduced",
+    25,
+    0,
+    -25
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    0,
+    56,
+    56
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    0,
+    35,
+    35
+   ]
+  ],
+  "Per Record": [
+   [
+    "record_id",
+    "Issues Before",
+    "Issues After",
+    "Resolved",
+    "Introduced"
+   ],
+   [
+    "13362515",
+    "G1-ADDR-001; G1-ADDR-003; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-ADDR-003; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13336633",
+    "G1-ADDR-001; G1-ADDR-003; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-ADDR-003; G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13343271",
+    "G1-ADDR-001; G5-NAME-002",
+    "G1-ADDR-001; G7-UNCHANGED-001",
+    "G5-NAME-002",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13083757",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13212527",
+    "G1-ADDR-003; G3-ADDR-014; G5-NAME-002",
+    "G3-ADDR-014; G6-CONFIRM-001",
+    "G1-ADDR-003; G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13212874",
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "13234609",
+    "G1-ADDR-001; G3-NAME-003; G5-NAME-001",
+    "G1-ADDR-001; G3-NAME-003; G5-NAME-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13179692",
+    "G5-NAME-002",
+    "G7-UNCHANGED-001",
+    "G5-NAME-002",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13338307",
+    "G1-ADDR-001; G3-NAME-003; G5-NAME-001",
+    "G1-ADDR-001; G3-NAME-003; G5-NAME-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13235183",
+    "G1-ADDR-001; G1-NAME-004; G1-NAME-013; G5-NAME-001",
+    "G1-ADDR-001",
+    "G1-NAME-004; G1-NAME-013; G5-NAME-001",
+    null
+   ],
+   [
+    "13213895",
+    "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13336873",
+    "G1-CROSS-002; G1-ADDR-001; G3-NAME-005; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001",
+    "G1-CROSS-002; G3-NAME-005; G5-NAME-001; G5-NAME-002",
+    null
+   ],
+   [
+    "13213098",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13364433",
+    "G5-NAME-002",
+    "G7-UNCHANGED-001",
+    "G5-NAME-002",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13349076",
+    "G1-ADDR-001; G1-ADDR-003; G5-NAME-002",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-ADDR-003; G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13333471",
+    "G1-ADDR-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    null,
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13137856",
+    "G5-NAME-002",
+    "G6-CONFIRM-001",
+    "G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13335139",
+    "G1-ADDR-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13336204",
+    "G1-CROSS-003; G1-ADDR-006",
+    "G6-CONFIRM-001",
+    "G1-CROSS-003; G1-ADDR-006",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13372038",
+    "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001",
+    "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13336995",
+    "G1-ADDR-001; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001",
+    "G5-NAME-001; G5-NAME-002",
+    null
+   ],
+   [
+    "13340549",
+    "G1-ADDR-001; G1-ADDR-004; G3-ADDR-014",
+    "G1-ADDR-001; G3-ADDR-014",
+    "G1-ADDR-004",
+    null
+   ],
+   [
+    "13213752",
+    "G1-NAME-004",
+    "G6-CONFIRM-001",
+    "G1-NAME-004",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13334125",
+    "G1-ADDR-001",
+    "G1-ADDR-001; G7-UNCHANGED-001",
+    null,
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13344957",
+    "G5-NAME-001",
+    "G6-CONFIRM-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13362022",
+    "G1-CROSS-001; G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-CROSS-001; G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13338082",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G7-UNCHANGED-001",
+    "G5-NAME-001",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13340804",
+    "G1-CROSS-001; G1-ADDR-001; G1-ADDR-003",
+    "G1-ADDR-001; G2-NAME-012",
+    "G1-CROSS-001; G1-ADDR-003",
+    "G2-NAME-012"
+   ],
+   [
+    "13225530",
+    "G5-NAME-001",
+    "G2-NAME-012; G6-CONFIRM-001",
+    "G5-NAME-001",
+    "G2-NAME-012; G6-CONFIRM-001"
+   ],
+   [
+    "13333600",
+    "G1-CROSS-002; G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-CROSS-002; G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13011036",
+    "G1-CROSS-001; G1-ADDR-003; G3-ADDR-014; G5-NAME-001",
+    "G3-ADDR-014",
+    "G1-CROSS-001; G1-ADDR-003; G5-NAME-001",
+    null
+   ],
+   [
+    "13224519",
+    "G1-ADDR-003",
+    "G7-UNCHANGED-001",
+    "G1-ADDR-003",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13350670",
+    "G3-ADDR-013; G5-NAME-002",
+    "G3-ADDR-013",
+    "G5-NAME-002",
+    null
+   ],
+   [
+    "13343099",
+    "G1-ADDR-003; G5-NAME-001",
+    null,
+    "G1-ADDR-003; G5-NAME-001",
+    null
+   ],
+   [
+    "13211524",
+    "G1-CROSS-003",
+    null,
+    "G1-CROSS-003",
+    null
+   ],
+   [
+    "13338391",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13141455",
+    "G1-CROSS-003; G5-NAME-001",
+    "G6-CONFIRM-001",
+    "G1-CROSS-003; G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13162651",
+    "G1-CROSS-003; G1-ADDR-001",
+    "G1-ADDR-001",
+    "G1-CROSS-003",
+    null
+   ],
+   [
+    "13213617",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13130974",
+    "G1-CROSS-003; G1-ADDR-004; G3-ADDR-014; G5-NAME-002",
+    "G3-ADDR-014; G7-UNCHANGED-001",
+    "G1-CROSS-003; G1-ADDR-004; G5-NAME-002",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13343526",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13336690",
+    "G1-CROSS-003; G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-CROSS-003; G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13046336",
+    "G1-CROSS-003; G3-CONTACT-010",
+    "G3-CONTACT-010; G6-CONFIRM-001",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13212625",
+    "G1-ADDR-003; G1-ADDR-006",
+    "G7-UNCHANGED-001",
+    "G1-ADDR-003; G1-ADDR-006",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13333515",
+    "G1-CROSS-002; G1-ADDR-001; G1-ADDR-003",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-CROSS-002; G1-ADDR-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13348125",
+    "G1-CROSS-001; G1-ADDR-001; G1-ADDR-003; G5-NAME-002",
+    "G1-ADDR-001; G3-NAME-006",
+    "G1-CROSS-001; G1-ADDR-003; G5-NAME-002",
+    "G3-NAME-006"
+   ],
+   [
+    "13225438",
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "13335910",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13333947",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13348232",
+    "G1-ADDR-001; G5-NAME-002",
+    "G1-ADDR-001",
+    "G5-NAME-002",
+    null
+   ],
+   [
+    "13225175",
+    "G1-ADDR-006",
+    "G6-CONFIRM-001",
+    "G1-ADDR-006",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13210859",
+    "G1-CROSS-003; G5-NAME-001",
+    "G6-CONFIRM-001",
+    "G1-CROSS-003; G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13104799",
+    "G1-ADDR-001; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13342900",
+    "G1-CROSS-003; G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-CROSS-003; G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13334112",
+    "G1-CROSS-002; G1-ADDR-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-CROSS-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13092727",
+    "G5-NAME-002",
+    "G6-CONFIRM-001",
+    "G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13336958",
+    "G1-ADDR-001; G1-ADDR-003",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-ADDR-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13338211",
+    "G1-ADDR-004; G1-ADDR-011; G5-NAME-001",
+    "G1-ADDR-011; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-ADDR-004; G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13334513",
+    "G1-ADDR-001; G1-ADDR-011; G3-NAME-005; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-ADDR-011; G3-NAME-005; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13225826",
+    "G3-NAME-003",
+    "G3-NAME-003; G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13333604",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001",
+    "G5-NAME-001",
+    null
+   ],
+   [
+    "13224235",
+    "G1-ADDR-003",
+    "G6-CONFIRM-001",
+    "G1-ADDR-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13162500",
+    null,
+    "G7-UNCHANGED-001",
+    null,
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13340639",
+    "G1-CROSS-003; G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G7-UNCHANGED-001",
+    "G1-CROSS-003; G5-NAME-001",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13335884",
+    "G1-ADDR-001; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13223385",
+    "G5-NAME-002",
+    "G6-CONFIRM-001",
+    "G5-NAME-002",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13212964",
+    "G1-ADDR-003; G3-ADDR-014; G5-NAME-002",
+    "G3-ADDR-014; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-ADDR-003; G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13345215",
+    "G1-ADDR-001; G1-NAME-004; G5-NAME-001; G5-NAME-002",
+    "G1-ADDR-001; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-NAME-004; G5-NAME-001; G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13336442",
+    "G1-ADDR-001; G1-ADDR-006; G5-NAME-001",
+    "G1-ADDR-001",
+    "G1-ADDR-006; G5-NAME-001",
+    null
+   ],
+   [
+    "13213830",
+    "G1-ADDR-003; G1-ADDR-006; G3-ADDR-014",
+    "G3-ADDR-014; G7-UNCHANGED-001",
+    "G1-ADDR-003; G1-ADDR-006",
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13337171",
+    "G1-CROSS-002; G1-CROSS-003; G1-ADDR-001; G1-ADDR-003",
+    "G1-ADDR-001",
+    "G1-CROSS-002; G1-CROSS-003; G1-ADDR-003",
+    null
+   ],
+   [
+    "13340583",
+    "G1-ADDR-001; G2-NAME-012; G3-NAME-003; G5-NAME-001",
+    "G1-ADDR-001; G2-NAME-012; G3-NAME-003; G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13340383",
+    "G1-ADDR-004",
+    "G6-CONFIRM-001",
+    "G1-ADDR-004",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13035575",
+    "G3-ADDR-013",
+    "G3-ADDR-013; G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13225170",
+    "G1-ADDR-001; G5-NAME-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13343268",
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "13345394",
+    "G1-ADDR-003; G1-ADDR-004; G5-NAME-001",
+    "G2-NAME-012; G6-CONFIRM-001",
+    "G1-ADDR-003; G1-ADDR-004; G5-NAME-001",
+    "G2-NAME-012; G6-CONFIRM-001"
+   ],
+   [
+    "13346341",
+    "G5-NAME-001",
+    null,
+    "G5-NAME-001",
+    null
+   ],
+   [
+    "13011062",
+    "G1-CROSS-001; G3-ADDR-014",
+    "G3-ADDR-014",
+    "G1-CROSS-001",
+    null
+   ],
+   [
+    "13335208",
+    "G1-ADDR-001; G3-ADDR-013",
+    "G1-ADDR-001; G3-ADDR-013; G7-UNCHANGED-001",
+    null,
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "13115577",
+    "G1-ADDR-001; G2-NAME-012; G5-NAME-001",
+    "G1-ADDR-001; G2-NAME-012; G6-CONFIRM-001",
+    "G5-NAME-001",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "13210802",
+    "G1-ADDR-003; G1-NAME-013",
+    null,
+    "G1-ADDR-003; G1-NAME-013",
+    null
+   ],
+   [
+    "13128841",
+    "G1-ADDR-003",
+    "G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G1-ADDR-003",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13223481",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001",
+    null,
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13141073",
+    "G1-ADDR-003; G5-NAME-001",
+    null,
+    "G1-ADDR-003; G5-NAME-001",
+    null
+   ],
+   [
+    "13341398",
+    "G1-ADDR-001; G1-NAME-013",
+    "G1-ADDR-001",
+    "G1-NAME-013",
+    null
+   ],
+   [
+    "13016769",
+    "G1-CROSS-003",
+    null,
+    "G1-CROSS-003",
+    null
+   ],
+   [
+    "13358622",
+    "G1-NAME-004",
+    null,
+    "G1-NAME-004",
+    null
+   ],
+   [
+    "13361199",
+    "G1-NAME-004; G2-NAME-012; G5-NAME-002",
+    "G2-NAME-012; G3-ADDR-013",
+    "G1-NAME-004; G5-NAME-002",
+    "G3-ADDR-013"
+   ],
+   [
+    "13346170",
+    "G1-ADDR-001; G2-NAME-012",
+    "G1-ADDR-001; G2-NAME-012",
+    null,
+    null
+   ],
+   [
+    "13225415",
+    "G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001",
+    "G5-NAME-002",
+    "G6-CONFIRM-001; G7-UNCHANGED-001"
+   ],
+   [
+    "13348274",
+    "G1-CROSS-002; G1-ADDR-003; G5-NAME-002",
+    null,
+    "G1-CROSS-002; G1-ADDR-003; G5-NAME-002",
+    null
+   ],
+   [
+    "TEST0001",
+    "G1-ADDR-001; G2-NAME-009",
+    "G1-ADDR-001; G2-NAME-009; G7-UNCHANGED-001",
+    null,
+    "G7-UNCHANGED-001"
+   ],
+   [
+    "TEST0002",
+    "G1-ADDR-001; G2-NAME-009",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G2-NAME-009",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "TEST0003",
+    "G1-CROSS-003; G1-ADDR-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "TEST0004",
+    "G1-CROSS-003; G1-ADDR-001",
+    "G1-ADDR-001",
+    "G1-CROSS-003",
+    null
+   ],
+   [
+    "TEST0005",
+    "G1-ADDR-001",
+    "G1-ADDR-001",
+    null,
+    null
+   ],
+   [
+    "TEST0006",
+    "G1-CROSS-003; G1-ADDR-001",
+    "G1-ADDR-001; G6-CONFIRM-001",
+    "G1-CROSS-003",
+    "G6-CONFIRM-001"
+   ],
+   [
+    "TEST0007",
+    "G1-ADDR-001",
+    "G1-ADDR-001; G5-NAME-001; G6-CONFIRM-001",
+    null,
+    "G5-NAME-001; G6-CONFIRM-001"
+   ],
+   [
+    "TEST0008",
+    null,
+    null,
+    null,
+    null
+   ]
+  ],
+  "Remaining Issues": [
+   [
+    "Code",
+    "Name",
+    "Group",
+    "Segment",
+    "Customer"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13104799"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13115577"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13162651"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13225170"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13234609"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13235183"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13333471"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13333515"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13333600"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13333604"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13333947"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13334112"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13334125"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13334513"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13335139"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13335208"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13335884"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13335910"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13336442"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13336633"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13336690"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13336873"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13336958"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13336995"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13337171"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13338082"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13338307"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13338391"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13340549"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13340583"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13340639"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13340804"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13341398"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13342900"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13343271"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13343526"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13345215"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13346170"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13348125"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13348232"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13349076"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13362022"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "13362515"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0001"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0002"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0003"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0004"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0005"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0006"
+   ],
+   [
+    "G1-ADDR-001",
+    "House Number Embedded in Street",
+    "G1",
+    "Reduced",
+    "TEST0007"
+   ],
+   [
+    "G1-ADDR-011",
+    "Department Label in Street Field",
+    "G1",
+    "Reduced",
+    "13338211"
+   ],
+   [
+    "G2-NAME-009",
+    "Lab Without Department (university / research institute)",
+    "G2",
+    "Reduced",
+    "TEST0001"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13115577"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13225530"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13340583"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13340804"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13345394"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13346170"
+   ],
+   [
+    "G2-NAME-012",
+    "Research Institution Missing Department (Name 2 blank or holds only an administrative desk)",
+    "G2",
+    "Expected to persist",
+    "13361199"
+   ],
+   [
+    "G3-NAME-003",
+    "DBA Pattern in Name Field",
+    "G3",
+    "Reduced",
+    "13225826"
+   ],
+   [
+    "G3-NAME-003",
+    "DBA Pattern in Name Field",
+    "G3",
+    "Reduced",
+    "13234609"
+   ],
+   [
+    "G3-NAME-003",
+    "DBA Pattern in Name Field",
+    "G3",
+    "Reduced",
+    "13338307"
+   ],
+   [
+    "G3-NAME-003",
+    "DBA Pattern in Name Field",
+    "G3",
+    "Reduced",
+    "13340583"
+   ],
+   [
+    "G3-NAME-006",
+    "Site Qualifier in Name Conflicts With Address",
+    "G3",
+    "Verification",
+    "13348125"
+   ],
+   [
+    "G3-ADDR-013",
+    "Two Distinct Street Addresses on Record",
+    "G3",
+    "Expected to persist",
+    "13035575"
+   ],
+   [
+    "G3-ADDR-013",
+    "Two Distinct Street Addresses on Record",
+    "G3",
+    "Expected to persist",
+    "13335208"
+   ],
+   [
+    "G3-ADDR-013",
+    "Two Distinct Street Addresses on Record",
+    "G3",
+    "Expected to persist",
+    "13350670"
+   ],
+   [
+    "G3-ADDR-013",
+    "Two Distinct Street Addresses on Record",
+    "G3",
+    "Expected to persist",
+    "13361199"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13011036"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13011062"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13130974"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13212527"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13212964"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13213830"
+   ],
+   [
+    "G3-ADDR-014",
+    "PO Box and Street Both Present",
+    "G3",
+    "Expected to persist",
+    "13340549"
+   ],
+   [
+    "G3-CONTACT-010",
+    "Multiple Email Addresses on Record",
+    "G3",
+    "Expected to persist",
+    "13046336"
+   ],
+   [
+    "G5-NAME-001",
+    "Organisation Name Not in Official Form",
+    "G5",
+    "Reduced",
+    "13234609"
+   ],
+   [
+    "G5-NAME-001",
+    "Organisation Name Not in Official Form",
+    "G5",
+    "Reduced",
+    "13338307"
+   ],
+   [
+    "G5-NAME-001",
+    "Organisation Name Not in Official Form",
+    "G5",
+    "Reduced",
+    "TEST0007"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13035575"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13046336"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13083757"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13092727"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13104799"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13115577"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13128841"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13137856"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13141455"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13210859"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13212527"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13212964"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13213098"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13213617"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13213752"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13213895"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13223385"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13223481"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13224235"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13225170"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13225175"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13225415"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13225530"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13225826"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13234609"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13333471"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13333515"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13333600"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13333947"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13334112"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13334513"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13335139"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13335884"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13335910"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13336204"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13336633"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13336690"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13336958"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13338211"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13338307"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13338391"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13340383"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13340583"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13342900"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13343526"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13344957"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13345215"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13345394"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13349076"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13362022"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13362515"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "13372038"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "TEST0002"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "TEST0003"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "TEST0006"
+   ],
+   [
+    "G6-CONFIRM-001",
+    "Enriched Value Requires Confirmation",
+    "G6",
+    "Verification",
+    "TEST0007"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13035575"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13083757"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13128841"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13130974"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13162500"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13179692"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13212625"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13212964"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13213830"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13213895"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13223481"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13224519"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13225415"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13225826"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13234609"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13333947"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13334125"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13334513"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13335139"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13335208"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13335910"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13338082"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13338211"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13338307"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13338391"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13340583"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13340639"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13342900"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13343271"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13343526"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13345215"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13362022"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13362515"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "13364433"
+   ],
+   [
+    "G7-UNCHANGED-001",
+    "Enrichment Left the Value Unestablished",
+    "G7",
+    "Verification",
+    "TEST0001"
+   ]
+  ]
+ },
+ "consolidate_file": {
+  "summary": {
+   "rows_in": 183,
+   "rows_out": 183,
+   "customers": 183,
+   "customers_with_no_company_code": 71,
+   "customers_with_multiple_company_codes": 0,
+   "customers_with_no_sales_org": 101,
+   "customers_with_multiple_sales_orgs": 0,
+   "max_rows_per_customer": 1,
+   "errors": 0,
+   "warnings": []
+  },
+  "sheets": {
+   "Sheet": {
+    "sha256": "ba9406b3586e4f281ec16c7b094ac509ff2e2a2b11a7a15479359d56f5004117",
+    "rows": 183,
+    "columns": {
+     "Company_Code_Consolidated": [
+      "1140",
+      null,
+      null,
+      "1201",
+      "1240",
+      "1140",
+      "1245",
+      "1245",
+      "1140",
+      "1245",
+      "1245",
+      "1240",
+      "1140",
+      "1140",
+      "1140",
+      "1140",
+      "1543",
+      null,
+      null,
+      null,
+      null,
+      "1100",
+      "1140",
+      "1543",
+      "1110",
+      "1140",
+      "1543",
+      "1543",
+      "1543",
+      "1506",
+      null,
+      null,
+      null,
+      null,
+      "1543",
+      "1140",
+      "1140",
+      null,
+      null,
+      null,
+      "1140",
+      null,
+      null,
+      "1140",
+      "1507",
+      null,
+      null,
+      null,
+      "1245",
+      "1543",
+      null,
+      null,
+      null,
+      "1140",
+      null,
+      "1543",
+      null,
+      null,
+      "1240",
+      "1140",
+      "1109",
+      null,
+      "1100",
+      null,
+      "1140",
+      "1507",
+      "1506",
+      null,
+      "1543",
+      "1543",
+      null,
+      null,
+      "1245",
+      null,
+      null,
+      null,
+      "1245",
+      null,
+      null,
+      "1245",
+      "1140",
+      null,
+      "1245",
+      "1140",
+      "1245",
+      "1240",
+      null,
+      null,
+      "1140",
+      null,
+      "1140",
+      "1101",
+      "1140",
+      "1140",
+      "1241",
+      null,
+      null,
+      "1140",
+      "1140",
+      null,
+      "1140",
+      "1140",
+      null,
+      "1140",
+      "1140",
+      "1140",
+      null,
+      "1543",
+      null,
+      "1225",
+      "1543",
+      "1543",
+      null,
+      null,
+      "1543",
+      "1506",
+      "1506",
+      "1543",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "1100",
+      null,
+      null,
+      null,
+      "1506",
+      null,
+      "1506",
+      null,
+      "1506",
+      null,
+      "1140",
+      null,
+      "1506",
+      null,
+      "1506",
+      "1543",
+      "1140",
+      "1543",
+      "1543",
+      "1507",
+      "1504",
+      "1140",
+      "1140",
+      "1140",
+      null,
+      null,
+      "1140",
+      "1140",
+      "1506",
+      "1140",
+      null,
+      "1140",
+      "1101",
+      "1543",
+      null,
+      "1543",
+      "1543",
+      "1543",
+      "1543",
+      "1543",
+      null,
+      null,
+      null,
+      null,
+      "1543",
+      "1543",
+      "1543",
+      "1225",
+      "1543",
+      "1543",
+      null,
+      "1140",
+      "1100",
+      "1506",
+      "1140",
+      "1140",
+      null,
+      "1140",
+      null
+     ],
+     "Sales_Org_Consolidated": [
+      null,
+      null,
+      "2011",
+      "2011",
+      "2401",
+      null,
+      "2451",
+      "2451",
+      null,
+      "2451",
+      "2451",
+      "2401",
+      null,
+      "1401",
+      "1401",
+      null,
+      "5431",
+      null,
+      null,
+      null,
+      "1100",
+      "1100",
+      "1401",
+      "5431",
+      "1101",
+      null,
+      "5431",
+      "5431",
+      "5431",
+      null,
+      null,
+      "1401",
+      null,
+      "2401",
+      "5431",
+      "1401",
+      "1401",
+      null,
+      "1021",
+      "2401",
+      "1401",
+      null,
+      "1100",
+      null,
+      "5071",
+      "5011",
+      null,
+      null,
+      "2451",
+      "5431",
+      null,
+      null,
+      null,
+      "1401",
+      null,
+      "5431",
+      "1301",
+      null,
+      "2401",
+      null,
+      null,
+      "1401",
+      "1100",
+      null,
+      null,
+      "5071",
+      null,
+      null,
+      "5431",
+      "5431",
+      null,
+      null,
+      "2451",
+      "2011",
+      null,
+      null,
+      "2451",
+      null,
+      null,
+      "2451",
+      null,
+      null,
+      "2451",
+      null,
+      "2451",
+      "2401",
+      null,
+      null,
+      null,
+      "1100",
+      null,
+      null,
+      null,
+      "1401",
+      null,
+      "1301",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "1301",
+      null,
+      null,
+      "1401",
+      null,
+      "5431",
+      null,
+      null,
+      "5431",
+      "5431",
+      null,
+      null,
+      null,
+      null,
+      null,
+      "5431",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "1100",
+      null,
+      null,
+      null,
+      null,
+      "5060",
+      null,
+      "2011",
+      null,
+      null,
+      "1401",
+      null,
+      null,
+      null,
+      null,
+      "5431",
+      null,
+      "5431",
+      "5431",
+      "5071",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "5071",
+      null,
+      null,
+      "5431",
+      null,
+      "5431",
+      "5431",
+      "5431",
+      "5431",
+      "5431",
+      null,
+      null,
+      "1100",
+      null,
+      "5431",
+      "5431",
+      "5431",
+      "2251",
+      "5431",
+      "5431",
+      "5060",
+      null,
+      null,
+      null,
+      "1401",
+      null,
+      null,
+      "1401",
+      null
+     ]
+    }
+   },
+   "Dedup Debug": {
+    "sha256": "2f82da94de14e4b9d52f3337d114e135b8db5879ea1c4e4606e284fb1a3864d8",
+    "rows": 183,
+    "columns": {}
+   },
+   "Run": {
+    "sha256": "c16da12840dc0ac5bbc560851c70f89ff184dc427e072bcf86ad86ae50f0be79",
+    "rows": 14,
+    "columns": {}
+   },
+   "Clusters": {
+    "sha256": "d0c12cc0d402cbb3dce7513ddaabf122e32636570d397baccd00e6a15845340f",
+    "rows": 85,
+    "columns": {}
+   },
+   "Traps": {
+    "sha256": "a0abe46501502459642bae88b3e4cef6c323c2f6eb11700e550a052ca500d176",
+    "rows": 9,
+    "columns": {}
+   },
+   "Method": {
+    "sha256": "de0134e6d2f7ab46f1c8c8cdbbf0418f3f37431d17ad86ce10f1358663f4340b",
+    "rows": 7,
+    "columns": {}
+   }
+  }
+ },
+ "consolidate_json": {
+  "summary": {
+   "rows_in": 183,
+   "rows_out": 183,
+   "customers": 183,
+   "customers_with_no_company_code": 71,
+   "customers_with_multiple_company_codes": 0,
+   "customers_with_no_sales_org": 101,
+   "customers_with_multiple_sales_orgs": 0,
+   "max_rows_per_customer": 1,
+   "errors": 0,
+   "warnings": [
+    "Batch-boundary risk: customer(s) 13119338, 13352736 sit at the first/last row of this request, which is where a split would show. Consolidation is only correct when EVERY row of a customer is in the same request; a customer split across two batches silently yields two partial lists. Run POST /api/preprocess/consolidate/file over the complete extract, or order the ADF split so a customer is never divided."
+   ]
+  },
+  "rows": 183,
+  "echoed_sha256": "7b73e297d8b4df93cfa84b1ec8ac1f8024b58f812e6de1c2c182ac87093c4124",
+  "added": [
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "2011"
+   },
+   {
+    "Company_Code_Consolidated": "1201",
+    "Sales_Org_Consolidated": "2011"
+   },
+   {
+    "Company_Code_Consolidated": "1240",
+    "Sales_Org_Consolidated": "2401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1240",
+    "Sales_Org_Consolidated": "2401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "1100",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1110",
+    "Sales_Org_Consolidated": "1101"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "2401"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1021"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "2401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1507",
+    "Sales_Org_Consolidated": "5071"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "5011"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1301"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1240",
+    "Sales_Org_Consolidated": "2401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1109",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1100",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1507",
+    "Sales_Org_Consolidated": "5071"
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "2011"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1245",
+    "Sales_Org_Consolidated": "2451"
+   },
+   {
+    "Company_Code_Consolidated": "1240",
+    "Sales_Org_Consolidated": "2401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1101",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1241",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1301"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1301"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1225",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1100",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "5060"
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "2011"
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1507",
+    "Sales_Org_Consolidated": "5071"
+   },
+   {
+    "Company_Code_Consolidated": "1504",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "5071"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1101",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "1100"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1225",
+    "Sales_Org_Consolidated": "2251"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "1543",
+    "Sales_Org_Consolidated": "5431"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": "5060"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1100",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1506",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   },
+   {
+    "Company_Code_Consolidated": "1140",
+    "Sales_Org_Consolidated": "1401"
+   },
+   {
+    "Company_Code_Consolidated": "",
+    "Sales_Org_Consolidated": ""
+   }
+  ]
+ },
+ "score_file": {
+  "summary": {
+   "rows_in": 183,
+   "clusters": 38,
+   "rows_elected": 38,
+   "rows_duplicates": 47,
+   "rows_unique": 98,
+   "rows_with_warnings": 0,
+   "errors": 0,
+   "warnings": []
+  },
+  "sheets": {
+   "Sheet": {
+    "sha256": "0acb09a477ce9477592c6376e6cb5d41abd88ed5b5297190920c2a241712e2b8",
+    "rows": 183,
+    "columns": {
+     "score_SalesOrderLastUsed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_SalesOrderCount": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_SalesOrderPartnerLastUsed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_SalesOrderPartnerCount": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_EquipmentCount": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_SleepingCustomer": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_CustomerStatus": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_AccountGroup": [
+      20,
+      5,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      15,
+      15,
+      15,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      5,
+      5,
+      20,
+      15,
+      15,
+      20,
+      15,
+      20,
+      15,
+      20,
+      15,
+      20,
+      15,
+      20,
+      20,
+      20,
+      20,
+      5,
+      15,
+      20,
+      20,
+      15,
+      15,
+      15,
+      20,
+      15,
+      20,
+      20,
+      15,
+      20,
+      20,
+      20,
+      15,
+      20,
+      15,
+      20,
+      15,
+      15,
+      15,
+      20,
+      20,
+      15,
+      15,
+      20,
+      20,
+      15,
+      15,
+      20,
+      15,
+      15,
+      20,
+      20,
+      15,
+      20,
+      20,
+      20,
+      20,
+      15,
+      15,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      0,
+      20,
+      15,
+      20,
+      20,
+      5,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      15,
+      20,
+      15,
+      20,
+      20,
+      20,
+      15,
+      15,
+      20,
+      20,
+      20,
+      20,
+      5,
+      5,
+      15,
+      15,
+      15,
+      15,
+      20,
+      15,
+      15,
+      15,
+      10,
+      20,
+      20,
+      20,
+      15,
+      15,
+      20,
+      20,
+      15,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      15,
+      20,
+      20,
+      20,
+      5,
+      15,
+      20,
+      20,
+      10,
+      20,
+      15,
+      20,
+      20,
+      20,
+      15,
+      20,
+      20,
+      20,
+      20,
+      20,
+      5,
+      5,
+      20,
+      15,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      15,
+      20,
+      0,
+      15,
+      20,
+      20,
+      15,
+      20,
+      15
+     ],
+     "score_CompanyCodeCount": [
+      5,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      0,
+      0,
+      5,
+      5,
+      5,
+      0,
+      0,
+      0,
+      5,
+      0,
+      0,
+      5,
+      5,
+      0,
+      0,
+      0,
+      5,
+      5,
+      0,
+      0,
+      0,
+      5,
+      0,
+      5,
+      0,
+      0,
+      5,
+      5,
+      5,
+      0,
+      5,
+      0,
+      5,
+      5,
+      5,
+      0,
+      5,
+      5,
+      0,
+      0,
+      5,
+      0,
+      0,
+      0,
+      5,
+      0,
+      0,
+      5,
+      5,
+      0,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      5,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      5,
+      5,
+      0,
+      5,
+      5,
+      0,
+      5,
+      5,
+      5,
+      0,
+      5,
+      0,
+      5,
+      5,
+      5,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5,
+      0,
+      0,
+      0,
+      5,
+      0,
+      5,
+      0,
+      5,
+      0,
+      5,
+      0,
+      5,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
+      0,
+      5,
+      5,
+      5,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      5,
+      0
+     ],
+     "score_CombinedPresence": [
+      0,
+      0,
+      0,
+      10,
+      10,
+      0,
+      10,
+      10,
+      0,
+      10,
+      10,
+      10,
+      0,
+      10,
+      10,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0,
+      10,
+      10,
+      10,
+      10,
+      0,
+      10,
+      10,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      10,
+      10,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      10,
+      10,
+      0,
+      0,
+      0,
+      10,
+      0,
+      10,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      10,
+      0,
+      0,
+      10,
+      10,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      10,
+      0,
+      0,
+      10,
+      0,
+      10,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      10,
+      0,
+      0,
+      10,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      10,
+      10,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      10,
+      10,
+      10,
+      10,
+      10,
+      0,
+      0,
+      0,
+      0,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0,
+      10,
+      0
+     ],
+     "score_SalesforceInstances": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "score_final": [
+      25,
+      5,
+      20,
+      35,
+      35,
+      25,
+      35,
+      35,
+      25,
+      35,
+      35,
+      35,
+      25,
+      35,
+      35,
+      25,
+      35,
+      15,
+      15,
+      15,
+      20,
+      35,
+      35,
+      35,
+      35,
+      25,
+      35,
+      35,
+      35,
+      10,
+      5,
+      20,
+      15,
+      15,
+      35,
+      30,
+      35,
+      15,
+      20,
+      15,
+      35,
+      15,
+      20,
+      25,
+      35,
+      20,
+      5,
+      15,
+      35,
+      35,
+      15,
+      15,
+      15,
+      35,
+      15,
+      35,
+      20,
+      15,
+      35,
+      25,
+      25,
+      15,
+      35,
+      15,
+      25,
+      30,
+      20,
+      15,
+      35,
+      35,
+      15,
+      15,
+      35,
+      20,
+      15,
+      15,
+      35,
+      15,
+      15,
+      35,
+      25,
+      15,
+      35,
+      25,
+      35,
+      35,
+      15,
+      15,
+      25,
+      20,
+      25,
+      25,
+      25,
+      35,
+      5,
+      20,
+      15,
+      25,
+      25,
+      5,
+      25,
+      25,
+      20,
+      25,
+      25,
+      35,
+      15,
+      35,
+      15,
+      25,
+      35,
+      35,
+      15,
+      15,
+      25,
+      25,
+      25,
+      35,
+      5,
+      5,
+      15,
+      15,
+      15,
+      15,
+      35,
+      15,
+      15,
+      15,
+      15,
+      20,
+      25,
+      20,
+      20,
+      15,
+      35,
+      20,
+      20,
+      20,
+      25,
+      35,
+      25,
+      35,
+      35,
+      35,
+      20,
+      25,
+      25,
+      25,
+      5,
+      15,
+      25,
+      25,
+      15,
+      25,
+      15,
+      25,
+      25,
+      35,
+      15,
+      35,
+      35,
+      35,
+      35,
+      35,
+      5,
+      5,
+      20,
+      15,
+      35,
+      35,
+      35,
+      35,
+      35,
+      35,
+      15,
+      25,
+      5,
+      20,
+      35,
+      25,
+      15,
+      35,
+      15
+     ],
+     "Company_Code_Count": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0
+     ],
+     "Sales_Org_Count": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0
+     ],
+     "Salesforce_Instance_Count": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "is_golden_record": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true
+     ],
+     "golden_record_id": [
+      "13119338",
+      "13105631",
+      "13189817",
+      "13116231",
+      "13039054",
+      "13057984",
+      "13344476",
+      "13344694",
+      "13340941",
+      "13340941",
+      "13342985",
+      "13034363",
+      "13182686",
+      "13114787",
+      "13118217",
+      "13134569",
+      "13359862",
+      "13348869",
+      "13348869",
+      "13367825",
+      "13057204",
+      "13057204",
+      "13057338",
+      "13341783",
+      "13038952",
+      "13038528",
+      "13341685",
+      "13342488",
+      "13349159",
+      "13368532",
+      "13369241",
+      "13185655",
+      "13185655",
+      "13047774",
+      "13348278",
+      "13033017",
+      "13116126",
+      "13335975",
+      "13044882",
+      "13044882",
+      "13129468",
+      "13131049",
+      "13046339",
+      "13225308",
+      "13225308",
+      "13011572",
+      "13088325",
+      "13335096",
+      "13340969",
+      "13346853",
+      "13210816",
+      "13210816",
+      "13141440",
+      "13141440",
+      "13349043",
+      "13349043",
+      "13056457",
+      "13213881",
+      "13213881",
+      "13036034",
+      "13119312",
+      "13119312",
+      "13046330",
+      "13146786",
+      "13146786",
+      "13146532",
+      "13213081",
+      "13336698",
+      "13346536",
+      "13348400",
+      "13344636",
+      "13344636",
+      "13344636",
+      "13343787",
+      "13343787",
+      "13343787",
+      "13343787",
+      "13343790",
+      "13343790",
+      "13343790",
+      "13344194",
+      "13344194",
+      "13344194",
+      "13344098",
+      "13344098",
+      "13334046",
+      "13334046",
+      "13334046",
+      "13057667",
+      "13057667",
+      "13038460",
+      "13038460",
+      "13158570",
+      "13158570",
+      "13181372",
+      "13181372",
+      "13226604",
+      "13226604",
+      "13223469",
+      "13223469",
+      "13038452",
+      "13226380",
+      "13096359",
+      "13033988",
+      "13364185",
+      "13138597",
+      "13353599",
+      "13364185",
+      "13334454",
+      "13161437",
+      "13342545",
+      "13364095",
+      "13130303",
+      "13130303",
+      "13345790",
+      "13345790",
+      "13346170",
+      "13346170",
+      "13338550",
+      "13136808",
+      "13115460",
+      "13129200",
+      "13335073",
+      "13336724",
+      "13017979",
+      "13017979",
+      "13335883",
+      "13335883",
+      "13105119",
+      "13162837",
+      "13361617",
+      "13224608",
+      "13127993",
+      "13336320",
+      "13033121",
+      "13352017",
+      "13225238",
+      "13353752",
+      "13361440",
+      "13364680",
+      "13044674",
+      "13353899",
+      "13353132",
+      "13355355",
+      "13044748",
+      "13144897",
+      "13144897",
+      "13033968",
+      "13064091",
+      "13035526",
+      "13038984",
+      "13057190",
+      "13363740",
+      "13127964",
+      "13147440",
+      "13158757",
+      "13348301",
+      "13348301",
+      "13348301",
+      "13364371",
+      "13364841",
+      "13346510",
+      "13348403",
+      "13348403",
+      "13113215",
+      "13113215",
+      "13347414",
+      "13347414",
+      "13347414",
+      "13348052",
+      "13346804",
+      "13035402",
+      "13035402",
+      "13366953",
+      "13016575",
+      "13238351",
+      "13238351",
+      "13036862",
+      "13057138",
+      "13057138",
+      "13057138",
+      "13146626",
+      "13352736"
+     ],
+     "election_status": [
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "unique",
+      "unique",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique",
+      "cluster",
+      "cluster",
+      "unique",
+      "cluster",
+      "cluster",
+      "cluster",
+      "unique",
+      "unique"
+     ],
+     "scored_with_weights_version": [
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910",
+      "3147cac47910"
+     ],
+     "scored_with_reference_year": [
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026,
+      2026
+     ]
+    }
+   },
+   "Dedup Debug": {
+    "sha256": "2f82da94de14e4b9d52f3337d114e135b8db5879ea1c4e4606e284fb1a3864d8",
+    "rows": 183,
+    "columns": {}
+   },
+   "Run": {
+    "sha256": "c16da12840dc0ac5bbc560851c70f89ff184dc427e072bcf86ad86ae50f0be79",
+    "rows": 14,
+    "columns": {}
+   },
+   "Clusters": {
+    "sha256": "d0c12cc0d402cbb3dce7513ddaabf122e32636570d397baccd00e6a15845340f",
+    "rows": 85,
+    "columns": {}
+   },
+   "Traps": {
+    "sha256": "a0abe46501502459642bae88b3e4cef6c323c2f6eb11700e550a052ca500d176",
+    "rows": 9,
+    "columns": {}
+   },
+   "Method": {
+    "sha256": "de0134e6d2f7ab46f1c8c8cdbbf0418f3f37431d17ad86ce10f1358663f4340b",
+    "rows": 7,
+    "columns": {}
+   },
+   "Issues": {
+    "sha256": "8bcc955e7227168b0c9b97c3af623d5cb128e5efc51852a89b77eb2b97062e9a",
+    "rows": 16,
+    "columns": {
+     "row_id": [
+      "13213081",
+      "13348869",
+      "13225308",
+      "13210816",
+      "13213881",
+      "13343790",
+      "13344194",
+      "13038460",
+      "13130303",
+      "13345790",
+      "13335883",
+      "13335883",
+      "13144897",
+      "13348403",
+      "13113215",
+      "13035402"
+     ],
+     "cluster_id": [
+      null,
+      "c_7b0f5107ff65",
+      "c_3fb3cc09c8d0",
+      "c_2759839874b4",
+      "c_4bb219fcb29e",
+      "c_4f2b8fa21036",
+      "c_42e94fea3725",
+      "c_cb265fde5898",
+      "c_dee9fe44214e",
+      "c_ff4f654c7356",
+      "c_5e2c3b8de632",
+      "c_5e2c3b8de632",
+      "c_dffc927fd6a5",
+      "c_c7b8e8175bdf",
+      "c_cb3fed562da7",
+      "c_3e55f6f03503"
+     ],
+     "issue_type": [
+      "verdict_contradiction",
+      "tiebreak_decided",
+      "low_confidence_merge",
+      "tiebreak_decided",
+      "low_confidence_merge",
+      "low_confidence_merge",
+      "low_confidence_merge",
+      "tiebreak_decided",
+      "tiebreak_decided",
+      "tiebreak_decided",
+      "low_confidence_merge",
+      "tiebreak_decided",
+      "tiebreak_decided",
+      "tiebreak_decided",
+      "tiebreak_decided",
+      "tiebreak_decided"
+     ],
+     "detail": [
+      "This record names Ground Vehicle Systems Center as the institution and a different sub-unit beneath it. It should not be merged with the United States Army Contracting Command entity, and it also does",
+      "top score 15 shared by 2 members",
+      "min merge confidence 0.88 < 0.95",
+      "top score 15 shared by 2 members",
+      "min merge confidence 0.94 < 0.95",
+      "min merge confidence 0.90 < 0.95",
+      "min merge confidence 0.93 < 0.95",
+      "top score 25 shared by 2 members",
+      "top score 15 shared by 2 members",
+      "top score 25 shared by 2 members",
+      "min merge confidence 0.93 < 0.95",
+      "top score 15 shared by 2 members",
+      "top score 25 shared by 2 members",
+      "top score 35 shared by 2 members",
+      "top score 5 shared by 2 members",
+      "top score 35 shared by 2 members"
+     ]
+    }
+   }
+  }
+ }
+}
