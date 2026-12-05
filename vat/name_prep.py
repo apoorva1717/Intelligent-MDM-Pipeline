@@ -537,7 +537,6 @@ def prepare(names, *, city: str | None = None) -> NamePlan:
             context=(n1[m.start() :], *rest),
         )
 
-    n1_form = legal_form_of(n1_entity, sap=True)
     n1_own_form = legal_form_of(n1_entity)  # written, not read back from a cut ("… Gesellschaft")
     n1_kinds = {fold(m.group(0)) for m in _SUB_ENTITY_RE.finditer(n1_entity)}
     # SUB_ENTITY: its own legal entity under the Name 1 umbrella.

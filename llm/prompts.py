@@ -140,39 +140,6 @@ TIER2A_USER_PROMPT_TEMPLATE = (
 )
 
 # ---------------------------------------------------------------------------
-# Tier 2B — Department search extraction
-# ---------------------------------------------------------------------------
-
-TIER2B_SYSTEM_PROMPT = (
-    "Data extraction assistant for MDM pipeline. "
-    "Return valid JSON only. No markdown or code fences."
-)
-
-TIER2B_USER_PROMPT_TEMPLATE = (
-    "Extract the official department or division name that this "
-    "page represents.\n"
-    "Organisation: {name1}\n\n"
-    "Authoritative page elements (use ONLY these as your source):\n"
-    "URL path:   {url_path}\n"
-    "Title tag:  {page_title}\n"
-    "H1 heading: {h1}\n"
-    "Breadcrumb: {breadcrumb}\n\n"
-    "Return JSON:\n"
-    "{{\n"
-    '  "official_name": "str or null",\n'
-    '  "confidence": "high|medium|low",\n'
-    '  "reasoning": "str"\n'
-    "}}\n"
-    "Rules:\n"
-    "1. Extract ONLY from the four authoritative elements above. "
-    "Do not invent, reformat, abbreviate, or expand anything.\n"
-    "2. Copy the wording verbatim from whichever element clearly "
-    "names the unit. Priority order: title tag > H1 > breadcrumb > "
-    "URL path.\n"
-    "3. If none of the elements clearly name a unit, return null."
-)
-
-# ---------------------------------------------------------------------------
 # UC 13 — Lab/group/center → parent department resolution
 # ---------------------------------------------------------------------------
 
@@ -678,12 +645,6 @@ TIER2A_PROMPT_VERSION = prompt_version(
     "v1",
     TIER2A_SYSTEM_PROMPT,
     TIER2A_USER_PROMPT_TEMPLATE,
-)
-TIER2B_PROMPT_VERSION = prompt_version(
-    "tier2b_dept",
-    "v1",
-    TIER2B_SYSTEM_PROMPT,
-    TIER2B_USER_PROMPT_TEMPLATE,
 )
 TIER3_PROMPT_VERSION = prompt_version(
     "tier3_llm",

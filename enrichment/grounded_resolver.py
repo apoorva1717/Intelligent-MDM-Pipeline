@@ -688,7 +688,6 @@ async def run_grounded_resolver(
     # The proposal an earlier lane could not confirm, asked as its own search.
     # It is a lead, not an answer — the containment guard still requires the
     # model's reply to appear in whatever comes back.
-    hint_query = None
     if supplied_evidence is not None and supplied_extraction is not None:
         # The Sol resolver's entry: the search and the read have happened.
         evidence = list(supplied_evidence)

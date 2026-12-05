@@ -172,14 +172,6 @@ def _distinctive_tokens(name1: str) -> set[str]:
     return {t for t in _significant_tokens(name1) if t not in _GENERIC_NAME_TOKENS}
 
 
-def _name_in_domain(name1: str, url: str) -> bool:
-    """True if a significant name1 token is a substring of the host."""
-    domain = (extract_domain(url) or "").lower()
-    if not domain:
-        return False
-    return any(t in domain for t in _significant_tokens(name1))
-
-
 def _distinctive_in_host(name1: str, url: str) -> bool:
     """True if a DISTINCTIVE (non-generic) name1 token is a substring of the
     host. A generic-token-only match (e.g. 'research' in a stranger's host) is

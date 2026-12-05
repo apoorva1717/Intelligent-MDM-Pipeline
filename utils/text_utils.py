@@ -13,13 +13,6 @@ from utils.name_slots import DEPT_SLOTS
 logger = logging.getLogger(__name__)
 
 
-def clean_whitespace(text: str | None) -> str | None:
-    """Collapse consecutive whitespace into single spaces and strip."""
-    if not text:
-        return None
-    return re.sub(r"\s+", " ", text).strip()
-
-
 def is_blank(value: str | None) -> bool:
     """Return True if value is None or contains only whitespace."""
     return value is None or value.strip() == ""
@@ -66,20 +59,6 @@ def extract_domain(url: str | None) -> str | None:
         return hostname
     except Exception:
         return None
-
-
-def normalise_name(name: str | None) -> str | None:
-    """Lowercase and strip for comparison purposes."""
-    if not name:
-        return None
-    return name.strip().lower()
-
-
-def truncate_text(text: str, max_chars: int) -> str:
-    """Truncate text to max_chars, appending '…' if truncated."""
-    if len(text) <= max_chars:
-        return text
-    return text[: max_chars - 1] + "…"
 
 
 URL_PEOPLE_SIGNALS = [
@@ -147,13 +126,6 @@ def build_affiliation_string(record: object, include_name2: bool = False) -> str
     if getattr(record, "country", None):
         parts.append(record.country)
     return " ".join(p for p in parts if p and p.strip())
-
-
-def safe_enriched_value(value: str | None) -> str | None:
-    """Return value.strip() if non-empty, else None. Never returns empty string."""
-    if value is not None and str(value).strip():
-        return str(value).strip()
-    return None
 
 
 # ISO 3166-1 alpha-2 country code mappings for common research countries.
@@ -719,7 +691,6 @@ _SHORT_ORG_WORDS = {
     "ice",
     "snow",
     "rain",
-    "wind",
     "wave",
     "life",
     "mind",
@@ -734,7 +705,6 @@ _SHORT_ORG_WORDS = {
     "boys",
     "girls",
     "baby",
-    "home",
     "one",
     "two",
     "six",
@@ -754,10 +724,7 @@ _SHORT_ORG_WORDS = {
     "group",
     "corp",
     "dept",
-    "labs",
     "lab",
-    "works",
-    "plant",
     "mills",
     "foods",
     "parts",
@@ -788,95 +755,7 @@ _SHORT_ORG_WORDS = {
     # Four-letter words that really are words, so the acronym rule above does
     # not shout them.
     "sons",
-    "labs",
-    "arts",
     "eyes",
-    "care",
-    "home",
-    "park",
-    "bank",
-    "food",
-    "gold",
-    "iron",
-    "mill",
-    "hall",
-    "east",
-    "west",
-    "main",
-    "high",
-    "line",
-    "team",
-    "unit",
-    "wine",
-    "beer",
-    "fish",
-    "farm",
-    "seed",
-    "auto",
-    "rail",
-    "port",
-    "dock",
-    "road",
-    "fuel",
-    "tire",
-    "wood",
-    "pulp",
-    "clay",
-    "lime",
-    "sand",
-    "salt",
-    "zinc",
-    "lead",
-    "coal",
-    "star",
-    "moon",
-    "wave",
-    "life",
-    "mind",
-    "body",
-    "hope",
-    "kids",
-    "baby",
-    "true",
-    "safe",
-    "pure",
-    "fine",
-    "best",
-    "peak",
-    "isle",
-    "cove",
-    "bend",
-    "glen",
-    "vale",
-    "gate",
-    "path",
-    "link",
-    "edge",
-    "core",
-    "apex",
-    "crew",
-    "yard",
-    "shed",
-    "shop",
-    "mall",
-    "fund",
-    "gene",
-    "cell",
-    "bone",
-    "lung",
-    "drug",
-    "data",
-    "tech",
-    "math",
-    "soil",
-    "corn",
-    "rice",
-    "crop",
-    "malt",
-    "meat",
-    "milk",
-    "gulf",
-    "cape",
 }
 # The forced-title short tokens are words by the same test, so one list can
 # answer for both rather than two that may disagree.

@@ -313,33 +313,6 @@ class PageFetcher:
             lambda: None,
         )
 
-    async def subdomain_exists(self, host: str, timeout: int = 5) -> bool:
-        """HEAD-probe ``https://<host>/``. Returns ``True`` for any
-        2xx/3xx response, ``False`` for 4xx/5xx/timeout/DNS failure.
-
-        Used to verify candidate department subdomains (e.g.
-        ``radiology.jhu.edu``, ``eps.harvard.edu``) before falling
-        through to SERP-based discovery.
-        """
-
-        async def _live():
-            loop = asyncio.get_running_loop()
-            try:
-                exists = await loop.run_in_executor(
-                    None,
-                    partial(self._sync_subdomain_exists, host, timeout),
-                )
-            except Exception:
-                exists = False
-            return exists, {"exists": bool(exists)}
-
-        return await self._cached(
-            "head:" + host,
-            _live,
-            lambda raw: bool(raw.get("exists")),
-            lambda: False,
-        )
-
     async def resolve_final_url(self, url: str, timeout: int = 5) -> str | None:
         """Follow *url*'s redirect chain once and return the FINAL URL (or None
         on failure). Lets the department probe key off the live host when ROR's

@@ -46,7 +46,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from config import Settings, get_settings
-from vat.lookup import COMPARE_COLUMNS, LOOKUP_COLUMNS, LookupEngine
+from vat.lookup import LookupEngine
 from vat.lookup_engines import GroundedDisabled, make_lookup
 from vat.validate import VAT_COLUMNS, result_columns, validate_rows
 from vat.vies_client import VIESClient

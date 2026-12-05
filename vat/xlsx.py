@@ -18,10 +18,10 @@ from typing import Any
 
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
-from vat.lookup import COMPARE_COLUMNS, LOOKUP_COLUMNS, LookupEngine
+from vat.lookup import LookupEngine
 from vat.name_match import MATCH, MISMATCH, NOT_AVAILABLE, PARTIAL
 from vat.normalize import FORMAT_ERROR, FORMAT_OK, MISSING, NOT_EU
-from vat.validate import ALL_RESULT_COLUMNS, NOT_CHECKED, VAT_COLUMNS, result_columns, validate_rows
+from vat.validate import ALL_RESULT_COLUMNS, NOT_CHECKED, result_columns, validate_rows
 from vat.vies_client import ERROR, INVALID, SERVICE_UNAVAILABLE, VALID, VIESClient
 
 logger = logging.getLogger(__name__)

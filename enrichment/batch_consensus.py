@@ -55,7 +55,6 @@ from dedup.candidates import strip_legal_suffix
 from dedup.models import DedupRow
 from dedup.signatures import derive_block_id, normalize_key
 from enrichment.flags import (
-    LOW_CONFIDENCE_UNCHANGED,
     NO_MATCH,
     UNVERIFIED_INFERENCE,
     retract as retract_flags,
@@ -231,11 +230,6 @@ def _name_parts(name: Optional[str]) -> tuple[str, str]:
         # keeps the full name in that case rather than returning nothing).
         return (canon, "")
     return (base, canon[len(base) :].strip())
-
-
-def _legal_forms_compatible(a: str, b: str) -> bool:
-    """Two legal forms are compatible when identical, or absent on one side."""
-    return not a or not b or a == b
 
 
 def _build_groups(results: list["EnrichmentResult"]) -> list[_Group]:

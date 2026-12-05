@@ -882,7 +882,7 @@ async def _fuzzy_lookup(
     # whatever order GLEIF lists them in.
     #
     # Measured: this was the last order dependence in the pipeline. With every
-    # recorded candidate list reversed (`tools/shuffle_evidence.py`), exactly
+    # recorded candidate list reversed (a one-off tool, since removed), exactly
     # one record of the chemspeed batch changed its answer — AkzoNobel, which
     # saw a different five completions and so a different LEI. The double-run
     # diff could not see it; only perturbing the order could.

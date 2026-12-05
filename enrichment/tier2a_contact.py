@@ -21,7 +21,7 @@ from llm.prompts import (
 )
 from utils.name_slots import DEPT_SLOTS, slot_label
 from search.base import SearchClient, SearchResult
-from search.page_fetcher import PageContent, PageFetcher
+from search.page_fetcher import PageFetcher
 from utils.cache import BatchCache, cached_serp
 from utils.text_utils import is_blank, is_granular_unit, score_search_result
 
@@ -604,7 +604,6 @@ def _apply_mode_b(
     result.success = True
 
     # Use LLM-provided match info as primary signal
-    llm_match = extraction.get("name2_match", "unknown")
     llm_score = extraction.get("name2_match_score", 0)
 
     # Also run our own fuzzy match for consistency

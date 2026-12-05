@@ -107,6 +107,7 @@ from enrichment.confidence import (
     SOURCE_INPUT,
     ProvenanceGrammarError,
     parse as parse_provenance,
+    validate_all as validate_provenance_strings,
 )
 from enrichment.provenance import (
     DERIVED_SCALAR_FIELDS,
@@ -114,12 +115,9 @@ from enrichment.provenance import (
     Evidence,
     FUZZY_RATIO,
     GUARD_DOMAIN_OWNERSHIP,
-    GUARD_GLEIF_NAME,
     GUARD_PAGE_IDENTITY,
-    LLM_SELF_REPORTED,
     NO_SCALE,
     ROR_LOCAL,
-    ProvenanceLog,
     UNATTRIBUTED_CODE,
     UNATTRIBUTED_REASON,
     DOMAIN_WITNESS_REVOKED_RULE,
@@ -128,13 +126,9 @@ from enrichment.provenance import (
     UNVERIFIED_DOMAIN_RULE,
     deterministic_evidence,
     derived_scalar,
-    validate_provenance_strings,
     enforce_admissibility,
-    inherited_evidence,
     llm_evidence,
     registry_evidence,
-    self_reported_value,
-    web_evidence,
 )
 from enrichment.consistency import (
     SOURCE_KEYS,
@@ -205,7 +199,7 @@ from enrichment.wikidata import (
     resolve as resolve_wikidata,
     website_agrees as wikidata_website_agrees,
 )
-from enrichment.tier2_canonical import run_tier2_canonical, subject_preserved
+from enrichment.tier2_canonical import run_tier2_canonical
 from enrichment.tier2a_contact import Tier2AResult, run_tier2a
 from enrichment.tier3_llm import Tier3Result, run_tier3
 from enrichment.unchanged_state import (
@@ -233,7 +227,6 @@ from llm.prompts import (
     LAB_PARENT_PROMPT_VERSION,
     PERSON_AFFILIATION_PROMPT_VERSION,
     TIER2A_PROMPT_VERSION,
-    TIER2B_PROMPT_VERSION,
     TIER2_CANONICAL_PROMPT_VERSION,
     TIER3_PROMPT_VERSION,
 )
@@ -249,7 +242,6 @@ from utils.cache import (
     current_record_id,
 )
 from utils.name_slots import (
-    ADJACENT_NAME_PAIRS,
     DEPT_ENRICHED_FIELDS,
     DEPT_SLOTS,
     ENRICHED_NAME_FIELDS,
@@ -261,16 +253,13 @@ from utils.domain_resolver import (
     DomainEvidence,
     canonicalise_host,
     first_email,
-    resolve_domain,
     write_domain,
     canonicalise_domain,
 )
 from utils.text_utils import (
     PARENT_ORG_ACRONYMS,
-    UNIT_SLOT_RANK,
     acronym_matches_name,
     canonical_is_spelling_variant,
-    canonical_preserves_identity,
     canonicalise_unit_name,
     clean_passthrough_org_name,
     collapse_legal_suffix,
@@ -285,7 +274,6 @@ from utils.text_utils import (
     looks_like_research_institution,
     looks_like_university_or_research_institute,
     normalise_case,
-    ordered_unit_word,
     smart_title_case,
     strip_address_fragments,
     strip_parentheticals,
@@ -3435,11 +3423,6 @@ def finalise(result: dict[str, Any], start: float) -> dict[str, Any]:
     # same unit — or a near-duplicate/typo — AFTER that ran. Collapse
     # equivalent enriched name slots here (canonical + fuzzy match) and pack
     # the survivors leftward so a duplicate never reaches the output.
-    def _name_norm(v: Any) -> str:
-        if not v or not str(v).strip():
-            return ""
-        canon = canonicalise_unit_name(str(v)) or str(v)
-        return re.sub(r"\s+", " ", canon.strip()).lower()
 
     # A slot whose SUPPLIED text has been absorbed by the slot above it was a
     # continuation of that value, not a unit of its own — whatever it was then

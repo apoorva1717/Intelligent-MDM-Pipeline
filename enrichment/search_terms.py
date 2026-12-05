@@ -440,31 +440,6 @@ def _dept_domain_to_search_term(
     return strip_tld(host) or host
 
 
-def _first_two_significant_words(text: str | None) -> str | None:
-    """Take up to 2 significant words from *text* (lowercase stopwords
-    excluded) and title-case the result.
-
-    ``'Computer Science'``                   → ``'Computer Science'``
-    ``'Chemistry and Biochemistry'``         → ``'Chemistry Biochemistry'``
-    ``'Earth and Planetary Sciences'``       → ``'Earth Planetary'``
-    ``'Radiology'``                          → ``'Radiology'``
-    """
-    if not text or not text.strip():
-        return None
-    words: list[str] = []
-    # `[A-Za-z]+` used to be the pattern here, which split "P&G" into two
-    # words and threw the ampersand away. `&` is part of the handle.
-    for tok in re.findall(r"[A-Za-z][A-Za-z0-9&\-]*", text):
-        if tok.lower() in _TERM2_STOPWORDS:
-            continue
-        words.append(tok)
-        if len(words) >= 2:
-            break
-    if not words:
-        return None
-    return _title_case_preserve_acronyms(" ".join(words))
-
-
 # Legal-entity suffixes dropped from the Name 1 text handle (search_term_1 rule
 # 3) so "Verdox, Inc." → "VERDOX", not "VERDOX INC". Industry words
 # ("Diagnostics", "Biotech") are NOT dropped — "Precision Diagnostics" keeps both.

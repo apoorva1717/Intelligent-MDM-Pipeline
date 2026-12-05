@@ -152,7 +152,6 @@ from enrichment.address_processing import (
     _is_identifier_like,
     _looks_like_department,
     _looks_like_street,
-    _NAMED_BUILDING_AMBIGUOUS_MARKERS,
     _named_building_value,
 )
 from enrichment.confidence import (

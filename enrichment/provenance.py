@@ -57,7 +57,6 @@ from enrichment.confidence import (
     WITNESS_WIKIDATA,
     compute_confidence,
     render as confidence_render,
-    validate_all as validate_provenance_strings,
     web_source as confidence_web_source,
 )
 
@@ -1016,17 +1015,6 @@ def derived_scalar(
     return confidence_render(source, band, witness)
 
 
-def derived_scalars(
-    log: ProvenanceLog,
-    record: Any = None,
-) -> dict[str, str | None]:
-    """The six derived scalar columns, regenerated from *log*."""
-    return {
-        column: derived_scalar(log, field, record)
-        for field, column in DERIVED_SCALAR_FIELDS.items()
-    }
-
-
 # ── Weakness (Fix 8 interaction) ──────────────────────────────────────────────
 
 #: Producers whose writes rest on nothing but a model's training data. A value
@@ -1064,16 +1052,6 @@ def weak_fields(log: ProvenanceLog) -> set[str]:
         if event.producer_chain[-1] in EVIDENCE_FREE_PRODUCERS:
             weak.add(event.field)
     return weak
-
-
-def registry_owned_fields(log: ProvenanceLog) -> set[str]:
-    """Scoped field labels whose current value came from a registry."""
-    owned: set[str] = set()
-    for field in SCOPED_FIELDS:
-        event = log.attributing_event(field)
-        if event is not None and event.producer_chain[-1] in REGISTRY_PRODUCERS:
-            owned.add(event.field)
-    return owned
 
 
 # ── The record ────────────────────────────────────────────────────────────────

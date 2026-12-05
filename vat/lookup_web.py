@@ -69,7 +69,6 @@ from vat.entity_match import (
     TRUSTED_CLASSES,
     company_domain,
     domain_match,
-    is_procurement_host,
     parse_name,
     source_type,
     vat_candidates,
@@ -99,7 +98,6 @@ from vat.entity_match import (
     entity_name_on_page,
     has_address,
     is_third_party_host,
-    registrable_domain,
 )
 from vat.lookup_grounded import (
     _VAT_KEYWORD_RE as _VAT_WORD_RE,
@@ -155,7 +153,6 @@ from vat.web_pages import (
     block_numbers,
     follow_targets,
     form_difference,
-    heuristic_rank,
     host_check,
     host_kind,
     host_of,
@@ -164,7 +161,6 @@ from vat.web_pages import (
     institutional_kind,
     is_empty_legal_page,
     is_gate_page,
-    is_legal_page,
     is_university,
     name_on_page,
     number_holder,

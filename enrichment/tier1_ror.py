@@ -710,7 +710,6 @@ _CONNECTOR_WORDS = {
     "da",
     "do",
     "dos",
-    "das",
     "y",
     "e",
     "en",

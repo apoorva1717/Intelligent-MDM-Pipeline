@@ -801,27 +801,3 @@ def introduces_nothing_new(original: str | None, proposal: str | None) -> bool:
             if expansion:
                 derived.update(i for i, u in enumerate(p) if any(_covers(w, u) for w in expansion))
     return len(derived) == len(p)
-
-
-def verdict_detail(original: str | None, proposal: str | None) -> str:
-    """The ``{detail}`` string a flag renders for a written-but-unverified name.
-
-    Names the value the record arrived with, so one steward click reverts it.
-    """
-    was = (original or "").strip()
-    return f"was '{was}'" if was else "no value was supplied"
-
-
-def any_verdict(
-    original: str | None,
-    proposals: Iterable[str | None],
-) -> str:
-    """The most permissive verdict across *proposals* — used where a stage
-    offers several forms of the same answer."""
-    best = DIFFERENT
-    order = {SAME: 2, UNDECIDABLE: 1, DIFFERENT: 0}
-    for proposal in proposals:
-        v = classify_name_change(original, proposal)
-        if order[v] > order[best]:
-            best = v
-    return best

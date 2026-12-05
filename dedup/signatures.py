@@ -20,7 +20,7 @@ import re
 import unicodedata
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from dedup.models import DedupRow
 from utils.name_slots import DEPT_SLOTS

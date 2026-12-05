@@ -31,7 +31,7 @@ import certifi
 import httpx
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
-from config import ANTHROPIC, AZURE, OPENAI, llm_model, llm_provider
+from config import ANTHROPIC, OPENAI, llm_model, llm_provider
 
 from utils.cache import active_evidence_cache, llm_disk_key, note_network_call
 
@@ -335,9 +335,8 @@ async def call_openai(
     """Call OpenAI with structured JSON output enforced.
 
     Pass ``client`` to reuse a long-lived ``AsyncAzureOpenAI`` instance. When
-    omitted, a one-shot client is created (kept for the diagnostic
-    scripts in ``llm/test_connection.py`` and ``scripts/verify_fixes``;
-    the hot orchestrator path always supplies its cached client via
+    omitted, a one-shot client is created (the ``/diag/llm`` route uses
+    this; the hot orchestrator path always supplies its cached client via
     ``OpenAIClient``).
 
     Fix A: the request always carries ``temperature`` (0 by default),

@@ -39,7 +39,6 @@ from enrichment.locality import (
 )
 from utils.domain_resolver import EMAIL_SEPARATOR, split_emails
 from utils.name_slots import (
-    ADJACENT_NAME_PAIRS,
     DEPT_SLOTS,
     NAME_SLOT_LABELS,
     NAME_SLOTS,
