@@ -34,14 +34,11 @@ from api.models.enrichment import (
     echo_result,
 )
 from config import Settings
-from enrichment.address.address_processing import (
-    _normalise_street_value,
-    _residual_may_relocate,
-    _trim_fragment,
-    merge_into_result as merge_address_into_result,
-    process_address,
-    residual_memo_key,
-)
+from enrichment.address.normalise import _normalise_street_value
+from enrichment.address.residual_llm import _residual_may_relocate, residual_memo_key
+from enrichment.address.extractors import _trim_fragment
+from enrichment.address.merge import merge_into_result as merge_address_into_result
+from enrichment.address.address_processing import process_address
 from enrichment.pipeline.batch_consensus import apply_batch_consensus
 from enrichment.names.company_canonical import (
     CompanyCanonicalResult,

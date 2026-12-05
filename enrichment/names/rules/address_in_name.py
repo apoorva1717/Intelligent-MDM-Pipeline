@@ -95,7 +95,7 @@ def _duplicates_existing_street(
 # the slot reached the grounded lane, which classified it `noise` — the
 # classification is right, and clearing the field on it threw the address away.
 #
-# `enrichment.address.address_processing._split_location_qualifier` splits the same
+# `enrichment.address.cross_field._split_location_qualifier` splits the same
 # shape off a STREET slot. It is not reused here because it requires a house
 # number in the street part, which is exactly what a value sitting in the name
 # block does not have; the vocabulary below is that function's, and the two are

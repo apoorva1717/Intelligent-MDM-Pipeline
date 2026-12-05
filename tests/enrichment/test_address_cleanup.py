@@ -10,12 +10,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from enrichment.address.address_processing import (
-    AddressResult,
-    _residual_may_relocate,
-    merge_into_result,
-    process_address,
-)
+from enrichment.address.address_result import AddressResult
+from enrichment.address.residual_llm import _residual_may_relocate
+from enrichment.address.merge import merge_into_result
+from enrichment.address.address_processing import process_address
 
 
 async def _street2(value):
@@ -279,7 +277,7 @@ class TestSplitResidueIsTrimmed:
         ],
     )
     def test_dangling_separators_are_stripped_at_both_ends(self, fragment, expected):
-        from enrichment.address.address_processing import _trim_fragment
+        from enrichment.address.extractors import _trim_fragment
 
         assert _trim_fragment(fragment) == expected
 
@@ -352,14 +350,14 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
         ],
     )
     def test_a_real_marker_still_matches(self, value, payload):
-        from enrichment.address.address_processing import _CARE_OF_RE
+        from enrichment.address.extractors import _CARE_OF_RE
 
         m = _CARE_OF_RE.search(value)
         assert m is not None and m.group(1) == payload
 
     def test_a_word_that_merely_opens_with_the_marker_does_not(self):
         """The case a leading boundary alone would let through."""
-        from enrichment.address.address_processing import _CARE_OF_RE
+        from enrichment.address.extractors import _CARE_OF_RE
         from enrichment.names.rules.common import _CO_ATTN_PREFIX_RE
 
         assert _CARE_OF_RE.search("ATTNER Blvd") is None
@@ -367,7 +365,7 @@ class TestTheCareOfMarkerMatchesOnlyAsAWholeWord:
 
     def test_the_two_stages_share_one_marker(self):
         """Not two copies that can drift — the address stage imports it."""
-        from enrichment.address.address_processing import _CO_ATTN_MARKER as addr
+        from enrichment.address.extractors import _CO_ATTN_MARKER as addr
         from enrichment.names.rules.common import _CO_ATTN_MARKER as pre
 
         assert addr is pre

@@ -140,15 +140,16 @@ from enrichment.names.rules.opaque_codes import (
 from enrichment.names.rules.care_of import _has_legal_suffix
 from enrichment.names.rules.dba import _normalise_dba
 from enrichment.names.rules.contacts import has_multiple_contacts
-from enrichment.address.address_processing import (
+from enrichment.address.extractors import (
     _PO_BOX_RE,
-    _STREET_TYPE_WORD_RE,
     _SUITE_PATTERNS,
-    _UNIVERSITY_CENTRE_RE,
     _extract_mail_code,
-    _has_street_type,
     _is_identifier_like,
     _looks_like_department,
+)
+from enrichment.address.street_patterns import _STREET_TYPE_WORD_RE, _has_street_type
+from enrichment.address.cross_field import (
+    _UNIVERSITY_CENTRE_RE,
     _looks_like_street,
     _named_building_value,
 )

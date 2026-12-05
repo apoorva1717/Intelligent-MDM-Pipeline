@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import time
 
-from enrichment.address.address_processing import process_address, merge_into_result
+from enrichment.address.address_processing import process_address
+from enrichment.address.merge import merge_into_result
 from enrichment.pipeline.orchestrator import finalise
 from tests.conftest import make_record
 from enrichment.web.search_terms import derive_search_terms
