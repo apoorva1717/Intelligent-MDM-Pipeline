@@ -1652,170 +1652,22 @@ class Orchestrator(
                 ror_parent = dict(ror_parent, matched=False)
 
             if ror_parent["matched"]:
-                # Write name1 enrichment IMMEDIATELY so later tier
-                # failures don't lose it.
-                #
-                # Unconditional on a verified match. The match already
-                # passed ROR's country guard and the distinctive-token /
-                # identifier-token guards in tier1_ror, and README's
-                # pipeline walkthrough says plainly: "Write official ROR
-                # name to name1_enriched". There is deliberately no second
-                # threshold here.
-                #
-                # This replaces a `canonical_preserves_identity` gate that
-                # compared the SAP input against ROR's official name and
-                # kept the input whenever a distinctive token appeared to
-                # be dropped. It suppressed exactly the writes that matter:
-                # "Mayo Clinic FLA" vs "Mayo Clinic in Florida" reads as a
-                # dropped "fla" token, so the record shipped a verified
-                # ror.org/03zzw1w08 next to the abbreviated input form.
-                # The guard is still the right tool for the LLM
-                # canonicalisation paths (company_canonical, the Tier 3
-                # suggestion path) — an LLM can substitute a different
-                # company outright — but a registry match is verified, not
-                # suggested.
-                #
-                # Parent substitution is not a risk on this path: the match
-                # is scored directly against Name 1, and the local rescore
-                # requires every distinctive/identifier token of Name 1 to
-                # be covered before a candidate can reach the threshold, so
-                # a parent that drops the child's distinguishing tokens
-                # cannot match. Local child matching writes name2/3/4 only,
-                # never name1.
-                _write_registry_name(
+                done, institution_domain = await self._tier1_ror_matched(
+                    cache,
+                    country_code,
+                    name1_cleaned,
+                    pp_contact,
+                    pp_name2,
+                    pp_name3,
+                    pp_name4,
+                    pp_name5,
+                    record,
                     result,
-                    "name1",
-                    ror_parent.get("official_name"),
-                    registry="ROR",
-                    identifier=ror_parent["ror_id"],
-                    rule_id="tier1-ror:parent-match",
-                    # ROR's own verdict on how it found this entity. A
-                    # `fuzzy` tier means the match IS a name guess, and
-                    # the gate checks it rather than deferring to it.
-                    match_tier=ror_parent.get("name_match_tier"),
-                    # …with one exception, and it is not a second
-                    # threshold: if the name the record already states is
-                    # itself one of ROR's published names for this
-                    # organisation, that variant is written rather than
-                    # the display name. See `_preferred_registry_variant`.
-                    incumbent=name1_cleaned,
-                    variants=ror_parent.get("name_variants"),
-                )
-                # Fix D — what ROR says this organisation is called, and
-                # where it is registered. Recorded, not acted on; the gate
-                # at the end of finalise compares it with GLEIF's answer.
-                record_registry_identity(
-                    result,
-                    "ROR",
                     ror_parent,
-                    name=ror_parent.get("official_name"),
+                    start,
                 )
-
-                # Carry the ROR acronym (when present) for the
-                # search_term_1 derivation in finalise().
-                ror_acronym = ror_parent.get("acronym")
-                if ror_acronym and ror_acronym.strip():
-                    result["_ror_acronym"] = ror_acronym.strip()
-
-                _write(
-                    result,
-                    "ror_id",
-                    ror_parent["ror_id"],
-                    registry_evidence(
-                        "ror",
-                        ror_parent["ror_id"],
-                        score=ror_parent.get("score"),
-                        rule_id="tier1-ror:parent-match",
-                    ),
-                )
-                result["tier_used"] = 1
-                result["source"] = "ROR"
-                result["confidence"] = "high"
-
-                result["_ror_is_research"] = bool(ror_parent.get("is_research_institution"))
-                result["routing_type"] = (
-                    "research_institution"
-                    if ror_parent.get("is_research_institution")
-                    else "company"
-                )
-                # Path A: ROR's links[] website is authoritative — the
-                # match already passed ROR's country guard, so the
-                # ownership guard passes on registry provenance. It is
-                # still canonicalised: ROR often stores a deep link
-                # (http://www.uni-stuttgart.de/home/index.en.html).
-                institution_domain = _apply_domain(
-                    result,
-                    ror_parent.get("website"),
-                    registry="ROR",
-                    settings=self._settings,
-                ).domain
-
-                # ── Tier 1 LEI: company counterpart to ROR ───────
-                # ROR classified this record as a company. Resolve
-                # the official legal name + LEI from GLEIF and let it
-                # win for name1 (LEI overwrites name1 on a company
-                # match). ROR's domain/website are preserved. A
-                # research institution never reaches this branch, so
-                # ROR's institution result is never touched.
-                if result["routing_type"] == "company":
-                    await self._run_lei_lookup(
-                        record,
-                        result,
-                        name1_cleaned,
-                        country_code,
-                    )
-
-                # Mark Tier 1 success and UC 2/3 triggered.
-                result["enrichment_status"] = "enriched"
-                if 2 not in result["use_cases_triggered"]:
-                    result["use_cases_triggered"].append(2)
-                if 3 not in result["use_cases_triggered"]:
-                    result["use_cases_triggered"].append(3)
-
-                # If there's no name2 and no contact, Tier 1 is
-                # the final answer — return immediately rather
-                # than letting Tier 3 LLM overwrite the canonical
-                # ROR name with a fabricated variant.
-                if not (pp_name2 and pp_name2.strip()) and not (pp_contact and pp_contact.strip()):
-                    return await self._finalise_and_return(
-                        result,
-                        start,
-                        record,
-                        cache,
-                    ), None
-
-                # ── Child match across every department slot ─────
-                children = ror_parent.get("children", [])
-                for field_key, field_val in zip(
-                    DEPT_SLOTS,
-                    (pp_name2, pp_name3, pp_name4, pp_name5),
-                ):
-                    if not (field_val and field_val.strip()):
-                        continue
-                    val_for_match = expand_abbreviations(field_val.strip()) or field_val.strip()
-                    child_match = _match_child_locally(
-                        val_for_match,
-                        children,
-                    )
-                    logger.info(
-                        {
-                            "record_id": record.record_id,
-                            "step": f"tier1_child_local_match_{field_key}",
-                            field_key: field_val,
-                            "num_children": len(children),
-                            "best_child": child_match.get("name") if child_match else None,
-                            "best_score": child_match.get("score") if child_match else 0,
-                        }
-                    )
-                    if child_match:
-                        # A matched child name comes straight from the ROR
-                        # record, so it is registry-owned like name1.
-                        _write_registry_name(
-                            result,
-                            field_key,
-                            child_match.get("name"),
-                            registry="ROR",
-                        )
+                if done is not None:
+                    return done
 
             else:
                 # ── ROR miss ─────────────────────────────────────
@@ -1837,306 +1689,27 @@ class Orchestrator(
                     }
                 )
 
-                if looks_research:
-                    # ── Wikidata crosswalk lane ──────────────────
-                    # ROR missed and GLEIF never runs on the research
-                    # branch, so this record carries no registry
-                    # identifier: the lane's precondition holds. It
-                    # returns True only when a registry pointer
-                    # resolved and ROR/GLEIF wrote the identity, in
-                    # which case the passthrough below must not
-                    # overwrite it. Config-gated — with
-                    # WIKIDATA_ENABLED off this is a no-op and the
-                    # branch behaves exactly as it did before.
-                    wd_registry_hit = await self._wikidata_crosswalk(
-                        record,
-                        result,
-                        name1_cleaned,
-                        country_code,
-                    )
-                    if wd_registry_hit:
-                        # The registry authored the name and the id, and
-                        # `_apply_domain` attached its website. Keep the
-                        # branch's own type verdict where the registry did
-                        # not supply one (the GLEIF path, mirroring
-                        # `_run_lei_lookup`, deliberately does not).
-                        if result.get("routing_type") in (None, "unknown"):
-                            result["routing_type"] = "research_institution"
-                    else:
-                        # Nothing identified this organisation, so the SAP
-                        # input stands. The input IS the producer —
-                        # recording that is what separates a retained value
-                        # from a confirmed one.
-                        _write(
-                            result,
-                            "name1_enriched",
-                            name1_cleaned,
-                            deterministic_evidence(
-                                "tier1-ror-miss:research-passthrough",
-                                producer="input",
-                                tier=1,
-                                evidence_ref={
-                                    "queried": name1_cleaned,
-                                    "registry": "ROR",
-                                    "matched": False,
-                                },
-                            ),
-                        )
-                        result["source"] = "passthrough"
-                        result["confidence"] = "low"
-                        result["tier_used"] = 1
-                        result["routing_type"] = "research_institution"
-                        result["enrichment_status"] = "unresolved"
-                        # No `_ev_low_conf_unchanged` marker here since
-                        # Fix 2. Whether a retained Name 1 is flagged is
-                        # decided once, in finalise, from the evidence the
-                        # finished record holds — see
-                        # enrichment/output/unchanged_state.py. Marking it at the
-                        # branch is what made the outcome depend on which
-                        # branch reached the passthrough.
-                    # Short-circuit if no name2/contact to process.
-                    if not (pp_name2 and pp_name2.strip()) and not (
-                        pp_contact and pp_contact.strip()
-                    ):
-                        return await self._finalise_and_return(
-                            result,
-                            start,
-                            record,
-                            cache,
-                        ), None
-                    # Otherwise fall through to Tier 2/3 for name2.
-                    company_res = None
-                else:
-                    # ── Tier 1 LEI (deterministic) BEFORE the LLM ──
-                    # The company branch's deterministic step: resolve
-                    # the official legal name + LEI from GLEIF. On a
-                    # verified match this becomes the canonical name1;
-                    # only on a miss/error do we fall back to the LLM
-                    # company-canonical path (unchanged).
-                    lei_matched = await self._run_lei_lookup(
-                        record,
-                        result,
-                        name1_cleaned,
-                        country_code,
-                    )
-                    # ── Wikidata crosswalk lane ──────────────────
-                    # ROR missed AND GLEIF missed, so the record holds
-                    # no registry identifier. This is the position the
-                    # lane occupies: after the registry miss, before
-                    # the web-evidence step and before the LLM. A
-                    # registry pointer that resolves here is handled
-                    # exactly as `lei_matched` is — the LLM
-                    # canonicalisation is skipped, because a verified
-                    # registry name must not be re-litigated by a
-                    # model. Config-gated; a no-op when off.
-                    wd_registry_hit = (
-                        False
-                        if lei_matched
-                        else await self._wikidata_crosswalk(
-                            record,
-                            result,
-                            name1_cleaned,
-                            country_code,
-                        )
-                    )
-                    if lei_matched or wd_registry_hit:
-                        company_res = None
-                        # If no name2, Tier 1 LEI is the final answer —
-                        # return now so Tier 3 can't overwrite it.
-                        if not (pp_name2 and pp_name2.strip()):
-                            return await self._finalise_and_return(
-                                result,
-                                start,
-                                record,
-                                cache,
-                            ), None
-                    elif sol_ctx is not None:
-                        # The Sol resolver: no recall-only model call. The
-                        # record keeps its own name for now (the passthrough
-                        # below) and the record call, a few lines down,
-                        # identifies the organisation on the web — its
-                        # answer checked against a page and the registries.
-                        company_res = CompanyCanonicalResult()
-                    else:
-                        company_res = await run_company_canonical(
-                            record_id=record.record_id,
-                            name1=name1_cleaned,
-                            city=record.city,
-                            state=record.state,
-                            country=record.country,
-                            llm_client=self._llm_client,
-                            # Full street address: lets the LLM recognise a
-                            # well-known HQ and correct a garbled name the
-                            # name alone can't resolve. The spelling-variant
-                            # gate below still blocks an address-driven swap
-                            # to a different co-tenant company.
-                            street=pp_street1,
-                            postal_code=record.postal_code,
-                        )
-                        # Fix 2: the model's independent answer, whatever
-                        # the gates below then do with it. Read in finalise
-                        # to decide `unchanged-confirmed` — the model was
-                        # asked what the organisation is called and was
-                        # never shown the record's answer as a candidate,
-                        # so a proposal that reproduces it is evidence
-                        # rather than assent. Transient; popped in finalise.
-                        result["_canonical_proposal"] = company_res.returned_name
-                        # ── Registry re-verify of a typo'd company name ──
-                        # GLEIF's name search is not typo-tolerant, so a
-                        # misspelling ("Bayr AG") misses on the raw name
-                        # above. The company-canonical LLM proposes the
-                        # correction ("Bayer AG") but the identity guard
-                        # blocks it (a typo is not a prefix/acronym of the
-                        # original). When that proposal is a genuine
-                        # spelling VARIANT (not an entity swap), re-query
-                        # GLEIF on it: a confirmed ACTIVE entity in the
-                        # right country proves the correction real and
-                        # attaches the LEI. The spelling-variant gate is
-                        # what keeps this from laundering a hallucination.
-                        if (
-                            not company_res.success
-                            and company_res.proposed_name
-                            and canonical_is_spelling_variant(
-                                name1_cleaned,
-                                company_res.proposed_name,
-                            )
-                        ):
-                            confirmed = await self._run_lei_lookup(
-                                record,
-                                result,
-                                company_res.proposed_name,
-                                country_code,
-                            )
-                            if confirmed:
-                                logger.info(
-                                    {
-                                        "record_id": record.record_id,
-                                        "step": "tier1_lei_typo_recovered",
-                                        "input_name": name1_cleaned,
-                                        "llm_proposed": company_res.proposed_name,
-                                        "legal_name": result.get("name1_enriched"),
-                                        "lei_id": result.get("lei_id"),
-                                    }
-                                )
-                                company_res = None
-                                if not (pp_name2 and pp_name2.strip()):
-                                    return await self._finalise_and_return(
-                                        result,
-                                        start,
-                                        record,
-                                        cache,
-                                    ), None
-
-                # Fix 2 — the model agreed with the record. Its answer and
-                # the record's differ only by punctuation or case under
-                # `normalize_key`, so there is no corrected name to write:
-                # rewriting would ship the model's comma instead of the
-                # record's, which is a change to the value with no claim
-                # behind it. The record's own string stands and finalise
-                # labels it `input:provisional+llm`. The same equality Stage 5
-                # uses to decide a "correction" is not one.
-                canonical_confirms_input = bool(
-                    company_res
-                    and company_res.success
-                    and company_res.name1_enriched
-                    and normalize_key(company_res.name1_enriched) == normalize_key(name1_cleaned)
+                done, company_res = await self._tier1_ror_miss(
+                    cache,
+                    country_code,
+                    looks_research,
+                    name1_cleaned,
+                    pp_contact,
+                    pp_name2,
+                    pp_street1,
+                    record,
+                    result,
+                    sol_ctx,
+                    start,
                 )
-                if canonical_confirms_input:
-                    _write(
-                        result,
-                        "name1_enriched",
-                        name1_cleaned,
-                        deterministic_evidence(
-                            "tier2:company-canonical-confirms-input",
-                            producer="input",
-                            tier=1,
-                            evidence_ref={
-                                "queried": name1_cleaned,
-                                "proposal": company_res.name1_enriched,
-                            },
-                        ),
-                    )
-                    result["source"] = "passthrough"
-                    result["confidence"] = "low"
-                    result["tier_used"] = 1
-                    result["routing_type"] = "company"
-                    # Provisional: finalise settles it once the unchanged
-                    # state is known (`unchanged_state.enrichment_status_for`),
-                    # and Tier 3 overrides it if this record falls through.
-                    # Set here so no path can return with the "failed"
-                    # default standing, which would ship a DATAshaper
-                    # "Error — investigate" severity on a confirmed record.
-                    result["enrichment_status"] = "unresolved"
-                    logger.info(
-                        {
-                            "record_id": record.record_id,
-                            "step": "company_canonical_confirms_input",
-                            "input": name1_cleaned,
-                            "proposal": company_res.name1_enriched,
-                        }
-                    )
-                    if not (pp_name2 and pp_name2.strip()):
-                        return await self._finalise_and_return(
-                            result,
-                            start,
-                            record,
-                            cache,
-                        ), None
-                elif company_res and company_res.success and company_res.name1_enriched:
-                    _write(
-                        result,
-                        "name1_enriched",
-                        company_res.name1_enriched,
-                        llm_evidence(
-                            ("llm_company_canonical",),
-                            tier=2,
-                            prompt_version=COMPANY_CANONICAL_PROMPT_VERSION,
-                            deployment=self._settings.openai_model,
-                            self_reported=company_res.confidence,
-                            rule_id="tier2:company-canonical",
-                            extra={"input_name": name1_cleaned},
-                        ),
-                    )
-                    result["source"] = "llm_canonical"
-                    result["confidence"] = "high"
-                    # Routing only — company canonicalisation no longer
-                    # decides the output type.
-                    result["routing_type"] = "company"
-                    result["tier_used"] = 2
-                    if 2 not in result["use_cases_triggered"]:
-                        result["use_cases_triggered"].append(2)
-                    if 3 not in result["use_cases_triggered"]:
-                        result["use_cases_triggered"].append(3)
-                    result["enrichment_status"] = "enriched"
-                    # No flag — see the note in
-                    # _return_canonical_short_circuit.
+                if done is not None:
+                    return done
 
-                    # If no name2, we're done — return immediately
-                    # so Tier 3 doesn't overwrite the canonical name.
-                    if not (pp_name2 and pp_name2.strip()):
-                        return await self._finalise_and_return(
-                            result,
-                            start,
-                            record,
-                            cache,
-                        ), None
-                elif company_res is not None:
-                    # Company canonical was attempted but failed.
-                    _write(
-                        result,
-                        "name1_enriched",
-                        name1_cleaned,
-                        deterministic_evidence(
-                            "tier2:company-canonical-failed-passthrough",
-                            producer="input",
-                            tier=1,
-                            evidence_ref={"queried": name1_cleaned},
-                        ),
-                    )
-                    result["source"] = "passthrough"
-                    result["confidence"] = "low"
-                    result["tier_used"] = 1
-                    result["routing_type"] = "unknown"
+                done = await self._tier1_canonical_confirms(
+                    cache, company_res, name1_cleaned, pp_name2, record, result, start
+                )
+                if done is not None:
+                    return done
                 # else: research-institution passthrough already set above
 
                 # The ROR-miss default. A registry step INSIDE this block
@@ -2151,6 +1724,524 @@ class Orchestrator(
                 # resolver has not run yet.
                 institution_domain = result.get("domain") or None
         return None, institution_domain
+
+    async def _tier1_ror_matched(
+        self,
+        cache: BatchCache,
+        country_code,
+        name1_cleaned,
+        pp_contact,
+        pp_name2,
+        pp_name3,
+        pp_name4,
+        pp_name5,
+        record: EnrichmentRecord,
+        result,
+        ror_parent,
+        start,
+    ):
+        """ROR matched: write the registry's name, identity and domain, then match the department slots against its children."""
+        # Write name1 enrichment IMMEDIATELY so later tier
+        # failures don't lose it.
+        #
+        # Unconditional on a verified match. The match already
+        # passed ROR's country guard and the distinctive-token /
+        # identifier-token guards in tier1_ror, and README's
+        # pipeline walkthrough says plainly: "Write official ROR
+        # name to name1_enriched". There is deliberately no second
+        # threshold here.
+        #
+        # This replaces a `canonical_preserves_identity` gate that
+        # compared the SAP input against ROR's official name and
+        # kept the input whenever a distinctive token appeared to
+        # be dropped. It suppressed exactly the writes that matter:
+        # "Mayo Clinic FLA" vs "Mayo Clinic in Florida" reads as a
+        # dropped "fla" token, so the record shipped a verified
+        # ror.org/03zzw1w08 next to the abbreviated input form.
+        # The guard is still the right tool for the LLM
+        # canonicalisation paths (company_canonical, the Tier 3
+        # suggestion path) — an LLM can substitute a different
+        # company outright — but a registry match is verified, not
+        # suggested.
+        #
+        # Parent substitution is not a risk on this path: the match
+        # is scored directly against Name 1, and the local rescore
+        # requires every distinctive/identifier token of Name 1 to
+        # be covered before a candidate can reach the threshold, so
+        # a parent that drops the child's distinguishing tokens
+        # cannot match. Local child matching writes name2/3/4 only,
+        # never name1.
+        _write_registry_name(
+            result,
+            "name1",
+            ror_parent.get("official_name"),
+            registry="ROR",
+            identifier=ror_parent["ror_id"],
+            rule_id="tier1-ror:parent-match",
+            # ROR's own verdict on how it found this entity. A
+            # `fuzzy` tier means the match IS a name guess, and
+            # the gate checks it rather than deferring to it.
+            match_tier=ror_parent.get("name_match_tier"),
+            # …with one exception, and it is not a second
+            # threshold: if the name the record already states is
+            # itself one of ROR's published names for this
+            # organisation, that variant is written rather than
+            # the display name. See `_preferred_registry_variant`.
+            incumbent=name1_cleaned,
+            variants=ror_parent.get("name_variants"),
+        )
+        # Fix D — what ROR says this organisation is called, and
+        # where it is registered. Recorded, not acted on; the gate
+        # at the end of finalise compares it with GLEIF's answer.
+        record_registry_identity(
+            result,
+            "ROR",
+            ror_parent,
+            name=ror_parent.get("official_name"),
+        )
+
+        # Carry the ROR acronym (when present) for the
+        # search_term_1 derivation in finalise().
+        ror_acronym = ror_parent.get("acronym")
+        if ror_acronym and ror_acronym.strip():
+            result["_ror_acronym"] = ror_acronym.strip()
+
+        _write(
+            result,
+            "ror_id",
+            ror_parent["ror_id"],
+            registry_evidence(
+                "ror",
+                ror_parent["ror_id"],
+                score=ror_parent.get("score"),
+                rule_id="tier1-ror:parent-match",
+            ),
+        )
+        result["tier_used"] = 1
+        result["source"] = "ROR"
+        result["confidence"] = "high"
+
+        result["_ror_is_research"] = bool(ror_parent.get("is_research_institution"))
+        result["routing_type"] = (
+            "research_institution" if ror_parent.get("is_research_institution") else "company"
+        )
+        # Path A: ROR's links[] website is authoritative — the
+        # match already passed ROR's country guard, so the
+        # ownership guard passes on registry provenance. It is
+        # still canonicalised: ROR often stores a deep link
+        # (http://www.uni-stuttgart.de/home/index.en.html).
+        institution_domain = _apply_domain(
+            result,
+            ror_parent.get("website"),
+            registry="ROR",
+            settings=self._settings,
+        ).domain
+
+        # ── Tier 1 LEI: company counterpart to ROR ───────
+        # ROR classified this record as a company. Resolve
+        # the official legal name + LEI from GLEIF and let it
+        # win for name1 (LEI overwrites name1 on a company
+        # match). ROR's domain/website are preserved. A
+        # research institution never reaches this branch, so
+        # ROR's institution result is never touched.
+        if result["routing_type"] == "company":
+            await self._run_lei_lookup(
+                record,
+                result,
+                name1_cleaned,
+                country_code,
+            )
+
+        # Mark Tier 1 success and UC 2/3 triggered.
+        result["enrichment_status"] = "enriched"
+        if 2 not in result["use_cases_triggered"]:
+            result["use_cases_triggered"].append(2)
+        if 3 not in result["use_cases_triggered"]:
+            result["use_cases_triggered"].append(3)
+
+        # If there's no name2 and no contact, Tier 1 is
+        # the final answer — return immediately rather
+        # than letting Tier 3 LLM overwrite the canonical
+        # ROR name with a fabricated variant.
+        if not (pp_name2 and pp_name2.strip()) and not (pp_contact and pp_contact.strip()):
+            return (
+                await self._finalise_and_return(
+                    result,
+                    start,
+                    record,
+                    cache,
+                ),
+                None,
+            ), None
+
+        # ── Child match across every department slot ─────
+        children = ror_parent.get("children", [])
+        for field_key, field_val in zip(
+            DEPT_SLOTS,
+            (pp_name2, pp_name3, pp_name4, pp_name5),
+        ):
+            if not (field_val and field_val.strip()):
+                continue
+            val_for_match = expand_abbreviations(field_val.strip()) or field_val.strip()
+            child_match = _match_child_locally(
+                val_for_match,
+                children,
+            )
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": f"tier1_child_local_match_{field_key}",
+                    field_key: field_val,
+                    "num_children": len(children),
+                    "best_child": child_match.get("name") if child_match else None,
+                    "best_score": child_match.get("score") if child_match else 0,
+                }
+            )
+            if child_match:
+                # A matched child name comes straight from the ROR
+                # record, so it is registry-owned like name1.
+                _write_registry_name(
+                    result,
+                    field_key,
+                    child_match.get("name"),
+                    registry="ROR",
+                )
+        return None, institution_domain
+
+    async def _tier1_ror_miss(
+        self,
+        cache: BatchCache,
+        country_code,
+        looks_research,
+        name1_cleaned,
+        pp_contact,
+        pp_name2,
+        pp_street1,
+        record: EnrichmentRecord,
+        result,
+        sol_ctx: _SolContext | None,
+        start,
+    ):
+        """ROR missed: the research-institution lanes, or for a company the LEI lookup and company canonicalisation."""
+        if looks_research:
+            # ── Wikidata crosswalk lane ──────────────────
+            # ROR missed and GLEIF never runs on the research
+            # branch, so this record carries no registry
+            # identifier: the lane's precondition holds. It
+            # returns True only when a registry pointer
+            # resolved and ROR/GLEIF wrote the identity, in
+            # which case the passthrough below must not
+            # overwrite it. Config-gated — with
+            # WIKIDATA_ENABLED off this is a no-op and the
+            # branch behaves exactly as it did before.
+            wd_registry_hit = await self._wikidata_crosswalk(
+                record,
+                result,
+                name1_cleaned,
+                country_code,
+            )
+            if wd_registry_hit:
+                # The registry authored the name and the id, and
+                # `_apply_domain` attached its website. Keep the
+                # branch's own type verdict where the registry did
+                # not supply one (the GLEIF path, mirroring
+                # `_run_lei_lookup`, deliberately does not).
+                if result.get("routing_type") in (None, "unknown"):
+                    result["routing_type"] = "research_institution"
+            else:
+                # Nothing identified this organisation, so the SAP
+                # input stands. The input IS the producer —
+                # recording that is what separates a retained value
+                # from a confirmed one.
+                _write(
+                    result,
+                    "name1_enriched",
+                    name1_cleaned,
+                    deterministic_evidence(
+                        "tier1-ror-miss:research-passthrough",
+                        producer="input",
+                        tier=1,
+                        evidence_ref={
+                            "queried": name1_cleaned,
+                            "registry": "ROR",
+                            "matched": False,
+                        },
+                    ),
+                )
+                result["source"] = "passthrough"
+                result["confidence"] = "low"
+                result["tier_used"] = 1
+                result["routing_type"] = "research_institution"
+                result["enrichment_status"] = "unresolved"
+                # No `_ev_low_conf_unchanged` marker here since
+                # Fix 2. Whether a retained Name 1 is flagged is
+                # decided once, in finalise, from the evidence the
+                # finished record holds — see
+                # enrichment/output/unchanged_state.py. Marking it at the
+                # branch is what made the outcome depend on which
+                # branch reached the passthrough.
+            # Short-circuit if no name2/contact to process.
+            if not (pp_name2 and pp_name2.strip()) and not (pp_contact and pp_contact.strip()):
+                return (
+                    await self._finalise_and_return(
+                        result,
+                        start,
+                        record,
+                        cache,
+                    ),
+                    None,
+                ), None
+            # Otherwise fall through to Tier 2/3 for name2.
+            company_res = None
+        else:
+            # ── Tier 1 LEI (deterministic) BEFORE the LLM ──
+            # The company branch's deterministic step: resolve
+            # the official legal name + LEI from GLEIF. On a
+            # verified match this becomes the canonical name1;
+            # only on a miss/error do we fall back to the LLM
+            # company-canonical path (unchanged).
+            lei_matched = await self._run_lei_lookup(
+                record,
+                result,
+                name1_cleaned,
+                country_code,
+            )
+            # ── Wikidata crosswalk lane ──────────────────
+            # ROR missed AND GLEIF missed, so the record holds
+            # no registry identifier. This is the position the
+            # lane occupies: after the registry miss, before
+            # the web-evidence step and before the LLM. A
+            # registry pointer that resolves here is handled
+            # exactly as `lei_matched` is — the LLM
+            # canonicalisation is skipped, because a verified
+            # registry name must not be re-litigated by a
+            # model. Config-gated; a no-op when off.
+            wd_registry_hit = (
+                False
+                if lei_matched
+                else await self._wikidata_crosswalk(
+                    record,
+                    result,
+                    name1_cleaned,
+                    country_code,
+                )
+            )
+            if lei_matched or wd_registry_hit:
+                company_res = None
+                # If no name2, Tier 1 LEI is the final answer —
+                # return now so Tier 3 can't overwrite it.
+                if not (pp_name2 and pp_name2.strip()):
+                    return (
+                        await self._finalise_and_return(
+                            result,
+                            start,
+                            record,
+                            cache,
+                        ),
+                        None,
+                    ), None
+            elif sol_ctx is not None:
+                # The Sol resolver: no recall-only model call. The
+                # record keeps its own name for now (the passthrough
+                # below) and the record call, a few lines down,
+                # identifies the organisation on the web — its
+                # answer checked against a page and the registries.
+                company_res = CompanyCanonicalResult()
+            else:
+                company_res = await run_company_canonical(
+                    record_id=record.record_id,
+                    name1=name1_cleaned,
+                    city=record.city,
+                    state=record.state,
+                    country=record.country,
+                    llm_client=self._llm_client,
+                    # Full street address: lets the LLM recognise a
+                    # well-known HQ and correct a garbled name the
+                    # name alone can't resolve. The spelling-variant
+                    # gate below still blocks an address-driven swap
+                    # to a different co-tenant company.
+                    street=pp_street1,
+                    postal_code=record.postal_code,
+                )
+                # Fix 2: the model's independent answer, whatever
+                # the gates below then do with it. Read in finalise
+                # to decide `unchanged-confirmed` — the model was
+                # asked what the organisation is called and was
+                # never shown the record's answer as a candidate,
+                # so a proposal that reproduces it is evidence
+                # rather than assent. Transient; popped in finalise.
+                result["_canonical_proposal"] = company_res.returned_name
+                # ── Registry re-verify of a typo'd company name ──
+                # GLEIF's name search is not typo-tolerant, so a
+                # misspelling ("Bayr AG") misses on the raw name
+                # above. The company-canonical LLM proposes the
+                # correction ("Bayer AG") but the identity guard
+                # blocks it (a typo is not a prefix/acronym of the
+                # original). When that proposal is a genuine
+                # spelling VARIANT (not an entity swap), re-query
+                # GLEIF on it: a confirmed ACTIVE entity in the
+                # right country proves the correction real and
+                # attaches the LEI. The spelling-variant gate is
+                # what keeps this from laundering a hallucination.
+                if (
+                    not company_res.success
+                    and company_res.proposed_name
+                    and canonical_is_spelling_variant(
+                        name1_cleaned,
+                        company_res.proposed_name,
+                    )
+                ):
+                    confirmed = await self._run_lei_lookup(
+                        record,
+                        result,
+                        company_res.proposed_name,
+                        country_code,
+                    )
+                    if confirmed:
+                        logger.info(
+                            {
+                                "record_id": record.record_id,
+                                "step": "tier1_lei_typo_recovered",
+                                "input_name": name1_cleaned,
+                                "llm_proposed": company_res.proposed_name,
+                                "legal_name": result.get("name1_enriched"),
+                                "lei_id": result.get("lei_id"),
+                            }
+                        )
+                        company_res = None
+                        if not (pp_name2 and pp_name2.strip()):
+                            return (
+                                await self._finalise_and_return(
+                                    result,
+                                    start,
+                                    record,
+                                    cache,
+                                ),
+                                None,
+                            ), None
+        return None, company_res
+
+    async def _tier1_canonical_confirms(
+        self,
+        cache: BatchCache,
+        company_res,
+        name1_cleaned,
+        pp_name2,
+        record: EnrichmentRecord,
+        result,
+        start,
+    ):
+        """Fix 2: the canonicalisation model agreed with the record; carry its answer and retry the registries."""
+        # Fix 2 — the model agreed with the record. Its answer and
+        # the record's differ only by punctuation or case under
+        # `normalize_key`, so there is no corrected name to write:
+        # rewriting would ship the model's comma instead of the
+        # record's, which is a change to the value with no claim
+        # behind it. The record's own string stands and finalise
+        # labels it `input:provisional+llm`. The same equality Stage 5
+        # uses to decide a "correction" is not one.
+        canonical_confirms_input = bool(
+            company_res
+            and company_res.success
+            and company_res.name1_enriched
+            and normalize_key(company_res.name1_enriched) == normalize_key(name1_cleaned)
+        )
+        if canonical_confirms_input:
+            _write(
+                result,
+                "name1_enriched",
+                name1_cleaned,
+                deterministic_evidence(
+                    "tier2:company-canonical-confirms-input",
+                    producer="input",
+                    tier=1,
+                    evidence_ref={
+                        "queried": name1_cleaned,
+                        "proposal": company_res.name1_enriched,
+                    },
+                ),
+            )
+            result["source"] = "passthrough"
+            result["confidence"] = "low"
+            result["tier_used"] = 1
+            result["routing_type"] = "company"
+            # Provisional: finalise settles it once the unchanged
+            # state is known (`unchanged_state.enrichment_status_for`),
+            # and Tier 3 overrides it if this record falls through.
+            # Set here so no path can return with the "failed"
+            # default standing, which would ship a DATAshaper
+            # "Error — investigate" severity on a confirmed record.
+            result["enrichment_status"] = "unresolved"
+            logger.info(
+                {
+                    "record_id": record.record_id,
+                    "step": "company_canonical_confirms_input",
+                    "input": name1_cleaned,
+                    "proposal": company_res.name1_enriched,
+                }
+            )
+            if not (pp_name2 and pp_name2.strip()):
+                return await self._finalise_and_return(
+                    result,
+                    start,
+                    record,
+                    cache,
+                ), None
+        elif company_res and company_res.success and company_res.name1_enriched:
+            _write(
+                result,
+                "name1_enriched",
+                company_res.name1_enriched,
+                llm_evidence(
+                    ("llm_company_canonical",),
+                    tier=2,
+                    prompt_version=COMPANY_CANONICAL_PROMPT_VERSION,
+                    deployment=self._settings.openai_model,
+                    self_reported=company_res.confidence,
+                    rule_id="tier2:company-canonical",
+                    extra={"input_name": name1_cleaned},
+                ),
+            )
+            result["source"] = "llm_canonical"
+            result["confidence"] = "high"
+            # Routing only — company canonicalisation no longer
+            # decides the output type.
+            result["routing_type"] = "company"
+            result["tier_used"] = 2
+            if 2 not in result["use_cases_triggered"]:
+                result["use_cases_triggered"].append(2)
+            if 3 not in result["use_cases_triggered"]:
+                result["use_cases_triggered"].append(3)
+            result["enrichment_status"] = "enriched"
+            # No flag — see the note in
+            # _return_canonical_short_circuit.
+
+            # If no name2, we're done — return immediately
+            # so Tier 3 doesn't overwrite the canonical name.
+            if not (pp_name2 and pp_name2.strip()):
+                return await self._finalise_and_return(
+                    result,
+                    start,
+                    record,
+                    cache,
+                ), None
+        elif company_res is not None:
+            # Company canonical was attempted but failed.
+            _write(
+                result,
+                "name1_enriched",
+                name1_cleaned,
+                deterministic_evidence(
+                    "tier2:company-canonical-failed-passthrough",
+                    producer="input",
+                    tier=1,
+                    evidence_ref={"queried": name1_cleaned},
+                ),
+            )
+            result["source"] = "passthrough"
+            result["confidence"] = "low"
+            result["tier_used"] = 1
+            result["routing_type"] = "unknown"
 
     async def _ap_short_circuit(
         self,
