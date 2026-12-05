@@ -17,11 +17,14 @@ records (Bruker DATAshaper MDM pipeline). Three parts behind one app:
   validates VAT numbers. It shares `llm/`, `utils/`, `search/` and `config.py`
   with enrichment and is **not covered by the golden gate** below.
 
-`README.md` (3,900 lines) is the authoritative spec — pipeline stages, use-case
-table, flag/issue catalogues, env vars, changelog. Read the relevant section
-before changing behaviour; it explains *why* almost every guard exists. Code
-comments that cite `docs/thesis/…` refer to thesis material that is kept locally
-and is no longer in the repository.
+`README.md` is the short overview (endpoints, setup, testing, deployment).
+`docs/REFERENCE.md` is the full design spec — pipeline stages, use-case table,
+flag/issue catalogues, env vars — moved there unedited from the old README on
+2026-12-05. Read the relevant section before changing behaviour; it explains
+*why* almost every guard exists. Parts of it predate the Sol resolver; where it
+and the code disagree, the code is right. Code comments that cite `README.md`
+section names now refer to `docs/REFERENCE.md`; comments that cite
+`docs/thesis/…` refer to thesis material kept locally, not in the repository.
 
 ## Commands
 
@@ -141,7 +144,7 @@ Stage 2  tier1_ror           institutions: ROR API
          tier1_lei           companies: GLEIF/LEI registry
 Stage 2c wikidata            crosswalk lane — pointer or single witness, never an authority
 Stage 2b person_affiliation  contact -> employer
-Stage 3  tier2a_contact / tier2_canonical / tier2b_dept / lab_resolver
+Stage 3  tier2a_contact / tier2_canonical / lab_resolver
 Stage 4  grounded_resolver   SERP + one grounded LLM read + registry re-verification
          tier3_llm           last resort; anything it writes is `unverified-inference`
 Stage 5  tier1 re-lookup after canonicalisation
