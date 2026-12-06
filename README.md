@@ -179,6 +179,25 @@ then dedup and scoring. *ADF Integration and DATAshaper Mapping* in
 [docs/REFERENCE.md](docs/REFERENCE.md) covers the flow and the status-to-severity
 mapping.
 
+### Enrichment as a job (`/enrich/jobs`)
+
+Azure's HTTP front end drops a request after about 230 s, so a large `/enrich`
+batch fails even when the work would finish. `POST /enrich/jobs` takes the same
+body, answers `202 Accepted` with a `Location` header, and runs the batch in the
+background. `GET /enrich/jobs/{id}` answers `202` while it runs, `200` with exactly
+the `/enrich` response body when done, and `500` if the job failed. The enrichment is
+the same call as `/enrich` (`services/enrichment_jobs.py`).
+
+ADF's Web activity follows this by itself: point it at `/enrich/jobs`, keep
+"Disable async pattern" off, and set the activity timeout (Policy → Timeout) to the
+longest a batch may take. Web1's output, and so Merge Back's input, is the same as before.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ENRICH_JOB_DIR` | `logs/enrich_jobs` | Job folders. On Azure use shared, persistent storage (`/home/enrich_jobs`). |
+| `ENRICH_JOB_LEASE_SECONDS` | `300` | A running job without a heartbeat this long lost its worker; the next poll runs it again. |
+| `ENRICH_JOB_KEEP_HOURS` | `168` | Job folders older than this are deleted when a new job is created. |
+
 ## Further documentation
 
 | Document | Contents |

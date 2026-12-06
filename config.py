@@ -378,6 +378,21 @@ class Settings:
     vat_job_lease_seconds: int = field(
         default_factory=lambda: int(os.getenv("VAT_JOB_LEASE_SECONDS", "900"))
     )
+    #: /enrich as a job (services/enrichment_jobs.py): the job folders. On
+    #: Azure point it at persistent, shared storage (/home/...), so a poll
+    #: that lands on another instance, or after a restart, finds the job.
+    enrich_job_dir: str = field(
+        default_factory=lambda: os.getenv("ENRICH_JOB_DIR", "logs/enrich_jobs")
+    )
+    #: Seconds without a heartbeat after which a running job counts as
+    #: orphaned (its worker restarted) and the next poll runs it again.
+    enrich_job_lease_seconds: int = field(
+        default_factory=lambda: int(os.getenv("ENRICH_JOB_LEASE_SECONDS", "300"))
+    )
+    #: Finished job folders older than this are deleted (hours).
+    enrich_job_keep_hours: int = field(
+        default_factory=lambda: int(os.getenv("ENRICH_JOB_KEEP_HOURS", "168"))
+    )
     #: Stop issuing model calls once the run's cost passes this (USD; 0 = no
     #: limit). Cost is tokens plus search calls, from the API usage fields
     #: and the price table (vat/costs.py).
