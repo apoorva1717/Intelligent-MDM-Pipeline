@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, File, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, File, Request, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
 
-from api.models.issues import IssueDetectionRequest, IssueDetectionResponse, IssueDetectionResult
+from api.models.issues import IssueDetectionRequest, IssueDetectionResponse
+from api.routes import _jobs
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
+from services import enrichment_jobs
 from services.issues_service import (
+    audit_json,
     audit_rows,
     audit_workbook,
     build_comparison_xlsx,
     build_issues_xlsx,
-    json_rows,
 )
 from services.workbook import parse_xlsx
 
@@ -68,21 +70,28 @@ async def detect_json_issues(request: IssueDetectionRequest) -> IssueDetectionRe
     ones) to get the same verdict the workbook would produce. This is a pure
     audit: no enrichment, LLM, or external call is made.
     """
-    headers, row_dicts = json_rows(request.records)
-    records, issues_per_row = audit_rows(headers, row_dicts)
+    return audit_json(request.records)
 
-    logger.info(
-        "Issues JSON request received: %d records, %d with issues",
-        len(records),
-        sum(1 for issues in issues_per_row if issues),
-    )
 
-    return IssueDetectionResponse(
-        results=[
-            IssueDetectionResult(record_id=record.record_id, issues=issues)
-            for record, issues in zip(records, issues_per_row)
-        ]
-    )
+@router.post("/issues/json/jobs", status_code=202)
+async def create_issues_job(request: IssueDetectionRequest, http_request: Request) -> JSONResponse:
+    """``/issues/json`` as a background job: the same request body, answered
+    at once with ``202 Accepted`` and a ``Location`` to poll.
+
+    ``GET`` on that URL answers ``202`` while the audit runs and ``200`` with
+    exactly the body ``/issues/json`` returns once it is done (``500`` if the
+    job failed). Azure Data Factory's Web activity follows this by itself.
+    """
+    job = await _jobs.create(http_request, enrichment_jobs.ISSUES, request, len(request.records))
+    logger.info("Issues job %s created: %d records", job["id"], len(request.records))
+    return _jobs.accepted(http_request, "get_issues_job", job)
+
+
+@router.get("/issues/json/jobs/{job_id}", name="get_issues_job")
+async def get_issues_job(job_id: str, http_request: Request) -> JSONResponse:
+    """The job: ``202`` while it runs, ``200`` with the ``/issues/json``
+    response body when done, ``500`` when it failed, ``404`` when unknown."""
+    return _jobs.poll(http_request, "get_issues_job", enrichment_jobs.ISSUES, job_id)
 
 
 @router.post("/issues/compare")

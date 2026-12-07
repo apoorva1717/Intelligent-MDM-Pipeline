@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any
 
 from api.models.enrichment import EnrichmentRecord
+from api.models.issues import IssueDetectionResponse, IssueDetectionResult
 from issues.catalogue import ISSUE_CATALOGUE
 from issues.flag_codes import flag_for_review_is_set, split_flag_codes
 from issues.issue_detection import detect_issues
@@ -138,6 +139,23 @@ def json_rows(records: list[dict[str, Any]]) -> tuple[list[str], list[dict[str, 
                 row[header] = text
         row_dicts.append(row)
     return headers, row_dicts
+
+
+def audit_json(records: list[dict[str, Any]]) -> IssueDetectionResponse:
+    """The ``POST /issues/json`` response for *records* (also its job)."""
+    headers, row_dicts = json_rows(records)
+    audited, issues_per_row = audit_rows(headers, row_dicts)
+    logger.info(
+        "Issues JSON request received: %d records, %d with issues",
+        len(audited),
+        sum(1 for issues in issues_per_row if issues),
+    )
+    return IssueDetectionResponse(
+        results=[
+            IssueDetectionResult(record_id=record.record_id, issues=issues)
+            for record, issues in zip(audited, issues_per_row)
+        ]
+    )
 
 
 def audit_workbook(contents: bytes, filename: str) -> dict[str, list[str]]:
