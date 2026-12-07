@@ -6,9 +6,10 @@ from __future__ import annotations
 import logging
 import time
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
 
+from api.routes import _jobs
 from api.routes._uploads import output_name, read_workbook_upload, xlsx_attachment
 from config import get_settings
 from dedup.clustering.models import DedupRequest, DedupResponse
@@ -25,6 +26,7 @@ from dedup.scoring.scoring import (
     detect_issues as detect_dedup_issues,
 )
 from dedup.scoring.scoring_xlsx import ScoringFileError, score_workbook
+from services import enrichment_jobs
 from services.dedup_service import (
     build_dedup_xlsx,
     cluster_rows,
@@ -56,6 +58,29 @@ async def dedup_cluster_block(request: DedupRequest) -> DedupResponse:
     logger.info("Dedup request received: %d rows", len(request.rows))
 
     return await cluster_rows(request.rows, llm, settings)
+
+
+@router.post("/api/dedup/cluster-block/jobs", status_code=202)
+async def create_dedup_job(request: DedupRequest, http_request: Request) -> JSONResponse:
+    """``/api/dedup/cluster-block`` as a background job: the same request
+    body, answered at once with ``202 Accepted`` and a ``Location`` to poll.
+
+    ``GET`` on that URL answers ``202`` while the rows are clustered and
+    ``200`` with exactly the body ``/api/dedup/cluster-block`` returns once it
+    is done (``500`` if the job failed). Azure Data Factory's Web activity
+    follows this by itself, so no request is held open past Azure's 230 s limit.
+    """
+    job = await _jobs.create(http_request, enrichment_jobs.DEDUP, request, len(request.rows))
+    logger.info("Dedup job %s created: %d rows", job["id"], len(request.rows))
+    return _jobs.accepted(http_request, "get_dedup_job", job)
+
+
+@router.get("/api/dedup/cluster-block/jobs/{job_id}", name="get_dedup_job")
+async def get_dedup_job(job_id: str, http_request: Request) -> JSONResponse:
+    """The job: ``202`` while it runs, ``200`` with the
+    ``/api/dedup/cluster-block`` response body when done, ``500`` when it
+    failed, ``404`` when unknown."""
+    return _jobs.poll(http_request, "get_dedup_job", enrichment_jobs.DEDUP, job_id)
 
 
 @router.post("/api/dedup/file")

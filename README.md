@@ -192,6 +192,13 @@ ADF's Web activity follows this by itself: point it at `/enrich/jobs`, keep
 "Disable async pattern" off, and set the activity timeout (Policy → Timeout) to the
 longest a batch may take. Web1's output, and so Merge Back's input, is the same as before.
 
+Dedup and the issue audit have the same twin: `POST /api/dedup/cluster-block/jobs` and
+`GET /api/dedup/cluster-block/jobs/{id}` (the `/api/dedup/cluster-block` body and
+response), and `POST /issues/json/jobs` and `GET /issues/json/jobs/{id}` (the
+`/issues/json` body and response), with the same settings below. Batch dedup calls by whole `Block ID` (rows are
+only compared within a block). Scoring needs no job: it makes no model call; batch it
+by whole `Cluster ID` so ADF's Lookup (5,000 rows / 4 MB) and Web activity (4 MB) limits hold.
+
 | Setting | Default | Meaning |
 |---|---|---|
 | `ENRICH_JOB_DIR` | `logs/enrich_jobs` | Job folders. On Azure use shared, persistent storage (`/home/enrich_jobs`). |
